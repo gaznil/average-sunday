@@ -141,6 +141,8 @@ export function createVehicles(ctx: Context): Part {
   autoBody(batch, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   batch.add("contact", contact(2, 3.3), 1, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   for (const s of scooters) batch.add("contact", contact(0.95, 2.3), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
+  // Tight and dark where each tyre meets the ground.
+  for (const s of scooters) for (const z of [-0.63, 0.65]) batch.add("contact", contact(0.3, 0.55, [0, 0.002, z]), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   batch.build(ctx.look, object);
   colliders.push({ center: [autorickshaw.x, 0.85, autorickshaw.z], half: [0.65, 0.85, 1.32], yaw: autorickshaw.yaw });
 

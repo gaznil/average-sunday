@@ -33,6 +33,7 @@ function crow(batch: Batch, p: Placement, rand: Rand): void {
 function plant(batch: Batch, p: Placement, rand: Rand): void {
   const place = at(p), r = rand(0.17, 0.26);
   batch.add("contact", contact(r * 4, r * 4), 1, place);
+  batch.add("contact", contact(r * 2.2, r * 2.2, [0, 0.002, 0]), 1, place);
   batch.add("trimRed", lathe([[0, 0], [r * 0.7, 0], [r, r * 1.6], [r * 1.12, r * 1.65], [r * 1.12, r * 1.85], [r * 0.9, r * 1.85], [r * 0.88, r * 1.7]], 12), rand(0.45, 0.7), place);
   batch.add("soil", cylinder(r * 0.9, r * 0.9, 0.02, 10, [0, r * 1.68, 0]), 0.6, place);
   // Broad bent leaves on stalks.
@@ -134,6 +135,7 @@ export function createDetails(ctx: Context): Part {
   // Dustbin with a lid ajar.
   const bin = at(dustbin);
   batch.add("contact", contact(1.05, 1.05), 1, bin);
+  batch.add("contact", contact(0.72, 0.72, [0, 0.002, 0]), 1, bin);
   batch.add("metalBlue", lathe([[0, 0.04], [0.24, 0.04], [0.25, 0.1], [0.3, 0.86], [0.33, 0.88], [0.33, 0.92], [0.29, 0.92]], 14), 0.6, bin);
   for (const y of [0.3, 0.62]) batch.add("metalBlue", lathe([[0.27 + y * 0.03, y - 0.02], [0.285 + y * 0.03, y], [0.27 + y * 0.03, y + 0.02]], 14), 0.45, bin);
   batch.add("metalBlue", lathe([[0.34, 0], [0.31, 0.04], [0.12, 0.08], [0, 0.085]], 14), 0.3, matrix([0.03, 0.93, 0], 0, 0.12).premultiply(bin));

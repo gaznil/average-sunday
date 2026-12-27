@@ -60,12 +60,14 @@ A builder that needs another owner's file asks for the change and does not make 
 ## Look rules for builders
 - `look.surface("paint")` is neutral glossy white for vehicles: tint it with vertex or instance colours.
 - `look.glow()` is a cheap warm lamp pool. Do not add real lamps to the scene: one cost about 15 frames a second.
+- Every prop on the ground gets a `contact()` patch about 40 cm wider than its foot. One patch per prop: two stacked look like a sticker.
+- Darken a wall's vertex colour under sills, ledges and parapets: the material puts its streaks and stains there.
 - Flat ground, grass and rain sit on layer 1, which the puddle mirror skips. Sun shadows are redrawn once per frame.
 - Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.
 
 ## Testing
 - Tests run in a hidden Chrome on the real graphics chip. `SHOW=1` shows the window, but a covered window drops to 1 frame a second.
-- `node tools/look-shot.mjs photo,corner "rain=1"`: pictures (needs `npx vite --port 5183`). `python tools/look-compare.py photo`:
+- `node tools/look-shot.mjs photo,corner "rain=1"`: pictures (needs `npx vite --port 5183 --host 127.0.0.1`). `python tools/look-compare.py photo`:
   picture under the target.
 - `node tools/fps.mjs "" "mirror=0"`: quick start-up time and frame rate per setting. `node tools/measure.mjs --seconds 60`: the verdict.
 - `python tools/look-colours.py <picture>`: colours of sky, wall, road and grass beside the approved picture.

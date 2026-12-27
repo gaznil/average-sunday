@@ -176,12 +176,15 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       const storey: Node = smoothstep(0.62, 0.9, level).mul(smoothstep(1, 0.9, level)).mul(0.6);
       const gather: Node = clamp(smoothstep(0.96, 0.6, (vertexColor() as Node).g).max(storey), 0, 1);
       const streak: Node = texture(noise, vec2(metres.x.mul(1.5), metres.y.mul(0.07))).x;
-      const algae: Node = smoothstep(0.4, 0.75, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.8 * spec.grime).mul(gather.mul(0.9).add(0.1));
+      const algae: Node = smoothstep(0.4, 0.75, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.6 * spec.grime).mul(gather.mul(0.9).add(0.1));
+      // Single drips, a few centimetres wide, each with its own length.
+      const drip: Node = texture(noise, vec2(metres.x.mul(0.9), metres.y.mul(0.016))).z;
+      const drips: Node = smoothstep(0.56, 0.68, drip.add(gather.mul(0.1))).mul(gather).mul(0.7 * spec.grime);
       const foot: Node = smoothstep(1.1, 0, positionWorld.y.sub(close.z.mul(0.45))).mul(0.6 * spec.grime);
-      color = mix(color, color.mul(vec3(0.34, 0.35, 0.31)), algae.mul(wall));
+      color = mix(color, color.mul(vec3(0.34, 0.35, 0.31)), algae.max(drips).mul(wall));
       color = mix(color, color.mul(vec3(0.42, 0.42, 0.28)), foot.mul(wall));
       // Paint gone in ragged islands, showing the grey plaster below.
-      const ragged: Node = texture(noise, metres.mul(0.42)).w.mul(0.6).add(texture(noise, metres.mul(3.1)).x.mul(0.4)).add(gather.mul(0.06)).add(foot.mul(0.02));
+      const ragged: Node = texture(noise, metres.mul(1.05)).w.mul(0.6).add(texture(noise, metres.mul(4.3)).x.mul(0.4)).add(gather.mul(0.06)).add(foot.mul(0.02));
       const lost: Node = smoothstep(0.7, 0.725, ragged).mul(wall).mul(0.5 * spec.grime);
       color = mix(color, vec3(0.27, 0.25, 0.22).mul(close.x.mul(0.6).add(0.7)), lost);
     }

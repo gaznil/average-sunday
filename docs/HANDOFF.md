@@ -25,24 +25,25 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 - **Gate 0 done:** [CONVENTIONS.md](CONVENTIONS.md), [photo notes](../refs/OBSERVATIONS.md), map data in `data/`, credits.
 - **Gate 1 passed.** Target picture approved ([circle-evening.jpg](../refs/target/circle-evening.jpg)). Engine chosen by the
   [speed test](SPEED-TEST.md): plain Three.js in WebGPU mode. Real map built, with open points in [MAP-DATA.md](MAP-DATA.md).
-- **Gate 2 almost done:** the corner is built, joined and playable: island, pillar and statue, curved corner building, tea stall,
-  rain tree, wet road, rain, one walking man. The independent judge (Astra, [brief 07](briefs/07-look-critique.md)) scored it
-  5.5, then 6.6, then **7.1 out of 10, still "no"** for copying the style to the whole junction.
-- Speed: 57 fps, 98.7% of the time on target, 60 s in the rain, on battery. The small changes after that (softer lamp, stronger
-  contact shadows) are **not measured yet**: the battery fell to 14% and the energy saver caps everything at 30 fps, even a blank page.
+- **Gate 2 waits only for the owner's verdict.** The corner is built, joined and playable: island, pillar and statue, curved
+  corner building, tea stall, rain tree, wet road, rain, one walking man. The independent judge (Astra,
+  [brief 07](briefs/07-look-critique.md)) scored it 5.5, 6.6, 7.1, 7.3, then **7.4 out of 10, still "no"**. The fix rounds are used up.
+- **Speed passes on mains:** 58.5 fps, 99.5% of frames on target, 60 s in the rain. Measured before the last small edit, which only
+  removed the extra dark discs under the poles.
+- Look fixes on 27 December: sun 20% down, grey humid horizon, dirt gathers under sills and parapets (from the mesh's vertex colour),
+  contact patches reach the edges of square things, lamp light keeps each object's own colour, service cables end on brackets.
 - First visit takes about 15 s to prepare materials on battery, later visits less. See `node tools/startup.mjs`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
 from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.
 
 ## Do next, in order
-1. On the charger, energy saver off: `node tools/measure.mjs --seconds 60`. It must pass before anything else is added.
-2. The judge's last three points: (a) `src/look`: contact shadows still too weak under scooters, stools, pots and poles (they use the
-   `contact` surface; poles, pots and dustbin have none yet); (b) `src/look`: sunlight 20% down, blue of the storm horizon 35% down;
-   (c) `src/look`: wall stains finer, gathered under sills, parapets and at ground level instead of large patches.
-   Compare with numbers, not by eye: `python tools/look-colours.py captures/shots/circle-2022.png`.
-3. Show the owner the real game picture and ask for a verdict. The owner's yes closes Gate 2. Then Gate 3.
-4. Small: remove the unused ez-tree package (`npm uninstall @dgreenheck/ez-tree`).
+1. Get the owner's verdict on the real game picture beside the target. A yes closes Gate 2, then start Gate 3 (see WORKFLOW).
+2. What the judge still wants, if the owner agrees:
+   (a) `src/world/street/statue.ts`: hunched and bulky. Torso 20% narrower, legs 25% slimmer, diagonal folds.
+   (b) Walls: longer runoff streaks (15 to 60 cm) under sills and parapets, smaller chipped patches.
+   (c) Sunlight another 15% down and less orange. **Not done on purpose:** in the matching view the white wall measures darker than
+   the target (141 against 185) and equally warm (28 against 29). Check with `python tools/look-colours.py` before changing it.
 
 Owner's notes: no Google Street View recordings (offered and declined, see MAP-DATA). A phone video from the junction may come.
 Update the place to today's look later.

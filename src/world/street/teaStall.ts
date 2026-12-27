@@ -91,6 +91,7 @@ export function createTeaStall(ctx: Context): Part {
   batch.add("contact", contact(3.5, 1.6, [0, 0, 1.8]));
   batch.add("contact", contact(3, 1.1, [0, 0.002, 1.75]));
   for (const x of [-1.42, 1.42]) batch.add("contact", contact(0.42, 0.42, [x, 0, 3.15]));
+  for (const x of [-1.42, 1.42]) batch.add("contact", contact(0.24, 0.24, [x, 0.002, 3.15]));
   batch.add("contact", contact(1.2, 1, [-0.8, 0, 0.45]));
   // Two stools for customers.
   for (const [x, z] of [[0.55, 2.75], [1.15, 2.55]]) {
@@ -98,6 +99,7 @@ export function createTeaStall(ctx: Context): Part {
     batch.add("wood", lathe([[0, 0.42], [0.17, 0.42], [0.18, 0.445], [0.17, 0.47], [0, 0.475]], 14), rand(0.7, 1), matrix([x, 0, z]));
     for (let k = 0; k < 4; k++) {
       const a = k * (Math.PI / 2) + 0.6, s = Math.sin(a), c = Math.cos(a);
+      batch.add("contact", contact(0.15, 0.15, [x + s * 0.14, 0.003, z + c * 0.14]));
       batch.add("wood", bar([x + s * 0.14, 0, z + c * 0.14], [x + s * 0.09, 0.43, z + c * 0.09], 0.035), 0.6);
     }
   }

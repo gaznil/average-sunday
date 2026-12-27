@@ -72,8 +72,10 @@ export function createPoles(ctx: Context): Part {
   batch.add("concrete", cylinder(0.17, 0.1, 13.3, 10, [-36.5, 0, -34]), 0.8);
   // Service drops to the corner building.
   for (const [i, x, y] of [[0, 6.4, 6.5], [1, -5, 4.2], [1, -4.6, 6.8]]) {
-    const end = byBuilding(x, 0.2);
+    const end = byBuilding(x, x > 6 ? -3.6 : 0.12), hook = byBuilding(x, x > 6 ? -3.6 : 0.05);
     batch.add("wire", cable(tops[i][1], [end.x, y, end.z], rand(0.25, 0.8)));
+    // A bracket and insulator on the wall, so the line ends on something.
+    batch.add("metalDark", box(0.12, 0.3, 0.2, [0, 0, 0]), 0.7, matrix([hook.x, y, hook.z], hook.yaw));
   }
   batch.add("wire", cable(tops[3][0], [-37, 13, -34], 1.6, 0.014));
   batch.add("wire", cable(tops[3][3], [-36, 12, -34], 2.1, 0.014));

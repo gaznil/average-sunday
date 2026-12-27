@@ -1,5 +1,5 @@
 import {
-  Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, Vector3, type DataTexture, type Scene,
+  Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, PMREMGenerator, Vector3, type DataTexture, type Scene,
   type WebGPURenderer,
 } from "three/webgpu";
 import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, uniform, vec3 } from "three/tsl";
@@ -39,7 +39,7 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [0.89, 1.0, 0.96], skyContrast: 1.6, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffdcb8", sunPower: 2.7, skyPower: 0.4, fillPower: 0.46, fill: "#9a9da3",
+    sky: "belfast_sunset_puresky", skyTint: [0.89, 1.0, 0.96], skyContrast: 1.45, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffdcb8", sunPower: 2.7, skyPower: 0.4, fillPower: 0.46, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#d9b896", haze: 0.003, exposure: 1.3,
   },
   overcast: {
@@ -58,6 +58,8 @@ export interface Light {
   sun: DirectionalLight;
   direction: Vector3;
   color: Color;
+  /** Soft light from the whole sky, for materials that do not read the sky picture. */
+  shade: Color;
   update(focus: Vector3): void;
 }
 
@@ -82,7 +84,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
     const relative = (0.2126 * r + 0.7152 * g + 0.0722 * b) / middle;
     // Clouds get the cool tint. The bright glow around the sun keeps its own warm colour.
     const glow = Math.min(1, Math.max(0, (relative - 1.6) / 3));
-    const gain = Math.min(relative ** (mood.skyContrast - 1), 2.2);
+    const gain = Math.min(Math.max(relative ** (mood.skyContrast - 1), 0.62), 2.2);
     [r, g, b].forEach((value, c) => {
       pixels[i + c] = DataUtils.toHalfFloat(Math.min(value * gain * above * (mood.skyTint[c] * (1 - glow) + glow), 65000));
     });
@@ -90,7 +92,10 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   sky.mapping = EquirectangularReflectionMapping;
   const turn = (mood.skySunU - 0.5) * 2 * Math.PI - Math.atan2(direction.z, direction.x);
   scene.background = sky;
-  scene.environment = sky;
+  // Prepared now, or the first frames are dark and every material is built twice.
+  const prefilter = new PMREMGenerator(renderer);
+  scene.environment = prefilter.fromEquirectangular(sky).texture;
+  prefilter.dispose();
   scene.backgroundRotation.y = scene.environmentRotation.y = turn;
   scene.backgroundIntensity = mood.skyPower;
   scene.environmentIntensity = mood.fillPower;
@@ -132,7 +137,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   const texel = (2 * SHADOW_HALF) / SHADOW_SIZE;
   const centre = new Vector3();
   return {
-    sun, direction, color,
+    sun, direction, color, shade: new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower),
     update(focus) {
       sun.shadow.needsUpdate = true;
       const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel;

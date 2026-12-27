@@ -104,9 +104,9 @@ export function createPillar(ctx: Context): Part {
   const stand = matrix([drum.x, 0, drum.z]);
   batch.add("laterite", lathe([[1.62, GRASS - 0.05], [1.6, GRASS + 0.18], [1.48, GRASS + 0.24], [1.3, GRASS + 0.26]], 40), 0.55, stand);
   courses(batch, rand, drum, 1.32, 1.24, GRASS + 0.24, DRUM_TOP);
-  batch.add("laterite", lathe([[1.22, DRUM_TOP - 0.03], [1.37, DRUM_TOP], [1.4, DRUM_TOP + 0.05], [1.4, DRUM_TOP + 0.14], [1.35, DRUM_TOP + 0.18], [0.88, DRUM_TOP + 0.22]], 40), 0.6, stand);
+  batch.add("concrete", lathe([[1.22, DRUM_TOP - 0.03], [1.37, DRUM_TOP], [1.4, DRUM_TOP + 0.05], [1.4, DRUM_TOP + 0.14], [1.35, DRUM_TOP + 0.18], [0.88, DRUM_TOP + 0.22]], 40), 0.6, stand);
   batch.add("laterite", lathe([[0.86, DRUM_TOP + 0.18], [0.84, DRUM_TOP + 0.3], [0.8, DRUM_TOP + 0.33], [0.55, DRUM_TOP + 0.34]], 32), 0.55, stand);
-  batch.add("laterite", cylinder(0.5, 0.46, CAP_TOP - DRUM_TOP - 0.32, 24, [0, DRUM_TOP + 0.32, 0]), 0.5, stand);
+  batch.add("laterite", cylinder(0.84, 0.83, CAP_TOP - DRUM_TOP - 0.32, 24, [0, DRUM_TOP + 0.32, 0]), 0.5, stand);
   // Stepped round plinth under the statue.
   batch.add("laterite", lathe([[0.82, 0], [0.82, 0.14], [0.78, 0.17], [0.66, 0.18], [0.66, 0.32], [0.62, 0.35], [0.54, 0.36], [0.54, 0.47], [0.5, PLINTH], [0, PLINTH]], 32), 0.6,
     matrix([drum.x, CAP_TOP - 0.02, drum.z]));

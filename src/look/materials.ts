@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Color, DoubleSide, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
+  CanvasTexture, Color, DoubleSide, MeshLambertNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
 } from "three/webgpu";
 import {
   abs, cameraPosition, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
@@ -71,6 +71,7 @@ export interface Weather {
   rain: Node;
   sunDirection: Vector3;
   sunColor: Color;
+  shade: Color;
 }
 
 export interface Library {
@@ -216,23 +217,25 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   }
 
   function leaves(): Material {
-    const material = new MeshStandardNodeMaterial();
+    // Matt on purpose: with reflections, a crown of flat cards shines like grey paper. Also cheaper.
+    const material = new MeshLambertNodeMaterial();
     material.side = DoubleSide;
     material.vertexColors = true;
     const map: Node = texture(leafTexture(), uv());
     // A mask, not alphaTest: only the mask also cuts the leaves out of the shadow.
     material.maskNode = map.a.greaterThan(0.45);
     const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
-    const color: Node = map.rgb.mul(tone.x.mul(0.7).add(0.6));
+    // Pulled towards a dusty olive: the picture grade makes pure green glare.
+    const olive: Node = mix(map.rgb, vec3(dot(map.rgb, vec3(0.3, 0.59, 0.11))).mul(vec3(1.12, 1.05, 0.62)), 0.5);
+    const color: Node = olive.mul(tone.x.mul(0.7).add(0.6));
     material.colorNode = vec4(color, 1);
-    material.roughnessNode = mix(float(0.85), float(0.62), weather.wet);
-    // Leaves shade each other, so little sky reaches or reflects off any one of them.
-    material.aoNode = tone.y.mul(0.5).add(0.3);
-    material.metalnessNode = float(0);
+    // Leaves shade each other: the tops see the sky, the undersides mostly see other leaves.
+    const open: Node = normalize(normalWorldGeometry).y.mul(0.5).add(0.5).mul(tone.y.mul(0.5).add(0.6));
+    const sky: Node = color.mul(uniform(weather.shade)).mul(open.mul(0.9).add(0.12));
     // Sun shining through thin leaves when looking towards it.
     const sun: Node = cameraViewMatrix.mul(vec4(uniform(weather.sunDirection), 0)).xyz;
     const through: Node = pow(clamp(dot(positionViewDirection.negate(), sun), 0, 1), 3);
-    material.emissiveNode = color.mul(vec3(1.1, 1.15, 0.45)).mul(uniform(weather.sunColor)).mul(through.mul(0.5).add(0.02)).mul(tone.y);
+    material.emissiveNode = color.mul(vec3(1.1, 1.15, 0.45)).mul(uniform(weather.sunColor)).mul(through.mul(0.5).add(0.02)).mul(tone.y).add(sky);
     const sway: Node = sin(time.mul(1.3).add(positionLocal.x.mul(0.8)).add(positionLocal.z.mul(0.6)).add(instanceIndex.toFloat()));
     material.positionNode = positionLocal.add(vec3(sway.mul(0.025), sway.mul(0.012), sway.mul(0.018)).mul(uv().y));
     return material;

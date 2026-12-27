@@ -23,7 +23,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const query = new URLSearchParams(location.search);
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
-    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color },
+    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade },
     query.get("mirror") !== "0",
   );
   if (materials.mirror) {

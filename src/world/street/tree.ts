@@ -5,10 +5,10 @@ import type { Point3 } from "./kit.ts";
 
 /** Five uneven clusters: bearing, distance from the trunk, height and radius. Heaviest to one side. */
 const CLUSTERS = [
-  [0.3, 4.2, 8.9, 2.9], [1.8, 4.6, 6.5, 2.1], [3.1, 2.6, 10.3, 2.2], [4.4, 5.6, 7.6, 3.1], [5.5, 2.6, 6.2, 1.5],
+  [0.3, 4.2, 8.3, 3.9], [1.8, 4.6, 6.7, 3.1], [3.1, 2.6, 9.1, 3.3], [4.4, 5.6, 7.5, 4.2], [5.5, 2.6, 6.4, 2.4],
 ];
 /** Leaf cards per square metre of a cluster's radius squared. */
-const DENSITY = 140;
+const DENSITY = 82;
 
 /** A rain tree: short thick trunk and heavy arms, each carrying its own flat cluster of leaves. */
 export function createRainTree(ctx: Context): Part {
@@ -53,7 +53,7 @@ export function createRainTree(ctx: Context): Part {
       ));
       const from = p % 2 ? end : elbow.map((v, k) => v + (end[k] - v) * 0.65) as Point3;
       bark(tube([from, [(from[0] + pad.x) / 2, (from[1] + pad.y) / 2 + 0.2, (from[2] + pad.z) / 2], [pad.x, pad.y - 0.1, pad.z]], 0.085, 5, 4, 0.3), 0.8);
-      const size = rand(0.85, 1.25), shade = rand(0.7, 1.15) * (0.75 + (height - 6) * 0.08);
+      const size = rand(1.05, 1.5), shade = rand(0.7, 1.15) * (0.75 + (height - 6) * 0.08);
       for (let k = 0; k < cards; k++) {
         const ca = rand(0, Math.PI * 2), cr = size * Math.sqrt(rand(0, 1));
         const centre = new Vector3(Math.cos(ca) * cr, rand(-0.28, 0.28) - 0.3 * (cr / size) ** 2, Math.sin(ca) * cr).add(pad);

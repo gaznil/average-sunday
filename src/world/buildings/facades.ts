@@ -8,6 +8,7 @@ import { openShop, shopLight } from "../street/openShop.ts";
 import { facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
+import { walkIns } from "./shells.ts";
 
 export interface Finish {
   surface: WallSurface;
@@ -15,6 +16,7 @@ export interface Finish {
 }
 
 interface Style {
+  backdrop?: GeometryBatch;
   finish: Finish;
   floors: number;
   height: number;
@@ -117,11 +119,16 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       const depth = art !== undefined ? 0.62 : verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
       plaster(start, a, low, high, 0.19);
       plaster(b, end, low, high, 0.19);
+      if (art === undefined && ground && walkIns.has(wall.buildingId)) {
+        // A deep fake shop on a return would poke through the inside plaster.
+        opening(a, b, low, high, .08, true);
+        continue;
+      }
       if (art === undefined) opening(a, b, low, high, depth, ground && !open);
       else {
         rand(0.52, 0.93); // Keep the wall and window variations aligned with the original opening.
         shopLight(batch, place, a, b);
-        addShopInterior(batch, atlas, place, interiorFor(SHOP_NAMES[art].category), x, w, low, high, depth);
+        addShopInterior(style.backdrop ?? batch, atlas, place, interiorFor(SHOP_NAMES[art].category), x, w, low, high, depth);
       }
       if (ground) {
         if (detail || verandah) {

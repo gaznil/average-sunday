@@ -25,6 +25,7 @@ Sources: [Google Maps Platform terms](https://cloud.google.com/maps-platform/ter
 at, to learn what stands there now. Nothing from it is in this repo: no frames, textures, tracing, faces, number plates or sign wording. Positions were judged by eye.
 It informed the central island only (`src/world/street/today.ts`: bollards, column, light masts, young tree), which is a commit of its own. The terms
 above may still forbid even that; the owner heard this and decided to keep it. If it ever has to go: drop that file and its call in `details.ts`.
+On the evening of 27 December 2026 the owner had the whole recording read again to correct the rest of the junction. The result, in our own words, is [CALTEX-TODAY.md](CALTEX-TODAY.md); the same limits hold.
 
 ## Rules
 - Show "© OpenStreetMap contributors" in the game.

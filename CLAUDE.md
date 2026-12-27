@@ -3,7 +3,7 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Steps 1 and 2 of 6 (look and speed test) are done. Step 3, the scene: the finished corner is approved (Gate 2), the whole junction is built with people, traffic and sound and waits for the owner's look and listen (Gate 3). First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Steps 1 to 3 of 6 (look, speed test, scene) are done; the owner approved the junction (Gate 3). Now step 4, one ride: [brief 12](docs/briefs/12-ride.md). First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).

@@ -27,7 +27,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   [speed test](SPEED-TEST.md): plain Three.js in WebGPU mode. Real map built, with open points in [MAP-DATA.md](MAP-DATA.md).
 - **Gate 2 passed.** The owner said yes on 27 December ("Gate 2 yes, fix the statue first"). The statue is now sculpted from the
   photo by `tools/statue/` (posed body plus cloth as a distance field, about 11,500 triangles).
-- **Gate 3 is built and waits for the owner's eyes and ears.** Everything is joined: 51 mapped buildings and four landmarks
+- **Gate 3 passed.** The owner said yes on 27 December ("Gate 3 yes, start the first ride in new chat"). Everything is joined: 51 mapped buildings and four landmarks
   ([brief 08](briefs/08-buildings.md)), 108 **invented** shops and houses on plots the map leaves empty (`tools/buildings/infill.mjs`
   writes `src/world/buildings/infill.ts`; the AKG garden stays empty), the street ([brief 09](briefs/09-street-life.md)), 28 people
   ([brief 10](briefs/10-people.md)), moving traffic, and sound ([brief 11](briefs/11-sound.md)).
@@ -40,22 +40,28 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
     and "road too bright" (near road 114 of 255, 108 in the picture).
   - Known weak points: window and shutter shapes repeat, the people are western models in local clothes, no Malayalam on any sign
     (our own rule so far; the owner decides).
-  - **Nobody has listened to the sound.** Only loudness and loops are checked. Horns, engines, footsteps and crowd need ears.
+  - The owner had the game open with sound on and said nothing about it, so the sound is still not confirmed good.
+  - Owner's feedback, kept for the Gate 4 batch: the live game looks softer than the result sheet, movement feels weak, Shift does not run.
+  - Fixed after the yes: the player sank 16 cm into the shop paving, so the feet were hidden. `playtest.mjs` now checks it.
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. The owner walks the junction with sound on and says yes or names what looks or sounds wrong.
-2. Then Gate 4, one ride. `src/world/traffic/rider.ts` already seats a person with both hands on the bar.
+1. Gate 4, one ride: [brief 12](briefs/12-ride.md), including the owner's movement and picture feedback.
+2. Then Gate 5, online.
+
+**How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
+run all checks once, show one result. Do not stop to fix or ask about each remark.
 
 ## Checks
 `npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`,
 `node tools/people/check.mjs`, `node tools/audio/check.mjs` (these can run together), then alone on the graphics chip:
 `node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60`. Builders working at the same time make the speed number wrong.
 
-Owner's notes: no Google Street View recordings (offered and declined, see MAP-DATA). A phone video from the junction may come.
+Owner's notes: no Google Street View recordings. The owner offered a screen recording of Google's view again on 27 December; it was not opened,
+copied or used, because Google's terms forbid it (see MAP-DATA). A phone video from the junction may come.
 Update the place to today's look later.
 
 ## Already researched, do not repeat

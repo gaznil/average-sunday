@@ -1,3 +1,5 @@
+import {inRing} from '../world/street/geo'
+import {apron,PAVEMENT} from '../world/street/placements'
 import * as T from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -63,7 +65,10 @@ export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeo
         const hit=world.castRay(ray,1,true,undefined,undefined,body)
         if(!hit) break
         ground=grounds.get(hit.collider.handle)??'soil'
-        p.set(x,ray.pointAt(hit.timeOfImpact).y,z)
+        let y=ray.pointAt(hit.timeOfImpact).y
+        // The shop paving is drawn by the street, not the map, so it has no ground of its own to stand on.
+        if(!grounds.has(hit.collider.handle)&&inRing(x,z,apron)){y=Math.max(y,PAVEMENT);ground='footpath'}
+        p.set(x,y,z)
         body.setTranslation({x,y:p.y+.94,z})
         distance+=Math.hypot(delta.x,delta.z)
       }

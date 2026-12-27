@@ -39,7 +39,10 @@ await run(async page=>{
   await page.mouse.down()
   await key.down('Shift')
   let arc=0,last=0,progress=Date.now(),checkpoint=0
-  while(arc<2*Math.PI){
+  let lap=0
+  // One lap and a half ends on the shops' side.
+  while(arc<3*Math.PI){
+    if(!lap&&arc>=2*Math.PI) lap=arc
     const [x,,z]=await position()
     const r=Math.hypot(x,z),a=Math.atan2(x,-z)
     arc+=Math.atan2(Math.sin(a-last),Math.cos(a-last))
@@ -55,5 +58,17 @@ await run(async page=>{
   await key.up('ArrowUp')
   await key.up('Shift')
   await page.mouse.up()
-  console.log('lap radians',arc,'finish',await position())
+  console.log('lap radians',lap,'finish',await position())
+  // The shop paving must carry the player: feet on top of it, not under it.
+  const out=Date.now()
+  while((await position())[2]<24){
+    assert(Date.now()-out<20000,'Never reached the shops '+await position())
+    await page.evaluate(()=>window.__SUNDAY__.walk(.4,180))
+    await page.waitForTimeout(350)
+  }
+  await page.waitForTimeout(600)
+  const paving=await position()
+  console.log({paving})
+  await page.screenshot({path:'captures/feet.png'})
+  assert(Math.abs(paving[1]-.16)<.03,'Sunk into the shop paving '+paving)
 })

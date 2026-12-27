@@ -154,7 +154,9 @@ for (const [name, layout] of Object.entries(LANDMARKS)) {
 if (playable.colliders.length !== rows.slice(2).reduce((sum, row) => sum + row.colliders, 0)) {
   failures.push("the building part lost landmark colliders");
 }
-if (signCount !== 2) failures.push("expected one atlas in each building part");
+if (all.object.children.filter(mesh => mesh.name === "sign").length !== 1) {
+  failures.push("expected one shared sign and interior draw in full building set");
+}
 checkNames(source, map, playable, ctx, failures);
 console.table(rows);
 console.table(stand);

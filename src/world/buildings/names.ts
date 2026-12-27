@@ -36,5 +36,5 @@ export const SHOP_NAMES: readonly ShopName[] = [
 export const CORNER_SHOP: ShopName & { local: readonly [number, number, number] } = {
   osmId: 7502643820, name: "Sheen Bakery", category: "Bakery",
   wall: [532550301, 1], point: { x: 8.2574, z: 35.2399 },
-  local: [-6.69, 3.32, -2.025],
+  local: [-6.69, 3.32, -5.675],
 };

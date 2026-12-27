@@ -1,4 +1,7 @@
 import type { Point } from "../map/parse.ts";
+import { SHOP_NAMES } from "./names.ts";
+import { interiorFor } from "./interiorArt.ts";
+import { addShopInterior } from "./storefront.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
 import { facade, scaleTint, wallFrame } from "./geometry.ts";
@@ -49,7 +52,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
   const count = width >= 1.65 ? Math.max(1, Math.round(width / (civil ? 3.5 : detail ? rand(2.85, 3.45) : 4.2))) : 0;
   const bay = width / Math.max(1, count);
 
-  const realBays = new Set<number>();
+  const realBays = new Map<number, number>();
   for (const sign of signs) {
     if (!count) continue;
     const along = sign.point ? ((sign.point.x - wall.b.x) * (wall.a.x - wall.b.x)
@@ -58,7 +61,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
     slots.sort((a, b) => Math.abs((a + 0.5) * bay - along) - Math.abs((b + 0.5) * bay - along));
     const slot = slots[0];
     if (slot === undefined) continue;
-    realBays.add(slot);
+    realBays.set(slot, sign.art);
     const w = Math.min(bay - 0.42, 4.1);
     const band = civil ? 0 : Math.min(0.59, storey * 0.2);
     const h = Math.min(band ? band * 0.84 : 0.43, w * 0.31);
@@ -107,26 +110,24 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       const start = i * bay, end = start + bay, x = (start + end) / 2;
       const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(0.84, bay * 0.31);
       const a = start + pier / 2, b = end - pier / 2, w = b - a;
-      const real = ground && realBays.has(i);
-      const open = verandah || (ground && width >= 2.8 && rand() < 0.19) || real;
+      const art = ground ? realBays.get(i) : undefined;
+      const open = verandah || (ground && width >= 2.8 && rand() < 0.19) || art !== undefined;
       // Taper the ground-floor colonnade back to the outline at the end bays.
-      const depth = verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
+      const depth = art !== undefined ? 0.62 : verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
       plaster(start, a, low, high, 0.19);
       plaster(b, end, low, high, 0.19);
-      opening(a, b, low, high, depth, ground && !open);
+      if (art === undefined) opening(a, b, low, high, depth, ground && !open);
+      else {
+        rand(0.52, 0.93); // Keep the wall and window variations aligned with the original opening.
+        addShopInterior(batch, atlas, place, interiorFor(SHOP_NAMES[art].category), x, w, low, high, depth);
+      }
       if (ground) {
         if (detail || verandah) {
           solid(surface, pier * 0.68, high - low, 0.19, [a - pier * 0.24, (low + high) / 2, 0.035], shade(0.88));
-          solid("concrete", w + 0.03, 0.11, depth + 0.12, [x, low, -depth / 2 + 0.04], 0.75);
+          if (art === undefined) solid("concrete", w + 0.03, 0.11, depth + 0.12, [x, low, -depth / 2 + 0.04], 0.75);
         }
-        if (real) {
-          face("lampWarm", a + 0.16, b - 0.16, high - 0.13, high - 0.075, -depth + 0.053);
-        }
-        if (real) {
-          face("wallWhite", a, b, low, high, -depth + 0.02, [0.67, 0.51, 0.36]);
-          face("wallWhite", a + 0.19, b - 0.19, low + 0.18, low + 0.93, -depth + 0.05, [0.56, 0.43, 0.32]);
-          face("concrete", a + 0.15, b - 0.15, low + 0.89, low + 0.96, -depth + 0.07, [0.94, 0.80, 0.60]);
-        } else if (open) {
+        if (art !== undefined) continue;
+        if (open) {
           face("metalDark", a + w * 0.28, b - w * 0.14, low, high - 0.11, -depth + 0.027, 0.72);
           face("glass", a + w * 0.31, b - w * 0.17, low + 0.48, high - 0.18, -depth + 0.033);
           face("concrete", b - w * 0.23, b - w * 0.20, low + 0.85, low + 1.17, -depth + 0.037, 1.2);

@@ -1,14 +1,15 @@
 import { Group } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
+import { addCornerShop } from "../street/cornerBuilding.ts";
 import { Batch, random } from "../street/kit.ts";
-import { SHOP_NAMES } from "./names.ts";
+import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
 import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
 import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
-import type { Shell } from "./shells.ts";
+import type { Shell, Wall } from "./shells.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -33,8 +34,22 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       (typeof key === "string" && REGIONAL.has(key) ? local : shared).add(key, geometry, tint, transform);
     },
   });
-  const atlas = makeSignAtlas(ctx.look);
-  let invented = 0;
+  const atlas = makeSignAtlas();
+  const namedShells = new Set(SHOP_NAMES.map(sign => sign.wall[0]));
+  const nearFronts: Wall[] = [], outerFronts: Wall[] = [];
+  for (const shell of shells) {
+    if (shell.name || namedShells.has(shell.buildingId) || shell.buildingId === CORNER_SHOP.wall[0]) continue;
+    const distance = distanceToShell(shell);
+    if (distance > 100) continue;
+    const fronts = distance <= 75 ? nearFronts : outerFronts;
+    for (const wall of shell.walls.slice(0, shell.rings[0].length)) {
+      if (wall.facesRoad && wall.distanceToRoad < 16 && Math.hypot(wall.a.x - wall.b.x, wall.a.z - wall.b.z) > 2.5) {
+        fronts.push(wall);
+      }
+    }
+  }
+  const inventedSigns = new Map([...nearFronts, ...outerFronts].slice(0, INVENTED_NAMES.length)
+    .map((wall, index) => [wall, SHOP_NAMES.length + 1 + index]));
 
   for (const shell of shells) {
     const rand = random(shell.buildingId);
@@ -52,14 +67,11 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     const centre = shell.rings[0].reduce((p, q) => ({ x: p.x + q.x / outer, z: p.z + q.z / outer }), { x: 0, z: 0 });
     const batch = region(centre.x, centre.z);
     rand();
-    const named = SHOP_NAMES.some(sign => sign.wall[0] === shell.buildingId);
     for (const [index, wall] of shell.walls.entries()) {
       const exterior = index < outer;
-      const retail = exterior && wall.facesRoad && wall.distanceToRoad < 16;
       const real = SHOP_NAMES.flatMap((sign, art) => sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
-      const wallWidth = Math.hypot(wall.a.x - wall.b.x, wall.a.z - wall.b.z);
-      const inventedFront = !named && !shell.name && near && retail && wallWidth > 2.5 && invented < INVENTED_NAMES.length;
-      const signs = inventedFront ? [{ art: SHOP_NAMES.length + invented++, point: undefined }] : real;
+      const invented = inventedSigns.get(wall);
+      const signs = invented === undefined ? real : [{ art: invented, point: undefined }];
       dressWall(batch, wall, {
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
         detail: (near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52))), civil: civil && exterior,
@@ -74,6 +86,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     const { x, z } = LANDMARKS[name];
     return buildLandmark(region(x, z), name);
   });
+  if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) addCornerShop(shared, atlas);
+  atlas.finish();
   shared.build(ctx.look, object);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];
   quarters.forEach((batch, index) => {
@@ -82,9 +96,10 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     object.add(group);
   });
   for (const mesh of object.children) {
-    if ("material" in mesh && mesh.material === atlas.material) mesh.material = atlas.paint();
+    if ("material" in mesh && mesh.material === atlas.material && "castShadow" in mesh) {
+      mesh.castShadow = mesh.receiveShadow = false;
+    }
     if (mesh.name === "contact") mesh.castShadow = false;
   }
-  atlas.material.dispose();
   return { object, colliders };
 }

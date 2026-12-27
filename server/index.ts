@@ -1,15 +1,18 @@
 import type * as CF from '@cloudflare/workers-types'
 import {freeScooters} from '../src/world/street/placements'
-import {reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
+import {decodeAvatar,encodeAvatar,MAX_AVATAR_TEXT} from '../src/core/avatar'
+import {checkedEvent} from './street'
+import {blocked,emptyPolicy,moderate,removed,type Policy} from './moderation'
+import {configured,relay,type RelayEnv} from './relay'
+import {choices,reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
 
 declare const WebSocketPair:typeof CF.WebSocketPair
 declare const WebSocketRequestResponsePair:typeof CF.WebSocketRequestResponsePair
 declare const Response:typeof CF.Response
 type Socket=CF.WebSocket
-type Env={ROOMS:CF.DurableObjectNamespace;/** For the tests: how long a left scooter stays, in ms. */LEFT_MS?:string}
-const day=86400000
+type Env=RelayEnv&{LOCAL_VOICE_TEST?:string;ROOMS:CF.DurableObjectNamespace;/** For the tests: how long a left scooter stays, in ms. */LEFT_MS?:string}
+
 const local=(host:string)=>['localhost','127.0.0.1','[::1]'].includes(host)
-const registry=(env:Env)=>env.ROOMS.getByName('safety')
 const deny=(status:number)=>new Response(null,{status})
 
 export default {
@@ -18,14 +21,11 @@ export default {
     if(url.pathname!=='/online') return deny(404)
     if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket') return deny(426)
     if(req.headers.get('Origin')!==url.origin||(!local(url.hostname)&&url.protocol!=='https:')) return deny(403)
-    // The random device secret stays out of URLs, SQLite and room packets.
     const token=req.headers.get('Sec-WebSocket-Protocol')?.match(/^sunday,\s*([0-9a-f]{32})$/)?.[1]
     if(!token) return deny(400)
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))
-    const id=Array.from(new Uint8Array(digest).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')
-    const policy=await registry(env).fetch('https://internal/check/'+id)
-    if(!policy.ok) return deny(policy.status)
-    const headers={Upgrade:'websocket',id,hidden:await policy.text(),direct:String(local(url.hostname))}
+    // Only the edge supplies the address. No client-supplied forwarding or identity headers.
+    const network=req.headers.get('CF-Connecting-IP')||'unknown'
+    const headers={Upgrade:'websocket',token,network,direct:String(local(url.hostname)&&env.LOCAL_VOICE_TEST==='1')}
     for(let i=1;i<=8;i++){
       const room='caltex-'+i
       const res=await env.ROOMS.getByName(room).fetch('https://internal/'+room,{headers})
@@ -36,22 +36,23 @@ export default {
 }
 
 interface Session {
-  id:string;name:string;look:number;mic:boolean;bike:number;pose?:Pose
-  hidden:string[];links:string[];time:number;credit:number;bad:number;at:number;metres:number;direct:boolean
+  id:string;name:string;avatar:string;mic:boolean;bike:number;pose?:Pose
+  salt:string;network:string;joined:number;vehicle:number;drivingSince:number;pushAt:number;pushing:boolean
+  nextQuick:number;nextEvent:number;nextRelay:number;relayUntil:number
+  links:string[];time:number;credit:number;bad:number;at:number;metres:number;direct:boolean
 }
 const point=({x,y,z,yaw}:Point)=>({x,y,z,yaw})
 const home=freeScooters.map(p=>point({...p,y:p.y??0}))
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
-const visible=(a:Session,b:Session)=>a!==b&&!a.hidden.includes(b.id)&&!b.hidden.includes(a.id)
 function send(ws:Socket,msg:Reply){
   if(ws.readyState===1) ws.send(JSON.stringify(msg))
 }
 const bounds={x:146,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
-function valid(p:Pose){
+function valid(p:Pose,driving:boolean){
   return p&&['foot','on','off','riding'].includes(p.phase)&&p.seat>=0&&
     Object.keys(p).length===Object.keys(bounds).length+1&&
     (Object.keys(bounds) as (keyof typeof bounds)[]).every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<=bounds[k])&&
-    Math.hypot(p.x,p.z)<=146.01&&(p.phase!=='foot'||(Math.abs(p.v)<=4.3&&!p.seat&&!p.dx&&!p.dy&&!p.dz))
+    Math.hypot(p.x,p.z)<=146.01&&(p.phase!=='foot'||((driving||Math.abs(p.v)<=4.3)&&!p.seat&&!p.dx&&!p.dy&&!p.dz))
 }
 
 export class Room {
@@ -60,60 +61,44 @@ export class Room {
   private since:number[]
   private tidying=false
   private pending=false
+  private salt=crypto.randomUUID() as string
+  private policy=emptyPolicy()
+  private visible=(a:Session,b:Session)=>a!==b&&!blocked(this.policy,a.id,b.id)
   constructor(private ctx:CF.DurableObjectState,private env:Env){
     for(const ws of ctx.getWebSockets()) this.members.set(ws,ws.deserializeAttachment())
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))
     this.parked=ctx.storage.kv.get<Point[]>('parked')??[...home]
     this.since=home.map(()=>Date.now())
     if(this.members.size) this.tidy()
-    if(ctx.id.name==='safety'){
-      ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS blocks(a TEXT,b TEXT,PRIMARY KEY(a,b));
-        CREATE TABLE IF NOT EXISTS reports(a TEXT,b TEXT,reason TEXT,t INTEGER);
-        CREATE TABLE IF NOT EXISTS bans(id TEXT PRIMARY KEY,until INTEGER)`)
+    // Hibernation keeps socket attachments. The room salt exists only while occupied.
+    if(this.members.size){
+      this.salt=this.members.values().next().value!.salt
+      this.policy=ctx.storage.kv.get<Policy>('policy')??emptyPolicy()
     }
   }
 
-  // Shared moderation for all eight rooms. Only the Worker can reach these routes.
-  private async safety(path:string[]){
-    const [action,a,b,reason]=path,sql=this.ctx.storage.sql,now=Date.now()
-    if(action==='check'){
-      if(sql.exec('SELECT 1 FROM bans WHERE id=? AND until>?',a,now).toArray().length) return deny(403)
-      return Response.json(sql.exec('SELECT b AS id FROM blocks WHERE a=? UNION SELECT a AS id FROM blocks WHERE b=?',a,a).toArray().map(r=>r.id))
+  async fetch(req:CF.Request):Promise<CF.Response>{
+    const room=new URL(req.url).pathname.slice(1)
+    const salt=this.salt
+    const tag=async(key:string)=>{
+      const bytes=new TextEncoder().encode(salt+':'+key+':'+req.headers.get(key))
+      const digest=await crypto.subtle.digest('SHA-256',bytes)
+      return Array.from(new Uint8Array(digest).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('')
     }
-    sql.exec('INSERT OR IGNORE INTO blocks VALUES(?,?)',a,b)
-    if(action==='report'){
-      sql.exec('INSERT INTO reports VALUES(?,?,?,?)',a,b,decodeURIComponent(reason),now)
-      const count=sql.exec('SELECT COUNT(DISTINCT a) AS n FROM reports WHERE b=? AND t>?',b,now-3600000).one().n
-      if(Number(count)>=3) sql.exec('INSERT OR REPLACE INTO bans VALUES(?,?)',b,now+day)
-      if(await this.ctx.storage.getAlarm()===null) await this.ctx.storage.setAlarm(now+30*day)
-      if(Number(count)>=3) return new Response('remove')
-    }
-    return new Response('ok')
-  }
-  async alarm(){
-    const sql=this.ctx.storage.sql,now=Date.now()
-    sql.exec('DELETE FROM reports WHERE t<=?',now-30*day)
-    sql.exec('DELETE FROM bans WHERE until<=?',now)
-    const next=sql.exec('SELECT MIN(t) AS t FROM reports').one().t
-    if(next!==null) await this.ctx.storage.setAlarm(Number(next)+30*day)
-  }
-
-  fetch(req:CF.Request){
-    const path=new URL(req.url).pathname.slice(1).split('/')
-    if(this.ctx.id.name==='safety') return this.safety(path)
-    const room=path[0],id=req.headers.get('id')!
-    for(const [socket,m] of this.members) if(m.id===id) this.leave(socket,4001)
+    const [id,network]=await Promise.all([tag('token'),tag('network')])
+    if(salt!==this.salt) return this.fetch(req)
+    if(removed(this.policy,{id,network})) return deny(409)
+    for(const [socket,m] of this.members) if(m.id===id) this.leave(socket,4001,true)
     if(this.members.size>=16) return deny(409)
     const [client,ws]=Object.values(new WebSocketPair())
-    const used=new Set([...this.members.values()].map(m=>m.name))
-    let name=''
-    do{name=['Mango','Lotus','Coconut','Jasmine','Pepper','Cashew'][Math.floor(Math.random()*6)]+' '+(10+Math.floor(Math.random()*90))}while(used.has(name))
-    const m:Session={id,name,look:parseInt(id.slice(0,2),16)%4,hidden:JSON.parse(req.headers.get('hidden')!),links:[],
-      bike:-1,mic:false,time:Date.now(),credit:24,bad:0,at:0,metres:0,direct:req.headers.get('direct')==='true'}
+    const now=Date.now()
+    const m:Session={id,salt,network,joined:now,name:'',avatar:'',vehicle:-1,drivingSince:0,pushing:true,
+      pushAt:0,nextQuick:0,nextEvent:0,nextRelay:0,relayUntil:0,links:[],
+      bike:-1,mic:false,time:now,credit:24,bad:0,at:0,metres:0,direct:req.headers.get('direct')==='true'}
     this.ctx.acceptWebSocket(ws)
     this.members.set(ws,m)
     ws.serializeAttachment(m)
-    send(ws,{type:'welcome',id,room,rtc:m.direct?{iceServers:[]}:null})
+    send(ws,{type:'welcome',id,room,time:now,rtc:m.direct?{iceServers:[]}:null,relay:!m.direct&&configured(this.env)})
     this.schedule()
     return new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':'sunday'}})
   }
@@ -128,14 +113,14 @@ export class Room {
       const choices=new Map<Session,Session[]>()
       for(const a of all){
         const range=(b:Session)=>distance(a.pose!,b.pose!)
-        choices.set(a,!a.mic||!a.pose?[]:all.filter(b=>b.pose&&b.mic&&visible(a,b)&&range(b)<=(a.links.includes(b.id)?36:30))
+        choices.set(a,!a.mic||!a.pose?[]:all.filter(b=>b.pose&&b.mic&&this.visible(a,b)&&range(b)<=(a.links.includes(b.id)?36:30))
           .sort((b,c)=>range(b)-range(c)).slice(0,6))
       }
       for(const [ws,a] of this.members){
         const people:Visitor[]=[]
-        for(const b of all) if(b.pose&&visible(a,b)){
-          const {id,name,bike,mic,look}=b
-          people.push({...b.pose,id,name,bike,mic,look})
+        for(const b of all) if(b.pose&&this.visible(a,b)){
+          const {id,name,bike,mic,avatar,pushing,vehicle}=b
+          people.push({...b.pose,id,name,bike,mic,avatar,pushing,vehicle})
         }
         const links=choices.get(a)!.filter(b=>choices.get(b)!.includes(a)).map(b=>b.id)
         if(links.join()!==a.links.join()){a.links=links;ws.serializeAttachment(a)}
@@ -170,16 +155,29 @@ export class Room {
       this.tidy()
     },stay/3)
   }
-  private leave(ws:Socket,code:number){
+  private leave(ws:Socket,code:number,replacing=false){
     const m=this.members.get(ws)
     if(!m) return
     this.members.delete(ws)
     this.release(m)
+    if(!this.members.size&&!replacing){
+      this.policy=emptyPolicy()
+      this.salt=crypto.randomUUID()
+      this.ctx.storage.kv.delete('policy')
+    }
     if(ws.readyState===1) ws.close(code)
     this.schedule()
   }
   webSocketClose(ws:Socket){this.leave(ws,1000)}
   webSocketError(ws:Socket){this.leave(ws,1011)}
+
+  private broadcast(m:Session,msg:Reply,also?:Session){
+    for(const [ws,b] of this.members){
+      if(!b.pose||!m.pose||distance(m.pose,b.pose)>32||b!==m&&!this.visible(m,b)) continue
+      if(also&&also!==b&&!this.visible(also,b)) continue
+      send(ws,msg)
+    }
+  }
 
   async webSocketMessage(ws:Socket,raw:string|ArrayBuffer){
     const m=this.members.get(ws)
@@ -188,15 +186,34 @@ export class Room {
     m.credit=Math.min(24,m.credit+(now-m.time)*.012)-1
     m.time=now
     const bad=()=>{if(++m.bad>=5) this.leave(ws,4000);else ws.serializeAttachment(m)}
-    if(m.credit<0||typeof raw!=='string'||raw.length>16384||/[^ -~]/.test(raw)) return bad()
+    if(m.credit<0||typeof raw!=='string'||raw.length>16384) return bad()
     let c:Command
     try{c=JSON.parse(raw)}catch{return bad()}
     if(!c||typeof c.type!=='string'||(c.type!=='signal'&&raw.length>640)) return bad()
-    if(c.type==='move'){
+    if(c.type==='clock'&&Number.isFinite(c.sent)){
+      send(ws,{type:'clock',sent:c.sent,time:now})
+      ws.serializeAttachment(m)
+      return
+    }
+    if(c.type==='relay'&&!m.direct&&configured(this.env)&&now>=m.nextRelay){
+      m.nextRelay=now+60000
+      ws.serializeAttachment(m)
+      const rtc=await relay(this.env)
+      if(!this.members.has(ws)) return
+      m.relayUntil=rtc?now+900000:0
+      if(!rtc) m.mic=false
+      send(ws,{type:'relay',rtc})
+    }else if(c.type==='profile'){
+      const a=decodeAvatar(c.avatar)
+      if(!a||c.avatar.length>MAX_AVATAR_TEXT||encodeAvatar(a)!==c.avatar||typeof c.pushing!=='boolean') return bad()
+      m.avatar=c.avatar;m.name=a.name;m.pushing=c.pushing
+    }else if(!m.avatar) return bad()
+    else if(c.type==='move'){
       const p=c.pose
-      if(!valid(p)||(p.phase!=='foot'&&m.bike<0)) return bad()
+      if(!valid(p,m.vehicle>=0)||(p.phase!=='foot'&&m.bike<0)) return bad()
       const riding=m.bike>=0
-      const budget=Math.min(riding?15:6,m.metres+(now-m.at)*(riding?.014:.005))
+      const motor=riding||m.vehicle>=0
+      const budget=Math.min(motor?15:6,m.metres+(now-m.at)*(motor?.021:.005))
       const d=m.pose?distance(m.pose,p):0
       const transition=riding&&(p.phase==='foot'||m.pose?.phase==='foot')
       if(transition){
@@ -207,14 +224,45 @@ export class Room {
       m.pose=p
     }else if(c.type==='take'){
       const i=c.bike
-      if(!Number.isInteger(i)||!this.parked[i]||!m.pose||m.bike!==-1||distance(m.pose,this.parked[i])>2.7) return bad()
+      if(!Number.isInteger(i)||!this.parked[i]||!m.pose||m.bike!==-1||m.vehicle>=0||distance(m.pose,this.parked[i])>2.7) return bad()
       if(![...this.members.values()].some(b=>b.bike===i)) m.bike=i
       send(ws,{type:'take',bike:m.bike})
-    }else if(c.type==='mic'&&typeof c.on==='boolean'&&m.direct){
+    }else if(c.type==='event'){
+      if(!m.pose) return bad()
+      const event=checkedEvent(c.event,m.pose,m.vehicle)
+      if(c.event?.kind==='take'&&c.event.action==='take'){
+        if(!event||now<m.nextEvent||m.bike>=0||[...this.members.values()].some(b=>b.vehicle===event.vehicleId)){
+          send(ws,{type:'loan',vehicle:-1})
+          ws.serializeAttachment(m)
+          return
+        }
+        m.vehicle=event.vehicleId!;m.drivingSince=now;m.metres=3
+        send(ws,{type:'loan',vehicle:m.vehicle})
+      }else if(!event) return bad()
+      else if(event.action==='return'){
+        m.vehicle=-1;m.metres=6
+      }else if(now<m.nextEvent){ws.serializeAttachment(m);return}
+      m.nextEvent=now+(event.kind==='take'?350:250)
+      this.broadcast(m,{type:'event',event,from:m.id,playerX:m.pose.x,playerZ:m.pose.z})
+    }else if(c.type==='quick'){
+      if(!m.pose||!choices.includes(c.choice)) return bad()
+      if(now>=m.nextQuick){
+        m.nextQuick=now+1200
+        this.broadcast(m,{type:'quick',from:m.id,choice:c.choice})
+      }
+    }else if(c.type==='push'){
+      const b=[...this.members.values()].find(b=>b.id===c.to)
+      if(b&&this.visible(m,b)&&m.pushing&&b.pushing&&m.pose?.phase==='foot'&&b.pose?.phase==='foot'&&
+        m.vehicle<0&&b.vehicle<0&&m.bike<0&&b.bike<0&&distance(m.pose,b.pose)<=1.8&&now-Math.max(b.pushAt,m.pushAt)>=2000){
+        m.pushAt=b.pushAt=now
+        for(const [socket,target] of this.members) if(target===b) socket.serializeAttachment(b)
+        this.broadcast(m,{type:'push',from:m.id,to:b.id},b)
+      }
+    }else if(c.type==='mic'&&typeof c.on==='boolean'&&(!c.on||m.direct||now<m.relayUntil)){
       m.mic=c.on
     }else if(c.type==='block'||c.type==='report'||c.type==='signal'){
       const target=[...this.members].find(([,b])=>b.id===c.to)
-      if(!target||!visible(m,target[1])) return bad()
+      if(!target||!this.visible(m,target[1])) return bad()
       const [other,b]=target
       if(c.type==='signal'){
         if(!m.mic||!b.mic||!m.links.includes(b.id)||!['offer','answer'].includes(c.kind)||
@@ -224,13 +272,9 @@ export class Room {
         return
       }
       if(c.type==='report'&&!reasons.includes(c.reason)) return bad()
-      m.hidden.push(b.id);b.hidden.push(m.id)
-      ws.serializeAttachment(m);other.serializeAttachment(b)
-      this.schedule()
-      const reason=c.type==='report'?c.reason:''
-      const res=await registry(this.env).fetch('https://internal/'+[c.type,m.id,b.id,encodeURIComponent(reason)].join('/'))
-      if(await res.text()==='remove') for(const [s,p] of this.members) if(p.id===b.id) this.leave(s,4003)
-      return
+      const kick=moderate(this.policy,m,b,c.type==='report',now)
+      this.ctx.storage.kv.put('policy',this.policy)
+      if(kick) this.leave(other,4003)
     }else return bad()
     ws.serializeAttachment(m)
     this.schedule()

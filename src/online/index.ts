@@ -5,7 +5,10 @@ import type {Ride} from '../core/ride'
 import type {Walker} from '../core/player'
 import type {Audio} from '../audio'
 import type {createPeople} from '../people'
-import type {Command,Pose,Reply} from './protocol'
+import {actions,gestures,type Command,type Pose,type Reply,type StreetEvent} from './protocol'
+import {getGame,clock} from './world'
+import {pose as animate,type Motion} from './motion'
+import {wheel} from './wheel'
 import {panel} from './panel'
 import {visitors} from './visitors'
 import {calls} from './voice'
@@ -21,30 +24,68 @@ function identity(){
 }
 
 export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople>>,ride:Ride,player:Walker,body:Actor,patch:Mesh,audio:Audio){
-  const forced=new URLSearchParams(location.search).get('online')==='0'
+  const game=getGame(ctx)!
+  const lights=game&&clock(game)
+  const forced=!game||new URLSearchParams(location.search).get('online')==='0'
   let solo=forced||import.meta.env.DEV,ws:WebSocket|null=null,retry=0,timer=0,heartbeat=0,last='',pending=false
   let id='',room='',pong=0,lastSent=0
   function send(c:Command){if(ws?.readyState===1) ws.send(JSON.stringify(c))}
   const voice=calls(audio,send,refresh)
-  const guests=visitors(ctx,people,ride,patch,voice)
+  let pushing=true,avatar='',motion:Motion|null=null,vehicle=-1,claim=false,renew=0
+  const guests=visitors(game,ctx,people,ride,patch,voice)
   const ui=panel(voice,send,()=>{
     solo=!solo
     if(solo) disconnect()
     else connect()
-  },forced)
+  },forced,on=>{pushing=on;profile()})
+  function profile(){
+    avatar=body.code
+    send({type:'profile',avatar,pushing})
+  }
+  function free(){return !!room&&!ctx.params.cam&&!game.input.holds.size&&ride.phase==='foot'&&vehicle<0}
+  function push(){
+    if(!free()||!pushing) return false
+    const target=guests.closest()
+    if(!target) return false
+    publish()
+    send({type:'push',to:target.id})
+    return true
+  }
+  const quick=wheel(choice=>send({type:'quick',choice}),push,free)
+  for(const kind of Object.keys(actions) as StreetEvent['kind'][]) game?.events.addEventListener(kind,e=>{
+    const d=(e as CustomEvent<StreetEvent&{playerId:string}>).detail
+    if(!room||d.playerId!==id) return
+    const {action,id:who,x,y,z,vehicleId,text}=d
+    if(kind==='take'&&vehicleId!==undefined){
+      const v=game.traffic.vehicles[vehicleId]
+      if(action==='take'){publish();vehicle=vehicleId;claim=true}
+      else {
+        if(vehicle<0) return
+        vehicle=-1;claim=false
+      }
+      send({type:'event',event:{kind,action,id:who,x:v.x,y:0,z:v.z,vehicleId,text}})
+    }else{
+      publish()
+      send({type:'event',event:{kind,action,id:who,x,y,z,text}})
+    }
+  })
   function refresh(){ui(!!room,guests.read(),solo)}
   function disconnect(){
     window.clearTimeout(timer);window.clearInterval(heartbeat)
     const old=ws;ws=null;old?.close()
+    clearTimeout(renew);lights?.reset();quick.show(false)
+    motion=null;claim=false;vehicle=-1
     id=room=last='';pending=false
     voice.configure(null);guests.receive([]);ride.share(null)
     refresh()
     if(!solo) timer=window.setTimeout(connect,Math.min(20000,600*2**retry++)*(.75+Math.random()*.5))
   }
   function publish(){
-    if(!room||pending) return
+    if(!room||pending||claim) return
+    if(body.code!==avatar) profile()
+    const car=game.traffic.vehicles[vehicle]
     const s=ride.mine,root=body.root,{x,y,z}=player.p,rot=root.rotation
-    const pose:Pose={x,y,z,phase:ride.phase,yaw:s?.yaw??rot.y,v:s?.v??player.speed,
+    const pose:Pose={x:car?.x??x,y,z:car?.z??z,phase:ride.phase,yaw:car?.yaw??s?.yaw??rot.y,v:car?.v??s?.v??player.speed,
       lean:s?.lean??rot.z,pitch:s?.pitch??rot.x,steer:s?.steer??0,seat:s?ride.seat:0,
       dx:s?root.position.x-x:0,dy:s?root.position.y-y:0,dz:s?root.position.z-z:0,facing:rot.y}
     const raw=JSON.stringify({type:'move',pose},(_,v)=>typeof v==='number'?Math.round(v*1000)/1000:v)
@@ -55,10 +96,15 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   function receive(msg:Reply){
     switch(msg.type){
       case 'welcome':
-        if(ride.mine){disconnect();return}
+        if(ride.mine||game.input.holds.has('borrow')){disconnect();return}
         window.clearTimeout(timer)
         id=msg.id;room=msg.room;retry=0
+        lights.sync(msg.time)
+        send({type:'clock',sent:performance.now()})
+        profile()
+        quick.show(true)
         voice.configure(msg.rtc)
+        if(msg.relay) send({type:'relay'})
         ride.share(bike=>{
           if(pending) return
           publish();pending=true;send({type:'take',bike})
@@ -68,13 +114,47 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
         pong=Date.now()
         heartbeat=window.setInterval(()=>{
           if(Date.now()-pong>35000) disconnect()
-          else if(ws?.readyState===1) ws.send('ping')
+          else if(ws?.readyState===1){ws.send('ping');send({type:'clock',sent:performance.now()})}
         },20000)
         break
       case 'take':
         window.clearTimeout(timer);pending=false
         ride.grant(msg.bike)
         break
+      case 'clock': lights.sync(msg.time,msg.sent);return
+      case 'relay':
+        voice.renew(msg.rtc)
+        if(msg.rtc) renew=window.setTimeout(()=>send({type:'relay'}),720000)
+        break
+      case 'loan':
+        claim=false
+        if(msg.vehicle<0&&vehicle>=0){
+          vehicle=-1
+          // Social owns the brakes and dismount. Use the same give-back action as its button.
+          window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))
+          quick.say('Someone else took it')
+        }
+        return
+      case 'event': {
+        if(msg.from===id) return
+        const {event,from,playerX,playerZ}=msg
+        game.events.dispatchEvent(new CustomEvent(event.kind,{detail:{...event,playerId:from,playerX,playerZ}}))
+        guests.express(from,event.text??event.action,event.kind==='shove'?'Push':undefined)
+        return
+      }
+      case 'quick':
+        if(msg.from!==id) guests.express(msg.from,msg.choice,msg.choice)
+        else {
+          quick.say(msg.choice)
+          if(msg.choice==='Wave') body.react('wave')
+          else if(gestures.some(k=>k===msg.choice)) motion={kind:msg.choice,start:performance.now()}
+        }
+        return
+      case 'push':
+        if(msg.from!==id) guests.express(msg.from,'','Push')
+        if(msg.to!==id) guests.express(msg.to,'','Stumble')
+        if((msg.to===id||msg.from===id)&&pushing) motion={kind:msg.to===id?'Stumble':'Push',start:performance.now()}
+        return
       case 'signal': void voice.signal(msg);return
       case 'snapshot':
         ride.park(msg.data.bikes)
@@ -87,7 +167,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   function connect(){
     if(solo||ws) return
     // Finish a solo ride before joining a room where that scooter may already be taken.
-    if(ride.mine){timer=window.setTimeout(connect,1000);return}
+    if(ride.mine||game.input.holds.has('borrow')){timer=window.setTimeout(connect,1000);return}
     try{
       const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/online',['sunday',identity()])
       ws=socket
@@ -105,12 +185,19 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     }catch{disconnect()}
   }
   refresh();connect()
-  return {obstacles:guests.obstacles,avoid:guests.avoid,
-    read:()=>({state:room?'online':'alone',id,room,others:guests.read(),voice:voice.state}),
-    update(dt:number){
+  return {push,afterFrame(){
       if(!room) return
+      quick.nearby(pushing&&free()&&!!guests.closest())
+      if(motion&&(!free()||!animate(body,motion,performance.now()))) motion=null
+    },obstacles:guests.obstacles,avoid:guests.avoid,
+    read:()=>({state:room?'online':'alone',id,room,pushing,vehicle,motion:motion?.kind,others:guests.read(),voice:voice.state}),
+    update(dt:number){
+      if(!room||game.input.holds.has('menu')) return
       try{
-        if(performance.now()-lastSent>=125) publish()
+        if(performance.now()-lastSent>=125){
+          publish()
+          lastSent=performance.now()
+        }
         guests.update(dt,player.p)
       }catch(error){console.warn('Playing alone',error);disconnect()}
     }}

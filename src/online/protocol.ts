@@ -10,17 +10,39 @@ export interface Pose extends Point {
   // Animated root relative to the vehicle during mounting and dismounting.
   dx:number;dy:number;dz:number;facing:number
 }
-export interface Visitor extends Pose {id:string;name:string;bike:number;mic:boolean;look:number}
+export const messages=['Hello!','Follow me','Wait!','Tea?','Thanks!','Sorry!','Yes','See you!'] as const
+export const gestures=['Wave','Namaste','Dance','Clap'] as const
+export const choices=[...messages,...gestures] as const
+export type Choice=typeof choices[number]
+export const actions={bump:['bump','block','horn','close'],talk:['talk','tea','bye'],shove:['shove'],take:['take','return']}
+export interface StreetEvent {
+  kind:keyof typeof actions;action:string;id:string;x:number;y:number;z:number;vehicleId?:number;text?:string
+}
+export interface Visitor extends Pose {
+  id:string;name:string;bike:number;mic:boolean;avatar:string;vehicle:number;pushing:boolean
+}
 export interface Snapshot {people:Visitor[];bikes:(Point|null)[];links:string[]}
 export type Command =
+  | {type:'profile';avatar:string;pushing:boolean}
   | {type:'move';pose:Pose}
   | {type:'take';bike:number}
+  | {type:'event';event:StreetEvent}
+  | {type:'push';to:string}
+  | {type:'quick';choice:Choice}
   | {type:'block';to:string}
   | {type:'report';to:string;reason:typeof reasons[number]}
   | {type:'mic';on:boolean}
+  | {type:'relay'}
+  | {type:'clock';sent:number}
   | {type:'signal';to:string;kind:'offer'|'answer';sdp:string}
 export type Reply =
-  | {type:'welcome';id:string;room:string;rtc:RTCConfiguration|null}
+  | {type:'welcome';id:string;room:string;time:number;rtc:RTCConfiguration|null;relay:boolean}
+  | {type:'clock';sent:number;time:number}
+  | {type:'relay';rtc:RTCConfiguration|null}
   | {type:'snapshot';data:Snapshot}
+  | {type:'event';from:string;event:StreetEvent;playerX:number;playerZ:number}
+  | {type:'loan';vehicle:number}
+  | {type:'push';from:string;to:string}
+  | {type:'quick';from:string;choice:Choice}
   | {type:'take';bike:number}
   | {type:'signal';from:string;kind:'offer'|'answer';sdp:string}

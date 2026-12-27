@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
+import {emptyPolicy,moderate,removed,blocked} from '../../server/moderation.ts'
+import {relay} from '../../server/relay.ts'
 import WebSocket from 'ws'
 
-export async function socket(origin,token=randomBytes(16).toString('hex'),source=origin,start={}){
+export async function socket(origin,token=randomBytes(16).toString('hex'),source=origin,start={},avatar='103000121.Rider'){
   const ws=new WebSocket(origin.replace('http','ws')+'/online',['sunday',token],{origin:source,handshakeTimeout:5000})
+  const received=[]
   let hello,latest,code,error,taken
   ws.on('error',e=>{error=e})
   ws.on('close',n=>{code=n})
   ws.on('message',raw=>{
     if(String(raw)==='pong') return
     const m=JSON.parse(raw)
+    if(['loan','event','quick','push','clock'].includes(m.type)) received.push(m)
     if(m.type==='welcome') hello=m
     if(m.type==='snapshot') latest=m.data
     if(m.type==='take') taken=m.bike
@@ -19,8 +23,9 @@ export async function socket(origin,token=randomBytes(16).toString('hex'),source
   if(error||!hello) throw error??Error('No greeting')
   const pose={phase:'foot',x:11,y:.17,z:-22,yaw:0,v:0,lean:0,pitch:0,steer:0,seat:0,dx:0,dy:0,dz:0,facing:0,...start}
   const send=msg=>ws.send(JSON.stringify(msg))
+  send({type:'profile',avatar,pushing:true})
   send({type:'move',pose})
-  return {ws,token,send,pose,...hello,get data(){return latest},get closed(){return code},get taken(){return taken}}
+  return {ws,token,send,pose,received,...hello,get data(){return latest},get closed(){return code},get taken(){return taken}}
 }
 async function until(fn,what){
   for(let i=0;i<120;i++){
@@ -46,6 +51,21 @@ async function homecoming(c,[x,z]){
   c.ws.close()
 }
 export async function protocol(origin){
+  assert.equal(await relay({}),null)
+  const member=(id,network=id)=>({id,network,joined:100})
+  const policy=emptyPolicy(),victim=member('target')
+  const vote=(m,t=120100)=>moderate(policy,m,victim,true,t)
+  assert(!vote(member('new'),120099))
+  assert(blocked(policy,'new','target'))
+  assert(!vote(member('self','target')))
+  assert(!vote(member('one')))
+  assert(!vote(member('one')))
+  assert(!vote(member('tab','one')))
+  assert(!removed(policy,victim))
+  assert(vote(member('two')))
+  assert(removed(policy,victim)&&removed(policy,member('fresh','target')))
+  assert(!removed(emptyPolicy(),victim))
+  console.log('Two-minute boundary, duplicate device/network, room removal, reset and no TURN configuration passed')
   const clients=[]
   async function join(start){
     const c=await socket(origin,undefined,undefined,start)
@@ -57,19 +77,67 @@ export async function protocol(origin){
     const [x,z]=[54.8,-37.42]
     await homecoming(await join({x:x-1,z}),[x,z])
     console.log('A scooter left behind goes back to its stand')
-    const [target,...others]=await Promise.all(Array.from({length:5},()=>join()))
+    const [target,...others]=await Promise.all(Array.from({length:8},()=>join({x:45.3,z:-34.8})))
     const junk=others.pop()
-    await until(()=>target.data?.people.length===4,'five members')
+    await until(()=>clients.slice(1).every(c=>c.room===target.room&&c.data?.people.length===7),'eight members')
     assert(!JSON.stringify(target.data).includes(junk.token))
+    const [a,b]=others
+    const heard=(type)=>target.received.filter(m=>m.type===type)
+    a.send({type:'clock',sent:7})
+    await until(()=>a.received.some(m=>m.type==='clock'&&m.sent===7&&Number.isFinite(m.time)),'server clock')
+    a.send({type:'profile',avatar:'199999999.Bad',pushing:true})
+    a.send({type:'profile',avatar:'103000121.MoreThanFourteenLetters',pushing:true})
+    a.send({type:'quick',choice:'Hello!'})
+    a.send({type:'quick',choice:'Sorry!'})
+    a.send({type:'push',to:target.id})
+    b.send({type:'push',to:target.id})
+    await until(()=>heard('push').length&&heard('quick').length,'nearby interactions')
+    await wait(200)
+    assert.equal(heard('push').length,1)
+    assert.equal(heard('quick').length,1)
+    assert.equal(target.data.people.find(p=>p.id===a.id).avatar,'103000121.Rider')
+    const event={id:'bus queue 2',x:45.3,z:-34.85,y:.16,kind:'talk',action:'talk'}
+    a.send({type:'event',event:{...event,x:100}})
+    for(const kind of ['talk','shove','bump']){
+      a.send({type:'event',event:{...event,kind,action:kind,text:'not a game line'}})
+      a.send({type:'event',event})
+      await wait(310)
+    }
+    assert.deepEqual(heard('event').map(m=>m.event.kind),['talk','shove','bump'])
+    assert(heard('event').every(m=>!m.event.text))
+    const loan={...event,kind:'take',id:'driver',action:'take',vehicleId:1}
+    a.send({type:'event',event:{...loan,x:75}})
+    await until(()=>a.received.some(m=>m.type==='loan'&&m.vehicle===-1),'distant pickup denied')
+    a.received.length=0
+    for(const c of [a,b]) c.send({type:'event',event:loan})
+    await until(()=>[a,b].every(c=>c.received.some(m=>m.type==='loan')),'competing claims')
+    const winners=[a,b].filter(c=>c.received.some(m=>m.type==='loan'&&m.vehicle===1))
+    assert.equal(winners.length,1)
+    await until(()=>target.data.people.filter(p=>p.vehicle===1).length===1,'one holder')
+    winners[0].send({type:'event',event:{...loan,action:'return'}})
+    await until(()=>target.data.people.every(p=>p.vehicle===-1),'returned')
+    await wait(900)
+    const pref=(c,pushing)=>c.send({type:'profile',avatar:'103000121.Rider',pushing})
+    pref(target,false)
+    await until(()=>a.data.people.find(p=>p.id===target.id)?.pushing===false,'opt-out')
+    a.send({type:'push',to:target.id})
+    target.send({type:'push',to:a.id})
+    await wait(150)
+    assert.equal(heard('push').length,1)
+    pref(target,true)
+    await until(()=>a.data.people.find(p=>p.id===target.id)?.pushing,'opt-in')
+    a.send({type:'push',to:target.id})
+    await until(()=>heard('push').length===2,'cooldown ended')
+    console.log('Eight players, avatar validation, three street events, distance, exclusive auto, cooldown and consent passed')
     junk.ws.send('{')
     junk.ws.send('x'.repeat(17000))
     for(const x of [null,300,-65]) junk.send({type:'move',pose:{...junk.pose,x}})
     await until(()=>junk.closed===4000,'invalid sender removed')
     for(const c of others) c.send({type:'report',to:target.id,reason:'Harassment'})
-    await until(()=>target.closed===4003,'third report')
-    await assert.rejects(socket(origin,target.token),/403/)
-    const more=await Promise.all(Array.from({length:14},()=>join()))
+    await until(()=>target.data.people.length===0,'early reports only block')
+    assert(!target.closed)
+    const more=await Promise.all(Array.from({length:10},()=>join()))
     assert.equal(more.filter(c=>c.room==='caltex-2').length,1)
-    console.log('Origins, junk, three reports, ban on rejoin and room overflow passed')
+    console.log('Origins, junk, early report abuse and room overflow passed')
   }finally{for(const c of clients) c.ws.close()}
 }

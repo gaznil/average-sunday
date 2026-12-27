@@ -65,7 +65,7 @@ export async function browsers(origin,stop,start){
       // Start on opposite sides of the same scooter, before the first network frame.
       const setup=setInterval(()=>{
         const game=window.__SUNDAY__
-        if(!game?.place) return
+        if(!game?.place||!game.game) return
         clearInterval(setup)
         const {x,z,yaw}=game.game.ride.scooters[0]
         for(const r of [1.33,1.2,1.45,1.1]) if(game.place(x+side*r*Math.cos(yaw),z-side*r*Math.sin(yaw),
@@ -86,7 +86,7 @@ export async function browsers(origin,stop,start){
         return connect.apply(this,args)
       }
     },side)
-    await page.goto(origin+'/?scale=0.6')
+    await page.goto(origin+'/?scale=0.6&off=menu')
     await ready(page)
     return page
   }

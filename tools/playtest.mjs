@@ -92,6 +92,8 @@ async function ride(page,only=0){
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   for(const [i,way] of WAYS.entries()){
     if(only&&only!==i+1) continue
+    // As if a minute went by: the scooter left on the ring by the ride before goes back to its stand.
+    await page.evaluate(()=>{for(const s of window.__SUNDAY__.game.ride.scooters) s.left+=60})
     const home=await page.evaluate(i=>{const {x,z}=window.__SUNDAY__.game.ride.scooters[i];return {x,z}},i)
     // Start on foot, a few steps away.
     let placed=false

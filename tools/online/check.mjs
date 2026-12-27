@@ -1,0 +1,49 @@
+import {spawn,execFileSync} from 'node:child_process'
+import {once} from 'node:events'
+import {setTimeout as wait} from 'node:timers/promises'
+import {build} from 'vite'
+import {protocol} from './protocol.mjs'
+import {browsers} from './browsers.mjs'
+
+process.env.WRANGLER_SEND_METRICS='false'
+const origin='http://127.0.0.1:5195',win=process.platform==='win32'
+const modules='../../node_modules/'
+const started=Date.now()
+let worker
+function run(args){
+  return spawn(process.execPath,args,{stdio:['ignore','inherit','inherit'],windowsHide:true,detached:!win})
+}
+async function start(){
+  worker=run([modules+'wrangler/bin/wrangler.js','dev','--local','--ip','127.0.0.1','--port','5195',
+    '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--show-interactive-dev-session=false'])
+  for(let i=0;i<120&&worker.exitCode===null;i++){
+    if(await fetch(origin,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)) return
+    await wait(200)
+  }
+  throw Error('Local room failed to start')
+}
+async function stop(){
+  if(!worker||worker.exitCode!==null) return
+  const done=once(worker,'exit')
+  if(win) execFileSync('taskkill',['/PID',String(worker.pid),'/T','/F'],{windowsHide:true})
+  else process.kill(-worker.pid,'SIGTERM')
+  await done
+  worker=null
+}
+async function types(){
+  const [code]=await once(run([modules+'typescript/bin/tsc','--noEmit']),'exit')
+  if(code!==0) throw Error('TypeScript failed')
+  console.log('TypeScript passed')
+}
+try{
+  const typecheck=types().catch(e=>e)
+  await build({logLevel:'error'})
+  console.log('Build passed')
+  await start()
+  const jobs=await Promise.allSettled([protocol(origin),browsers(origin,stop,start)])
+  const errors=jobs.filter(j=>j.status==='rejected').map(j=>j.reason)
+  const failure=await typecheck
+  if(failure) errors.push(failure)
+  if(errors.length) throw new AggregateError(errors,'Online check failed')
+  console.log('Online passed in',Math.round((Date.now()-started)/1000),'s')
+}finally{await stop()}

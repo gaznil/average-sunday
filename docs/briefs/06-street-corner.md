@@ -1,7 +1,7 @@
 # Brief 6: the finished corner (Sonnet)
 
 **Goal.** The hero 20 m of the junction at final quality, matching `refs/target/circle-evening.jpg` and the real photo
-`C:/Projects/average-sunday/refs/photos/c07.jpg`. Look at both, and at `c24.jpg` and `c18.jpg`, before you write anything. Read
+`refs/photos/c07.jpg`. Look at both, and at `c24.jpg` and `c18.jpg`, before you write anything. Read
 `docs/CONVENTIONS.md`, `docs/LOOK.md` and `refs/OBSERVATIONS.md`. The contract is `src/core/types.ts`.
 
 **Export** from `src/world/street/index.ts`:

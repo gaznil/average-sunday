@@ -2,7 +2,7 @@
 
 **Goal.** Today, outside the finished corner, the junction is bare brown ground. Fill it until every direction from the circle looks like
 `refs/OBSERVATIONS.md` and the photos. Read `docs/CONVENTIONS.md`, then `src/world/street/` (yours to extend) and `kit.ts`.
-Photos in `C:/Projects/average-sunday/refs/photos/`: `c07` main match, `c04` from above, `c24`, `c23`, `c21` wall and kerb, `c17`, `c18` tree and
+Photos in `refs/photos/`: `c07` main match, `c04` from above, `c24`, `c23`, `c21` wall and kerb, `c17`, `c18` tree and
 footpath, `c12` laterite wall with pierced top, `c16`, `c20` traffic, `c09`, `c10` palms, `c19` bus stop.
 
 **Build**, new files in `src/world/street/`, added to `createStreet`'s parts, all positions in `placements.ts`, most important first:

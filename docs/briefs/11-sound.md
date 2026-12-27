@@ -6,7 +6,7 @@ Read it, `docs/CONVENTIONS.md`, `docs/LOOK.md` (sound lines) and `src/world/stre
 **Get the sounds.** Real recordings, only CC0, public domain, or CC BY with credit (check the licence on each file's own page, not in search results): Wikimedia Commons, Openverse,
 archive.org, Kenney, BigSoundBank, OpenGameArt. No account, no payment, no video rips, no Freesound files whose licence you cannot see. Write `tools/fetch_sounds.py` in the style of
 `tools/fetch_assets.py`: it downloads into `public/assets/sound/` (not in git) and, if ffmpeg exists on this PC, cuts, levels and saves small mono files (at most 3 MB in all; note
-what it does without ffmpeg). Run it from the main checkout `C:/Projects/average-sunday`, because assets are served from there. One row per file in `CREDITS.md`: title, author, link, licence, change.
+what it does without ffmpeg). Run it from the main checkout, because assets are served from there. One row per file in `CREDITS.md`: title, author, link, licence, change.
 Do not send any personal details with requests; use a generic User-Agent.
 
 **Needed, most important first:** steady rain; rain on tin (tea stall roof, bus stop) and on leaves (under trees); drips when it is dry after rain; distant town traffic bed; autorickshaw idle and pass-by;

@@ -33,12 +33,23 @@ const shirts = ["#697a8b","#6c333d","#546850","#735e50","#3f4d5f","#8e7358","#60
 const dyes = ["#2f5a5c","#7a2f3c","#8a6a2c","#4b4a78","#3f6146","#8b4a35","#6d3f63"];
 const hair = ["#201b19","#251d1b","#302823","#242022"];
 
+/** One body has light brown hair, too close to skin for the shader to tell apart. Dye it in the picture itself. */
+function darkenHair(ctx:CanvasRenderingContext2D,x:number,y:number,size:number) {
+  const picture=ctx.getImageData(x,y,size,size), d=picture.data;
+  for(let i=0;i<d.length;i+=4) {
+    const tone=d[i]*.3+d[i+1]*.59+d[i+2]*.11, keep=.2+.8*T.MathUtils.smoothstep(tone,104,132);
+    for(let j=0;j<3;j++) d[i+j]=T.MathUtils.lerp(tone,d[i+j],keep)*keep;
+  }
+  ctx.putImageData(picture,x,y);
+}
+
 function makeAtlas(scenes: T.Object3D[]) {
-  const maps = new Map<T.Texture,number>();
+  const maps = new Map<T.Texture,number>(), light = new Set<T.Texture>();
   for (const scene of scenes) scene.traverse(o=>{
     if (!isSkinned(o)) return;
     const map = getMaterial(o).map;
     if (map && !maps.has(map)) maps.set(map,maps.size+1);
+    if (map && /^f018_(head|opacity)/.test(getMaterial(o).name)) light.add(map);
   });
   const columns = 8, tile = 256, rows = Math.max(1,2**Math.ceil(Math.log2(Math.ceil((maps.size+1)/columns))));
   const size = [columns*tile,rows*tile] as const;
@@ -53,6 +64,7 @@ function makeAtlas(scenes: T.Object3D[]) {
       const x = i%columns*tile, y = Math.floor(i/columns)*tile;
       const image = map.image as CanvasImageSource;
       ctx.drawImage(image,x+4,y+4,tile-8,tile-8);
+      if (light.has(map)) darkenHair(ctx,x,y,tile);
     }
     atlas = new T.CanvasTexture(canvas);
   } else {

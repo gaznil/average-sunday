@@ -91,7 +91,7 @@ export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment,
 /** The rolled band that holds the cloth up. It closes the gap between the wrap and the shirt. */
 export function waistRoll(skeleton: T.Skeleton, fit: Fit, garment: Garment, low: boolean) {
   const pelvis = skeleton.bones.findIndex(b=>b.name===legNames[0]);
-  const sides = clothSides(low)/2, thick = garment==="kameez" ? .002 : .008;
+  const sides = clothSides(low)/2, thick = garment==="kameez" ? -.004 : .004;
   const profile = [[-.075,.012],[-.012,.024],[thick,.012],[thick+.002,-.016],[.001,-.036]];
   const base = new T.Color(palette[garment][0]), p:number[]=[], color:number[]=[], index:number[]=[];
   for (const [row,[out,up]] of profile.entries()) for (let j=0;j<=sides;j++) {

@@ -68,7 +68,7 @@ function lights({ front, rear, reach }: Lamps): BufferGeometry {
 }
 
 /** Half a ball with a rim: a scooter rider's helmet. */
-const helmet = ([x, y, z]: [number, number, number]) => lathe([[0.118, -0.05], [0.138, 0], [0.142, 0.07], [0.118, 0.15], [0.062, 0.195], [0, 0.205]], 14).scale(0.95, 1, 1.12).translate(x, y, z);
+const helmet = ([x, y, z]: [number, number, number]) => lathe([[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]], 14).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
 
 const COLOURS: Record<Kind, Tint[]> = {
   auto: [1], bus: [1], carrier: [1],

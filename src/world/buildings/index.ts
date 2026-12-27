@@ -67,6 +67,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   for (const shell of shells) {
     const rand = random(shell.buildingId);
     const civil = shell.buildingId === 532563629;
+    // The invented rows stand almost wall to wall: only their fronts are worth bars, shutter ribs and pipes.
+    const mapped = shell.buildingId < 9_000_000 || shell.buildingId > 100_000_000;
     const near = distanceToShell(shell) <= 75;
     const floors = Math.max(1, Math.round(shell.height / 3.4));
     const finish = civil ? FINISHES[1] : FINISHES[Math.floor(rand(0, FINISHES.length))];
@@ -83,7 +85,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const retail = exterior && wall.facesRoad && wall.distanceToRoad < 16;
       dressWall(batch, wall, {
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
-        detail: near && exterior, civil: civil && exterior,
+        detail: near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52)), civil: civil && exterior,
         sign: near && retail && !civil ? sign : undefined,
       }, rand);
     }

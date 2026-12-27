@@ -33,7 +33,7 @@ export function hoarding(title: string, line: string, ground: string, blots: Blo
 
     // Rain streaks, seams between sheets and a few patches.
     for (let i = 0; i < 180; i++) {
-      g.fillStyle = `rgba(${rand() < 0.5 ? "228,224,212" : "45,36,28"},${rand(0.008, 0.03)})`;
+      g.fillStyle = `rgba(${rand() < 0.5 ? "228,224,212" : "45,36,28"},${rand(0.004, 0.014)})`;
       g.fillRect(rand(0, w), rand(-h * 0.1, h * 0.6), rand(2, 9), rand(h * 0.1, h * 0.7));
     }
     for (const at of [0.19, 0.41, 0.62, 0.81]) {

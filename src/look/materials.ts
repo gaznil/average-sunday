@@ -48,7 +48,7 @@ interface Spec {
 }
 
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#3d4246", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#34383c", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
@@ -207,16 +207,20 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       const line = spec === SPECS.asphalt ? 0.6 : 0.68;
       const puddle: Node = smoothstep(line, line + 0.2, low).mul(upward).mul(weather.wet);
       color = color.mul(mix(1, 0.62, puddle));
-      rough = mix(rough, 0.04, puddle);
+      rough = mix(rough, spec === SPECS.asphalt ? 0.16 : 0.1, puddle);
       slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
       if (mirror && spec === SPECS.asphalt) {
-        const node: Node = mirror.sample(mirror.uvNode.add(slope.mul(0.05)).add(close.xy.sub(0.5).mul(0.012)));
+        const node: Node = mirror.sample(mirror.uvNode.add(slope.mul(vec2(0.05, 0.2))).add(close.xy.sub(0.5).mul(0.012)));
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
-        // Damp road mirrors weakly and unevenly. Standing water mirrors fully.
-        const amount: Node = fresnel.mul(mix(wide.z.mul(0.3).add(0.12).mul(weather.wet), 0.72, puddle)).mul(upward);
-        reflection = node.rgb.mul(amount);
+        // The film of water on damp road mirrors too, drawn out into streaks by the grain. Standing water mirrors fully.
+        const amount: Node = fresnel.mul(mix(wide.z.mul(0.4).add(0.5).mul(weather.wet), 0.92, puddle)).mul(upward);
+        // The sky round the sun is far brighter than anything else: hold it back, or the whole road turns white.
+        const seen: Node = node.rgb.div(dot(node.rgb, vec3(0.3, 0.59, 0.11)).mul(0.55).add(0.9));
+        reflection = seen.mul(amount);
         color = color.mul(amount.oneMinus());
+        // The mirror already shows the sky, so the sky light on the road itself is turned down.
+        occlusion = occlusion.mul(mix(float(1), float(0.45), weather.wet.mul(upward)));
         (material as Node).envMapIntensity = 1;
       }
     }
@@ -315,12 +319,12 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const material = new MeshStandardNodeMaterial();
     material.vertexColors = true;
     const { metres } = frame(false);
-    const streak: Node = texture(noise, vec2(metres.x.mul(0.5), metres.y.mul(0.05))).x;
+    const streak: Node = texture(noise, vec2(metres.x.mul(1.9), metres.y.mul(0.06))).x;
     const patch: Node = texture(noise, metres.mul(0.21)).y;
     const print: Node = texture(picture, uv()).rgb;
     // Sun-faded print: less colour, a little lighter, with rain streaks.
-    const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.35).add(0.24));
-    material.colorNode = solid(faded.mul(mix(float(1), float(0.6), smoothstep(0.5, 0.9, streak))).mul(0.85));
+    const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.25).add(0.08));
+    material.colorNode = solid(faded.mul(mix(float(1), float(0.84), smoothstep(0.55, 0.9, streak))).mul(0.85));
     material.roughnessNode = mix(float(0.55), float(0.35), weather.wet);
     material.metalnessNode = float(0);
     return material;

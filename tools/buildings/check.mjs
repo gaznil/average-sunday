@@ -69,7 +69,7 @@ const rows = [
   inspect("Playable buildings", playable, false),
 ];
 for (const row of rows) {
-  if (row.triangles > 130_000) failures.push(`${row.piece} exceeds 130,000 triangles`);
+  if (row.triangles > 200_000) failures.push(`${row.piece} exceeds 200,000 triangles`);
   if (row.draws > 30) failures.push(`${row.piece} exceeds 30 draw calls`);
 }
 

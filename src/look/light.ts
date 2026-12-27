@@ -16,6 +16,8 @@ interface Mood {
   viewTint: [number, number, number];
   /** Above 1 makes cloud undersides darker and the glow at the horizon stronger. */
   skyContrast: number;
+  /** Brightness of the humid air at the horizon, against the middle of the clouds. */
+  horizon: number;
   /** Where the sun sits in the sky picture, as a fraction of its width. */
   skySunU: number;
   /** Compass direction and height of the sun in degrees. */
@@ -41,17 +43,20 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.4, skyPower: 0.38, fillPower: 0.6, fill: "#9a9da3",
+    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 1.92, skyPower: 0.38, fillPower: 0.6, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#d9b896", haze: 0.003, exposure: 1.3,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], viewTint: [1, 1, 1], skyContrast: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], viewTint: [1, 1, 1], skyContrast: 1, horizon: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
 
 /** Layer for things the puddle mirror leaves out: flat ground, which it sees edge-on, and rain. */
 export const NOT_MIRRORED = 1;
+
+/** Colour of the haze at the horizon: a soft grey with a hint of blue. */
+const HUMID = [0.95, 1, 1.1];
 
 const SHADOW_HALF = 38;
 const SHADOW_SIZE = 2048;
@@ -99,7 +104,42 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   scene.environment = prefilter.fromEquirectangular(sky).texture;
   prefilter.dispose();
   // The light on the ground stays near neutral. Only the sky you see gets the full colour correction.
-  for (let i = 0; i < pixels.length; i++) if (i % 4 < 3) pixels[i] = DataUtils.toHalfFloat(DataUtils.fromHalfFloat(pixels[i]) * mood.viewTint[i % 4]);
+  // Humid air also greys and lifts the last degrees above the horizon, and hides the picture's dark lower half.
+  const width = sky.image.width, last = Math.floor(sky.image.height * 0.494);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const row = Math.floor(i / 4 / width);
+    if (row > last) break;
+    const [r, g, b] = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]) * mood.viewTint[c]);
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const degrees = 90 - (row / sky.image.height) * 180;
+    const low = Math.min(1, Math.max(0, (24 - degrees) / 22));
+    const cool = Math.min(1, Math.max(0.25, 0.6 + (2 * (b - r)) / (luma + 1e-4)));
+    const grey = 0.55 * low * cool, veil = 0.75 * low * low * Math.min(1, Math.max(0, 2.2 - (1.2 * luma) / (middle * mood.horizon)));
+    [r, g, b].forEach((value, c) => {
+      const calm = value + (luma - value) * grey;
+      pixels[i + c] = DataUtils.toHalfFloat(calm + (middle * mood.horizon * HUMID[c] - calm) * veil);
+    });
+  }
+  // The lowest visible row, blurred sideways, fills everything below it and fades in over the last degrees above.
+  const reach = Math.round(width / 20), base = last * width * 4;
+  const row = Float32Array.from({ length: width * 3 }, (_, k) => DataUtils.fromHalfFloat(pixels[base + Math.floor(k / 3) * 4 + (k % 3)]));
+  const blurred = row.slice();
+  for (let c = 0; c < 3; c++) {
+    let total = 0;
+    for (let x = -reach; x <= reach; x++) total += row[((x + width) % width) * 3 + c];
+    for (let x = 0; x < width; x++) {
+      blurred[x * 3 + c] = total / (2 * reach + 1);
+      total += row[((x + reach + 1) % width) * 3 + c] - row[((x - reach + width) % width) * 3 + c];
+    }
+  }
+  const fade = Math.round(sky.image.height / 60);
+  for (let y = last - fade; y < sky.image.height; y++) {
+    const part = Math.min(1, (y - last + fade) / fade), share = part * part * (3 - 2 * part);
+    for (let x = 0; x < width; x++) for (let c = 0; c < 3; c++) {
+      const i = (y * width + x) * 4 + c;
+      pixels[i] = DataUtils.toHalfFloat(DataUtils.fromHalfFloat(pixels[i]) * (1 - share) + blurred[x * 3 + c] * share);
+    }
+  }
   sky.needsUpdate = true;
   scene.backgroundRotation.y = scene.environmentRotation.y = turn;
   scene.backgroundIntensity = mood.skyPower;

@@ -1,14 +1,15 @@
 import { Vector3 } from "three/webgpu";
 import type { Collider, Context, Part } from "../../core/types.ts";
-import { Batch, bevelBox, box, cable, cylinder, lathe, matrix, move, random, tube } from "./kit.ts";
+import { contact, Batch, bevelBox, box, cable, cylinder, lathe, matrix, move, random, tube } from "./kit.ts";
 import type { Point3 } from "./kit.ts";
-import { byBuilding, electricPoles, signalPole } from "./placements.ts";
+import { byBuilding, electricPoles, PAVEMENT, signalPole } from "./placements.ts";
 
 /** Yellow post with a long arm out over the road (+X of its own space). */
 function signal(batch: Batch, colliders: Collider[]): void {
   const place = matrix([signalPole.x, signalPole.y ?? 0, signalPole.z], signalPole.yaw);
   const add = (name: Parameters<Batch["add"]>[0], g: ReturnType<typeof box>, tint = 1) => batch.add(name, g, tint, place);
   add("concrete", bevelBox(0.55, 0.3, 0.55, [0, 0.12, 0], 0.05), 0.8);
+  add("contact", contact(1.15, 1.15));
   add("metalYellow", cylinder(0.14, 0.1, 6.9, 12));
   for (let i = 0; i < 4; i++) add("metalDark", cylinder(0.146, 0.146, 0.2, 12, [0, 0.35 + i * 0.4, 0], true), 0.6);
   add("metalYellow", tube([[-0.6, 6.25, 0], [3, 6.32, 0], [7.2, 6.2, 0]], 0.075, 10, 8, 0.7));
@@ -40,6 +41,8 @@ export function createPoles(ctx: Context): Part {
     const height = rand(8.2, 9);
     const place = matrix([pole.x, 0, pole.z], pole.yaw, 0, pole.lean);
     batch.add("concrete", cylinder(0.24, 0.22, 0.25, 10), 0.6, place);
+    // The last pole stands in the road, the others on the paving.
+    batch.add("contact", contact(1, 1), 1, matrix([pole.x, pole.x < -28 ? 0 : PAVEMENT, pole.z]));
     // Painted in bands, blue below, white, blue again.
     const bands: [number, number, "metalBlue" | "wallWhite" | "concrete"][] = [[0, 1.5, "metalBlue"], [1.5, 2.3, "wallWhite"], [2.3, 2.8, "metalBlue"], [2.8, height, "concrete"]];
     for (const [a, b, name] of bands) {

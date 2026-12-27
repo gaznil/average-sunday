@@ -140,7 +140,7 @@ export function createVehicles(ctx: Context): Part {
   const batch = new Batch();
   autoBody(batch, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   batch.add("contact", contact(2, 3.3), 1, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
-  for (const s of scooters) batch.add("contact", contact(0.8, 2.1), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
+  for (const s of scooters) batch.add("contact", contact(0.95, 2.3), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   batch.build(ctx.look, object);
   colliders.push({ center: [autorickshaw.x, 0.85, autorickshaw.z], half: [0.65, 0.85, 1.32], yaw: autorickshaw.yaw });
 

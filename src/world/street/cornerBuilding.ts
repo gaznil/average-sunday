@@ -22,13 +22,18 @@ const DEPTH = 48;
 type Rand = ReturnType<typeof random>;
 
 /** Dirt with a cause: splash at the base, streaks under the band and ledge, black algae on the parapet. */
-function grime(x: number, y: number): Tint {
+function grime(x: number, y: number, _z = 0, sills: number[][] = []): Tint {
   const streak = 0.5 + 0.5 * Math.sin(x * 5.3) * Math.sin(x * 1.7 + 2);
   let k = 1;
   if (y < 0.7) k = 0.55 + 0.6 * y;
   else if (y > PARAPET - 0.45) k = 0.55 + 0.25 * streak;
   else if (y > LEDGE - 0.9 && y < LEDGE) k = 1 - 0.5 * streak * (1 - (LEDGE - y) / 0.9);
   else if (y > BAND_TOP && y < BAND_TOP + 0.55) k = 0.72 + 0.4 * (y - BAND_TOP) + 0.08 * streak;
+  // Rain runs off the ends and front of each sill and leaves a dark beard below it.
+  for (const [a, b, low] of sills) {
+    const under = low - y;
+    if (under > -0.01 && under < 0.65 && x > a - 0.2 && x < b + 0.2) k *= 1 - 0.4 * (1 - under / 0.65) * (0.6 + 0.4 * streak);
+  }
   return [k, k * 0.99, k * 0.95];
 }
 
@@ -39,13 +44,13 @@ function wall(x0: number, x1: number, y0: number, y1: number, holes: [number, nu
     for (let v = a + size; v < b; v += size) all.push(v);
     return [...new Set(all.map((v) => Math.round(v * 1000) / 1000))].sort((p, q) => p - q);
   };
-  const xs = cuts(x0, x1, holes.flatMap((h) => [h[0], h[1]]), 0.7);
-  const ys = cuts(y0, y1, holes.flatMap((h) => [h[2], h[3]]), 0.45);
+  const xs = cuts(x0, x1, holes.flatMap((h) => [h[0], h[1]]), 0.5);
+  const ys = cuts(y0, y1, holes.flatMap((h) => [h[2], h[3]]), 0.3);
   const out: BufferGeometry[] = [];
   for (let i = 1; i < xs.length; i++) for (let j = 1; j < ys.length; j++) {
     const cx = (xs[i - 1] + xs[i]) / 2, cy = (ys[j - 1] + ys[j]) / 2;
     if (holes.some(([a, b, c, d]) => cx > a && cx < b && cy > c && cy < d)) continue;
-    out.push(paint(quad([xs[i - 1], ys[j - 1], 0], [xs[i], ys[j - 1], 0], [xs[i], ys[j], 0], [xs[i - 1], ys[j], 0]), grime));
+    out.push(paint(quad([xs[i - 1], ys[j - 1], 0], [xs[i], ys[j - 1], 0], [xs[i], ys[j], 0], [xs[i - 1], ys[j], 0]), (x, y, z) => grime(x, y, z, holes)));
   }
   return out;
 }

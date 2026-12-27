@@ -2,9 +2,9 @@ import {
   CanvasTexture, Color, DoubleSide, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
 } from "three/webgpu";
 import {
-  abs, cameraPosition, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
+  abs, cameraPosition, cameraViewMatrix, clamp, cross, diffuseColor, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
-  vec3, vec4,
+  vec3, vec4, vertexColor,
 } from "three/tsl";
 import type { SurfaceName } from "../core/types.ts";
 import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
@@ -48,7 +48,7 @@ interface Spec {
 }
 
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#424241", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#3d4246", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
@@ -101,13 +101,13 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   const cache = new Map<SurfaceName, Material>();
   const lampAt = uniform(new Vector3()), lampColor = uniform(new Color(0, 0, 0)), lampReach = uniform(1);
 
-  /** Light from the one lamp pool, for a surface with this colour and world normal. */
-  function lampPool(color: Node, normal: Node): Node {
+  /** Light from the one lamp pool. Reads the finished colour, tint included, or dark steel would glow like cream plastic. */
+  function lampPool(normal: Node): Node {
     const to: Node = (lampAt as Node).sub(positionWorld);
     const square: Node = dot(to, to);
     const fade: Node = clamp(float(1).sub(square.div((lampReach as Node).mul(lampReach))), 0, 1);
     const facing: Node = clamp(dot(normal, normalize(to)), 0, 1).mul(0.85).add(0.15);
-    return color.mul(lampColor).mul(fade.mul(fade)).mul(facing).div(square.add(0.7));
+    return (diffuseColor as Node).rgb.mul(lampColor).mul(fade.mul(fade)).mul(facing).div(square.add(0.7));
   }
 
   /** Flat axes for this face, so walls at any angle are textured in true metres without coordinates. */
@@ -171,14 +171,18 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
 
     if (spec.grime) {
       const wall: Node = smoothstep(0.7, 0.3, abs(n.y));
-      const streak: Node = texture(noise, vec2(metres.x.mul(0.55), metres.y.mul(0.045))).x;
-      const algae: Node = smoothstep(0.46, 0.8, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.72 * spec.grime);
+      // Dirt gathers where water does: builders darken the mesh under sills, ledges and parapets, and every storey line leaks a little.
+      const level: Node = fract(positionWorld.y.add(close.z.mul(0.5)).div(3.4));
+      const storey: Node = smoothstep(0.62, 0.9, level).mul(smoothstep(1, 0.9, level)).mul(0.6);
+      const gather: Node = clamp(smoothstep(0.96, 0.6, (vertexColor() as Node).g).max(storey), 0, 1);
+      const streak: Node = texture(noise, vec2(metres.x.mul(1.5), metres.y.mul(0.07))).x;
+      const algae: Node = smoothstep(0.4, 0.75, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.8 * spec.grime).mul(gather.mul(0.9).add(0.1));
       const foot: Node = smoothstep(1.1, 0, positionWorld.y.sub(close.z.mul(0.45))).mul(0.6 * spec.grime);
       color = mix(color, color.mul(vec3(0.34, 0.35, 0.31)), algae.mul(wall));
       color = mix(color, color.mul(vec3(0.42, 0.42, 0.28)), foot.mul(wall));
       // Paint gone in ragged islands, showing the grey plaster below.
-      const ragged: Node = texture(noise, metres.mul(0.13)).w.mul(0.62).add(texture(noise, metres.mul(1.7)).x.mul(0.38));
-      const lost: Node = smoothstep(0.67, 0.7, ragged).mul(wall).mul(0.6 * spec.grime);
+      const ragged: Node = texture(noise, metres.mul(0.42)).w.mul(0.6).add(texture(noise, metres.mul(3.1)).x.mul(0.4)).add(gather.mul(0.06)).add(foot.mul(0.02));
+      const lost: Node = smoothstep(0.7, 0.725, ragged).mul(wall).mul(0.5 * spec.grime);
       color = mix(color, vec3(0.27, 0.25, 0.22).mul(close.x.mul(0.6).add(0.7)), lost);
     }
 
@@ -216,7 +220,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
 
     const world: Node = normalize(n.add(t.mul(slope.x)).add(b.mul(slope.y)));
     material.normalNode = normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
-    material.emissiveNode = reflection.add(lampPool(color, world));
+    material.emissiveNode = reflection.add(lampPool(world));
     material.colorNode = solid(clamp(color, vec3(0), vec3(1)));
     material.roughnessNode = rough;
     material.metalnessNode = float(spec.metal ?? 0);
@@ -275,9 +279,15 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.transparent = true;
     material.depthWrite = false;
     material.fog = false;
-    const out: Node = uv().sub(0.5).mul(2).length();
+    // Depth nudge: at a distance the patch and the ground a centimetre below would flicker.
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -1;
+    material.polygonOffsetUnits = -40;
+    // Between an oval and a box, so it also reaches the corners of square things.
+    const side: Node = abs(uv().sub(0.5).mul(2));
+    const out: Node = pow(pow(side.x, 3).add(pow(side.y, 3)), 1 / 3);
     material.colorNode = vec3(0.01, 0.01, 0.012);
-    material.opacityNode = smoothstep(0.35, 1, out).oneMinus().mul(0.78);
+    material.opacityNode = smoothstep(0.42, 1, out).oneMinus().mul(0.85);
     return material;
   }
 

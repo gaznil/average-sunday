@@ -20,7 +20,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
   const world = { x: 0, z: 0, yaw: 0 };
   const stall = place(createTeaStall(ctx), at.teaStall, "teaStall");
   stall.object.updateMatrixWorld();
-  if (ctx.params.time === "evening") ctx.look.glow(stall.object.localToWorld(BULBS.clone()), "#ff9d4d", 5, 9);
+  if (ctx.params.time === "evening") ctx.look.glow(stall.object.localToWorld(BULBS.clone()), "#ff9d4d", 7, 9);
   return {
     parts: [
       place(createPillar(ctx), at.pillar, "pillar"),

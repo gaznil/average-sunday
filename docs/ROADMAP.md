@@ -18,7 +18,14 @@ Asked for by the owner on 27 December 2026. It must not delay the plan.
 - Read, do not install first: `garrytan/gstack`, `cursor/plugins` (folder `pstack`), `mattpocock/skills`, `karpathy`, and a few other proven agent workflows on GitHub.
 - Compare them with [WORKFLOW.md](WORKFLOW.md) on time and tokens per finished step for this game. Switch, or take over a single idea, only if it is clearly faster. Otherwise change nothing.
 - Install one only if it is really useful now; note the rest as saved finds.
+- Result: one system that the next chats follow without thinking about it again: brief, parallel lanes, one command for all checks, judges, one result, notes saved.
+  Keep it general enough to reuse for another game, because everything here is open source.
 - Judge everything against the feeling in [VISION.md](VISION.md): small, finished, beautiful in the first second.
+
+## After step 6
+1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.
+2. More to do there: meet, party, shop, buy things, drive a car, drive a bus.
+3. Then enlarge, one area at a time, at the same quality, towards full Kerala.
 
 ## Later
 Buses, train station, airport, temple festival, homes, more streets.
@@ -28,8 +35,8 @@ New wishes go here first. They join a step only when the owner picks them, so th
 - Drive a car, drive a bus (27 December 2026, named as an example, not ordered yet). The scooter code in `src/core/ride.ts` is the starting point.
 - Polish left from step 4: rider sits too far forward, blank number plate, plain rear body, pale petrol-pump forecourt, no horn.
 - Try motion blur and headlight beams when a frame has room ([LOOK.md](LOOK.md)).
-- For the owner to bring, if possible: own phone photos or a video of the junction. The owner is fine with keeping what the screen recording informed (27 December 2026);
-  Google's terms may still forbid it, so mention it once more before step 6 goes public.
+- For the owner to bring, if possible: own phone photos or a video of the junction. They help the look. What the screen recording informed stays: decided by the owner,
+  who heard the concern about Google's terms twice (27 December 2026). Do not raise it again. The rule stays: look only, copy nothing.
 
 ## Decided by the owner on 27 December 2026: two extra lanes in the step 5 batch
 They touch other files than the online work, so they run beside it.

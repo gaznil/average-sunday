@@ -45,6 +45,8 @@ async function start(){
   const ctx={scene,camera,renderer,params,look}
   const {parts,replacesBuildings}=await createStreet(ctx)
   const world=worldFor(ctx,parts,replacesBuildings)
+  const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
+  person.root.add(patch)
   scene.add(person.root)
   const player=controller(world,person,camera,canvas)
   function fit(){resize();look.resize(canvas.width,canvas.height)}

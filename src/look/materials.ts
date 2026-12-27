@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Color, DoubleSide, MeshLambertNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
+  CanvasTexture, Color, DoubleSide, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
 } from "three/webgpu";
 import {
   abs, cameraPosition, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
@@ -47,14 +47,14 @@ interface Spec {
   blocks?: [number, number];
 }
 
-const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
+const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact">, Spec> = {
   asphalt: { tex: "asphalt_02", size: 4.1, color: "#424241", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
   footpath: { tex: "red_brick_pavers", size: 1.8, color: "#75584c", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
-  grass: { tex: "concrete_moss", size: 2.5, color: "#42521c", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
+  grass: { tex: "concrete_moss", size: 2.5, color: "#58681c", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
   laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#33261f", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
@@ -68,7 +68,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec>
   tarpBlue: { tex: "plastered_wall_04", size: 1, color: "#2c5f97", rough: 0.45, porous: 0.05, patch: 0.3 },
   paint: { tex: "painted_concrete_02", size: 2, color: "#d0cdc8", rough: 0.32, porous: 0, patch: 0.12, contrast: 0.4, bump: 0.1 },
   wood: { tex: "bark_willow_02", size: 1.5, color: "#5c4433", rough: 0.8, porous: 0.6, patch: 0.3, bump: 0.3, contrast: 0.5 },
-  bark: { tex: "bark_willow_02", size: 1.8, color: "#544a40", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
+  bark: { tex: "bark_willow_02", size: 1.8, color: "#463e36", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
   statue: { tex: "painted_concrete_02", size: 1, color: "#24221f", rough: 0.55, metal: 0.2, porous: 0.1, patch: 0.4 },
   wire: { color: "#1b1a19", rough: 0.6, porous: 0 },
   rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
@@ -107,7 +107,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const square: Node = dot(to, to);
     const fade: Node = clamp(float(1).sub(square.div((lampReach as Node).mul(lampReach))), 0, 1);
     const facing: Node = clamp(dot(normal, normalize(to)), 0, 1).mul(0.85).add(0.15);
-    return color.mul(lampColor).mul(fade.mul(fade)).mul(facing).div(square.add(0.15));
+    return color.mul(lampColor).mul(fade.mul(fade)).mul(facing).div(square.add(0.7));
   }
 
   /** Flat axes for this face, so walls at any angle are textured in true metres without coordinates. */
@@ -270,10 +270,21 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     return material;
   }
 
+  function contact(): Material {
+    const material = new MeshBasicNodeMaterial();
+    material.transparent = true;
+    material.depthWrite = false;
+    material.fog = false;
+    const out: Node = uv().sub(0.5).mul(2).length();
+    material.colorNode = vec3(0.01, 0.01, 0.012);
+    material.opacityNode = smoothstep(0.35, 1, out).oneMinus().mul(0.78);
+    return material;
+  }
+
   function surface(name: SurfaceName): Material {
     let material = cache.get(name);
     if (!material) {
-      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : build(SPECS[name]);
+      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : name === "contact" ? contact() : build(SPECS[name]);
       material.name = name;
       cache.set(name, material);
     }
@@ -295,7 +306,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const patch: Node = texture(noise, metres.mul(0.21)).y;
     const print: Node = texture(picture, uv()).rgb;
     // Sun-faded print: less colour, a little lighter, with rain streaks.
-    const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.35).add(0.12));
+    const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.35).add(0.24));
     material.colorNode = solid(faded.mul(mix(float(1), float(0.6), smoothstep(0.5, 0.9, streak))).mul(0.85));
     material.roughnessNode = mix(float(0.55), float(0.35), weather.wet);
     material.metalnessNode = float(0);

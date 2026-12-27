@@ -1,6 +1,6 @@
 import { BufferAttribute, PlaneGeometry, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
-import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, random, tube } from "./kit.ts";
+import { contact, Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, random, tube } from "./kit.ts";
 
 /** Where the bulbs hang, in the stall's own space. */
 export const BULBS = new Vector3(0, 2, 1.75);
@@ -34,7 +34,7 @@ export function createTeaStall(ctx: Context): Part {
 
   // Four big steel vessels: the boiler, two pots and a milk can.
   const vessel = (profile: [number, number][], x: number, z: number, tint: number) =>
-    batch.add("paint", move(lathe(profile, 20), [x, top, z]), tint);
+    batch.add("paint", move(lathe(profile, 20), [x, top, z]), tint * 0.22);
   vessel([[0, 0], [0.22, 0], [0.25, 0.07], [0.22, 0.5], [0.25, 0.55], [0.14, 0.66], [0.04, 0.7], [0.055, 0.76], [0, 0.78]], 0.95, 1.7, 0.75);
   vessel([[0, 0], [0.2, 0], [0.25, 0.08], [0.25, 0.34], [0.27, 0.37], [0.2, 0.4], [0.05, 0.45], [0, 0.46]], 0.36, 1.66, 0.55);
   vessel([[0, 0], [0.17, 0], [0.21, 0.06], [0.21, 0.3], [0.23, 0.33], [0.16, 0.36], [0, 0.39]], -0.17, 1.66, 0.65);
@@ -88,8 +88,11 @@ export function createTeaStall(ctx: Context): Part {
     batch.add("lampWarm", move(lathe([[0, -0.07], [0.04, -0.055], [0.052, -0.02], [0.028, 0.025], [0.018, 0.04]], 10), [x, 1.99, BULBS.z]));
   }
 
+  batch.add("contact", contact(3.4, 1.5, [0, 0, 1.75]));
+  batch.add("contact", contact(1.2, 1, [-0.8, 0, 0.45]));
   // Two stools for customers.
   for (const [x, z] of [[0.55, 2.75], [1.15, 2.55]]) {
+    batch.add("contact", contact(0.75, 0.75, [x, 0, z]));
     batch.add("wood", lathe([[0, 0.42], [0.17, 0.42], [0.18, 0.445], [0.17, 0.47], [0, 0.475]], 14), rand(0.7, 1), matrix([x, 0, z]));
     for (let k = 0; k < 4; k++) {
       const a = k * (Math.PI / 2) + 0.6, s = Math.sin(a), c = Math.cos(a);

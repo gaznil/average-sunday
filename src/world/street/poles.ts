@@ -64,13 +64,16 @@ export function createPoles(ctx: Context): Part {
   for (const [a, b] of links) for (let k = 0; k < 4; k++) batch.add("wire", cable(tops[a][k], tops[b][3 - k], rand(0.15, 0.9)));
   const away: [number, Point3][] = [[3, [-62, 8.4, 20]], [2, [52, 8.8, 8]], [0, [-34, 9.5, 74]], [1, [14, 9, 68]]];
   for (const [i, end] of away) for (let k = 0; k < 2; k++) batch.add("wire", cable(tops[i][k * 2], [end[0], end[1] - k * 0.6, end[2]], rand(0.4, 1.3)));
+  // Every line ends on a pole, never in the air.
+  for (const [, [x, y, z]] of away) batch.add("concrete", cylinder(0.15, 0.1, y + 0.3, 10, [x, 0, z]), 0.8);
+  batch.add("concrete", cylinder(0.17, 0.1, 13.3, 10, [-36.5, 0, -34]), 0.8);
   // Service drops to the corner building.
   for (const [i, x, y] of [[0, 6.4, 6.5], [1, -5, 4.2], [1, -4.6, 6.8]]) {
     const end = byBuilding(x, 0.2);
     batch.add("wire", cable(tops[i][1], [end.x, y, end.z], rand(0.25, 0.8)));
   }
-  batch.add("wire", cable(tops[2][0], [-40, 13, -28], 1.6, 0.018));
-  batch.add("wire", cable(tops[2][1], [-40, 12, -26], 2.1, 0.018));
+  batch.add("wire", cable(tops[3][0], [-37, 13, -34], 1.6, 0.014));
+  batch.add("wire", cable(tops[3][3], [-36, 12, -34], 2.1, 0.014));
 
   return { object: batch.build(ctx.look), colliders };
 }

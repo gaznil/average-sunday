@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Euler, ExtrudeGeometry, Group,
-  InstancedMesh, LatheGeometry, Matrix4, Mesh, Quaternion, Shape, TubeGeometry, Vector2, Vector3,
+  InstancedMesh, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, Shape, TubeGeometry, Vector2, Vector3,
 } from "three/webgpu";
 import type { Material } from "three/webgpu";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
@@ -100,6 +100,11 @@ export function instances(g: BufferGeometry, material: Material, transforms: Mat
   });
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Soft shadow patch lying just above the ground. Add it with the "contact" surface. */
+export function contact(w: number, d: number, at: Point3 = [0, 0, 0]): BufferGeometry {
+  return new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(at[0], at[1] + 0.012, at[2]);
 }
 
 /** Box with chamfered edges, centred on `at`. 44 triangles. */

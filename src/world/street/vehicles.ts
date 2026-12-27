@@ -1,7 +1,7 @@
 import { Group, TorusGeometry } from "three/webgpu";
 import type { BufferGeometry, Matrix4 } from "three/webgpu";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
-import { Batch, bar, bevelBox, box, cylinder, extrudeSide, instances, lathe, matrix, move, prepare, quad, random, tube } from "./kit.ts";
+import { contact, Batch, bar, bevelBox, box, cylinder, extrudeSide, instances, lathe, matrix, move, prepare, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { autorickshaw, scooters } from "./placements.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -139,6 +139,8 @@ export function createVehicles(ctx: Context): Part {
 
   const batch = new Batch();
   autoBody(batch, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
+  batch.add("contact", contact(2, 3.3), 1, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
+  for (const s of scooters) batch.add("contact", contact(0.8, 2.1), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   batch.build(ctx.look, object);
   colliders.push({ center: [autorickshaw.x, 0.85, autorickshaw.z], half: [0.65, 0.85, 1.32], yaw: autorickshaw.yaw });
 

@@ -8,7 +8,7 @@ const CLUSTERS = [
   [0.3, 4.2, 8.3, 3.9], [1.8, 4.6, 6.7, 3.1], [3.1, 2.6, 9.1, 3.3], [4.4, 5.6, 7.5, 4.2], [5.5, 2.6, 6.4, 2.4],
 ];
 /** Leaf cards per square metre of a cluster's radius squared. */
-const DENSITY = 82;
+const DENSITY = 66;
 
 /** A rain tree: short thick trunk and heavy arms, each carrying its own flat cluster of leaves. */
 export function createRainTree(ctx: Context): Part {

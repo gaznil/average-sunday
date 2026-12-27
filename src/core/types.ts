@@ -14,7 +14,9 @@ export type SurfaceName =
   | "asphalt" | "marking" | "kerb" | "kerbDark" | "footpath" | "soil" | "grass"
   | "laterite" | "wallWhite" | "wallGrey" | "concrete" | "trimRed" | "roofTile"
   | "shutter" | "glass" | "metalYellow" | "metalDark" | "metalBlue" | "tarpBlue"
-  | "paint" | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm";
+  | "paint" | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm"
+  /** Soft dark patch under things that touch the ground. Use kit.ts `contact()`. */
+  | "contact";
 
 export interface Look {
   /** Shared material. Never clone it or change it. */

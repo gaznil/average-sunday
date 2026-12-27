@@ -32,7 +32,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     materials.mirror.reflector.getVirtualCamera(camera).layers.disable(NOT_MIRRORED);
   }
   camera.layers.enable(NOT_MIRRORED);
-  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass"]);
+  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact"]);
   if (params.rain) scene.add(createRain());
 
   renderer.toneMapping = NoToneMapping;
@@ -53,6 +53,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
         if (material && (flat.has(material.name) || object.name === "rain")) object.layers.set(NOT_MIRRORED);
+        if (material?.name === "contact") object.castShadow = object.receiveShadow = false;
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
         if (object.frustumCulled) hidden.push(object);
         object.frustumCulled = false;

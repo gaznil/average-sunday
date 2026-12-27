@@ -32,16 +32,16 @@ export function addStatue(batch: Batch, place: Matrix4): void {
     add(move(lathe([[0, 0], [0.085, 0.01], [0.075, 0.07], [0, 0.1]], 10).scale(1, 1, 1.7), [foot[0], foot[1] - 0.09, foot[2] + 0.06]), 0.8);
   }
   // One heavy drape from the waist to below the knee, deeply pleated, with the pleated end in front.
-  add(fold(lathe([[0.2, 0.44], [0.3, 0.46], [0.32, 0.66], [0.33, 0.92], [0.29, 1.15], [0.25, 1.36]], 48), 9, 0.14, 2.5).scale(1.05, 1, 0.86), 0.9);
+  add(fold(lathe([[0.2, 0.44], [0.3, 0.46], [0.32, 0.66], [0.33, 0.92], [0.29, 1.15], [0.25, 1.36]], 48), 9, 0.14, 2.5).scale(0.9, 1, 0.84), 0.9);
   add(tube([[0, 1.22, 0.24], [-0.02, 0.85, 0.32], [-0.05, 0.47, 0.3]], 0.05, 8, 6, 2.2), 0.75);
 
   // Body, head and arms lean forward from the hips.
   const lean = matrix([0, 0, -0.12], 0, 0.11);
   const upper = (g: BufferGeometry, tint = 1) => add(g.applyMatrix4(lean), tint);
-  upper(lathe([[0.25, 1.24], [0.27, 1.45], [0.33, 1.7], [0.37, 1.84], [0.31, 1.97], [0.12, 2.06]], 24).scale(1.08, 1, 0.74), 0.95);
+  upper(lathe([[0.25, 1.24], [0.27, 1.45], [0.33, 1.7], [0.37, 1.84], [0.31, 1.97], [0.12, 2.06]], 24).scale(0.92, 1, 0.74), 0.95);
   // The wrapped shawl: one thick mass over the shoulders and chest, hanging behind, folds running diagonally.
   const shawl = fold(lathe([[0.3, -0.6], [0.34, -0.32], [0.34, 0], [0.34, 0.18], [0.26, 0.29], [0.1, 0.36], [0, 0.37]], 48), 7, 0.11, 14);
-  upper(move(shawl.scale(1.08, 1, 0.8), [0.05, 1.66, -0.02], 0, 0, 0.16), 0.82);
+  upper(move(shawl.scale(0.92, 1, 0.8), [0.05, 1.66, -0.02], 0, 0, 0.16), 0.82);
   upper(tube([[0.26, 2.0, 0], [0.18, 1.82, 0.25], [-0.03, 1.55, 0.29], [-0.27, 1.36, 0.16], [-0.28, 1.3, -0.12]], 0.09, 18, 8), 1.05);
   upper(tube([[0.24, 2.0, 0], [0.24, 1.7, -0.27], [0.19, 1.25, -0.3], [0.16, 0.78, -0.33]], 0.11, 14, 8, 0.9), 0.78);
   // Left arm wrapped under the cloth; right arm close to the side, hand out to the staff.

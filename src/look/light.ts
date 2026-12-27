@@ -12,6 +12,8 @@ interface Mood {
   sky: string;
   /** Colour correction for the sky picture. */
   skyTint: [number, number, number];
+  /** A further correction for the visible sky only. */
+  viewTint: [number, number, number];
   /** Above 1 makes cloud undersides darker and the glow at the horizon stronger. */
   skyContrast: number;
   /** Where the sun sits in the sky picture, as a fraction of its width. */
@@ -39,11 +41,11 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [0.89, 1.0, 0.96], skyContrast: 1.45, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffdcb8", sunPower: 2.7, skyPower: 0.4, fillPower: 0.46, fill: "#9a9da3",
+    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.4, skyPower: 0.38, fillPower: 0.6, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#d9b896", haze: 0.003, exposure: 1.3,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skyContrast: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], viewTint: [1, 1, 1], skyContrast: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
@@ -96,6 +98,9 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   const prefilter = new PMREMGenerator(renderer);
   scene.environment = prefilter.fromEquirectangular(sky).texture;
   prefilter.dispose();
+  // The light on the ground stays near neutral. Only the sky you see gets the full colour correction.
+  for (let i = 0; i < pixels.length; i++) if (i % 4 < 3) pixels[i] = DataUtils.toHalfFloat(DataUtils.fromHalfFloat(pixels[i]) * mood.viewTint[i % 4]);
+  sky.needsUpdate = true;
   scene.backgroundRotation.y = scene.environmentRotation.y = turn;
   scene.backgroundIntensity = mood.skyPower;
   scene.environmentIntensity = mood.fillPower;

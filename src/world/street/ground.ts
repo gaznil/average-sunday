@@ -12,7 +12,7 @@ import { apron, bushRows, lateriteWalls, officeWalls } from "./placements.ts";
 class Flat {
   position: number[] = [];
   color: number[] = [];
-  triangle(a: XZ, b: XZ, c: XZ, y: number, shade: (x: number, z: number) => number) {
+  triangle(a: XZ, b: XZ, c: XZ, y: number, shade: (x: number, z: number) => number | number[]) {
     const turn = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
     // Hairline slivers, left where road triangles meet, are dropped.
     const longest = Math.max(Math.hypot(b.x - a.x, b.z - a.z), Math.hypot(c.x - b.x, c.z - b.z), Math.hypot(a.x - c.x, a.z - c.z));
@@ -20,7 +20,7 @@ class Flat {
     for (const p of turn < 0 ? [a, b, c] : [a, c, b]) {
       const k = shade(p.x, p.z);
       this.position.push(p.x, y, p.z);
-      this.color.push(k, k, k);
+      this.color.push(...(typeof k === "number" ? [k, k, k] : k));
     }
   }
   geometry(): BufferGeometry {
@@ -37,6 +37,27 @@ class Flat {
     g.setAttribute("color", new BufferAttribute(new Float32Array(this.color), 3));
     return g;
   }
+}
+
+/** Seven bent blades of grass, seen from both sides. */
+function blades(): BufferGeometry {
+  const rand = random(163);
+  const position: number[] = [], normal: number[] = [], color: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, r = rand(0.02, 0.2), x = Math.cos(a) * r, z = Math.sin(a) * r, h = rand(0.1, 0.26);
+    const left = [x - Math.sin(a) * 0.018, 0, z + Math.cos(a) * 0.018], right = [x + Math.sin(a) * 0.018, 0, z - Math.cos(a) * 0.018];
+    const tip = [x + Math.cos(a) * h * 0.6, h, z + Math.sin(a) * h * 0.6];
+    for (const p of [left, right, tip, left, tip, right]) {
+      position.push(...p);
+      normal.push(0, 1, 0);
+      color.push(0.85, 0.75, 0.9);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  g.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(color), 3));
+  return g;
 }
 
 /** A rectangle of half width `half` along a -> b, a little longer at both ends so joins close. */
@@ -98,35 +119,45 @@ export function createGround(ctx: Context): Part {
   const { red, concrete } = paving();
   const grass = new Flat(), earth = new Flat();
 
-  /** A ragged fan; only where every part of it is open ground. */
-  const patch = (into: Flat, x: number, z: number, r: number, y: number, tone: number, sides: number) => {
+  /** A ragged fan, fading at its rim to `edge`; only where every part of it is open ground. */
+  const patch = (into: Flat, x: number, z: number, r: number, y: number, tone: number, sides: number, edge: number[]) => {
     const rim = Array.from({ length: sides }, (_, i) => {
       const a = (i / sides) * Math.PI * 2, k = r * rand(0.55, 1.25);
       return { x: x + Math.cos(a) * k, z: z + Math.sin(a) * k };
     });
-    rim.forEach((p, i) => into.triangle({ x, z }, p, rim[(i + 1) % sides], y, (px) => tone * (px === x ? 0.85 : 1.1)));
+    rim.forEach((p, i) => into.triangle({ x, z }, p, rim[(i + 1) % sides], y, (px, pz) => (px === x && pz === z ? [tone, tone, tone] : edge)));
   };
   // Grass and darker trodden soil over the open plots, thinning with distance.
-  for (const [count, from, to, small, big, sides] of [[520, 24, 62, 0.8, 2.6, 9], [330, 62, 100, 2, 4.5, 8], [170, 100, 140, 4, 8, 7]]) {
+  for (const [count, from, to, small, big, sides] of [[640, 24, 62, 0.8, 2.8, 9], [330, 62, 100, 2, 4.5, 8], [150, 100, 140, 4, 8, 7]]) {
     let placed = 0;
     for (let tries = 0; placed < count && tries < count * 6; tries++) {
       const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(from * from, to * to));
       const x = Math.sin(a) * d, z = Math.cos(a) * d, r = rand(small, big);
       if (!clear(x, z, r * 1.25)) continue;
       const green = rand() < 0.68;
-      patch(green ? grass : earth, x, z, r, (green ? 0.004 : 0.001) + placed * 0.000004, green ? rand(0.45, 0.9) : rand(0.45, 0.75), sides);
+      // Grass edges are tinted from its own green towards the brown of the soil.
+      patch(green ? grass : earth, x, z, r, (green ? 0.004 : 0.001) + placed * 0.000004, green ? rand(0.4, 0.7) : rand(0.5, 0.7), sides, green ? [1.35, 0.68, 3.4] : [1, 1, 1]);
       placed++;
     }
   }
+  // Tufts stand up out of the grass near the circle, so its edges are not flat paint.
+  const tufts: ReturnType<typeof matrix>[] = [];
+  for (let tries = 0; tufts.length < 130 && tries < 2000; tries++) {
+    const a = rand(0, Math.PI * 2), d = rand(25, 50), x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (clear(x, z, 0.4)) tufts.push(matrix([x, 0, z], rand(0, 6.3), 0, 0, rand(0.7, 1.6)));
+  }
   // The soil islands where the roads split: sparse dry grass.
   const islands = map.surfaces.soil.positions;
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0, placed = 0; i < 5000; i++) {
     const t = Math.floor(rand(0, islands.length / 9)) * 9, u = rand(), v = rand(0, 1 - u);
     const x = islands[t] + u * (islands[t + 3] - islands[t]) + v * (islands[t + 6] - islands[t]);
     const z = islands[t + 2] + u * (islands[t + 5] - islands[t + 2]) + v * (islands[t + 8] - islands[t + 2]);
     const r = rand(0.25, 0.8);
-    if (i < 170 && Math.hypot(x, z) > 24 && [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]]
-      .every(([dx, dz]) => surfaceAt(x + dx * r * 1.25, z + dz * r * 1.25) === "soil")) patch(grass, x, z, r, 0.174 + i * 0.000004, rand(0.5, 0.8), 7);
+    if (placed < 130 && Math.hypot(x, z) > 24 && [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]]
+      .every(([dx, dz]) => surfaceAt(x + dx * r * 1.25, z + dz * r * 1.25) === "soil")) {
+      patch(grass, x, z, r, 0.174 + placed++ * 0.000004, rand(0.4, 0.65), 7, [1.35, 0.68, 3.4]);
+      if (tufts.length < 90) tufts.push(matrix([x, 0.17, z], rand(0, 6.3), 0, 0, rand(0.6, 1.2)));
+    }
   }
 
   for (const [name, flat] of [["soil", earth], ["grass", grass], ["concrete", concrete], ["footpath", red]] as [SurfaceName, Flat][]) {
@@ -149,13 +180,13 @@ export function createGround(ctx: Context): Part {
   for (const line of lines) {
     for (let i = 1; i < line.length; i++) {
       const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az);
-      for (let k = 0; k < length * 1.4; k++) {
+      for (let k = 0; k < length * 1.2; k++) {
         const t = rand(), off = (rand() - 0.5) * rand(0.4, 2.4);
         drop(ax + (bx - ax) * t - ((bz - az) / length) * off, az + (bz - az) * t + ((bx - ax) / length) * off);
       }
     }
   }
-  for (let i = 0; i < 4000 && transforms.length < 950; i++) {
+  for (let i = 0; i < 4000 && transforms.length < 500; i++) {
     const a = rand(0, Math.PI * 2), d = rand(24, 55), x = Math.sin(a) * d, z = Math.cos(a) * d;
     // Only near an edge: a footpath within a metre and a half.
     if ([[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([dx, dz]) => surfaceAt(x + dx, z + dz))) drop(x, z);
@@ -164,5 +195,9 @@ export function createGround(ctx: Context): Part {
   litter.name = "litter";
   litter.castShadow = false;
   object.add(litter);
+  const tuft = instances(blades(), ctx.look.surface("grass"), tufts);
+  tuft.name = "tufts";
+  tuft.castShadow = false;
+  object.add(tuft);
   return { object };
 }

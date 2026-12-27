@@ -64,11 +64,11 @@ function palm(): { trunk: BufferGeometry; top: BufferGeometry } {
       const a = at(i / 4), b = at((i + 1) / 4), w = 0.045 * (1 - i / 5);
       triangle(a, [b[0], b[1] + w, b[2]], [a[0], a[1] - w, a[2]], 0.75, [1.5, 1.2, 0.6]);
     }
-    for (let i = 0; i < 7; i++) {
-      const t = 0.13 + i * 0.125, a = at(t), b = at(t + 0.11), long = 1.15 * Math.sin(Math.PI * (0.16 + t * 0.78));
+    for (let i = 0; i < 11; i++) {
+      const t = 0.1 + i * 0.082, a = at(t), b = at(t + 0.065), long = 1.3 * Math.sin(Math.PI * (0.16 + t * 0.8));
       for (const side of [-1, 1]) {
-        const tip = at(Math.min(1.05, t + 0.2));
-        triangle(a, b, [tip[0] - dz * side * long, tip[1] - long * rand(0.45, 0.8), tip[2] + dx * side * long], shade * rand(0.85, 1.15), tint);
+        const tip = at(Math.min(1.08, t + 0.17));
+        triangle(a, b, [tip[0] - dz * side * long * 0.7, tip[1] - long * rand(0.6, 1), tip[2] + dx * side * long * 0.7], shade * rand(0.85, 1.15), tint);
       }
     }
   }
@@ -143,7 +143,7 @@ export function createGreenery(ctx: Context): Part {
       }
     }
   }
-  put("bushes", crown(random(5), 18, 0.85, 0.65, 0.6, 0.8), "leaves", bushes, shades);
+  put("bushes", crown(random(5), 16, 0.85, 0.65, 0.6, 0.8), "leaves", bushes, shades);
 
   // A far belt of treetops so no direction ends on an empty horizon.
   const belt: ReturnType<typeof matrix>[] = [], far: Tint[] = [];
@@ -156,8 +156,8 @@ export function createGreenery(ctx: Context): Part {
   };
   for (let i = 0; i < 96; i++) treetop(rand(152, 165), (i / 96) * Math.PI * 2);
   for (let i = 0; i < 80; i++) treetop(rand(170, 190), ((i + 0.5) / 80) * Math.PI * 2);
-  for (let i = 0; i < 90 && belt.length < 180; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
-  const horizon = put("belt", crown(random(9), 32, 6.5, 5, 5, 6), "leaves", belt, far);
+  for (let i = 0; i < 90 && belt.length < 172; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
+  const horizon = put("belt", crown(random(9), 30, 6.5, 5, 5, 6), "leaves", belt, far);
   horizon.castShadow = horizon.receiveShadow = false;
 
   shadows.build(ctx.look, object);

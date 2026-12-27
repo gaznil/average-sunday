@@ -168,7 +168,7 @@ export function createFurniture(ctx: Context): Part {
   for (const line of railings) {
     along(line, 1.6, (a, b) => {
       const up = (p: Point3, y: number): Point3 => [p[0], p[1] + y, p[2]];
-      batch.add("metalYellow", bar(a, up(a, 1.05), 0.07), 0.8);
+      batch.add("metalYellow", bar(a, up(a, 1.05), 0.07), 0.55);
       for (const y of [0.55, 1.0]) batch.add("metalDark", bar(up(a, y), up(b, y), 0.05), 2);
       batch.add("contact", contact(0.3, 0.3, a));
       colliders.push({ center: [(a[0] + b[0]) / 2, a[1] + 0.55, (a[2] + b[2]) / 2], half: [Math.hypot(b[0] - a[0], b[2] - a[2]) / 2, 0.55, 0.05], yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) });
@@ -181,8 +181,8 @@ export function createFurniture(ctx: Context): Part {
       const d = new Vector3(b[0] - a[0], 0, b[2] - a[2]);
       const yaw = Math.atan2(-d.z, d.x);
       const at = matrix([(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2], yaw);
-      batch.add("kerb", bevelBox(d.length() - 0.18, 0.3, 0.42, [0, 0.15, 0], 0.07), block % 2 ? 1.3 : 0.6, at);
-      batch.add("kerbDark", bevelBox(d.length() - 0.5, 0.16, 0.2, [0, 0.36, 0], 0.05), block++ % 2 ? 1 : 2.5, at);
+      batch.add("kerb", bevelBox(d.length() - 0.05, 0.22, 0.38, [0, 0.11, 0], 0.06), block % 2 ? 0.85 : 0.55, at);
+      batch.add("kerbDark", bevelBox(d.length() - 0.08, 0.14, 0.22, [0, 0.27, 0], 0.05), block++ % 2 ? 1 : 2.2, at);
       batch.add("contact", contact(d.length(), 0.8), 1, at);
       colliders.push({ center: [(a[0] + b[0]) / 2, a[1] + 0.22, (a[2] + b[2]) / 2], half: [d.length() / 2, 0.22, 0.21], yaw });
     });

@@ -22,29 +22,41 @@ function panes(add: Add, name: SurfaceName, x: number, corners: [number, number]
   add(name, quad([-x, a[1], a[0]], [-x, b[1], b[0]], [-x, c[1], c[0]], [-x, d[1], d[0]]), tint);
 }
 
+/** Narrows a body towards its nose and tail, and its glass towards the roof, so it is not a slab. */
+function shape(g: BufferGeometry, front: number, back: number, from = 1, lean = 0): BufferGeometry {
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i), end = Math.max(0, z > 0 ? z / front : z / back);
+    p.setX(i, p.getX(i) * (1 - 0.16 * end ** 4 - lean * Math.max(0, p.getY(i) - from)));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Town car, nose towards +Z: a short hatchback or a longer three-box sedan. */
 function car(add: Add, sedan: boolean, colour: Tint) {
   const tail = sedan ? -2.15 : -1.75, width = 1.62;
   for (const z of [sedan ? -1.35 : -1.18, 1.2]) for (const x of [-0.72, 0.72]) wheel(add, x, z, 0.3, 0.2);
   // Lower body with wheel arches.
-  add("paint", extrudeSide([
+  add("paint", shape(extrudeSide([
     [tail, 0.42], [tail + 0.28, 0.3], [-1.6 + (sedan ? -0.1 : 0.06), 0.55], [-1.0 - (sedan ? 0.12 : 0), 0.58], [-0.75, 0.28], [0.75, 0.28], [0.95, 0.62], [1.48, 0.62],
     [1.66, 0.32], [1.9, 0.36], [1.93, 0.66], [1.72, 0.84], [0.82, 0.98], [tail + 0.55, 1.0], [tail + 0.02, 0.92],
-  ], width, 0.09), colour);
+  ], width, 0.14), 1.95, tail), colour);
   // Glass house and its roof.
   const back = sedan ? -1.5 : tail + 0.08, roofBack = sedan ? -0.95 : tail + 0.3;
-  add("glass", extrudeSide([[back, 0.96], [0.86, 0.96], [0.25, 1.46], [roofBack, 1.46]], width - 0.16, 0.07), 1.2);
-  add("paint", extrudeSide([[roofBack - 0.04, 1.43], [0.32, 1.43], [0.14, 1.53], [roofBack + 0.12, 1.53]], width - 0.2, 0.05), colour);
-  for (const z of [-0.2, roofBack + 0.08]) panes(add, "paint", width / 2 - 0.068, [[z - 0.05, 0.98], [z + 0.05, 0.98], [z + 0.04, 1.45], [z - 0.02, 1.45]], colour);
+  add("glass", shape(extrudeSide([[back, 0.96], [0.86, 0.96], [0.25, 1.46], [roofBack, 1.46]], width - 0.12, 0.07), 9, -9, 0.96, 0.24), 1.2);
+  add("paint", shape(extrudeSide([[roofBack - 0.04, 1.43], [0.32, 1.43], [0.14, 1.53], [roofBack + 0.12, 1.53]], width - 0.32, 0.05), 9, -9), colour);
+  for (const z of [-0.2, roofBack + 0.08]) for (const x of [-1, 1]) add("paint", bar([x * (width / 2 - 0.06), 0.98, z], [x * (width / 2 - 0.165), 1.45, z], 0.07), colour);
   // Bumpers, lamps, plates and mirrors.
   add("rubber", bevelBox(width - 0.1, 0.2, 0.12, [0, 0.42, 1.9], 0.05));
   add("rubber", bevelBox(width - 0.1, 0.2, 0.12, [0, 0.46, tail + 0.06], 0.05));
-  for (const x of [-0.55, 0.55]) {
-    add("glass", box(0.34, 0.13, 0.04, [x, 0.7, 1.91]), 4);
+  for (const x of [-0.48, 0.48]) {
+    add("glass", bevelBox(0.3, 0.12, 0.08, [x, 0.7, 1.89], 0.03), 4);
     add("trimRed", box(0.22, 0.2, 0.05, [x * 1.1, 0.8, tail + 0.02]), 1.2);
     add("metalDark", bevelBox(0.16, 0.11, 0.1, [x * 1.62, 1.04, 0.74], 0.03));
   }
-  add("wallWhite", box(0.46, 0.11, 0.02, [0, 0.5, 1.965]), 1.2);
+  add("metalDark", bevelBox(0.62, 0.14, 0.05, [0, 0.66, 1.925], 0.02), 0.5);
+  add("wallWhite", box(0.46, 0.11, 0.02, [0, 0.45, 1.965]), 1.2);
   add("metalYellow", box(0.46, 0.11, 0.02, [0, 0.66, tail - 0.01]), 1.1);
 }
 
@@ -56,7 +68,7 @@ function privateBus(add: Add) {
   // Skirt with arches, waist, pillars and roof.
   add("paint", extrudeSide([[-5.25, 0.55], [-3.75, 0.45], [-3.55, 1.0], [-2.65, 1.0], [-2.45, 0.45], [2.55, 0.45], [2.75, 1.0], [3.65, 1.0], [3.85, 0.45], [5.05, 0.5], [5.25, 0.8], [5.22, 1.55], [-5.25, 1.55]], half * 2, 0.08), blue);
   add("paint", extrudeSide([[-5.25, 2.55], [5.02, 2.55], [4.75, 2.92], [4.2, 3.1], [-4.9, 3.1], [-5.25, 2.85]], half * 2, 0.16), blue);
-  add("glass", extrudeSide([[-5.16, 1.55], [5.14, 1.55], [4.98, 2.56], [-5.16, 2.56]], half * 2 - 0.1, 0.05), 1.4);
+  add("glass", extrudeSide([[-5.16, 1.55], [5.14, 1.55], [4.98, 2.56], [-5.16, 2.56]], half * 2 - 0.1, 0.05), 2.6);
   for (let z = -5.15; z < 4.4; z += 1.05) add("paint", box(half * 2 - 0.03, 1.02, 0.12, [0, 2.05, z]), blue);
   // Window bars and the painted stripes private buses carry.
   for (const y of [1.8, 2.05]) panes(add, "metalDark", half - 0.02, [[-5.1, y], [4.4, y], [4.4, y + 0.035], [-5.1, y + 0.035]], 1.6);

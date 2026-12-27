@@ -39,7 +39,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Measured against the target picture, and rejected: "hoardings too small" (0.79 of the building's height, 0.73 in the picture)
     and "road too bright" (near road 114 of 255, 108 in the picture).
   - Known weak points: window and shutter shapes repeat, the people are western models in local clothes, no Malayalam on any sign
-    (our own rule so far; the owner decides).
+    (the owner has since chosen real shop names, see ROADMAP).
   - The owner had the game open with sound on and said nothing about it, so the sound is still not confirmed good.
   - Owner's feedback, kept for the Gate 4 batch: the live game looks softer than the result sheet, movement feels weak, Shift does not run.
   - Fixed after the yes: the player sank 16 cm into the shop paving, so the feet were hidden. `playtest.mjs` now checks it.

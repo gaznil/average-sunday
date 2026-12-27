@@ -29,7 +29,7 @@ above may still forbid even that. To be safe before going public, replace it wit
 ## Rules
 - Show "© OpenStreetMap contributors" in the game.
 - Look references must be our own photos, or openly licensed ones credited in [CREDITS.md](../CREDITS.md).
-- Use invented shop names, and no identifiable private people or number plates.
+- Real shop names only from OpenStreetMap, our own photos or the owner (decided 27 December 2026, see [ROADMAP.md](ROADMAP.md)). No copied logos, no identifiable private people or number plates.
 
 ## Proof it works, and its limit
 [World Explorer](https://github.com/axieyangb/world-explorer) (MIT) builds any place on Earth from open map data. Tested at

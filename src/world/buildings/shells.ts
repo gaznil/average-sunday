@@ -7,7 +7,7 @@ import { MEASURED } from './measured.ts';
 import { TERMINAL, terminalCollision } from './terminalLayout.ts';
 
 /** Golden Dish is owned by the hotel lane and keeps its existing height. */
-const GOLDEN_DISH_ID = 1130886743;
+export const GOLDEN_DISH_ID = 1130886743;
 
 /** A feature can supply the ground floor collision for one signed shop before worldFor runs. */
 export const walkIns = new Map<number, number>();

@@ -23,6 +23,7 @@ const prefixes = [
   "Banyan", "Cinnamon", "Cardamom", "Nutmeg", "Teakwood", "Cashew",
   "Pebble", "Driftwood", "Sunbeam", "Breezeway", "Seashell", "Mangrove",
   "Terracotta", "Lantern", "Hibiscus", "Jasmine",
+  "Jackfruit", "Redfern", "Estuary", "Sandalwood", "Juniper", "Nightjar", "Harbourlight", "Seabreeze",
 ];
 const trades: readonly { label: string; category: string; ml: string }[] = [
   { label: "Textiles", category: "Textiles", ml: "ടെക്സ്റ്റൈൽസ്" },
@@ -48,8 +49,7 @@ export const INVENTED_NAMES: readonly { name: string; category: string; malayala
     return {
       name: `${prefix} ${trade.label}`,
       category: trade.category,
-      // Give ~75% of invented Kerala shop boards authentic Malayalam subtitles.
-      malayalam: (i + row) % 4 === 3 ? undefined : trade.ml,
+      malayalam: trade.ml,
     };
   }),
 );
@@ -66,12 +66,12 @@ function cell(index: number, columns: number, w: number, h: number, top = 0): Ce
 // 8 interiors in 4 x 2 grid: x = 0..1560, y = 0..656
 const interiorCell = (index: number) => cell(index, 4, 390, 328);
 // Real signs (0..24): 4 x 6 + 1 at 500 x 132 in y = 656..1580.
-// Invented signs (128 slots at 146 x 58): 112 in y = 1584..2048 (14 x 8) + 16 in x = 776..1944, y = 1456..1572 (8 x 2).
+// Invented signs: 144 at the bottom and 16 beside the last real sign.
 const signCell = (index: number): Cell => {
   if (index <= CORNER_SIGN) return cell(index, 4, 500, 132, 656);
   const k = index - CORNER_SIGN - 1;
-  if (k < 112) return cell(k, 14, 146, 58, 1584);
-  const extra = k - 112;
+  if (k < 144) return cell(k, 16, 128, 51, 1584);
+  const extra = k - 144;
   return { x: 776 + (extra % 8) * 146, y: 1456 + Math.floor(extra / 8) * 58, w: 146, h: 58 };
 };
 const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
@@ -81,7 +81,9 @@ const placeCells: Record<PlaceArt, Cell> = {
   terminal: { x: 1568, y: 458, w: 452, h: 90 }, tickets: { x: 1568, y: 552, w: 178, h: 90 },
   bay1: { x: 1750, y: 552, w: 132, h: 90 }, bay2: { x: 1886, y: 552, w: 132, h: 90 },
   showroom: { x: 1568, y: 0, w: 192, h: 100 }, library: { x: 1760, y: 0, w: 192, h: 100 },
-  sideAdvert: { x: 508, y: 1448, w: 256, h: 132 },
+  sideAdvert: { x: 508, y: 1448, w: 256, h: 82 },
+  shutterTea: { x: 508, y: 1534, w: 126, h: 44 },
+  shutterCycles: { x: 638, y: 1534, w: 126, h: 44 },
 };
 
 export function signAtlasSlot(u: number, v: number) {

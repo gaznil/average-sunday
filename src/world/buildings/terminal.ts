@@ -30,7 +30,9 @@ export function dressTerminal(batch: GeometryBatch, atlas: ReturnType<typeof mak
   for (let u = -8.54; u < 8.60; u += 0.42) {
     solid("metalDark", 0.072, 0.043, depth + 0.17, [u, 3.765 + (u % 2) * 0.003, 0], iron);
   }
-  batch.add(atlas.material, atlas.placeArt("terminal", 7.9, 0.42).translate(0, 3.795, 2.75), 1, at);
+  solid("wallWhite", 10.0, 0.78, 0.18, [0, 4.33, 2.52], red);
+  for (const u of [-4.52, 4.52]) solid("metalDark", 0.09, 0.83, 0.09, [u, 4.11, 2.38], 1.15);
+  batch.add(atlas.material, atlas.placeArt("terminal", 9.85, 0.62).translate(0, 4.33, 2.62), 1, at);
   for (const [i, u] of [-6.13, 2.16].entries()) {
     const bay = i === 0 ? "bay1" : "bay2";
     solid("metalDark", 0.91, 0.39, 0.056, [u, 2.95, 1.87], 1);

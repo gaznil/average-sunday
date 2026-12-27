@@ -7,6 +7,7 @@ import type { Finish } from "./facades.ts";
 import { slab, scaleTint } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import type { Shell } from "./shells.ts";
+import { GOLDEN_DISH_ID } from "./shells.ts";
 
 export function outlineDistance(shell: Shell, point: Point) {
   let nearest = Infinity;
@@ -97,7 +98,7 @@ function roofSpots(shell: Shell) {
 export function pitchedRoof(batch: GeometryBatch, shell: Shell, eaves: number, tiled: boolean, civil: boolean, far = false) {
   const positions = shell.footprint.positions;
   const vertices: number[] = [], uvs: number[] = [];
-  const steps = civil ? 7 : far ? 3 : 5;
+  const steps = shell.buildingId === GOLDEN_DISH_ID ? 8 : civil ? 7 : far ? 3 : 5;
   let deepest = 0;
   function point(x: number, z: number): Point3 {
     const distance = outlineDistance(shell, { x, z });

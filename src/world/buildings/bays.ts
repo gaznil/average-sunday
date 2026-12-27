@@ -7,7 +7,7 @@ import type { GeometryBatch } from "./geometry.ts";
 import { interiorFor } from "./interiorArt.ts";
 import type { Interior } from "./interiorArt.ts";
 import { SHOP_NAMES } from "./names.ts";
-import { hashSeed, recessBox, seededRand } from "./paints.ts";
+import { hashSeed, recessBox, SE_CORNER_ID, seededRand } from "./paints.ts";
 import type { ColourScheme, FrontFacade } from "./paints.ts";
 import { INVENTED_NAMES } from "./signAtlas.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
@@ -34,18 +34,6 @@ const OPEN_KINDS: readonly BayKind[] = [
 ];
 
 type Atlas = ReturnType<typeof makeSignAtlas>;
-
-export const TRADE_BOARD_COLOURS: readonly Point3[] = [
-  [0.68, 0.16, 0.34],
-  [0.18, 0.44, 0.24],
-  [0.58, 0.22, 0.16],
-  [0.16, 0.52, 0.42],
-  [0.14, 0.34, 0.72],
-  [0.36, 0.26, 0.48],
-  [0.26, 0.36, 0.46],
-  [0.52, 0.30, 0.14],
-  [0.38, 0.10, 0.14],
-];
 
 const TRADE_COLOURS: Record<BayKind, { board: Point3; accent: string }> = {
   textile: { board: [0.68, 0.16, 0.34], accent: "#f6d88b" },
@@ -602,7 +590,8 @@ export function dressGroundBay(input: GroundBayInput): void {
   const bayW = end - start;
   const baySeed = hashSeed(buildingId, wallIndex * 31 + bayIndex, 7);
   const rand = seededRand(buildingId, wallIndex * 31 + bayIndex, 13);
-  const kind = bayKindFor(buildingId, wallIndex, bayIndex, bayCount, floors, signArt);
+  const planned = bayKindFor(buildingId, wallIndex, bayIndex, bayCount, floors, signArt);
+  const kind = signArt === undefined && planned !== "stair" ? "shutter" : planned;
   const plinthH = Math.min(0.30, storey * 0.11);
   const pier = Math.min(0.38, Math.max(0.18, bayW * 0.11));
   const a = start + pier * 0.5;
@@ -648,10 +637,11 @@ export function dressGroundBay(input: GroundBayInput): void {
     recessBox(front, scheme.surface, a, b, low, high, depth, scheme.primary);
     const shutterCol = scaleTint(scheme.shutter, rand(0.88, 1.10));
     front.face("shutter", a, b, low, high, -depth, shutterCol);
-    const adCols: Point3[] = [[0.82, 0.24, 0.18], [0.16, 0.42, 0.78], [0.90, 0.70, 0.20], [0.18, 0.54, 0.34]];
-    const adLow = low + (high - low) * 0.36;
-    const adHigh = low + (high - low) * 0.64;
-    front.face("paint", a + 0.12, b - 0.12, adLow, adHigh, -depth + 0.012, scaleTint(adCols[baySeed % adCols.length], 0.85));
+    if (w > 1.15 && baySeed % 3 !== 0) {
+      const adH = Math.min(0.60, (high - low) * 0.28);
+      batch.add(atlas.material, atlas.placeArt(baySeed % 2 ? "shutterTea" : "shutterCycles", Math.min(w - 0.22, 1.90), adH)
+        .translate(x, low + (high - low) * 0.52, -depth + 0.012), 0.72, place);
+    }
     if (near45) {
       drawShutterBox(front, a, b, low, high, depth, shutterCol);
       front.face("metalDark", a, b, low, low + 0.08, -depth + 0.025, 0.72);
@@ -697,7 +687,8 @@ export function dressGroundBay(input: GroundBayInput): void {
   if (wantsAwning && distanceToRoad > 1.15) {
     const rawDepth = rand(1.0, 1.4);
     const maxRoadDepth = Math.max(0.55, distanceToRoad - 0.72);
-    const awningDepth = Math.min(rawDepth, maxRoadDepth);
+    // The narrow passage beside Sheen has a direct view of the bakery board.
+    const awningDepth = Math.min(rawDepth, maxRoadDepth, buildingId === SE_CORNER_ID && wallIndex === 2 ? 0.54 : Infinity);
     const awningWallY = Math.min(2.54, high - 0.02);
     const rayAtTip = 1.6 + (boardBottom - 1.6) * ((8.0 - awningDepth) / 7.79);
     const tipY = awningWallY - awningDepth * 0.28;

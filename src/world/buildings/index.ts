@@ -6,7 +6,8 @@ import { building } from "../street/placements.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
 import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
 import { bayCountFor, bayKindFor, boardDimensions } from "./bays.ts";
-import { dressWall, GOLDEN_DISH_ID } from "./facades.ts";
+import { buildClutter } from "./clutter.ts";
+import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import { buildingScheme, hashSeed, SE_CORNER_ID } from "./paints.ts";
 import { wallFrame } from "./geometry.ts";
@@ -18,7 +19,7 @@ import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
 import type { Shell, Wall } from "./shells.ts";
 import { dressTerminal } from "./terminal.ts";
 import { TERMINAL } from "./terminalLayout.ts";
-import { walkIns } from "./shells.ts";
+import { GOLDEN_DISH_ID, walkIns } from "./shells.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -258,7 +259,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   // Build every shell's facades and roofs.
   for (const meta of metas) {
     const {
-      shell, rand, civil, distance, near45, near60, within100,
+      shell, rand, civil, goldenDish, distance, near45, near60, within100,
       floors, finish, scheme, pitched, tiled, eaves, roofDeck, wallHeight,
     } = meta;
     const outer = shell.rings[0].length;
@@ -281,7 +282,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
         floors,
         height: wallHeight,
         parapet: !pitched,
-        detail: near45 && exterior && (wall.facesRoad || isSeCornerSide),
+        detail: exterior && (goldenDish ? distance <= 75 : near45 && (wall.facesRoad || isSeCornerSide)),
         civil: civil && exterior,
         atlas,
         signs,
@@ -308,6 +309,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   });
   if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) addCornerShop(shared, atlas);
   atlas.finish();
+  const clutter = buildClutter(ctx.look, shared, shells);
+  if (clutter) object.add(clutter);
   for (const append of last) append();
   shared.build(ctx.look, object);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];

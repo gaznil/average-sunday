@@ -11,6 +11,7 @@ const films = [
 
 export const PLACE_ART = [
   "ferry", "sunday", "rain", "cinema", "terminal", "tickets", "bay1", "bay2", "showroom", "library", "sideAdvert",
+  "shutterTea", "shutterCycles",
 ] as const;
 export type PlaceArt = typeof PLACE_ART[number];
 
@@ -19,6 +20,22 @@ export function paintPlaceArt(g: CanvasRenderingContext2D, kind: PlaceArt, w: nu
   const film = films[i];
   const rand = random(1130 + i);
   g.textAlign = "center";
+  if (kind === "shutterTea" || kind === "shutterCycles") {
+    const tea = kind === "shutterTea";
+    g.fillStyle = tea ? "#804637" : "#365e64";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e4c387";
+    g.textBaseline = "middle";
+    g.font = `800 ${h * 0.49}px "Barlow Condensed", sans-serif`;
+    g.fillText(tea ? "HILL TEA" : "CYCLE REPAIR", w / 2, h / 2, w * 0.87);
+    for (let y = 5; y < h; y += 6) {
+      g.fillStyle = "#251d2450";
+      g.fillRect(0, y, w, 1);
+      g.fillStyle = "#efdca32b";
+      g.fillRect(rand(0, w * 0.8), y + 1, rand(10, w * 0.2), 1);
+    }
+    return;
+  }
   if (kind === "sideAdvert") {
     // Hand-painted Kerala building-side wall advert (sun-faded mural with Malayalam & English).
     g.fillStyle = "#e3d2a8";

@@ -8,7 +8,7 @@ export const TERMINAL = {
   x: 115.5, z: 76.5, yaw: 2.10,
   width: 17.6, depth: 5.2,
   posts: [-8.35, -4.15, 0, 4.15, 8.35],
-  buses: [{ u: -4.65, v: 5.0 }, { u: 4.14, v: 8.2 }],
+  buses: [{ u: -5.75, v: 5.0 }, { u: 6.65, v: 8.2 }],
 };
 
 export function terminalPoint(u: number, v: number) {

@@ -25,8 +25,7 @@ export const PLACE_FRONTS = new Map<number, FrontPlan>([
   [884260855, { style: "coffee", paint: [1, 0.74, 0.48], trim: [0.53, 0.11, 0.068] }],
   [1130887114, { style: "bank", paint: [0.39, 0.53, 0.64], trim: [0.16, 0.28, 0.37] }],
   [1382333130, { style: "electronics", paint: [0.83, 0.76, 0.6], trim: [0.41, 0.09, 0.046] }],
-  // Softer, weathered pastel sage-green with deep muted olive-teal trim (never garish neon green).
-  [801580975, { style: "green", paint: [0.58, 0.68, 0.56], trim: [0.26, 0.37, 0.31] }],
+  [801580975, { style: "green", paint: [0.33, 0.71, 0.43], trim: [0.17, 0.39, 0.23] }],
   [796363236, { style: "pink", paint: [0.92, 0.52, 0.54], trim: [0.58, 0.23, 0.23] }],
   [1061453047, { style: "shops", paint: [0.84, 0.58, 0.30], trim: [0.48, 0.23, 0.11] }],
   [1061453043, { style: "shops", paint: [0.86, 0.55, 0.34], trim: [0.52, 0.16, 0.09] }],
@@ -253,7 +252,7 @@ export function dressPlaceFront(
       const headY = top - Math.min(0.46, step * 0.14);
       // Projecting floor slab + cream-sage balcony parapet line + continuous dark handrail
       part("concrete", width + 0.08, 0.14, balDepth, [mid, y + 0.05, balDepth / 2], 0.76, BOX_LEDGE);
-      face("wallWhite", 0.06, width - 0.06, y + 0.12, kneeTop, balDepth, [0.82, 0.80, 0.70]);
+      face("wallWhite", 0.06, width - 0.06, y + 0.12, kneeTop, balDepth, [0.52, 0.77, 0.52]);
       part("metalDark", width - 0.08, 0.045, 0.045, [mid, railTop, balDepth - 0.02], 1.25, BOX_LEDGE);
       face("metalDark", 0.06, width - 0.06, (kneeTop + railTop) / 2 - 0.015, (kneeTop + railTop) / 2 + 0.015, balDepth - 0.02, 1.15);
       // Vertical steel railing posts across the balcony
@@ -268,7 +267,11 @@ export function dressPlaceFront(
       for (let i = 0; i < bays; i++) {
         const a = i * bay + 0.36, b = (i + 1) * bay - 0.36;
         if (b - a < 0.55) continue;
-        opening(front, a, b, y + 0.22, headY, [0.88, 1.08, 1.22], 2, true);
+        const left = a + (i % 2 ? 0.16 : 0.04), right = b - (i % 2 ? 0.07 : 0.24);
+        opening(front, left, right, y + 0.22, headY, [0.62, 1.01, 1.13], 2, true);
+        if (publicFront && (floor + i) % 3 === 1) {
+          face("wallWhite", left, left + (right - left) * 0.33, y + 0.28, headY - 0.08, 0.029, [0.23, 0.43, 0.28]);
+        }
       }
       continue;
     }

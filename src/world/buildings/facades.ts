@@ -9,14 +9,11 @@ import { openShop, shopLight } from "../street/openShop.ts";
 import { BOX_LEDGE, facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
-import { walkIns } from "./shells.ts";
-import { addGroundWires, bayCountFor, boardDimensions, dressGroundBay, TRADE_BOARD_COLOURS } from "./bays.ts";
+import { GOLDEN_DISH_ID, walkIns } from "./shells.ts";
+import { addGroundWires, bayCountFor, bayKindFor, boardDimensions, dressGroundBay, interiorForBay } from "./bays.ts";
 import { buildingScheme, hashSeed, SE_CORNER_ID, seededRand, weatheredPlaster } from "./paints.ts";
 import type { ColourScheme, Weathering } from "./paints.ts";
 import { dressUpperFloor } from "./upper.ts";
-
-/** Golden Dish is owned by the hotel lane and left completely untouched. */
-export const GOLDEN_DISH_ID = 1130886743;
 
 export interface Finish {
   surface: WallSurface;
@@ -49,7 +46,6 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
   const { surface, tint } = style.finish;
   const shade = (n: number) => scaleTint(tint, n);
   const wallTint = rand(0.91, 1.04);
-  const windowStyle = Math.abs(Math.round(wall.a.x * 12 + wall.b.z * 9 + wall.buildingId)) % 4;
   const plaster = (a: number, b: number, low: number, high: number, damp = 0, z = 0) => {
     const streak = Math.min(damp, (high - low) * 0.75);
     face(surface, a, b, low, high - streak, z, shade(wallTint));
@@ -109,8 +105,8 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
     }
     const verandah = civil && ground && width > 7;
     const band = ground && !civil ? Math.min(0.59, storey * 0.2) : 0;
-    const low = ground ? Math.min(0.18, storey * 0.1) : bottom + storey * (civil ? 0.29 : [0.22, 0.35, 0.29, 0.40][windowStyle]);
-    const high = ground ? top - Math.max(band + 0.16, storey * 0.19) : bottom + storey * (civil ? 0.73 : [0.79, 0.75, 0.82, 0.71][windowStyle]);
+    const low = ground ? Math.min(0.18, storey * 0.1) : bottom + storey * 0.29;
+    const high = ground ? top - Math.max(band + 0.16, storey * 0.19) : bottom + storey * 0.73;
     plaster(0, width, ground ? low : bottom, low, 0.42);
     plaster(0, width, high, top - band, roofBand && floor === floors - 1 ? 0.47 : 0.28);
     if (band) {
@@ -124,7 +120,7 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
 
     for (let i = 0; i < count; i++) {
       const start = i * bay, end = start + bay, x = (start + end) / 2;
-      const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(windowStyle === 0 ? 1.16 : 0.84, bay * 0.38);
+      const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(0.84, bay * 0.31);
       const a = start + pier / 2, b = end - pier / 2, w = b - a;
       const art = ground ? realBays.get(i) : undefined;
       const open = verandah || (ground && width >= 2.8 && rand() < 0.42) || art !== undefined;
@@ -158,16 +154,12 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
         continue;
       }
       if (!detail && !civil) continue;
-      const grille = civil || windowStyle === 1;
-      const divisions = grille ? 4 : windowStyle === 3 ? 3 : 2;
-      for (let k = 0; k <= divisions; k++) {
-        const u = a + 0.044 + (w - 0.088) * k / divisions;
-        const colour = grille ? rand(0.78, 1.2) : 1.55;
-        face("metalDark", u - 0.022, u + 0.022, low, high, -0.07, colour);
+      for (let k = 0; k <= 4; k++) {
+        const u = a + 0.044 + (w - 0.088) * k / 4;
+        face("metalDark", u - 0.022, u + 0.022, low, high, -0.07, rand(0.78, 1.2));
       }
-      const bars = grille ? 4 : windowStyle === 3 ? 3 : 1;
-      for (let k = 1; k < bars; k++) {
-        const y = low + (high - low) * k / bars;
+      for (let k = 1; k < 4; k++) {
+        const y = low + (high - low) * k / 4;
         face("metalDark", a, b, y - 0.014, y + 0.014, -0.058, 0.84);
       }
       solid("concrete", w + 0.18, 0.08, 0.24, [x, low - 0.028, 0.04], 0.83);
@@ -245,33 +237,31 @@ function dressFarRoadWall(
     const baySeed = hashSeed(wall.buildingId, wallIndex * 31 + i, 17);
     const assigned = baySigns.get(i);
 
-    if (assigned?.isReal) {
-      // Preserve real OSM shop signage + interior visibility even beyond 60 m
+    if (assigned) {
       const w = b - a, x = (a + b) / 2;
-      batch.add(atlas.material, atlas.room(interiorFor(SHOP_NAMES[assigned.art].category), w, openHigh - plinthH)
+      const kind = assigned.isReal ? interiorFor(SHOP_NAMES[assigned.art].category)
+        : interiorForBay(bayKindFor(wall.buildingId, wallIndex, i, count, floors, assigned.art));
+      batch.add(atlas.material, atlas.room(kind, w, openHigh - plinthH)
         .translate(x, (plinthH + openHigh) / 2, 0.025), 0.85, place);
-    } else if (baySeed % 3 === 1) {
-      // Warm open shop bay accent breaking up the dark shutter row
-      face("glass", a, b, plinthH, openHigh, 0.018, [1.08, 0.96, 0.72]);
-      face("metalDark", a, b, openHigh - 0.16, openHigh, 0.024, 0.65);
+      for (const u of [a + 0.025, x, b - 0.025]) face("metalDark", u - 0.025, u + 0.025, plinthH, openHigh, 0.035, 1);
+    } else if (bayKindFor(wall.buildingId, wallIndex, i, count, floors) === "stair") {
+      const door = Math.min(0.58, (b - a) * 0.29), x = (a + b) / 2;
+      face("wallGrey", x - door, x + door, plinthH, openHigh, 0.022, [0.84, 0.61, 0.40]);
+      face("metalDark", x - door + 0.08, x + door - 0.08, openHigh - 0.49, openHigh - 0.08, 0.029, 0.8);
     } else {
       // Dark painted steel shutter at street level
       face("shutter", a, b, plinthH, openHigh, 0.018, scaleTint(scheme.shutter, 0.58));
       face("metalDark", a, b, openHigh - 0.14, openHigh, 0.024, 0.55);
     }
 
-    // Street-level board: real lettered board if assigned, else clean solid coloured shop board (no fake bars!)
     if (assigned !== undefined) {
       const dims = boardDimensions({
         bayIndex: i, bayCount: count, start, end, storey, band, baySeed, isRealSign: assigned.isReal,
       });
       batch.add(atlas.material, atlas.board(assigned.art, dims.w, dims.h).translate(dims.x, dims.y, 0.20), 1, place);
-    } else if (!civil && band > 0.05 && baySeed % 4 !== 0) {
-      const dims = boardDimensions({
-        bayIndex: i, bayCount: count, start, end, storey, band, baySeed, isRealSign: false,
-      });
-      const col = TRADE_BOARD_COLOURS[(baySeed + i * 3) % TRADE_BOARD_COLOURS.length];
-      face("paint", dims.x - dims.w / 2, dims.x + dims.w / 2, dims.y - dims.h / 2, dims.y + dims.h / 2, 0.04, col);
+    } else if (style.within100 && baySeed % 4 === 0 && b - a > 1.15) {
+      batch.add(atlas.material, atlas.placeArt("shutterTea", Math.min(b - a - 0.18, 1.55), 0.42)
+        .translate((a + b) / 2, plinthH + (openHigh - plinthH) * 0.52, 0.035), 0.58, place);
     }
   }
 

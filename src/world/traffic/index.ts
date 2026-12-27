@@ -1,11 +1,11 @@
 ﻿import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, SphereGeometry, Vector3 } from "three/webgpu";
 import type { Material } from "three/webgpu";
-import { attribute, float, mix, normalView, positionGeometry, positionViewDirection, pow, smoothstep, uv, vec3, vec4, vertexColor } from "three/tsl";
+import { attribute, float, mix, normalView, positionGeometry, positionViewDirection, pow, smoothstep, texture, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { car } from "../street/car.ts";
-import { goods, privateBus } from "../street/fleet.ts";
+import { busSignGeometry, busSignTexture, goods, privateBus } from "../street/fleet.ts";
 import { bar, box, contact, cylinder, lathe, matrix as atPlace, prepare, random } from "../street/kit.ts";
 import type { Point3, Tint } from "../street/kit.ts";
 import { autoBody, scooterParts } from "../street/vehicles.ts";
@@ -44,7 +44,7 @@ export const LAMPS: Record<Kind, Lamps> = {
   auto: { front: [[0, 0.824, 1.085]], rear: [[-0.468, 0.579, -1.331], [0.468, 0.579, -1.331]], reach: 6 },
   car: { front: [[-0.58, 0.706, 1.855], [0.58, 0.706, 1.855]], rear: [[-0.64, 0.933, -1.85], [0.64, 0.933, -1.85]], reach: 9 },
   scooter: { front: [[0, 1.01, 0.6]], rear: [[0, 0.62, -0.98]], reach: 5.5 },
-  bus: { front: [[-0.869, 0.97, 5.22], [0.869, 0.97, 5.22]], rear: [[-0.956, 1.027, -5.24], [0.956, 1.027, -5.24]], reach: 11 },
+  bus: { front: [[-0.84, 0.945, 5.21], [0.84, 0.945, 5.21]], rear: [[-0.98, 1.09, -5.24], [0.98, 1.09, -5.24]], reach: 11 },
   carrier: { front: [[-0.512, 0.797, 1.915], [0.512, 0.797, 1.915]], rear: [[-0.567, 0.56, -1.915], [0.567, 0.56, -1.915]], reach: 8 },
 };
 
@@ -136,11 +136,12 @@ function seatsFor(shape: Shape, i: number, parked: boolean): Seat[] {
     ]),
   ];
   if (shape === "bus") return [
-    {at:[-.734,1.626,4.316],pose:parked?"rest":"drive",tint:shirt(4)},
-    {at:[1.056,1.62,2.889],pose:"hold",tint:shirt(3)},
-    {at:[1.055,1.62,-1.322],pose:"hold",tint:shirt(1)},
-    ...[[-.916,2.952],[.89,1.899],[-.833,.844],[-.912,-.239],[.883,-2.374],[-.881,-3.426],[.841,-4.488]]
-      .map(([x,z],n): Seat => ({at:[x,1.534,z],pose:"rest",tint:shirt(n+i),turn:(n%3-1)*.18})),
+    {at:[-.74,1.615,4.30],pose:parked?"rest":"drive",tint:[.48,.62,.76]},
+    {at:[.84,1.56,-3.42],pose:"rest",tint:[.68,.56,.34],turn:-.62},
+    {at:[1.056,1.612,2.88],pose:"hold",tint:shirt(3)},
+    {at:[1.055,1.612,-1.32],pose:"hold",tint:shirt(1)},
+    ...[[-.88,2.95],[.88,1.90],[-.86,.85],[.58,-.22],[-.88,-.22],[-.86,-2.36],[-.88,-3.42],[.55,-4.76],[-.48,-4.76]]
+      .map(([x,z],n): Seat => ({at:[x,1.545,z],pose:"rest",tint:shirt(n+i),turn:(n%3-1)*.18})),
   ];
   return [{at:[-.364,shape === "carrier" ? 1.047 : .724,shape === "carrier" ? .907 : .065],
     pose:parked?"rest":"drive",tint:shirt(i+1),turn:parked?.17:0}];
@@ -253,7 +254,27 @@ function glazing(object: Group, capacity: number) {
   };
 }
 
-function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camera: Context["camera"]) {
+/** One shared material for all bus lettering, with a backlit Malayalam/English destination board. */
+function busSignMaterial(evening: boolean): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -12,
+  });
+  const map = busSignTexture();
+  const sample: Node = texture(map, uv());
+  const isBoard: Node = smoothstep(0.74, 0.76, (uv() as Node).y);
+  material.colorNode = vec4(sample.rgb, 1);
+  material.opacityNode = sample.a;
+  material.emissiveNode = sample.rgb.mul(sample.a).mul(isBoard).mul(evening ? 1.55 : 0.45);
+  material.roughnessNode = float(0.42);
+  material.metalnessNode = float(0);
+  return material;
+}
+
+function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camera: Context["camera"], evening: boolean) {
   const variants = SHAPES.map(shape => {
     const list = entries.filter(e => e.shape === shape);
     const near = vehicleGeometry(shape,false), far = vehicleGeometry(shape,true);
@@ -262,6 +283,10 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
       far:colourBatch(object,far.body,coat,list.length,`Fleet ${shape} far`,true),
     };
   });
+  const busCount = entries.filter(e => e.shape === "bus").length;
+  const busSigns = busCount && typeof document !== "undefined"
+    ? batchMesh(object, busSignGeometry(), busSignMaterial(evening), busCount, "Fleet bus signs", false)
+    : null;
   const groups = new Map<Pose, ReturnType<typeof colourBatch>>();
   for (const pose of ["rest","drive","hold"] as const) {
     const capacity = entries.reduce((sum,e)=>sum+e.seats.filter(s=>s.pose===pose).length,0);
@@ -283,6 +308,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           camera.coordinateSystem,camera.reversedDepth);
       }
       glass.begin();
+      let signCount = 0;
       for(const batch of groups.values()) batch.begin();
       for(const variant of variants){
         const {shape,list,near,far}=variant;
@@ -293,6 +319,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           const m=entry.transform.elements;
           // The menu lowers the original moving instance matrix to clear its portrait corridor.
           if(m[13] < -100) continue;
+          if(shape==="bus" && busSigns) busSigns.setMatrixAt(signCount++,entry.transform);
           const dx=m[12]-camera.position.x, dz=m[14]-camera.position.z;
           const threshold=RANGE[shape]+(entry.close?1:0);
           sphere.radius=shape==="bus"?5.58:2.38;
@@ -320,6 +347,10 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
         }
         near.end();
         far.end();
+      }
+      if(busSigns){
+        busSigns.count=signCount;
+        if(signCount) busSigns.instanceMatrix.needsUpdate=true;
       }
       stats.glassTriangles=glass.end();
       for(const batch of groups.values()) batch.end();
@@ -390,7 +421,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   });
   const matrix=new Matrix4(), hidden=new Matrix4().makeTranslation(0,-200,0);
   const at=new Vector3(), turn=new Quaternion(), euler=new Euler(), one=new Vector3(1,1,1);
-  const cabins=buildCabins(object,coat,entries,ctx.camera);
+  const cabins=buildCabins(object,coat,entries,ctx.camera,ctx.params.time==="evening");
   let live=false;
   function draw(time: number): void {
     for(const {list,meshes,lamps,sedanLamps,street} of groups){

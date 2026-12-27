@@ -126,22 +126,46 @@ export function cabin(
 }
 
 /** Tyre shoulder, wheel dish, hub and ventilated stamped rim. Axle is along X. */
-export function roadWheel(add: Add, x: number, z: number, r: number, w: number, far: boolean, spokes = false): void {
-  const n = far ? 9 : 16;
+export function roadWheel(
+  add: Add, x: number, z: number, r: number, w: number, far: boolean, spokes = false,
+  sides = far ? 9 : 16, nuts = 0,
+): void {
   const side = x < 0 ? -1 : 1;
-  const shape = (rows: [number, number][], segments = n) =>
+  const shape = (rows: [number, number][], segments = sides) =>
     lathe(rows, segments).rotateZ(-side * Math.PI / 2).translate(x, r, z);
-  add("rubber", shape([[r * .61, -w / 2], [r * .89, -w / 2], [r, -.32 * w], [r, .32 * w], [r * .9, w / 2], [r * .61, .48 * w]]), .58);
-  add("metalDark", shape([[0, .41 * w], [r * .45, .39 * w], [r * .53, .47 * w], [r * .61, .49 * w]]), spokes ? 4.0 : 2.9);
-  if (!far) {
-    add("metalDark", shape([[0, .62 * w], [r * .23, .61 * w], [r * .27, .42 * w]], 10), 3.8);
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-      add(spokes ? "wallGrey" : "rubber", box(.004, r * .18, r * .11, [0, r * .41, 0])
-        .rotateX(a).translate(x + side * w * .47, r, z), spokes ? 1.35 : .68);
+  if (far) {
+    add("rubber", shape([[r * .58, -w / 2], [r, -.38 * w], [r, .38 * w], [r * .58, w / 2]]), .58);
+    add("metalDark", shape([[0, .44 * w], [r * .58, .48 * w]]), spokes ? 4.0 : 2.9);
+    if (x === 0) add("metalDark", shape([[r * .58, -.48 * w], [0, -.44 * w]]), 3.1);
+    return;
+  }
+  add("rubber", shape([
+    [r * .58, -w / 2], [r * .88, -w / 2], [r, -.33 * w], [r, .33 * w], [r * .89, w / 2], [r * .58, .48 * w],
+  ]), .58);
+  add("metalDark", shape([
+    [0, .38 * w], [r * .36, .36 * w], [r * .48, .45 * w], [r * .58, .49 * w],
+  ]), spokes ? 4.0 : 2.9);
+  add("metalDark", shape([
+    [0, .61 * w], [r * .21, .60 * w], [r * .26, .40 * w],
+  ], Math.min(14, Math.max(10, Math.round(sides / 2)))), 3.8);
+  if (nuts > 0) {
+    const nutSize = Math.max(.016, r * .062);
+    const ring = r * .33;
+    for (let i = 0; i < nuts; i++) {
+      const a = (i / nuts) * Math.PI * 2;
+      add("wallGrey", box(nutSize * .85, nutSize, nutSize, [0, ring, 0])
+        .rotateX(a).translate(x + side * w * .455, r, z), 1.65);
     }
   }
-  if (x === 0) add("metalDark", shape([[r * .61, -.5 * w], [r * .55, -.46 * w], [0, -.45 * w]]), 3.1);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    add(spokes ? "wallGrey" : "rubber", box(.005, r * .16, r * .10, [0, r * .46, 0])
+      .rotateX(a).translate(x + side * w * .47, r, z), spokes ? 1.35 : .68);
+  }
+  if (x === 0) {
+    add("metalDark", shape([[r * .58, -.49 * w], [r * .48, -.45 * w], [r * .36, -.36 * w], [0, -.38 * w]]), 3.1);
+    add("metalDark", shape([[r * .26, -.40 * w], [r * .21, -.60 * w], [0, -.61 * w]], 10), 3.6);
+  }
 }
 
 export function line(points: Point3[], width: number, far: boolean): BufferGeometry {

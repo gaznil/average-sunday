@@ -35,7 +35,7 @@ await run(async page=>{
         samples.push([now-last,s.drawCalls,s.triangles,x,y,z])
       }
       if(now-start>=1000*seconds)return resolve(samples)
-      const angle=Math.atan2(x,-z)+Math.PI/2+Math.atan((Math.hypot(x,z)-17.4)*.6)
+      const angle=Math.atan2(x,-z)+Math.PI/2+Math.atan((Math.hypot(x,z)-12.4)*.6)
       s.walk(.2,angle*180/Math.PI)
       last=now
       requestAnimationFrame(tick)

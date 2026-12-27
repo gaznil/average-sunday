@@ -29,7 +29,10 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?
     const pose=createPose(actor,person);
     actor.root.name=person.routine.id+" rig";
     actor.root.visible=false;
-    object.add(actor.root);
+    // Only the skin is drawn. The eighty bones of each person stay outside the scene, which every pass walks through.
+    actor.mesh.matrixAutoUpdate=false;
+    actor.mesh.visible=false;
+    object.add(actor.mesh);
     return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false};
   });
   const patches=new T.InstancedMesh(contact(.91,.83),ctx.look.surface("contact"),people.length);
@@ -61,7 +64,7 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?
       actor.root.rotation.y=person.yaw;
       entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
       entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
-      actor.root.visible=false;
+      actor.root.visible=actor.mesh.visible=false;
     }
     candidates.sort((a,b)=>a.range-b.range);
     patches.count=0;
@@ -88,7 +91,7 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?
         entry.travel=0;
         continue;
       }
-      actor.root.visible=true;
+      actor.root.visible=actor.mesh.visible=true;
       actor.mesh.geometry=actor.geometries[lod];
       actor.mesh.castShadow=!!person.length && range<25;
       if(range<=45 || (frame+person.index)%3===0) {
@@ -96,6 +99,9 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?
         entry.pending=0;
         entry.travel=0;
       }
+      actor.root.updateMatrixWorld();
+      actor.mesh.matrix.copy(actor.root.matrixWorld);
+      actor.mesh.matrixWorldNeedsUpdate=true;
       // Accumulate distance over skipped animation frames as well as their elapsed time.
       matrix.makeTranslation(person.x,person.y+.012,person.z);
       patches.setMatrixAt(patches.count++,matrix);

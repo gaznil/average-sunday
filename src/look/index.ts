@@ -44,11 +44,20 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const grain: Node = mx_noise_float(screenCoordinate.xy.mul(0.9)).mul(0.008);
   pipeline.outputNode = vec4(grade(smooth.rgb).add(grain), 1);
 
+  scene.matrixWorldAutoUpdate = false;
+  let frame = 0;
+  const alternate = query.get("alternate") !== "0";
+  if (materials.mirror) {
+    const base = materials.mirror.reflector as unknown as { updateBefore(frame: unknown): unknown }, draw = base.updateBefore.bind(base);
+    base.updateBefore = (state) => (frame % 2 && alternate && frame > 4 ? undefined : draw(state));
+  }
+
   return {
     surface: materials.surface,
     sign: materials.sign,
     glow: materials.glow,
     async prepare() {
+      scene.updateMatrixWorld();
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
@@ -68,9 +77,15 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       for (const object of hidden) object.frustumCulled = true;
     },
     update(_dt: number, focus: Vector3) {
-      light.update(focus);
+      // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
+      frame++;
+      if (frame % 2 || !alternate || frame < 4) light.update(focus);
     },
-    render: () => pipeline.render(),
+    render: () => {
+      // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.
+      scene.updateMatrixWorld();
+      pipeline.render();
+    },
     resize: () => {},
   };
 }

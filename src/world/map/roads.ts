@@ -1,0 +1,262 @@
+import { CIRCLE_ID, RADIUS, closestPoint, isPath, samePoint } from './parse.ts';
+import type { MapData, Point, Road } from './parse.ts';
+import { MeshBuilder, cross, signedArea } from './mesh.ts';
+import { mergeBands, sweep } from './sweep.ts';
+import type { Band, Shape } from './sweep.ts';
+
+const Group = {
+  Bounds: 0, Asphalt: 1, KerbEnvelope: 2, WalkEnvelope: 3, Path: 4, Circle: 5, Bed: 6, Split: 7, Paint: 8, Building: 9,
+}
+const Material = {
+  Asphalt: 0, Kerb: 1, Footpath: 2, Soil: 3, Bed: 4, Marking: 5,
+}
+const KERB_HEIGHT = 0.17;
+const BED_HEIGHT = 0.65;
+const heights = [0, KERB_HEIGHT, KERB_HEIGHT, KERB_HEIGHT, BED_HEIGHT];
+
+function disk(center: Point, radius: number, sides: number): Point[] {
+  return Array.from({ length: sides }, (_, i) => ({
+    x: center.x + radius * Math.cos(2 * Math.PI * i / sides),
+    z: center.z + radius * Math.sin(2 * Math.PI * i / sides),
+  }));
+}
+
+function hull(points: Point[]): Point[] {
+  const sorted = points.slice().sort((a, b) => a.x - b.x || a.z - b.z);
+  const half = (side: Point[]) => {
+    const result: Point[] = [];
+    for (const p of side) {
+      while (result.length > 1 && cross(result.at(-2)!, result.at(-1)!, p) <= 0) result.pop();
+      result.push(p);
+    }
+    return result.slice(0, -1);
+  };
+  return half(sorted).concat(half(sorted.reverse()));
+}
+
+function strip(a: Point, b: Point, halfWidth: number): [Point, Point, Point, Point] {
+  const scale = halfWidth / Math.hypot(b.x - a.x, b.z - a.z);
+  const dx = -(b.z - a.z) * scale, dz = (b.x - a.x) * scale;
+  return [
+    { x: a.x + dx, z: a.z + dz }, { x: a.x - dx, z: a.z - dz },
+    { x: b.x - dx, z: b.z - dz }, { x: b.x + dx, z: b.z + dz },
+  ];
+}
+
+function buffers(roads: Road[], extra: number, group: number): Shape[] {
+  const result: Shape[] = [];
+  const joins = new Map<string, Point[]>();
+  const addJoin = (center: Point, a: Point, b: Point) => {
+    const key = `${center.x},${center.z}`;
+    const points = joins.get(key) ?? [];
+    points.push(a, b);
+    joins.set(key, points);
+  };
+  for (const road of roads) {
+    for (let i = 1; i < road.points.length; i++) {
+      const a = road.points[i - 1], b = road.points[i];
+      if (samePoint(a, b)) continue;
+      const ring = strip(a, b, road.width / 2 + extra);
+      result.push({ group, rings: [ring] });
+      addJoin(a, ring[0], ring[1]);
+      addJoin(b, ring[2], ring[3]);
+    }
+  }
+  for (const points of joins.values()) {
+    if (points.length < 4) continue;
+    const ring = hull(points);
+    if (ring.length >= 3 && signedArea(ring) > 1e-8) result.push({ group, rings: [ring] });
+  }
+  return result;
+}
+
+function circleDetails(road: Road | undefined) {
+  if (!road) return undefined;
+  const ring = samePoint(road.points[0], road.points.at(-1)!) ? road.points.slice(0, -1) : road.points;
+  const area = signedArea(ring);
+  if (!area) return undefined;
+  const center = { x: 0, z: 0 };
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const weight = (a.x * b.z - b.x * a.z) / (6 * area);
+    center.x += (a.x + b.x) * weight;
+    center.z += (a.z + b.z) * weight;
+  }
+  const innerRadius = Math.min(...ring.map((a, i) => {
+    const p = closestPoint(center, a, ring[(i + 1) % ring.length]);
+    return Math.hypot(p.x - center.x, p.z - center.z);
+  })) - road.width / 2;
+  return { center, ring, bedRadius: Math.max(0, innerRadius - 0.45) };
+}
+
+/** The shared throat or the circle closes each split. OSM gives lane centres, not kerb outlines. */
+function splitMasks(roads: Road[]): Shape[] {
+  const byId = new Map(roads.map(road => [road.id, road]));
+  const splits = [
+    [1041210440, -1041210448, -1041210443],
+    [1041210444, 1041366736, 1041366733, -1041210439, 26475642, 1041210443],
+    [1041210451, 1041243213, -1041238654, 1041238655],
+    [1041210446, 1041210452, 1041386902, 1041386903, 1041210450],
+  ];
+  return splits.flatMap(ids => {
+    if (!ids.every(id => byId.has(Math.abs(id)))) return [];
+    const ring = ids.flatMap(id => {
+      const points = byId.get(Math.abs(id))!.points;
+      return id < 0 ? points.slice().reverse() : points;
+    }).filter((p, i, all) => !i || !samePoint(p, all[i - 1]));
+    return [{ group: Group.Split, rings: [ring] }];
+  });
+}
+
+function paintShapes(data: MapData, roads: Road[], circle: ReturnType<typeof circleDetails>): Shape[] {
+  const crossings = data.crossings.map(point => ({ point, width: undefined as number | undefined }));
+  if (circle && roads.some(road => road.id === 1041210451)) {
+    // c07 shows a crossing at a divided approach. The snapshot has no crossing node.
+    crossings.push({ point: { x: 18, z: 25 }, width: 14 });
+  }
+  const result: Shape[] = [];
+  for (const { point, width } of crossings) {
+    let closest: { a: Point; b: Point; offset: number; width: number } | undefined;
+    for (const road of roads) {
+      if (road.roundabout) continue;
+      for (let i = 1; i < road.points.length; i++) {
+        const a = road.points[i - 1], b = road.points[i];
+        if (samePoint(a, b)) continue;
+        const near = closestPoint(point, a, b);
+        const offset = Math.hypot(near.x - point.x, near.z - point.z);
+        if (!closest || offset < closest.offset) closest = { a, b, offset, width: road.width };
+      }
+    }
+    if (!closest || closest.offset > 6) continue;
+    const { a, b } = closest;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
+    const center = width ? point : closestPoint(point, a, b);
+    const span = width ?? closest.width - 0.5;
+    for (let across = -span / 2 + 0.35; across <= span / 2 - 0.35; across += 0.8) {
+      const x = center.x - dz * across, z = center.z + dx * across;
+      result.push({ group: Group.Paint, rings: [strip({ x: x - dx * 1.35, z: z - dz * 1.35 },
+        { x: x + dx * 1.35, z: z + dz * 1.35 }, 0.24)] });
+    }
+  }
+  return result;
+}
+
+function addRisers(bands: Band[], kerb: MeshBuilder) {
+  // Sloping boundaries are the ends of occupied material intervals within each slab.
+  // For vertical boundaries, compare the heights on either side of the event.
+  type Span = { low: number; high: number; height: number };
+  const events = new Map<number, { left: Span[]; right: Span[] }>();
+  const height = (band?: Band) => band ? heights[band.material] : 0;
+  function addEvent(x: number, low: number, high: number, y: number, side: 'left' | 'right') {
+    if (!y || high - low < 1e-8) return;
+    const event = events.get(x) ?? { left: [], right: [] };
+    event[side].push({ low, high, height: y });
+    events.set(x, event);
+  }
+  function wall(a: Point, b: Point, inside: number, outside: number) {
+    if (inside > outside) kerb.wall(a, b, outside, inside);
+    else if (outside > inside) kerb.wall(b, a, inside, outside);
+  }
+  type Riser = { a: Point; b: Point; inside: number; outside: number };
+  const runs: Riser[] = [];
+  const latest = new Map<string, Riser>();
+  function slopingWall(edge: number, a: Point, b: Point, inside: number, outside: number) {
+    if (inside === outside) return;
+    if (a.x > b.x) {
+      [a, b] = [b, a];
+      [inside, outside] = [outside, inside];
+    }
+    const key = `${edge}:${inside}:${outside}`;
+    const previous = latest.get(key);
+    if (previous && previous.b.x === a.x) {
+      previous.b = b;
+    } else {
+      const run = { a, b, inside, outside };
+      runs.push(run);
+      latest.set(key, run);
+    }
+  }
+  const coincides = (a: Point, b: Point) => a.x === b.x && Math.abs(a.z - b.z) < 1e-7;
+  for (let i = 0; i < bands.length; i++) {
+    const band = bands[i], y = height(band);
+    const [a, b, c, d] = band.corners;
+    const previous = bands[i - 1], next = bands[i + 1];
+    if (!previous || !coincides(a, previous.corners[3]) || !coincides(b, previous.corners[2])) {
+      slopingWall(band.lowerEdge, a, b, y, 0);
+    }
+    const adjacent = next && coincides(d, next.corners[0]) && coincides(c, next.corners[1]);
+    slopingWall(band.upperEdge, c, d, y, adjacent ? height(next) : 0);
+    addEvent(a.x, a.z, d.z, y, 'right');
+    addEvent(b.x, b.z, c.z, y, 'left');
+  }
+  for (const run of runs) wall(run.a, run.b, run.inside, run.outside);
+  for (const [x, { left, right }] of events) {
+    const zs = [...left, ...right].flatMap(span => [span.low, span.high]).sort((a, b) => a - b);
+    for (let i = 1; i < zs.length; i++) {
+      if (zs[i] - zs[i - 1] < 1e-8) continue;
+      const mid = (zs[i] + zs[i - 1]) / 2;
+      const at = (spans: Span[]) => spans.find(span => span.low < mid && mid < span.high)?.height ?? 0;
+      wall({ x, z: zs[i - 1] }, { x, z: zs[i] }, at(left), at(right));
+    }
+  }
+}
+
+export function buildRoads(data: MapData) {
+  const motor = data.roads.filter(road => !isPath(road));
+  const walks = motor.filter(road => !road.roundabout && road.tags.sidewalk !== 'no' &&
+    !['service', 'track'].includes(road.highway));
+  const circle = circleDetails(motor.find(road => road.id === CIRCLE_ID));
+  const shapes: Shape[] = [
+    { group: Group.Bounds, rings: [disk({ x: 0, z: 0 }, RADIUS, 128)] },
+    ...buffers(motor, 0, Group.Asphalt),
+    ...buffers(walks, 0.24, Group.KerbEnvelope),
+    ...buffers(walks, 1.8, Group.WalkEnvelope),
+    ...buffers(data.roads.filter(isPath), 0, Group.Path),
+    ...splitMasks(motor),
+    ...paintShapes(data, motor, circle),
+    ...data.buildings.map(building => ({ group: Group.Building, rings: building.rings })),
+  ];
+  if (circle) {
+    shapes.push({ group: Group.Circle, rings: [circle.ring] });
+    if (circle.bedRadius > 0) shapes.push({ group: Group.Bed, rings: [disk(circle.center, circle.bedRadius, 72)] });
+  }
+
+  const rawConflict = new MeshBuilder();
+  for (const { corners: [a, b, c, d] } of mergeBands(sweep(shapes.filter(s =>
+    [Group.Bounds, Group.Asphalt, Group.Building].includes(s.group)), counts =>
+    counts[Group.Bounds] && counts[Group.Asphalt] && counts[Group.Building] ? 0 : -1))) {
+    rawConflict.flat(a, b, c, 0);
+    rawConflict.flat(a, c, d, 0);
+  }
+  const bands = sweep(shapes, counts => {
+    if (!counts[Group.Bounds] || counts[Group.Building]) return -1;
+    if (counts[Group.Asphalt]) return Material.Asphalt;
+    if (counts[Group.Bed]) return Material.Bed;
+    if (counts[Group.Circle] || counts[Group.Split]) {
+      return counts[Group.KerbEnvelope] ? Material.Kerb : Material.Soil;
+    }
+    if (counts[Group.KerbEnvelope]) return Material.Kerb;
+    if (counts[Group.WalkEnvelope] || counts[Group.Path]) return Material.Footpath;
+    return -1;
+  });
+  const asphalt = new MeshBuilder(), kerb = new MeshBuilder(), footpath = new MeshBuilder();
+  const soil = new MeshBuilder(), marking = new MeshBuilder();
+  const builders = [asphalt, kerb, footpath, soil, soil];
+  for (const { material, corners: [a, b, c, d] } of mergeBands(bands)) {
+    builders[material].flat(a, b, c, heights[material]);
+    builders[material].flat(a, c, d, heights[material]);
+  }
+  addRisers(bands, kerb);
+  for (const { corners: [a, b, c, d] } of mergeBands(sweep(shapes.filter(s =>
+    [Group.Bounds, Group.Asphalt, Group.Paint, Group.Building].includes(s.group)), counts =>
+    counts[Group.Bounds] && counts[Group.Asphalt] && counts[Group.Paint] && !counts[Group.Building] ? Material.Marking : -1))) {
+    marking.flat(a, b, c, 0.003);
+    marking.flat(a, c, d, 0.003);
+  }
+  return {
+    surfaces: { asphalt: asphalt.finish(), kerb: kerb.finish(), footpath: footpath.finish(), soil: soil.finish(), marking: marking.finish() },
+    circleCenter: circle?.center,
+    rawConflict: rawConflict.finish(),
+  };
+}

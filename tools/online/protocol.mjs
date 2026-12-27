@@ -43,6 +43,7 @@ async function homecoming(c,[x,z]){
   for(let dx=6;dx<20;dx++){await wait(260);move(dx)}
   await until(stands(0),'the scooter back at its stand')
   assert.equal(c.closed,undefined)
+  c.ws.close()
 }
 export async function protocol(origin){
   const clients=[]
@@ -67,7 +68,7 @@ export async function protocol(origin){
     for(const c of others) c.send({type:'report',to:target.id,reason:'Harassment'})
     await until(()=>target.closed===4003,'third report')
     await assert.rejects(socket(origin,target.token),/403/)
-    const more=await Promise.all(Array.from({length:13},()=>join()))
+    const more=await Promise.all(Array.from({length:14},()=>join()))
     assert.equal(more.filter(c=>c.room==='caltex-2').length,1)
     console.log('Origins, junk, three reports, ban on rejoin and room overflow passed')
   }finally{for(const c of clients) c.ws.close()}

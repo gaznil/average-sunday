@@ -3,13 +3,13 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Step 1 of 6 (Look). No game code yet. First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Steps 1 and 2 of 6 (look and speed test) are running together. First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
 
 ## WHERE THINGS LIVE
-`docs/` decisions and plan. `refs/` own or openly licensed photos. `CREDITS.md` asset licences.
+`docs/` decisions, plan and builder briefs. `data/` map data. `refs/` own or openly licensed photos. `CREDITS.md` asset licences.
 
 ## RULES
 - Quality before size. Finish one place before starting another.

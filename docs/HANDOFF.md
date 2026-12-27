@@ -16,15 +16,29 @@ as close to the exact real place as we can get. Target: playable by the morning 
 
 ## Who builds
 Astra and Claude are equal leads; Sol, Sonnet, Luna, Haiku and Gemini help. Follow [WORKFLOW.md](WORKFLOW.md) and
-[LOOK.md](LOOK.md). Nothing is built yet: the next step is Gate 0.
+[LOOK.md](LOOK.md).
 The owner said yes on 27 December 2026 to starting the look and the speed test. Do not wait for the owner's photos: start from
 [refs/COMMONS.md](../refs/COMMONS.md) and OpenStreetMap, then correct details when newer photos arrive.
 Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). Free disk was 6.8 GB on 27 December.
 
+## Where we are (27 December 2026)
+- **Gate 0 done:** [CONVENTIONS.md](CONVENTIONS.md), [photo notes](../refs/OBSERVATIONS.md), map data in `data/`, credits.
+- **Gate 1 running:** three jobs, each from one brief.
+
+| Job | Who | Where | Brief |
+| --- | --- | --- | --- |
+| Speed test | Astra | `.worktrees/astra`, branch `speed-test` | [01](briefs/01-speed-test.md) |
+| Real map into roads and buildings | Sol | `.worktrees/sol`, branch `map-geometry` | [02](briefs/02-map-geometry.md) |
+| Target picture | Claude, drawn with Codex image generation | `refs/target/` when chosen | Photo `circle-2022` is the camera |
+
+Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
+from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.
+
 ## Do next, in order
-1. Look: gather own and openly licensed photos in `refs/`, write an observations file, make one target picture. The owner approves it.
-2. Speed test, at the same time as step 1: ThreeNative with a realistic street and one walking Rocketbox person. Needs 30 fps on Intel Iris Xe. If it fails, use plain Three.js.
-3. Continue with [ROADMAP.md](ROADMAP.md).
+1. The owner approves the target picture.
+2. The other lead checks each result: Claude checks the speed test, Astra checks the look. Merge both branches.
+3. Choose the engine from the measured numbers and write it in [TECH-DECISIONS.md](TECH-DECISIONS.md).
+4. Gate 2: one finished corner. See [WORKFLOW.md](WORKFLOW.md).
 
 ## Already researched, do not repeat
 Tools, rejected tools and reasons are in [TECH-DECISIONS.md](TECH-DECISIONS.md).

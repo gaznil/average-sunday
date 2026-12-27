@@ -11,7 +11,7 @@ as close to the exact real place as we can get. Target: playable by the morning 
 ## What "exact" means
 - From map data: roads, the circle, building outlines and positions. Check them against photos, since the map can be out of date.
 - From our own photos: heights, shop fronts, colours, walls, wires, trees, signs.
-- Never from Google Maps or Street View. See [MAP-DATA.md](MAP-DATA.md).
+- Never copied from Google Maps or Street View. See [MAP-DATA.md](MAP-DATA.md).
 - Open question for the owner: real shop signs or invented names? Until answered, use invented names.
 
 ## Who builds
@@ -43,25 +43,36 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - The owner had the game open with sound on and said nothing about it, so the sound is still not confirmed good.
   - Owner's feedback, kept for the Gate 4 batch: the live game looks softer than the result sheet, movement feels weak, Shift does not run.
   - Fixed after the yes: the player sank 16 cm into the shop paving, so the feet were hidden. `playtest.mjs` now checks it.
+- **Gate 4 built, waiting for the owner's yes** ([brief 12](briefs/12-ride.md)). Three free yellow scooters: E to get on, ride, park, get off. Shift runs, walking has
+  weight, the camera is softer and never inside a wall or bus, traffic and people mind the rider (`src/core/ride.ts`, `body.ts`, `chase.ts`, `prompt.ts`).
+  - Speed while riding: **55 fps** over 60 s on mains power, 98.9% of frames in time, 258 draw calls, 962,000 triangles.
+  - Drawing at 100% failed (42 fps). Now 83% of the window's real pixels plus a sharpening filter (`look/index.ts`), as crisp side by side. The game tries a larger
+    picture by itself when every frame is in time. The softness the owner saw came from Windows' 150% scaling: only 56% of the real pixels were drawn.
+  - The same laptop was slower that day: Gate 3's version measured 52 fps instead of 58. Compare versions on the same day, never with an old number.
+  - Judges after two rounds: Neon rider 6, camera 8, picture 7 (first round 4, 6, 6). Not judged again after the last fixes (feet on the board, lamp glow, helmet height).
+  - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
+    Getting on checks for walls at chest height only, so it works across a low barrier.
+  - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. See [MAP-DATA.md](MAP-DATA.md) before going public.
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. Gate 4, one ride: [brief 12](briefs/12-ride.md), including the owner's movement and picture feedback.
-2. Then Gate 5, online.
+1. The owner's yes on Gate 4.
+2. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
+3. Then Gate 5, online.
 
 **How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
 run all checks once, show one result. Do not stop to fix or ask about each remark.
 
 ## Checks
 `npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`,
-`node tools/people/check.mjs`, `node tools/audio/check.mjs` (these can run together), then alone on the graphics chip:
-`node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60`. Builders working at the same time make the speed number wrong.
+`node tools/people/check.mjs` (these can run together), then `node tools/audio/check.mjs` (it hung once beside the others), then alone on the graphics chip:
+`node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60 --ride`. Builders working at the same time make the speed number wrong.
 
-Owner's notes: no Google Street View recordings. The owner offered a screen recording of Google's view again on 27 December; it was not opened,
-copied or used, because Google's terms forbid it (see MAP-DATA). A phone video from the junction may come.
+Owner's notes: the owner told us to use the screen recording of Google's view on 27 December. It was looked at only, for the central island; nothing is copied from it
+(see MAP-DATA). A phone video from the junction may come and is still the better source.
 Update the place to today's look later.
 
 ## Already researched, do not repeat
@@ -72,5 +83,6 @@ Tools, rejected tools and reasons are in [TECH-DECISIONS.md](TECH-DECISIONS.md).
 - The build laptop had about 8 GB of free disk. Check before downloading; use the `mid` avatar pack, not `high`.
 - Traffic: letting cars and walkers both say "after you" jams for ever, however it is tuned. What works is a strict order on the circle and
   one shared zebra crossing (`src/world/traffic/zebra.ts`). Test many random starts: one lucky start hid a jam.
-- The game waits for the processor, not the graphics chip: lower resolution gains nothing, fewer objects and less work per frame do.
+- The processor's work per object is the main cost (about 80% of a frame is handing objects to the chip), so fewer, larger objects help most. With the frame cap on,
+  picture size counts too: 100% cost about 8 frames a second against 83%.
 - Film mode for video: render frame by frame, separate from live play.

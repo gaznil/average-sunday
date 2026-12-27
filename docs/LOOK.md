@@ -57,6 +57,10 @@ costlier versions only if the measured frame has room.
 | Gerstner waves, buoyancy, wave foam | Not at a road junction. Keep for a beach or backwater | Later |
 | Voronoi fracture | Breaking things. Not this game | No |
 
+A fourth video from the owner (27 December, "twelve words" for a snow rally) names twelve of these: procedural noise, normal maps, roughness map, ambient occlusion,
+HDRI sky, soft shadows, planar reflection, subsurface scattering, particles, volumetric light, motion blur, colour grade. All are in the table. Not live yet:
+motion blur, and light beams from headlights. Try those two when a frame has room.
+
 ## What the videos leave out, and we need
 - **Right sizes first.** Door, kerb, person and bus heights in real metres.
 - **Filmic tone curve and well-set exposure**, so sky and shade both read.

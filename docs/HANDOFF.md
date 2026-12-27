@@ -43,7 +43,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - The owner had the game open with sound on and said nothing about it, so the sound is still not confirmed good.
   - Owner's feedback, kept for the Gate 4 batch: the live game looks softer than the result sheet, movement feels weak, Shift does not run.
   - Fixed after the yes: the player sank 16 cm into the shop paving, so the feet were hidden. `playtest.mjs` now checks it.
-- **Gate 4 built, waiting for the owner's yes** ([brief 12](briefs/12-ride.md)). Three free yellow scooters: E to get on, ride, park, get off. Shift runs, walking has
+- **Gate 4 passed.** The owner said yes on 27 December ("gate 4 is yes") ([brief 12](briefs/12-ride.md)). Three free yellow scooters: E to get on, ride, park, get off. Shift runs, walking has
   weight, the camera is softer and never inside a wall or bus, traffic and people mind the rider (`src/core/ride.ts`, `body.ts`, `chase.ts`, `prompt.ts`).
   - Speed while riding: **55 fps** over 60 s on mains power, 98.9% of frames in time, 258 draw calls, 962,000 triangles.
   - Drawing at 100% failed (42 fps). Now 83% of the window's real pixels plus a sharpening filter (`look/index.ts`), as crisp side by side. The game tries a larger
@@ -59,9 +59,11 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. The owner's yes on Gate 4.
-2. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
-3. Then Gate 5, online.
+1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
+2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Putting anything online needs the owner's yes.
+3. The owner's wishes and open points are listed at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
+
+To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Local commits are not pushed; pushing needs a yes.
 
 **How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
 run all checks once, show one result. Do not stop to fix or ask about each remark.

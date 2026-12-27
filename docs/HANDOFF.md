@@ -1,0 +1,28 @@
+# Handoff: start here
+
+**Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
+as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.
+
+## The place
+- Centre: 11.8761, 75.3735 (OpenStreetMap roundabout, way 26475380, on NH66)
+- Build radius: about 150 m. OpenStreetMap buildings / road pieces inside it: 51/31
+- Named in the map: Caltex Tower (3 floors, way 762245860), a Milma booth (way 799286817), two bus stops
+
+## What "exact" means
+- From map data: roads, the circle, building outlines and positions. Check them against photos, since the map can be out of date.
+- From our own photos: heights, shop fronts, colours, walls, wires, trees, signs.
+- Never from Google Maps or Street View. See [MAP-DATA.md](MAP-DATA.md).
+- Open question for the owner: real shop signs or invented names? Until answered, use invented names.
+
+## Do next, in order
+1. Look: gather own and openly licensed photos in `refs/`, write an observations file, make one target picture. The owner approves it.
+2. Speed test: ThreeNative with this street and one walking Rocketbox person. Needs 30 fps on Intel Iris Xe. If it fails, use plain Three.js.
+3. Continue with [ROADMAP.md](ROADMAP.md).
+
+## Already researched, do not repeat
+Tools, rejected tools and reasons are in [TECH-DECISIONS.md](TECH-DECISIONS.md).
+
+- Free online limit: 100,000 Cloudflare requests a day, and 20 incoming messages count as 1. The game must still work solo.
+- Rocketbox people wear mostly western clothes, and have no run, dance or drive animation. Both need work.
+- The build laptop had about 8 GB of free disk. Check before downloading; use the `mid` avatar pack, not `high`.
+- Film mode for video: render frame by frame, separate from live play.

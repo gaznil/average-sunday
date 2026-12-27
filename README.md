@@ -24,6 +24,7 @@ Trains, planes, festivals and more places come later.
 
 | File | What it holds |
 | --- | --- |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Current state and what to do next |
 | [docs/VISION.md](docs/VISION.md) | What the game is, and what it is not |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Build order and the check each step must pass |
 | [docs/TECH-DECISIONS.md](docs/TECH-DECISIONS.md) | Which tools we use, which we rejected, and why |

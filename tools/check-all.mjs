@@ -1,4 +1,4 @@
-// Every check, one command: node tools/check-all.mjs [offline|online|play|speed ...]     Without names it runs all, in this order.
+// Every check, one command: node tools/check-all.mjs [offline|sound|online|play|speed ...]     Without names it runs all, in this order.
 // offline: side by side, no graphics chip. Then, one at a time because they share the chip or the sound renderer: sound, online, play, speed.
 import {spawn} from 'node:child_process'
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs'

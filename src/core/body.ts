@@ -43,6 +43,14 @@ export interface Gait {
   level?: number
 }
 
+export interface Rig {
+  readonly root: T.Object3D
+  readonly hips: T.Vector3
+  readonly head: T.Bone
+  gloved: number
+  animate(dt: number, g: Gait): void
+}
+
 const isSkinned = (o: T.Object3D): o is T.SkinnedMesh => (o as T.SkinnedMesh).isSkinnedMesh
 const getMat = (o: T.SkinnedMesh) => o.material as T.MeshStandardMaterial
 
@@ -135,11 +143,13 @@ function createPlayerMaterial(atlas: T.Texture) {
 
   const sample: Node = texture(atlas, uv())
   const rgb: Node = sample.rgb
-  const role: Node = attribute('role', 'vec3')
-  const zone: Node = attribute('zone', 'vec3')
-  const glv: Node = attribute('glove', 'vec3')
-  const fabric: Node = attribute('colour', 'vec3')
-  const sewn: Node = attribute('sewn', 'float')
+  const coatA: Node = attribute('coatA', 'vec4')
+  const coatB: Node = attribute('coatB', 'vec4')
+  const fabric: Node = attribute('colour', 'vec4').rgb
+  const role: Node = coatA.xyz
+  const sewn: Node = coatA.w
+  const zone: Node = coatB.xyz
+  const glv: Node = coatB.w
 
   const tone: Node = rgb.dot(vec3(.29, .57, .14))
   const warm: Node = smoothstep(.018, .09, rgb.r.sub(rgb.b))
@@ -167,11 +177,12 @@ function createPlayerMaterial(atlas: T.Texture) {
   dyed = mix(dyed, hair.mul(tone.mul(2).add(.67)), hairMask.mul(.84))
 
   // Riding gloves when on the scooter (wrist trim matches the helmet accent).
-  const onGlove: Node = smoothstep(.5, .56, glv.x).mul(gloves)
-  const gloveTrim: Node = smoothstep(.5, .56, glv.x).mul(smoothstep(.86, .8, glv.x))
+  // glv packs hands (0..1) + fingers (0..1): 0..0.5 forearm, 0.5..0.86 wrist trim, 0.86..1 palm, 1..2 fingers.
+  const onGlove: Node = smoothstep(.5, .56, glv).mul(gloves)
+  const gloveTrim: Node = smoothstep(.5, .56, glv).mul(float(1).sub(smoothstep(.8, .86, glv)))
   const gloveWeave: Node = weave.x.add(weave.y).mul(.5).add(.75)
   const gloveCol: Node = mix(
-    mix(vec3(.028, .03, .034), vec3(.078, .082, .088), smoothstep(.35, .8, glv.y)).mul(gloveWeave),
+    mix(vec3(.028, .03, .034), vec3(.078, .082, .088), smoothstep(1.35, 1.8, glv)).mul(gloveWeave),
     stripeCol,
     gloveTrim,
   )
@@ -228,25 +239,35 @@ function girthOf(scene: T.Object3D, y: number): Girth {
   return {x: centre.x, z: centre.z, width: size.x / 2 + .008, depth: size.z / 2 + .008}
 }
 
-/** Ensure every geometry piece has the exact same attribute layout before merging. */
+/** Ensure every geometry piece has the exact same 8-buffer attribute layout before merging. */
 function stampFabric(g: T.BufferGeometry, atlas: PlayerAtlas, sewnCode: number): T.BufferGeometry {
   if (!g.getAttribute('normal')) g.computeVertexNormals()
   const n = g.getAttribute('position').count
   const [u0, v0] = atlas.uvOf(0, .5, .5)
   const uvs = new Float32Array(n * 2)
-  for (let i = 0; i < n; i++) { uvs[i * 2] = u0; uvs[i * 2 + 1] = v0 }
-  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
-  g.setAttribute('role', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
-  g.setAttribute('zone', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
-  g.setAttribute('glove', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
-  g.setAttribute('sewn', new T.Float32BufferAttribute(new Float32Array(n).fill(sewnCode), 1))
-  const col = g.getAttribute('color') as T.BufferAttribute | undefined
-  if (col) {
-    g.setAttribute('colour', col)
-    g.deleteAttribute('color')
-  } else if (!g.getAttribute('colour')) {
-    g.setAttribute('colour', new T.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3))
+  const coatA = new Float32Array(n * 4)
+  for (let i = 0; i < n; i++) {
+    uvs[i * 2] = u0
+    uvs[i * 2 + 1] = v0
+    coatA[i * 4 + 3] = sewnCode
   }
+  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  g.setAttribute('coatA', new T.Float32BufferAttribute(coatA, 4))
+  g.setAttribute('coatB', new T.Float32BufferAttribute(new Float32Array(n * 4), 4))
+  const col = g.getAttribute('color') as T.BufferAttribute | undefined
+  const bytes = new Uint8Array(n * 4)
+  if (col) {
+    for (let i = 0; i < n; i++) {
+      bytes[i * 4] = Math.round(T.MathUtils.clamp(col.getX(i), 0, 1) * 255)
+      bytes[i * 4 + 1] = Math.round(T.MathUtils.clamp(col.getY(i), 0, 1) * 255)
+      bytes[i * 4 + 2] = Math.round(T.MathUtils.clamp(col.getZ(i), 0, 1) * 255)
+      bytes[i * 4 + 3] = 255
+    }
+    g.deleteAttribute('color')
+  } else {
+    bytes.fill(255)
+  }
+  g.setAttribute('colour', new T.Uint8BufferAttribute(bytes, 4, true))
   return g
 }
 
@@ -312,7 +333,7 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
     const weights = g.getAttribute('skinWeight'), joints = g.getAttribute('skinIndex')
     const indexMap = o.skeleton.bones.map(b => target.bones.findIndex(bone => bone.name === b.name))
     const position: number[] = [], normals: number[] = [], texcoords: number[] = []
-    const roles: number[] = [], zones: number[] = [], glovesAttr: number[] = []
+    const coatA: number[] = [], coatB: number[] = []
     const newSkin: number[] = [], newWeights: number[] = [], indices: number[] = []
     const vertex = new T.Vector3()
     for (let i = 0; i < pos.count; i++) {
@@ -320,7 +341,7 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
       position.push(vertex.x, vertex.y, vertex.z)
       normals.push(rawNormal.getX(i), rawNormal.getY(i), rawNormal.getZ(i))
       const ax = Math.abs(vertex.x), y = vertex.y
-      let hands = 0, fingers = 0, arms = 0, forearm = 0, torso = 0, foot = 0
+      let hands = 0, fingers = 0, arms = 0, forearm = 0, foot = 0
       for (let j = 0; j < 4; j++) {
         const k = joints.getComponent(i, j), w = weights.getComponent(i, j)
         const name = o.skeleton.bones[k]?.name ?? ''
@@ -330,14 +351,14 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
         if (/Finger/.test(name)) fingers += w
         if (/Clavicle|UpperArm|Forearm/.test(name)) arms += w
         if (/Forearm/.test(name)) forearm += w
-        if (/Spine|Clavicle|UpperArm|Forearm/.test(name)) torso += w
         if (/Foot|Toe/.test(name)) foot += w
       }
       const neck = T.MathUtils.smoothstep(y, neckY - .14, neckY + .02) * Number(ax < .17)
-      roles.push(
+      coatA.push(
         isHead ? 1 : isAlpha ? 0 : Math.max(hands, neck),
         isHead || isAlpha ? 1 : 0,
         isHead || isAlpha ? 0 : 1 - Math.max(hands, neck) * .9,
+        0,
       )
       const isArm = T.MathUtils.smoothstep(arms, .22, .52)
       const isShoe = foot > .45 || y < .11 ? 1 : 0
@@ -348,8 +369,7 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
       const placket = (1 - T.MathUtils.smoothstep(ax, .025, .055)) * Number(vertex.z > .04) * aboveWaist * (1 - isArm)
       const cuff = T.MathUtils.smoothstep(forearm, .55, .85) * T.MathUtils.smoothstep(hands, .05, .35)
       const trimZ = Math.min(1, Math.max(collar, placket * .85, cuff)) * topZ
-      zones.push(topZ, pantsZ, trimZ)
-      glovesAttr.push(hands, fingers, torso)
+      coatB.push(topZ, pantsZ, trimZ, hands + fingers)
       texcoords.push(...atlas.uvOf(slot, sourceUV.getX(i), sourceUV.getY(i)))
     }
     const cutoff = fit ? fit.waist - .024 : 0
@@ -364,8 +384,8 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
       const lerpArr = (arr: number[], stride: number) => {
         for (let j = 0; j < stride; j++) arr.push(T.MathUtils.lerp(arr[a * stride + j], arr[b * stride + j], t))
       }
-      lerpArr(position, 3); lerpArr(normals, 3); lerpArr(roles, 3)
-      lerpArr(zones, 3); lerpArr(glovesAttr, 3); lerpArr(texcoords, 2)
+      lerpArr(position, 3); lerpArr(normals, 3); lerpArr(coatA, 4)
+      lerpArr(coatB, 4); lerpArr(texcoords, 2)
       const influence = new Map<number, number>()
       for (const [idx, amt] of [[a, 1 - t], [b, t]] as const) {
         for (let j = 0; j < 4; j++) {
@@ -389,6 +409,7 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
       }
       for (let j = 2; j < clipped.length; j++) indices.push(clipped[0], clipped[j - 1], clipped[j])
     }
+    const vertCount = position.length / 3
     const out = new T.BufferGeometry()
     out.setIndex(indices)
     out.setAttribute('position', new T.Float32BufferAttribute(position, 3))
@@ -396,11 +417,9 @@ function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtl
     out.setAttribute('uv', new T.Float32BufferAttribute(texcoords, 2))
     out.setAttribute('skinIndex', new T.Uint16BufferAttribute(newSkin, 4))
     out.setAttribute('skinWeight', new T.Float32BufferAttribute(newWeights, 4))
-    out.setAttribute('role', new T.Float32BufferAttribute(roles, 3))
-    out.setAttribute('zone', new T.Float32BufferAttribute(zones, 3))
-    out.setAttribute('glove', new T.Float32BufferAttribute(glovesAttr, 3))
-    out.setAttribute('colour', new T.Float32BufferAttribute(new Float32Array(position.length), 3))
-    out.setAttribute('sewn', new T.Float32BufferAttribute(new Float32Array(position.length / 3), 1))
+    out.setAttribute('coatA', new T.Float32BufferAttribute(coatA, 4))
+    out.setAttribute('coatB', new T.Float32BufferAttribute(coatB, 4))
+    out.setAttribute('colour', new T.Uint8BufferAttribute(new Uint8Array(vertCount * 4), 4, true))
     pieces.push(out)
   })
   return pieces
@@ -643,6 +662,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
   const whole: T.SkinnedMesh[] = [], limbs: T.SkinnedMesh[] = []
   root.traverse(o => { if (isSkinned(o)) whole.push(o) })
   const gloves = uniform(0), dressed = new Map<T.Material, T.Material>()
+  let gloveLevel = 0
   if (wear) for (const mesh of whole) {
     const g = mesh.geometry, bones = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight'), n = g.getAttribute('position').count, part = new Float32Array(n * 3)
     const names = mesh.skeleton.bones.map(b => b.name)
@@ -658,7 +678,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       const m = new T.MeshStandardNodeMaterial()
       // deno-lint-ignore no-explicit-any
       for (const key in old) if (!/^(uuid|id|type|version|is.*)$/.test(key)) try { (m as any)[key] = (old as any)[key] } catch { /* read only */ }
-      const at: Node = attribute('glove', 'vec3'), on: Node = smoothstep(.5, .56, at.x).mul(gloves), trim: Node = smoothstep(.5, .56, at.x).mul(smoothstep(.86, .8, at.x))
+      const at: Node = attribute('glove', 'vec3'), on: Node = smoothstep(.5, .56, at.x).mul(gloves), trim: Node = smoothstep(.5, .56, at.x).mul(float(1).sub(smoothstep(.8, .86, at.x)))
       const weave: Node = (uv() as Node).mul(420).fract().sub(.5).abs(), cloth: Node = weave.x.add(weave.y).mul(.5).add(.75), blend = mix as Node
       const glove: Node = blend((blend(vec3(.028, .03, .034), vec3(.075, .078, .084), smoothstep(.35, .8, at.y)) as Node).mul(cloth), vec3(.8, .3, .012), trim)
       const own: Node = (materialColor as Node).rgb, jacket: Node = smoothstep(.45, .52, at.z).mul(on.oneMinus()).mul(gloves)
@@ -700,7 +720,8 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
   const walkStride = stride * scale, runStride = recorded.stride * scale
   return {
     root, hips, head, rebuildLimbs,
-    set gloved(k: number) { gloves.value = k },
+    get gloved(): number { return gloveLevel },
+    set gloved(k: number) { gloveLevel = k; gloves.value = k },
     eyes(on: boolean, bodyMeshes = whole) {
       if (on && !limbs.length) makeLimbs(bodyMeshes)
       for (const m of bodyMeshes) m.layers.set(on ? SHADOW_ONLY : 0)
@@ -786,7 +807,7 @@ export async function actor() {
     const skel = source.rig.skeleton
     const fit = garment ? fitCloth(skel, garment, folded, y => girthOf(source.scene, y)) : undefined
     const pieces = buildBodyPieces(source.scene, skel, atlas, fit)
-    const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.getAttribute('role').getY(0) < 1), false)
+    const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.getAttribute('coatA').getY(0) < 1), false)
     if (fit) pieces.push(...lowerLegsFor(skel, fit, female, atlas))
     if (fit && garment) {
       pieces.push(stampFabric(fabricGeometry(skel, fit, garment, false), atlas, 1))
@@ -963,6 +984,7 @@ export async function actor() {
     get avatar(): Avatar { return {...current} },
     get code(): string { return encodeAvatar(current) },
     get helmetMesh(): T.SkinnedMesh | null { return activeHelmetMesh },
+    get gloved(): number { return glovedVal },
     set gloved(k: number) {
       glovedVal = k
       uniforms.glovesU.value = k

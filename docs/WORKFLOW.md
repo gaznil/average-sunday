@@ -102,6 +102,7 @@ rain. Everything after this copies its materials and rules. This is what prevent
 ## Commands
 - Astra 6.3 needs Codex 0.180.0 or newer. Checked 27 December 2026: 0.164.0 refuses it, 0.180.0 works. For a lean run add
   `--ignore-user-config --ephemeral --no-subagents`, which avoids loading every connector.
+- Codex waits for the keyboard unless it gets its text: pipe the question in (`codex exec ... - < question.txt`). In read-only mode it may refuse to open files, so put the files into that text. Pictures: `-i`. Astra then answered in 29 seconds.
 - Gemini: `agy -p "..." --model gemini-4-neon-low`. Checked the same day.
 
 ## Sources

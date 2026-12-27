@@ -64,7 +64,8 @@ async function start(){
       angle=T.MathUtils.degToRad(heading)
       remaining=seconds
     }})
-  let last=0,time=0,total=0,count=0
+  let last=0,time=0,total=0,count=0,smooth=0
+  const begun=performance.now()
   function frame(now:number){
     state.frameMs=last?now-last:0
     last=now
@@ -90,8 +91,11 @@ async function start(){
     look.render()
     state.drawCalls=renderer.info.render.drawCalls
     state.triangles=renderer.info.render.triangles
-    output.value=''
-    state.ready=true
+    // The first frames stall while the graphics chip prepares each material. Stay on the loading screen until they flow.
+    if(!state.ready){
+      smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
+      if(smooth>=20||now-begun>20000){output.value='';state.ready=true}
+    }
     if(!query.has('scale')&&!document.hidden){
       total+=state.frameMs;count++
       if(total>=2500){

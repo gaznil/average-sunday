@@ -6,7 +6,7 @@ import { chromium } from "playwright-core";
 const [list = "road", ...given] = process.argv.slice(2);
 const views = list.split(","), settings = given.length ? given : [""];
 await mkdir("captures/look", { recursive: true });
-const browser = await chromium.launch({ channel: "chrome", headless: false, args: ["--enable-unsafe-webgpu", "--window-position=0,0"] });
+const browser = await chromium.launch({ channel: "chrome", headless: !process.env.SHOW, args: ["--enable-unsafe-webgpu", "--enable-gpu", "--use-angle=d3d11"] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const problems = new Set();
 page.on("console", (m) => ["error", "warning"].includes(m.type()) && !m.text().includes("404") && problems.add(m.text().slice(0, 600)));

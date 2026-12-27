@@ -5,6 +5,8 @@ await run(async page=>{
   const dir='captures/shots'
   await mkdir(dir,{recursive:true})
   const shots={}
+  // The light from the sky picture arrives some frames after the first one.
+  await page.waitForTimeout(2500)
   for(const spot of (await read(page)).spots){
     await page.evaluate(spot=>{
       window.__SUNDAY__.setCamera(spot)

@@ -48,6 +48,9 @@ export const MOODS: Record<TimeOfDay, Mood> = {
   },
 };
 
+/** Layer for things the puddle mirror leaves out: flat ground, which it sees edge-on, and rain. */
+export const NOT_MIRRORED = 1;
+
 const SHADOW_HALF = 38;
 const SHADOW_SIZE = 2048;
 
@@ -103,6 +106,9 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 3;
+  // The puddle mirror is a second camera, and shadows redraw per camera. Redraw once per frame instead.
+  sun.shadow.autoUpdate = false;
+  sun.shadow.camera.layers.enable(NOT_MIRRORED);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   scene.add(sun, sun.target);
@@ -128,6 +134,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   return {
     sun, direction, color,
     update(focus) {
+      sun.shadow.needsUpdate = true;
       const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel;
       centre.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, focus.dot(direction));
       sun.target.position.copy(centre);

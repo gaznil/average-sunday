@@ -110,5 +110,15 @@ export function createPillar(ctx: Context): Part {
     const a = (i / 32) * Math.PI * 2, r = wall - 0.2;
     colliders.push({ center: [Math.sin(a) * r, wallTop / 2, Math.cos(a) * r], half: [(r * Math.PI) / 32 + 0.03, wallTop / 2, 0.22], yaw: a });
   }
+  // Walkable ground: the kerb, then the soil rising to the wall in three low steps.
+  const ring = (inner: number, outer: number, top: number, pieces: number) => {
+    for (let i = 0; i < pieces; i++) {
+      const a = (i / pieces) * Math.PI * 2, r = (inner + outer) / 2;
+      colliders.push({ center: [Math.sin(a) * r, top / 2, Math.cos(a) * r], half: [outer * Math.tan(Math.PI / pieces), top / 2, (outer - inner) / 2], yaw: a });
+    }
+  };
+  ring(kerbIn, kerbOut, 0.2, 48);
+  const width = (kerbIn - wall) / 3;
+  for (let i = 0; i < 3; i++) ring(wall + i * width, wall + (i + 1) * width, soilHigh + (soilLow - soilHigh) * ((i + 0.5) / 3), 32);
   return { object, colliders };
 }

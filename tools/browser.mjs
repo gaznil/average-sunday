@@ -7,7 +7,11 @@ export async function run(test,options={}){
   let browser
   try{
     await server.listen()
-    browser=await chromium.launch({channel:'chrome',headless:false,args:['--window-size=1920,1080']})
+    // Hidden by default: a visible window (SHOW=1) gets slowed when another window covers it.
+    // Without these Chrome drops to one frame a second whenever another window covers the test.
+    browser=await chromium.launch({channel:'chrome',headless:!process.env.SHOW,args:['--window-size=1920,1080','--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11',
+      '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',
+      '--disable-features=CalculateNativeWinOcclusion']})
     const page=await browser.newPage({viewport:{width:1920,height:1080}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.stack))

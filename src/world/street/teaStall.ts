@@ -1,6 +1,9 @@
-import { BufferAttribute, PlaneGeometry, PointLight } from "three/webgpu";
+import { BufferAttribute, PlaneGeometry, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, random } from "./kit.ts";
+
+/** Where the bulbs hang, in the stall's own space. */
+export const BULBS = new Vector3(0, 1.85, 0.45);
 
 /** A sheet tied at the corners: sags in the middle, ripples towards the front edge. */
 function tarp(w: number, d: number, back: number, front: number) {
@@ -76,11 +79,6 @@ export function createTeaStall(ctx: Context): Part {
   }
 
   const object = batch.build(ctx.look);
-  if (ctx.params.time === "evening") {
-    const glow = new PointLight("#ff9d4d", 14, 9, 2);
-    glow.position.set(0, 1.85, 0.45);
-    object.add(glow);
-  }
   return {
     object,
     colliders: [

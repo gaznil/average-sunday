@@ -1,8 +1,8 @@
-import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3 } from "three/webgpu";
+import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh } from "three/webgpu";
 import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import type { Context, Look } from "../core/types.ts";
-import { createLight } from "./light.ts";
+import { createLight, NOT_MIRRORED } from "./light.ts";
 import { createMaterials } from "./materials.ts";
 import { createRain } from "./rain.ts";
 
@@ -29,7 +29,11 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   if (materials.mirror) {
     materials.mirror.target.rotateX(-Math.PI / 2);
     scene.add(materials.mirror.target);
+    materials.mirror.reflector.getVirtualCamera(camera).layers.disable(NOT_MIRRORED);
   }
+  camera.layers.enable(NOT_MIRRORED);
+  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass"]);
+  let sorted = false;
   if (params.rain) scene.add(createRain());
 
   renderer.toneMapping = NoToneMapping;
@@ -44,7 +48,17 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   return {
     surface: materials.surface,
     sign: materials.sign,
-    update: (_dt: number, focus: Vector3) => light.update(focus),
+    glow: materials.glow,
+    update(_dt: number, focus: Vector3) {
+      if (!sorted) {
+        sorted = true;
+        scene.traverse((object) => {
+          const material = (object as Mesh).material as Material | undefined;
+          if (material && (flat.has(material.name) || object.name === "rain")) object.layers.set(NOT_MIRRORED);
+        });
+      }
+      light.update(focus);
+    },
     render: () => pipeline.render(),
     resize: () => {},
   };

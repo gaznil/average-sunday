@@ -45,7 +45,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec>
   footpath: { tex: "red_brick_pavers", size: 1.8, color: "#75584c", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
   grass: { tex: "concrete_moss", size: 2.5, color: "#42521c", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
-  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#271c17", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.4, 0.25] },
+  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#271c17", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
   concrete: { tex: "painted_concrete_02", size: 3, color: "#6a655f", rough: 0.9, porous: 0.7, patch: 0.45, grime: 0.9 },
@@ -76,6 +76,7 @@ export interface Weather {
 export interface Library {
   surface(name: SurfaceName): Material;
   sign(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number): Material;
+  glow(at: Vector3, color: string, strength: number, reach: number): void;
   /** Lies on the road plane. Must be in the scene for the wet road to mirror things. */
   mirror: Node | null;
 }
@@ -87,6 +88,16 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   const noise = noiseTexture();
   const mirror: Node | null = withMirror ? reflector({ resolutionScale: 0.35, generateMipmaps: true, bounces: false }) : null;
   const cache = new Map<SurfaceName, Material>();
+  const lampAt = uniform(new Vector3()), lampColor = uniform(new Color(0, 0, 0)), lampReach = uniform(1);
+
+  /** Light from the one lamp pool, for a surface with this colour and world normal. */
+  function lampPool(color: Node, normal: Node): Node {
+    const to: Node = (lampAt as Node).sub(positionWorld);
+    const square: Node = dot(to, to);
+    const fade: Node = clamp(float(1).sub(square.div((lampReach as Node).mul(lampReach))), 0, 1);
+    const facing: Node = clamp(dot(normal, normalize(to)), 0, 1).mul(0.85).add(0.15);
+    return color.mul(lampColor).mul(fade.mul(fade)).mul(facing).div(square.add(0.15));
+  }
 
   /** Flat axes for this face, so walls at any angle are textured in true metres without coordinates. */
   function frame(ownUv: boolean) {
@@ -122,6 +133,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     let rough: Node = float(spec.rough);
     let slope: Node = vec2(0);
     let occlusion: Node = float(1);
+    let reflection: Node = vec3(0);
     if (spec.tex) {
       const map = maps.get(spec.tex)!;
       const at: Node = metres.div(spec.size!);
@@ -175,7 +187,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
         // Damp road mirrors weakly and unevenly. Standing water mirrors fully.
         const amount: Node = fresnel.mul(mix(wide.z.mul(0.35).mul(weather.wet), 1, puddle)).mul(upward);
-        material.emissiveNode = node.rgb.mul(amount);
+        reflection = node.rgb.mul(amount);
         color = color.mul(amount.oneMinus());
         (material as Node).envMapIntensity = 1;
       }
@@ -183,6 +195,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
 
     const world: Node = normalize(n.add(t.mul(slope.x)).add(b.mul(slope.y)));
     material.normalNode = normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
+    material.emissiveNode = reflection.add(lampPool(color, world));
     material.colorNode = vec4(clamp(color, vec3(0), vec3(1)), 1);
     material.roughnessNode = rough;
     material.metalnessNode = float(spec.metal ?? 0);
@@ -264,5 +277,11 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     return material;
   }
 
-  return { surface, sign, mirror };
+  function glow(at: Vector3, color: string, strength: number, reach: number): void {
+    lampAt.value.copy(at);
+    lampColor.value.set(color).multiplyScalar(strength);
+    lampReach.value = reach;
+  }
+
+  return { surface, sign, glow, mirror };
 }

@@ -8,22 +8,29 @@ await run(async page=>{
     assert(p.every(Number.isFinite)&&p[1]>=-.04&&p[1]<.3,'Fallen or climbed wall '+p)
     return p
   }
+  await page.waitForTimeout(2500) // materials are still being prepared in the first frames
   await key.down('w')
   const start=Date.now()
   let peak=0
-  while(Date.now()-start<5000){
+  // Walk at the island until the 8 m laterite wall stops the player. It must stop him within 9 s.
+  let still=Date.now(),before=await position()
+  while(Date.now()-still<500||before[2]<-17){
+    assert(Date.now()-start<9000,'Nothing stopped the walk '+before)
     await page.waitForTimeout(40)
-    peak=Math.max(peak,(await position())[1])
+    const now=await position()
+    peak=Math.max(peak,now[1])
+    if(Math.abs(now[2]-before[2])>.02){still=Date.now();before=now}
   }
   const wall=await position()
   await page.waitForTimeout(500)
   await key.up('w')
   console.log({wall,peak})
   assert(peak>.14,'Kerb not climbed')
-  assert(wall[2]>-14&&wall[2]<-12&&Math.abs((await position())[2]-wall[2])<.04,'Island wall failed')
+  assert(wall[2]>-8.8&&wall[2]<-8&&Math.abs((await position())[2]-wall[2])<.04,'Island wall failed')
+  const back=Date.now()
   await key.down('ArrowDown')
   while((await position())[2]>-17.4){
-    assert(Date.now()-start<12000,'Stuck reversing')
+    assert(Date.now()-back<9000,'Stuck reversing')
     await page.waitForTimeout(25)
   }
   await key.up('ArrowDown')

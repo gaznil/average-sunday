@@ -19,6 +19,7 @@ export async function createLook({scene,camera,renderer,params}:Omit<Context,'lo
       if(!materials.has(name)) materials.set(name,new T.MeshStandardMaterial({color:colors[name]??0x888888}))
       return materials.get(name)!
     },
+    glow(){},
     sign(draw,w,h){
       const c=document.createElement('canvas')
       c.width=w; c.height=h

@@ -21,7 +21,24 @@ export function createRider(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>
   const warm=filter('lowshelf',220,filter('lowpass',4200,to))
   warm.gain.value=4
   const engine=gain(0,warm),idleGain=gain(1,engine),pullGain=gain(0,engine)
-  const idle=loop(buffers.get('me-idle'),idleGain),pull=loop(buffers.get('me-pull'),pullGain)
+  // The idle recording is short: every second or two another part of it takes over, so that no pattern repeats.
+  const idle=[0,1].map(()=>({to:gain(0,idleGain),source:null as AudioBufferSourceNode|null}))
+  let part=0,partFor=0
+  function idling(dt:number){
+    partFor-=dt
+    if(partFor>0) return
+    partFor=.8+random()*1.3
+    part=1-part
+    const {to,source}=idle[part]
+    source?.stop()
+    idle[part].source=loop(buffers.get('me-idle'),to)
+    // Equal power: the two parts are not in step with each other.
+    const now=ctx.currentTime,rise=Float32Array.from({length:17},(_,i)=>Math.sin(i/32*Math.PI))
+    to.gain.cancelScheduledValues(now);to.gain.setValueCurveAtTime(rise,now,.3)
+    const old=idle[1-part].to.gain
+    old.cancelScheduledValues(now);old.setValueCurveAtTime(idle[1-part].source?rise.slice().reverse():new Float32Array(2),now,.3)
+  }
+  const pull=loop(buffers.get('me-pull'),pullGain)
   const tyre=gain(0,filter('highpass',1100,filter('lowpass',6500,to)))
   const wind=gain(0,to),windTone=filter('lowpass',500,wind)
   const helmet=gain(0,filter('lowpass',3800,to))
@@ -57,10 +74,9 @@ export function createRider(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>
       const running=on&&ready<=0?1:0
       this.amount=running*clamp(.35+pulling)
       set(engine.gain,running*.5,on?.09:.04)
-      if(idle){
-        set(idle.playbackRate,(1+rpm*.6)*(1+wobble*.04),.025)
-        set(idleGain.gain,Math.max(0,.75*(1-pulling*.75)*(1+burble*wobble*2.2)),.03)
-      }
+      idling(dt)
+      for(const {source} of idle) if(source) set(source.playbackRate,(1+rpm*.6)*(1+wobble*.04),.025)
+      set(idleGain.gain,Math.max(0,.75*(1-pulling*.75)*(1+burble*wobble*2.2)),.03)
       if(pull){
         set(pull.playbackRate,(.72+rpm*.85)*(1+wobble*.015),.025)
         set(pullGain.gain,pulling*1.05,.03)

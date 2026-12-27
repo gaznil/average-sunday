@@ -1,4 +1,4 @@
-import { PlaneGeometry } from "three/webgpu";
+import { LatheGeometry, PlaneGeometry, Vector2 } from "three/webgpu";
 import type { BufferGeometry, Material, Matrix4 } from "three/webgpu";
 import type { Context, Part, SurfaceName } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, paint, quad, random, tube } from "./kit.ts";
@@ -13,7 +13,9 @@ const WINDOW_HIGH = 5.95;
 const LEDGE = 6.9;
 const PARAPET = 7.95;
 const HALF = 6.5;
-const CHAMFER = 3;
+/** The rounded corner towards the circle. */
+const CURVE = 3.5;
+const CURVE_X = HALF - CURVE;
 const DETAIL_DEPTH = 15;
 const DEPTH = 48;
 
@@ -61,8 +63,15 @@ function shutter(w: number, h: number, rand: Rand): BufferGeometry[] {
   return out;
 }
 
+interface Face {
+  /** A facet of the round corner: its band, ledges and coping are turned in one piece elsewhere. */
+  curved?: boolean;
+  /** Which bay has no shutter, because the tea stall stands in it. */
+  open?: number;
+}
+
 /** One street face, `length` long and centred on x = 0, front towards +Z. */
-function facade(batch: Batch, place: Matrix4, length: number, bays: number, windows: number, rand: Rand): void {
+function facade(batch: Batch, place: Matrix4, length: number, bays: number, windows: number, rand: Rand, face: Face = {}): void {
   const add = (name: SurfaceName, g: BufferGeometry, tint: Tint = 1) => batch.add(name, g, tint, place);
   const half = length / 2, bay = (length - 0.4) / bays;
 
@@ -73,6 +82,7 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   }
   for (let i = 0; i < bays; i++) {
     const x = -half + 0.2 + (i + 0.5) * bay, w = bay - 0.4;
+    if (i === face.open) continue;
     for (const g of shutter(w, SHUTTER_TOP - 0.25 - PAVEMENT, rand)) add("shutter", move(g, [x, PAVEMENT + 0.04, -0.32]));
     add("metalDark", bevelBox(w, 0.25, 0.12, [x, SHUTTER_TOP - 0.11, -0.28]), 0.8);
     add("metalDark", box(w, 0.07, 0.07, [x, PAVEMENT + 0.04, -0.29]), 0.6);
@@ -82,9 +92,11 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   add("concrete", box(length, PAVEMENT + 0.06, 0.4, [0, (PAVEMENT + 0.06) / 2, -0.45]), 0.55);
   add("wallWhite", box(length, 0.15, 0.4, [0, SHUTTER_TOP + 0.05, -0.2]), 0.5);
 
-  // Red shop band, proud of the wall.
-  add("trimRed", bevelBox(length, BAND_TOP - SHUTTER_TOP - 0.1, 0.2, [0, (BAND_TOP + SHUTTER_TOP + 0.1) / 2, 0.02], 0.03), 0.9);
-  add("concrete", bevelBox(length, 0.07, 0.32, [0, BAND_TOP + 0.02, 0.06]), 0.75);
+  // Red shop band, proud of the wall, under a deep ledge.
+  if (!face.curved) {
+    add("trimRed", bevelBox(length, BAND_TOP - SHUTTER_TOP - 0.1, 0.2, [0, (BAND_TOP + SHUTTER_TOP + 0.1) / 2, 0.02], 0.03), 0.9);
+    add("concrete", bevelBox(length, 0.14, 0.72, [0, BAND_TOP + 0.05, 0.24], 0.04), 0.75);
+  }
 
   const spacing = length / windows, wide = Math.min(1.75, spacing - 0.55);
   const holes: [number, number, number, number][] = [];
@@ -103,15 +115,40 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
     for (let k = 0; k <= 4; k++) add("metalDark", box(0.055, high, 0.05, [a + (k * wide) / 4, midY, -0.07]), 0.8);
     for (let k = 1; k < 5; k++) add("metalDark", box(wide, 0.03, 0.03, [x, WINDOW_LOW + (k * high) / 5, -0.04]), 0.7);
     add("concrete", bevelBox(wide + 0.24, 0.09, 0.22, [x, WINDOW_LOW - 0.04, 0.05]), 0.8);
-    add("concrete", bevelBox(wide + 0.3, 0.1, 0.42, [x, WINDOW_HIGH + 0.2, 0.12]), 0.72);
+    // Sloped hood with a cheek at each end.
+    add("concrete", move(bevelBox(wide + 0.36, 0.09, 0.58, [0, 0, 0], 0.025), [x, WINDOW_HIGH + 0.17, 0.25], 0, 0.3), rand(0.6, 0.75));
+    for (const sx of [-1, 1]) add("concrete", box(0.07, 0.26, 0.24, [x + sx * (wide / 2 + 0.13), WINDOW_HIGH + 0.04, 0.12]), 0.6);
   }
   for (let i = 0; i <= windows; i++) {
     add("wallWhite", paint(box(0.24, LEDGE - BAND_TOP, 0.09, [Math.max(-half + 0.12, Math.min(half - 0.12, -half + i * spacing)), (LEDGE + BAND_TOP) / 2, 0.04]), grime), 0.95);
   }
 
-  add("concrete", bevelBox(length + 0.1, 0.16, 0.55, [0, LEDGE + 0.08, 0.08], 0.03), 0.85);
-  for (const g of wall(-half, half, LEDGE + 0.16, PARAPET, [])) add("wallWhite", g);
-  add("concrete", bevelBox(length + 0.06, 0.12, 0.26, [0, PARAPET + 0.05, -0.05]), 0.6);
+  if (!face.curved) add("concrete", bevelBox(length + 0.1, 0.16, 0.55, [0, LEDGE + 0.08, 0.08], 0.03), 0.85);
+  // Parapet in uneven runs, with bites out of its top and lost coping.
+  for (let x = -half; x < half - 0.01; ) {
+    let end = x + rand(0.35, 1.1);
+    if (end > half - 0.35) end = half;
+    const bitten = rand() < 0.2;
+    const top = bitten ? PARAPET - rand(0.2, 0.55) : PARAPET + rand(-0.04, 0.04);
+    for (const g of wall(x, end, LEDGE + 0.16, top, [])) add("wallWhite", g);
+    if (!bitten && !face.curved) add("concrete", bevelBox(end - x, 0.12, 0.26, [(x + end) / 2, top + 0.05, -0.05]), rand(0.5, 0.7));
+    x = end;
+  }
+}
+
+/** Band, ledges and coping turned round the corner in one sweep. */
+function curvedTrim(batch: Batch): void {
+  const sweep = (name: SurfaceName, profile: [number, number][], tint: number) => {
+    const g = new LatheGeometry(profile.map(([out, y]) => new Vector2(CURVE + out, y)), 12, 0, Math.PI / 2);
+    g.deleteAttribute("uv");
+    batch.add(name, g, tint, matrix([CURVE_X, 0, -CURVE]));
+  };
+  const slab = (name: SurfaceName, y: number, thick: number, out: number, tint: number) =>
+    sweep(name, [[-0.15, y - thick / 2], [out, y - thick / 2], [out, y + thick / 2], [-0.15, y + thick / 2]], tint);
+  slab("trimRed", (BAND_TOP + SHUTTER_TOP + 0.1) / 2, BAND_TOP - SHUTTER_TOP - 0.1, 0.12, 0.9);
+  slab("concrete", BAND_TOP + 0.05, 0.14, 0.6, 0.75);
+  slab("concrete", LEDGE + 0.08, 0.16, 0.36, 0.85);
+  slab("concrete", PARAPET + 0.05, 0.12, 0.09, 0.6);
 }
 
 function board(batch: Batch, material: Material, w: number, h: number, place: Matrix4): void {
@@ -121,39 +158,53 @@ function board(batch: Batch, material: Material, w: number, h: number, place: Ma
   for (const sx of [-1, 1]) batch.add("metalDark", box(0.09, h, 0.14, [sx * (w / 2 + 0.04), 0, 0]), 1, place);
 }
 
-/** Roof steelwork, the two stacked hoardings, the side board and their lamps. */
+/** Where the hoarding frame stands on the roof, turned towards the circle. */
+export const HOARDING = { x: 1.8, z: -3.8, yaw: (32 * Math.PI) / 180 };
+
+/** Roof steelwork, the two stacked hoardings, the board behind them and their lamps. */
 function roofSteel(batch: Batch, ctx: Context): void {
-  const steel = (from: Point3, to: Point3, thick = 0.09) => batch.add("metalDark", bar(from, to, thick), 0.9);
-  const xs = [-5, -2.5, 0, 2.5, 5], levels = [LEDGE, 8.7, 11, 13.45, 15.5, 17.45];
+  const turned = matrix([HOARDING.x, 0, HOARDING.z], HOARDING.yaw);
+  const add = (name: SurfaceName, g: BufferGeometry, tint: Tint = 1) => batch.add(name, g, tint, turned);
+  const steel = (from: Point3, to: Point3, thick = 0.09) => add("metalDark", bar(from, to, thick), 0.9);
+  const xs = [-6, -3, 0, 3, 6], levels = [LEDGE, 8.55, 11.8, 15.2, 18, 20.6];
   for (const x of xs) {
-    for (const z of [-0.55, -2.1]) steel([x, LEDGE, z], [x, 17.5, z], 0.11);
+    for (const z of [-0.25, -1.8]) steel([x, LEDGE, z], [x, 20.6, z], 0.12);
     for (let i = 1; i < levels.length; i++) {
-      steel([x, levels[i], -0.55], [x, levels[i], -2.1], 0.07);
-      steel([x, levels[i - 1], -2.1], [x, levels[i], -0.55], 0.06);
+      steel([x, levels[i], -0.25], [x, levels[i], -1.8], 0.07);
+      steel([x, levels[i - 1], -1.8], [x, levels[i], -0.25], 0.06);
     }
   }
   for (let i = 1; i < levels.length; i++) {
-    for (const z of [-0.55, -2.1]) steel([-5.5, levels[i], z], [5.5, levels[i], z], 0.08);
-    for (let k = 1; k < xs.length; k++) steel([xs[k - 1], levels[i - 1], -2.1], [xs[k], levels[i], -2.1], 0.05);
+    for (const z of [-0.25, -1.8]) steel([-7, levels[i], z], [7, levels[i], z], 0.09);
+    for (let k = 1; k < xs.length; k++) steel([xs[k - 1], levels[i - 1], -1.8], [xs[k], levels[i], -1.8], 0.06);
   }
   // Catwalk under the lower board.
-  batch.add("metalDark", box(11.4, 0.06, 0.7, [0.4, 8.45, -0.25]), 0.7);
-  for (let x = -5.2; x <= 6; x += 0.8) steel([x, 8.45, 0.08], [x, 9, 0.08], 0.035);
-  steel([-5.3, 8.95, 0.08], [6, 8.95, 0.08], 0.04);
+  add("metalDark", box(15.4, 0.07, 0.8, [0, 8.4, 0.05]), 0.7);
+  for (let x = -7.5; x <= 7.6; x += 0.94) steel([x, 8.4, 0.42], [x, 9, 0.42], 0.035);
+  steel([-7.6, 8.98, 0.42], [7.6, 8.98, 0.42], 0.04);
 
-  board(batch, ctx.look.sign(hoarding("Kavya Family Clinic", ["Care that stays", "close to home"], "#9c3438", "#f1e8da", 3), 1024, 406), 11.7, 4.65, matrix([0.45, 11.35, -0.3]));
-  board(batch, ctx.look.sign(hoarding("Monsoon Paints", ["Walls that laugh", "at the rain"], "#3c7a45", "#eef0e0", 5), 1024, 390), 10.3, 3.9, matrix([0.05, 15.75, -0.32]));
-  board(batch, ctx.look.sign(hoarding("Sunday Mobiles", ["Sales, service", "and recharge"], "#2c487a", "#e6ebf3", 8), 640, 512), 5, 4, matrix([-6.1, 10.9, -4.4], -Math.PI / 2));
-  for (const z of [-2.2, -6.6]) for (const y of [8.9, 12.9]) steel([-6, y, z], [-4.8, y, z]);
-  for (const z of [-2.2, -6.6]) steel([-5.9, LEDGE, z], [-5.9, 13, z]);
+  const red = hoarding("Kavya Family Clinic", "Care close to home, open all week", "#a34a42", [
+    { x: 0.93, y: 0.62, r: 0.33, colour: "#d9c3a8" }, { x: 0.86, y: 0.42, r: 0.22, colour: "#d9c3a8" }, { x: 0.9, y: 0.82, r: 0.27, colour: "#d4b296" },
+  ], 3);
+  const green = hoarding("Monsoon Paints", "Walls that laugh at the rain", "#4d7c48", [
+    { x: 0.68, y: 0.44, r: 0.25, colour: "#c4b23c" }, { x: 0.85, y: 0.46, r: 0.27, colour: "#bd7a32" },
+  ], 5);
+  board(batch, ctx.look.sign(red, 1024, 410), 15.8, 6.3, matrix([0, 12.0, 0]).premultiply(turned));
+  board(batch, ctx.look.sign(green, 1024, 390), 13.9, 5.3, matrix([0, 18.05, 0]).premultiply(turned));
+  // An older board on the east side, half hidden behind.
+  board(batch, ctx.look.sign(hoarding("Sunday Mobiles", "Sales and service", "#3d527c", [], 8), 512, 512), 5, 4.8, matrix([-6.4, 11.4, -5.6]));
+  for (const x of [-8.2, -4.6]) {
+    for (const y of [9.6, 13.2]) batch.add("metalDark", bar([x, y, -5.7], [x + 1.8, y, -7], 0.08), 0.9);
+    batch.add("metalDark", bar([x, 9, -5.7], [-6.2, LEDGE, -6.5], 0.1), 0.9);
+  }
 
   const lamp = (x: number, y: number) => {
-    batch.add("metalDark", tube([[x, y - 0.1, -0.45], [x, y + 0.35, -0.05], [x + 0.05, y + 0.32, 0.55]], 0.025, 8, 5));
-    batch.add("metalDark", move(lathe([[0.15, 0], [0.11, 0.1], [0.03, 0.15]], 10), [x + 0.05, y + 0.2, 0.55], 0, 0.5));
-    batch.add("lampWarm", move(lathe([[0, 0], [0.09, 0.02]], 8), [x + 0.05, y + 0.22, 0.56], 0, 0.5));
+    add("metalDark", tube([[x, y - 0.1, -0.45], [x, y + 0.35, -0.05], [x + 0.05, y + 0.32, 0.65]], 0.028, 8, 5));
+    add("metalDark", move(lathe([[0.17, 0], [0.12, 0.11], [0.03, 0.17]], 10), [x + 0.05, y + 0.19, 0.65], 0, 0.5));
+    add("lampWarm", move(lathe([[0, 0], [0.1, 0.02]], 8), [x + 0.05, y + 0.21, 0.66], 0, 0.5));
   };
-  for (const x of [-3.9, 0.2, 4.2]) lamp(x, 17.65);
-  lamp(6.1, 13.45);
+  for (const x of [-5.2, 0.2, 5.6]) lamp(x, 20.75);
+  lamp(8, 15.1);
 }
 
 /** Black sign box with a red frame, high on the face towards the circle. */
@@ -167,16 +218,16 @@ function signBox(batch: Batch, place: Matrix4): void {
 
 function services(batch: Batch, rand: Rand): void {
   // Drain pipes with brackets and the damp they leave.
-  for (const [x, z] of [[6.32, 0.16], [-3.45, 0.16], [6.66, -9.3]]) {
-    batch.add("wallGrey", tube([[x, PARAPET - 0.2, z], [x, LEDGE, z + 0.18], [x, 6, z], [x, 0.5, z], [x + 0.12, 0.25, z + 0.18]], 0.055, 26, 6), 0.65);
+  for (const [x, z] of [[CURVE_X, 0.16], [-3.27, 0.16], [-6.35, 0.16], [6.66, -3.7], [6.66, -9.3]]) {
+    batch.add("wallGrey", tube([[x, PARAPET - 0.2, z], [x, LEDGE, z + 0.18], [x, 6, z], [x, 0.5, z], [x + 0.12, 0.25, z + 0.18]], 0.07, 26, 6), rand(0.5, 0.75));
     for (let y = 1; y < 7; y += 1.4) batch.add("metalDark", box(0.16, 0.05, 0.14, [x, y, z - 0.04]));
   }
   // Meter boxes on the right-hand pillar and side wall.
   for (let i = 0; i < 4; i++) {
-    const z = -0.9 - i * 0.02, y = 1.45 + (i % 2) * 0.45, x = 6.55, dz = -Math.floor(i / 2) * 0.36;
+    const z = -5.2 - i * 0.02, y = 1.45 + (i % 2) * 0.45, x = 6.55, dz = -Math.floor(i / 2) * 0.36;
     batch.add("wallGrey", bevelBox(0.14, 0.38, 0.3, [x, y, z + dz + 0.75], 0.015), rand(0.45, 0.8));
     batch.add("glass", box(0.01, 0.12, 0.16, [x + 0.08, y + 0.05, z + dz + 0.75]), 0.6);
-    batch.add("wire", cable([x, y + 0.2, z + dz + 0.75], [6.6, 3, -0.2], -0.1, 0.01));
+    batch.add("wire", cable([x, y + 0.2, z + dz + 0.75], [6.6, 3, -3.6], -0.1, 0.01));
   }
   // Air conditioner outdoor units.
   for (const [x, z, y] of [[6.72, -4.1, 4.2], [6.72, -11.6, 4.3], [-6.72, -8.4, 4.15]]) {
@@ -188,8 +239,8 @@ function services(batch: Batch, rand: Rand): void {
   }
   // Cables that nobody tidied.
   const runs: [Point3, Point3, number][] = [
-    [[-3.5, 3.95, 0.2], [2.4, 4.25, 0.18], 0.22], [[-3.5, 3.9, 0.22], [6.4, 3.85, 0.2], 0.4], [[2.4, 4.25, 0.18], [6.5, 6.4, 0.2], 0.3],
-    [[-3.5, 4.0, 0.2], [-6.6, 4.4, -3], 0.3], [[0.8, 4.2, 0.18], [1, 3.0, 0.2], 0.05], [[6.5, 6.6, 0.2], [6.62, 3.2, -6], 0.5],
+    [[-6.3, 3.98, 0.66], [-1, 4.3, 0.66], 0.22], [[-3.3, 3.9, 0.68], [3, 3.9, 0.66], 0.4], [[-1, 4.3, 0.66], [3, 6.4, 0.2], 0.3],
+    [[-6.3, 4.0, 0.66], [-6.9, 4.4, -3], 0.3], [[0.8, 4.2, 0.66], [1, 3.0, 0.62], 0.05], [[6.6, 6.6, -3.6], [6.62, 3.9, -9], 0.5],
   ];
   for (const [a, b, sag] of runs) batch.add("wire", cable(a, b, sag));
   // Water tank and stair room on the far roof.
@@ -200,17 +251,19 @@ function services(batch: Batch, rand: Rand): void {
 export function createCornerBuilding(ctx: Context): Part {
   const rand = random(23);
   const batch = new Batch();
-  const chamfer = CHAMFER * Math.SQRT2;
-  const right = HALF + HALF - CHAMFER;
-  const front = matrix([HALF - right / 2, 0, 0]);
-  const corner = matrix([-HALF + CHAMFER / 2, 0, -CHAMFER / 2], -Math.PI / 4);
-  const eastLength = DETAIL_DEPTH - CHAMFER;
+  const straight = HALF + CURVE_X;
+  const eastLength = DETAIL_DEPTH, westLength = DETAIL_DEPTH - CURVE;
 
-  facade(batch, front, right, 3, 4, rand);
-  facade(batch, corner, chamfer, 1, 2, rand);
-  facade(batch, matrix([-HALF, 0, -CHAMFER - eastLength / 2], -Math.PI / 2), eastLength, 4, 4, rand);
-  facade(batch, matrix([HALF, 0, -DETAIL_DEPTH / 2], Math.PI / 2), DETAIL_DEPTH, 4, 5, rand);
-  signBox(batch, matrix([-2.4, 0, -0.05]));
+  facade(batch, matrix([CURVE_X - straight / 2, 0, 0]), straight, 3, 4, rand, { open: 0 });
+  const step = Math.PI / 6, reach = CURVE * Math.cos(step / 2), chord = 2 * CURVE * Math.sin(step / 2);
+  for (let i = 0; i < 3; i++) {
+    const a = (i + 0.5) * step;
+    facade(batch, matrix([CURVE_X + Math.sin(a) * reach, 0, -CURVE + Math.cos(a) * reach], a), chord, 1, 1, rand, { curved: true });
+  }
+  curvedTrim(batch);
+  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, 4, 5, rand);
+  facade(batch, matrix([HALF, 0, -CURVE - westLength / 2], Math.PI / 2), westLength, 4, 4, rand);
+  signBox(batch, matrix([-3.9, 0, -0.05]));
 
   const sign = ctx.look.sign((g, w, h) => {
     g.fillStyle = "#9d3034";
@@ -221,7 +274,7 @@ export function createCornerBuilding(ctx: Context): Part {
     g.font = `bold ${h * 0.6}px sans-serif`;
     g.fillText("SUNDAY STORES", w / 2, h * 0.52, w * 0.92);
   }, 1024, 128);
-  batch.add(sign, new PlaneGeometry(5.2, 0.62), 1, matrix([3.2, 3.32, 0.135]));
+  batch.add(sign, new PlaneGeometry(5, 0.62), 1, matrix([-0.1, 3.32, 0.135]));
 
   // The long rear wing: plain, seen only at a glance.
   const rear = DEPTH - DETAIL_DEPTH;
@@ -243,20 +296,27 @@ export function createCornerBuilding(ctx: Context): Part {
   }
   for (const g of wall(-HALF, HALF, 0, LEDGE, [])) batch.add("wallWhite", g, 0.8, matrix([0, 0, -DEPTH], Math.PI));
 
-  // Roof, open at the chamfered corner.
+  // Roof, round at the corner.
   const y = LEDGE + 0.12;
-  batch.add("concrete", quad([-HALF, y, -CHAMFER], [-HALF + CHAMFER, y, 0], [HALF, y, 0], [HALF, y, -CHAMFER]), 0.6);
-  batch.add("concrete", quad([-HALF, y, -DEPTH], [-HALF, y, -CHAMFER], [HALF, y, -CHAMFER], [HALF, y, -DEPTH]), 0.55);
+  batch.add("concrete", quad([-HALF, y, -CURVE], [-HALF, y, 0], [CURVE_X, y, 0], [CURVE_X, y, -CURVE]), 0.6);
+  for (let i = 0; i < 6; i++) {
+    const at = (k: number): Point3 => [CURVE_X + Math.sin((k * Math.PI) / 12) * CURVE, y, -CURVE + Math.cos((k * Math.PI) / 12) * CURVE];
+    batch.add("concrete", quad([CURVE_X, y, -CURVE], at(i), at(i + 1), [CURVE_X, y, -CURVE]), 0.6);
+  }
+  batch.add("concrete", quad([-HALF, y, -DEPTH], [-HALF, y, -CURVE], [HALF, y, -CURVE], [HALF, y, -DEPTH]), 0.55);
 
   roofSteel(batch, ctx);
   services(batch, rand);
 
+  const block = (x0: number, x1: number, z0: number, z1: number) => ({
+    center: [(x0 + x1) / 2, PARAPET / 2, (z0 + z1) / 2] as Point3, half: [(x1 - x0) / 2, PARAPET / 2, (z1 - z0) / 2] as Point3,
+  });
   return {
     object: batch.build(ctx.look),
     colliders: [
-      { center: [0, PARAPET / 2, -DEPTH / 2 - 1.5], half: [HALF, PARAPET / 2, DEPTH / 2 - 1.5] },
-      { center: [1.5, PARAPET / 2, -1.5], half: [5, PARAPET / 2, 1.5] },
-      { center: [-4.25, PARAPET / 2, -2.25], half: [chamfer / 2, PARAPET / 2, 1.05], yaw: -Math.PI / 4 },
+      block(-HALF, HALF, -DEPTH, -CURVE),
+      block(-HALF, CURVE_X, -CURVE, 0),
+      { center: [4.1, PARAPET / 2, -2.4], half: [1.55, PARAPET / 2, 1.55], yaw: Math.PI / 4 },
     ],
   };
 }

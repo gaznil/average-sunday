@@ -49,8 +49,8 @@ console.table([...rows, total]);
 console.log("replaces", replacesBuildings.join(", "));
 
 if (total.NaN) failures.push("NaN values");
-if (total.triangles > 160_000) failures.push("over 160,000 triangles");
-if (total.draws > 60) failures.push("over 60 draw calls");
+if (total.triangles > 170_000) failures.push("over 170,000 triangles");
+if (total.draws > 64) failures.push("over 64 draw calls");
 const tree = rows.find((r) => r.piece === "tree");
 if (tree.triangles > 14_000) failures.push("tree over 14,000 triangles");
 

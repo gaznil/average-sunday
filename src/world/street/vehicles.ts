@@ -8,12 +8,37 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
 
-/** Tyre, hub and hub cap, axle along X. */
+/** Tyre, rim, spokes and hub, axle along X. */
 function wheel(add: Add, at: Point3, radius: number, width: number, segments: number): void {
-  const tyre = new TorusGeometry(radius - width / 2, width / 2, 7, segments);
-  add("rubber", move(tyre, at, Math.PI / 2), 0.6);
-  add("metalDark", move(cylinder(radius * 0.55, radius * 0.55, width * 0.6, segments, [0, -width * 0.3, 0]), at, 0, 0, Math.PI / 2), 2.2);
-  add("metalDark", move(cylinder(radius * 0.18, radius * 0.18, width * 0.9, 8, [0, -width * 0.45, 0]), at, 0, 0, Math.PI / 2));
+  add("rubber", move(new TorusGeometry(radius - width / 2, width / 2, 7, segments), at, Math.PI / 2), 0.6);
+  const rim = radius - width;
+  add("metalDark", move(new TorusGeometry(rim, 0.016, 5, segments), at, Math.PI / 2), 3);
+  for (let i = 0; i < 3; i++) add("metalDark", move(box(width * 0.3, rim * 2, 0.035), at, 0, (i * Math.PI) / 3), 2.2);
+  add("metalDark", move(cylinder(radius * 0.2, radius * 0.2, width * 0.9, 10, [0, -width * 0.45, 0]), at, 0, 0, Math.PI / 2), 1.4);
+}
+
+/** A rounded body along Z from [z, radius] points, squashed to the given half width and half height. */
+function pod(profile: [number, number][], y: number, halfWidth: number, halfHeight: number): BufferGeometry {
+  const widest = Math.max(...profile.map(([, r]) => r));
+  const g = lathe(profile.map(([z, r]) => [r / widest, z]), 16);
+  g.rotateX(Math.PI / 2);
+  g.scale(halfWidth, halfHeight, 1);
+  g.computeVertexNormals();
+  return g.translate(0, y, 0);
+}
+
+/** The curved front apron: tall, wrapping back at its sides, narrowing towards the handlebar. */
+function apronShield(add: Add): void {
+  const rows: [number, number, number][] = [[0.24, 0.38, 0.17], [0.36, 0.5, 0.22], [0.55, 0.58, 0.235], [0.74, 0.57, 0.21], [0.9, 0.51, 0.15], [0.98, 0.46, 0.09]];
+  const at = ([y, z, half]: number[], u: number, depth: number): Point3 => [u * half, y, z - 0.11 * u * u - depth];
+  for (let i = 1; i < rows.length; i++) {
+    for (let k = -4; k < 4; k++) {
+      const a = k / 4, b = (k + 1) / 4, low = rows[i - 1], high = rows[i];
+      add("paint", quad(at(low, a, 0), at(low, b, 0), at(high, b, 0), at(high, a, 0)));
+      add("paint", quad(at(low, b, 0.06), at(low, a, 0.06), at(high, a, 0.06), at(high, b, 0.06)));
+    }
+    for (const u of [-1, 1]) add("paint", quad(at(rows[i - 1], u, u < 0 ? 0.06 : 0), at(rows[i - 1], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0.06 : 0)));
+  }
 }
 
 /** A 110 cc town scooter: 1.8 m long, 0.7 m over the bars, 1.15 m high, 10 inch wheels. Nose towards +Z. */
@@ -24,32 +49,32 @@ function scooterParts(): Map<SurfaceName, BufferGeometry> {
     list.push(prepare(g, tint));
     parts.set(name, list);
   };
-  for (const z of [-0.63, 0.65]) wheel(add, [0, 0.215, z], 0.215, 0.095, 14);
-  // Long rounded tail over the rear wheel, and the panel under the seat.
-  add("paint", extrudeSide([[-0.9, 0.64], [-0.86, 0.5], [-0.62, 0.45], [-0.42, 0.3], [-0.12, 0.28], [-0.02, 0.5], [-0.08, 0.72], [-0.5, 0.75], [-0.82, 0.74]], 0.42, 0.11));
-  add("metalDark", extrudeSide([[-0.55, 0.2], [-0.15, 0.2], [-0.12, 0.34], [-0.5, 0.4]], 0.22, 0.03));
-  // Flat footboard and the trim under it.
+  for (const z of [-0.63, 0.65]) wheel(add, [0, 0.215, z], 0.215, 0.095, 16);
+  // Full round tail over the rear wheel, tapering to the lamp.
+  add("paint", pod([[-0.93, 0], [-0.9, 0.35], [-0.76, 0.7], [-0.52, 0.95], [-0.28, 1], [-0.1, 0.82], [-0.02, 0.45], [0, 0]], 0.57, 0.22, 0.2));
+  add("metalDark", pod([[-0.6, 0], [-0.52, 0.8], [-0.25, 1], [-0.1, 0.7], [-0.05, 0]], 0.33, 0.13, 0.11));
+  // Flat footboard, the trim under it, the apron and the mudguard.
   add("rubber", bevelBox(0.38, 0.035, 0.46, [0, 0.29, 0.12], 0.012), 1.3);
-  add("paint", extrudeSide([[-0.12, 0.2], [0.36, 0.2], [0.38, 0.28], [-0.12, 0.28]], 0.34, 0.03));
-  // Tall apron in front of the legs, curving up to the steering column.
-  add("paint", extrudeSide([[0.33, 0.25], [0.46, 0.27], [0.56, 0.5], [0.56, 0.72], [0.47, 0.96], [0.39, 0.95], [0.43, 0.72], [0.44, 0.5]], 0.46, 0.08));
-  add("paint", extrudeSide([[0.4, 0.36], [0.5, 0.46], [0.68, 0.49], [0.85, 0.37], [0.81, 0.35], [0.67, 0.43], [0.5, 0.4]], 0.17, 0.05));
+  add("paint", pod([[-0.14, 0], [-0.1, 0.9], [0.1, 1], [0.36, 0.85], [0.42, 0]], 0.235, 0.18, 0.055));
+  apronShield(add);
+  const guard = new TorusGeometry(0.25, 0.05, 6, 14, 2.1).rotateZ((Math.PI - 2.1) / 2).scale(1, 1, 1.5).rotateY(-Math.PI / 2);
+  add("paint", guard.translate(0, 0.215, 0.65));
   // Handlebar cowl with headlamp, grips and mirrors.
-  add("paint", bevelBox(0.34, 0.17, 0.17, [0, 1.01, 0.43], 0.07));
-  add("glass", bevelBox(0.15, 0.09, 0.04, [0, 1.01, 0.52], 0.025), 2);
-  add("glass", bevelBox(0.12, 0.14, 0.03, [0, 0.82, 0.54], 0.025), 2);
+  add("paint", pod([[0.32, 0], [0.34, 0.6], [0.41, 1], [0.49, 0.85], [0.54, 0]], 1.01, 0.18, 0.1));
+  add("glass", pod([[0.49, 0], [0.5, 0.9], [0.535, 0.8], [0.56, 0]], 1.01, 0.07, 0.05), 2);
+  add("glass", pod([[0.54, 0], [0.56, 1], [0.6, 0]], 0.8, 0.06, 0.08), 2);
   for (const x of [-1, 1]) {
-    add("metalDark", bar([x * 0.14, 1.03, 0.43], [x * 0.25, 1.02, 0.4], 0.03));
+    add("metalDark", bar([x * 0.14, 1.02, 0.43], [x * 0.25, 1.02, 0.4], 0.03));
     add("rubber", bar([x * 0.23, 1.02, 0.4], [x * 0.35, 1.01, 0.37], 0.042));
-    add("metalDark", bar([x * 0.17, 1.07, 0.42], [x * 0.27, 1.13, 0.4], 0.012));
-    add("metalDark", bevelBox(0.1, 0.065, 0.025, [x * 0.29, 1.15, 0.4], 0.015));
+    add("metalDark", tube([[x * 0.15, 1.07, 0.42], [x * 0.24, 1.14, 0.41], [x * 0.29, 1.15, 0.4]], 0.007, 4, 4));
+    add("metalDark", move(lathe([[0, -0.012], [0.05, 0], [0, 0.012]], 10).rotateX(Math.PI / 2).scale(1.15, 0.75, 1), [x * 0.3, 1.155, 0.4]));
   }
   // Long black seat, grab rail, tail lamp, plate, exhaust, fork and stand.
-  add("rubber", extrudeSide([[-0.72, 0.75], [-0.05, 0.73], [0, 0.8], [-0.1, 0.84], [-0.4, 0.82], [-0.66, 0.85], [-0.75, 0.81]], 0.3, 0.07), 0.7);
-  add("metalDark", tube([[-0.14, 0.8, -0.66], [-0.11, 0.83, -0.88], [0.11, 0.83, -0.88], [0.14, 0.8, -0.66]], 0.016, 10, 5), 1.5);
-  add("trimRed", bevelBox(0.14, 0.08, 0.05, [0, 0.67, -0.9], 0.015));
-  add("glass", box(0.17, 0.11, 0.012, [0, 0.47, -0.92]), 3);
-  add("metalDark", tube([[0.14, 0.3, -0.25], [0.18, 0.26, -0.6], [0.18, 0.3, -0.88]], 0.05, 6, 7), 1.2);
+  add("rubber", pod([[-0.76, 0], [-0.72, 0.7], [-0.55, 0.95], [-0.3, 0.85], [-0.08, 0.7], [0.02, 0]], 0.775, 0.155, 0.065), 0.5);
+  add("metalDark", tube([[-0.17, 0.75, -0.66], [-0.12, 0.8, -0.9], [0.12, 0.8, -0.9], [0.17, 0.75, -0.66]], 0.016, 12, 5), 1.5);
+  add("trimRed", pod([[-0.955, 0], [-0.94, 0.9], [-0.9, 1], [-0.88, 0]], 0.62, 0.08, 0.05));
+  add("glass", box(0.17, 0.11, 0.012, [0, 0.45, -0.9]), 3);
+  add("metalDark", tube([[0.13, 0.3, -0.25], [0.19, 0.25, -0.6], [0.19, 0.31, -0.9]], 0.05, 8, 8), 1.2);
   for (const x of [-0.07, 0.07]) add("metalDark", bar([x, 0.22, 0.65], [x, 0.9, 0.45], 0.035), 2);
   add("metalDark", bar([-0.12, 0.28, -0.1], [-0.26, 0.01, -0.16], 0.03));
   return new Map([...parts].map(([name, list]) => [name, mergeGeometries(list)]));

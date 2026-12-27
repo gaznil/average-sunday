@@ -1,4 +1,4 @@
-// Player character choice: options, curated defaults, local persistence, and a compact <=24-char text code for online sharing.
+// Player character choice: options, curated Kannur outfits, headscarf support, local persistence, and <=24-char online code.
 import {bodies, type Garment} from '../people/routines.ts'
 
 export interface BodyOption {
@@ -8,6 +8,8 @@ export interface BodyOption {
   readonly file: (typeof bodies)[number]
   readonly height: number
   readonly female: boolean
+  /** True for bodies that wear a headscarf (gets scarf colours instead of hair/caps, never a cap over it). */
+  readonly headscarf?: boolean
 }
 
 export interface SwatchOption {
@@ -34,6 +36,7 @@ export interface HelmetOption {
 export interface Avatar {
   body: number
   skin: number
+  /** Hair tone index for non-headscarf bodies, or scarf colour index for headscarf bodies. */
   hair: number
   cap: number
   top: number
@@ -50,25 +53,35 @@ export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Sujith', index: 3, file: bodies[3], height: 1.68, female: false},
   {label: 'Nikhil', index: 5, file: bodies[5], height: 1.75, female: false},
   {label: 'Biju', index: 6, file: bodies[6], height: 1.76, female: false},
-  {label: 'Meera', index: 7, file: bodies[7], height: 1.63, female: true},
+  {label: 'Meera', index: 7, file: bodies[7], height: 1.63, female: true, headscarf: true},
   {label: 'Ananya', index: 8, file: bodies[8], height: 1.61, female: true},
   {label: 'Devika', index: 10, file: bodies[10], height: 1.64, female: true},
 ]
 
 export const SKIN_TONES: readonly SwatchOption[] = [
-  {label: 'Deep', color: '#4d352a'},
-  {label: 'Umber', color: '#5b3e30'},
-  {label: 'Bronze', color: '#664636'},
-  {label: 'Warm', color: '#74523f'},
-  {label: 'Honey', color: '#846049'},
-  {label: 'Sand', color: '#967158'},
+  {label: 'Deep', color: '#4c3429'},
+  {label: 'Umber', color: '#5c3e30'},
+  {label: 'Bronze', color: '#694837'},
+  {label: 'Warm', color: '#775440'},
+  {label: 'Honey', color: '#87624b'},
+  {label: 'Sand', color: '#99735a'},
 ]
 
 export const HAIR_TONES: readonly SwatchOption[] = [
-  {label: 'Jet', color: '#1b1817'},
-  {label: 'Espresso', color: '#2b201b'},
-  {label: 'Chestnut', color: '#463226'},
-  {label: 'Silver', color: '#6d6b69'},
+  {label: 'Jet', color: '#191716'},
+  {label: 'Espresso', color: '#2c201a'},
+  {label: 'Chestnut', color: '#473226'},
+  {label: 'Silver', color: '#706e6c'},
+]
+
+/** Headscarf colours shown in place of hair and caps for headscarf-wearing bodies. */
+export const SCARF_COLORS: readonly SwatchOption[] = [
+  {label: 'Ivory', color: '#e6dfd2'},
+  {label: 'Sage', color: '#658073'},
+  {label: 'Rose', color: '#a2646b'},
+  {label: 'Indigo', color: '#2b3e5e'},
+  {label: 'Ochre', color: '#be8538'},
+  {label: 'Charcoal', color: '#2b2d33'},
 ]
 
 export const CAP_STYLES: readonly {readonly label: string; readonly color: string}[] = [
@@ -84,19 +97,19 @@ export const TOP_STYLES: readonly {readonly label: string}[] = [
 ]
 
 export const TOP_COLORS: readonly SwatchOption[] = [
-  {label: 'Slate', color: '#3f4d5f'},
-  {label: 'Ivory', color: '#d8d0c2'},
-  {label: 'Mango', color: '#d08320'},
-  {label: 'Teal', color: '#2e5d5b'},
-  {label: 'Maroon', color: '#6d2d37'},
-  {label: 'Olive', color: '#4b5e47'},
-  {label: 'Charcoal', color: '#24262b'},
-  {label: 'Indigo', color: '#33446f'},
+  {label: 'Slate', color: '#39485b'},
+  {label: 'Ivory', color: '#ded6c7'},
+  {label: 'Mango', color: '#d4841e'},
+  {label: 'Teal', color: '#255c5a'},
+  {label: 'Maroon', color: '#6e2834'},
+  {label: 'Olive', color: '#465c43'},
+  {label: 'Charcoal', color: '#23252a'},
+  {label: 'Indigo', color: '#2c3f6e'},
 ]
 
 export const BOTTOM_STYLES: readonly BottomOption[] = [
-  {label: 'Trousers', color: '#252930', garment: null, folded: false},
-  {label: 'Chinos', color: '#84745f', garment: null, folded: false},
+  {label: 'Trousers', color: '#23272e', garment: null, folded: false},
+  {label: 'Chinos', color: '#8a7860', garment: null, folded: false},
   {label: 'Mundu', color: '#e4decb', garment: 'white', folded: false},
   {label: 'Folded', color: '#e4decb', garment: 'white', folded: true},
   {label: 'Lungi', color: '#3d4c60', garment: 'blue', folded: false},
@@ -112,6 +125,74 @@ export const HELMET_COLORS: readonly HelmetOption[] = [
   {label: 'Ivory', color: '#ddd6c8', stripe: '#c24822'},
 ]
 
+interface CuratedOutfit {
+  readonly base: Omit<Avatar, 'name'>
+  /** Harmonious top colour alternatives for subtle random variations. */
+  readonly topAlts: readonly number[]
+  /** Harmonious scarf/hair alternatives. */
+  readonly hairAlts?: readonly number[]
+  /** Harmonious helmet colour alternatives. */
+  readonly helmetAlts: readonly number[]
+  readonly defaultName: string
+}
+
+/**
+ * Twelve hand-picked Kannur outfits. The first six are the best showcase looks for first-time visitors.
+ * Random picks among all twelve with gentle harmonious colour shifts.
+ */
+export const CURATED_OUTFITS: readonly CuratedOutfit[] = [
+  // ---- Six best (first-visitor pool) ----
+  {
+    base: {body: 0, skin: 3, hair: 0, cap: 0, top: 0, topColor: 1, bottom: 2, helmet: 1},
+    topAlts: [1, 3, 7], helmetAlts: [1, 0, 5], defaultName: 'Arjun',
+  },
+  {
+    base: {body: 5, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0, helmet: 5},
+    topAlts: [3, 7, 4], hairAlts: [0, 1, 4], helmetAlts: [5, 3, 0], defaultName: 'Meera',
+  },
+  {
+    base: {body: 4, skin: 2, hair: 0, cap: 0, top: 1, topColor: 0, bottom: 1, helmet: 0},
+    topAlts: [0, 5, 6], helmetAlts: [0, 1, 4], defaultName: 'Kiran',
+  },
+  {
+    base: {body: 6, skin: 4, hair: 0, cap: 0, top: 0, topColor: 4, bottom: 5, helmet: 2},
+    topAlts: [4, 3, 7], helmetAlts: [2, 5, 1], defaultName: 'Nila',
+  },
+  {
+    base: {body: 2, skin: 1, hair: 0, cap: 0, top: 0, topColor: 7, bottom: 3, helmet: 3},
+    topAlts: [7, 1, 4], helmetAlts: [3, 1, 0], defaultName: 'Aju',
+  },
+  {
+    base: {body: 7, skin: 3, hair: 1, cap: 0, top: 1, topColor: 5, bottom: 0, helmet: 4},
+    topAlts: [5, 0, 4], helmetAlts: [4, 0, 5], defaultName: 'Diya',
+  },
+  // ---- Six additional curated looks for Random ----
+  {
+    base: {body: 1, skin: 2, hair: 3, cap: 0, top: 0, topColor: 6, bottom: 5, helmet: 0},
+    topAlts: [6, 1, 0], helmetAlts: [0, 5, 1], defaultName: 'Rajan',
+  },
+  {
+    base: {body: 5, skin: 4, hair: 2, cap: 0, top: 0, topColor: 4, bottom: 5, helmet: 5},
+    topAlts: [4, 5, 7], hairAlts: [2, 0, 4], helmetAlts: [5, 2, 1], defaultName: 'Zara',
+  },
+  {
+    base: {body: 0, skin: 2, hair: 1, cap: 1, top: 1, topColor: 5, bottom: 0, helmet: 4},
+    topAlts: [5, 6, 0], helmetAlts: [4, 0, 1], defaultName: 'Rafi',
+  },
+  {
+    base: {body: 3, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 4, helmet: 3},
+    topAlts: [3, 1, 6], helmetAlts: [3, 0, 1], defaultName: 'Shyam',
+  },
+  {
+    base: {body: 6, skin: 2, hair: 0, cap: 2, top: 1, topColor: 7, bottom: 1, helmet: 1},
+    topAlts: [7, 6, 3], helmetAlts: [1, 3, 5], defaultName: 'Maya',
+  },
+  {
+    base: {body: 4, skin: 1, hair: 0, cap: 3, top: 0, topColor: 2, bottom: 0, helmet: 0},
+    topAlts: [2, 1, 5], helmetAlts: [0, 1, 2], defaultName: 'Rohan',
+  },
+]
+
 const MALE_NAMES = ['Kiran', 'Aju', 'Shyam', 'Rafi', 'Nikhil', 'Arjun', 'Sree', 'Rohan', 'Biju', 'Vishnu'] as const
 const FEMALE_NAMES = ['Meera', 'Nila', 'Diya', 'Ananya', 'Devika', 'Maya', 'Zara', 'Lakshmi', 'Neha', 'Revathi'] as const
 
@@ -124,6 +205,10 @@ export const MAX_NAME_LENGTH = 14
 
 const clampIndex = (n: number, max: number) => Number.isFinite(n) ? Math.max(0, Math.min(max - 1, Math.trunc(n))) : 0
 
+export function hasHeadscarf(bodyIdx: number): boolean {
+  return !!AVATAR_BODIES[clampIndex(bodyIdx, AVATAR_BODIES.length)].headscarf
+}
+
 export function cleanName(raw: string, fallback = 'Rider'): string {
   const cleaned = raw.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH)
   return cleaned || fallback
@@ -131,12 +216,15 @@ export function cleanName(raw: string, fallback = 'Rider'): string {
 
 export function normalizeAvatar(input: Partial<Avatar>): Avatar {
   const body = clampIndex(input.body ?? 0, AVATAR_BODIES.length)
-  const fallback = AVATAR_BODIES[body].label
+  const info = AVATAR_BODIES[body]
+  const fallback = info.label
+  const scarf = !!info.headscarf
   return {
     body,
     skin: clampIndex(input.skin ?? 3, SKIN_TONES.length),
-    hair: clampIndex(input.hair ?? 0, HAIR_TONES.length),
-    cap: clampIndex(input.cap ?? 0, CAP_STYLES.length),
+    hair: clampIndex(input.hair ?? 0, scarf ? SCARF_COLORS.length : HAIR_TONES.length),
+    // Never place a cap over a headscarf.
+    cap: scarf ? 0 : clampIndex(input.cap ?? 0, CAP_STYLES.length),
     top: clampIndex(input.top ?? 0, TOP_STYLES.length),
     topColor: clampIndex(input.topColor ?? 0, TOP_COLORS.length),
     bottom: clampIndex(input.bottom ?? 0, BOTTOM_STYLES.length),
@@ -150,8 +238,7 @@ export function encodeAvatar(avatar: Avatar): string {
   const a = normalizeAvatar(avatar)
   const fields = [a.body, a.skin, a.hair, a.cap, a.top, a.topColor, a.bottom, a.helmet]
   const header = VERSION + fields.map(v => BASE36[v] ?? '0').join('')
-  const text = `${header}.${a.name}`.slice(0, MAX_AVATAR_TEXT)
-  return text
+  return `${header}.${a.name}`.slice(0, MAX_AVATAR_TEXT)
 }
 
 /** Decodes a <=24-char avatar string back into a normalized Avatar. Never throws. */
@@ -178,29 +265,31 @@ export function decodeAvatar(code: string | null | undefined): Avatar | null {
   })
 }
 
-/** Generates a curated, Kannur-authentic random character so nobody has to customize before playing. */
+/** Picks one of the six best curated outfits for a first-time visitor. */
+export function initialAvatar(rand = Math.random): Avatar {
+  const idx = Math.floor(rand() * 6) % 6
+  const outfit = CURATED_OUTFITS[idx]
+  return normalizeAvatar({...outfit.base, name: outfit.defaultName})
+}
+
+/** Picks from the 12 hand-picked outfits with small harmonious colour changes. */
 export function randomAvatar(rand = Math.random): Avatar {
-  const pick = (n: number) => Math.floor(rand() * n) % n
-  const body = pick(AVATAR_BODIES.length)
-  const info = AVATAR_BODIES[body]
-  const pool = info.female ? FEMALE_NAMES : MALE_NAMES
-  const name = pool[pick(pool.length)]
-  // Favour natural dark hair and realistic everyday clothing mixes.
-  const hair = rand() < 0.72 ? pick(2) : pick(HAIR_TONES.length)
-  const cap = rand() < 0.65 ? 0 : 1 + pick(CAP_STYLES.length - 1)
-  const top = rand() < 0.62 ? 0 : 1
-  const bottom = info.female
-    ? (rand() < 0.45 ? 5 : pick(2))
-    : pick(BOTTOM_STYLES.length)
+  const pick = <T,>(list: readonly T[]) => list[Math.floor(rand() * list.length) % list.length]
+  const outfit = pick(CURATED_OUTFITS)
+  const info = AVATAR_BODIES[outfit.base.body]
+  const skinShift = rand() < 0.34 ? -1 : rand() < 0.68 ? 0 : 1
+  const skin = clampIndex(outfit.base.skin + skinShift, SKIN_TONES.length)
+  const topColor = rand() < 0.55 ? outfit.base.topColor : pick(outfit.topAlts)
+  const hair = outfit.hairAlts && rand() < 0.48 ? pick(outfit.hairAlts) : outfit.base.hair
+  const helmet = rand() < 0.5 ? outfit.base.helmet : pick(outfit.helmetAlts)
+  const names = info.female ? FEMALE_NAMES : MALE_NAMES
+  const name = rand() < 0.45 ? outfit.defaultName : pick(names)
   return normalizeAvatar({
-    body,
-    skin: pick(SKIN_TONES.length),
+    ...outfit.base,
+    skin,
     hair,
-    cap,
-    top,
-    topColor: pick(TOP_COLORS.length),
-    bottom,
-    helmet: pick(HELMET_COLORS.length),
+    topColor,
+    helmet,
     name,
   })
 }
@@ -220,7 +309,7 @@ export function loadSavedAvatar(): Avatar {
     const parsed = decodeAvatar(raw)
     if (parsed) return parsed
   } catch { /* storage unavailable */ }
-  const created = randomAvatar()
+  const created = initialAvatar()
   saveAvatar(created)
   return created
 }

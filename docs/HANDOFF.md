@@ -52,7 +52,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Judges after two rounds: Neon rider 6, camera 8, picture 7 (first round 4, 6, 6). Not judged again after the last fixes (feet on the board, lamp glow, helmet height).
   - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
     Getting on checks for walls at chest height only, so it works across a low barrier.
-  - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. See [MAP-DATA.md](MAP-DATA.md) before going public.
+  - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. Kept by the owner's decision, see [MAP-DATA.md](MAP-DATA.md).
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then

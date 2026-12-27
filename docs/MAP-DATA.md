@@ -24,7 +24,7 @@ Sources: [Google Maps Platform terms](https://cloud.google.com/maps-platform/ter
 **One exception, decided by the owner on 27 December 2026.** The owner recorded the junction in Street View and asked for it to be used. It was only looked
 at, to learn what stands there now. Nothing from it is in this repo: no frames, textures, tracing, faces, number plates or sign wording. Positions were judged by eye.
 It informed the central island only (`src/world/street/today.ts`: bollards, column, light masts, young tree), which is a commit of its own. The terms
-above may still forbid even that. To be safe before going public, replace it with the owner's own phone photos, or drop that file and its call in `details.ts`.
+above may still forbid even that; the owner heard this and decided to keep it. If it ever has to go: drop that file and its call in `details.ts`.
 
 ## Rules
 - Show "© OpenStreetMap contributors" in the game.

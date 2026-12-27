@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, PlaneGeometry, Shape, ShapeGeometry, Vector2 } from "three/webgpu";
 import type { Collider, Context, Part } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cylinder, instances, lathe, matrix, move, quad, random, tube } from "./kit.ts";
-import { apron, byBuilding, crows, dustbin, electricPoles, PAVEMENT, plants, rainTree } from "./placements.ts";
+import { apron, byBuilding, crows, drum, dustbin, electricPoles, island, PAVEMENT, plants, rainTree } from "./placements.ts";
 import type { Placement } from "./placements.ts";
 
 type Rand = ReturnType<typeof random>;
@@ -85,8 +85,6 @@ export function createDetails(ctx: Context): Part {
   ground.rotateX(-Math.PI / 2).translate(0, PAVEMENT, 0);
   ground.deleteAttribute("uv");
   batch.add("footpath", ground, 0.9);
-  const [edgeA, edgeB, edgeC] = apron;
-  for (const [a, b] of [[edgeA, edgeB], [edgeB, edgeC]]) batch.add("concrete", bar([a[0], 0.09, a[1]], [b[0], 0.09, b[1]], 0.17), 0.7);
   // Gutter line along the shop front, with a slab lid here and there.
   for (let x = -3.4; x < 7; x += 0.62) {
     const p = byBuilding(x, 0.55);
@@ -115,9 +113,10 @@ export function createDetails(ctx: Context): Part {
   for (let i = 0; i < 2600; i++) {
     let x: number, z: number, y: number;
     if (i < 1500) {
-      // Drifts in the channel between the island wall and its kerb, mostly on the shop side.
-      const a = i < 1100 ? rand(-1.2, 0.5) : rand(0, 6.3), r = rand(13.14, 13.46);
-      [x, z, y] = [Math.sin(a) * r, Math.cos(a) * r, 0.175];
+      // Drifts on the soil between the island wall and its kerb, thickest against the wall.
+      const a = i < 1100 ? rand(-1.5, 0.8) : rand(0, 6.3), slope = rand(0, 1) ** 1.6;
+      const r = island.wall + 0.05 + slope * (island.kerbIn - island.wall - 0.1);
+      [x, z, y] = [Math.sin(a) * r, Math.cos(a) * r, island.soilHigh - slope * (island.soilHigh - island.soilLow) + 0.005];
     } else if (i < 2000) {
       const a = rand(0, 6.3), r = Math.sqrt(rand(0.4, 14));
       [x, z, y] = [rainTree.x + Math.sin(a) * r, rainTree.z + Math.cos(a) * r, 0.19];
@@ -162,7 +161,7 @@ export function createDetails(ctx: Context): Part {
     }
   }
   for (const [a, y] of [[-0.35, 1.55], [-0.12, 1.3], [0.22, 1.7], [2.6, 1.45]]) {
-    batch.add(posters, poster(0.28, 0.36), 0.7, matrix([Math.sin(a) * 1.34, y, Math.cos(a) * 1.34], a, 0, rand(-0.12, 0.12)));
+    batch.add(posters, poster(0.28, 0.36), 0.7, matrix([drum.x + Math.sin(a) * 1.34, y, drum.z + Math.cos(a) * 1.34], a, 0, rand(-0.12, 0.12)));
   }
   // A drain pipe mouth and hose coil by the right corner.
   const hose = byBuilding(7.2, -1.4);

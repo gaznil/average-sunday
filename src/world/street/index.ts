@@ -23,7 +23,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createPillar(ctx), at.pillar, "pillar"),
       place(createCornerBuilding(ctx), at.building, "cornerBuilding"),
       place(createTeaStall(ctx), at.teaStall, "teaStall"),
-      place(await createRainTree(ctx), at.rainTree, "tree"),
+      place(createRainTree(ctx), at.rainTree, "tree"),
       place(createPoles(ctx), world, "poles"),
       place(createVehicles(ctx), world, "vehicles"),
       place(createDetails(ctx), world, "details"),

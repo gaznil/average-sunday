@@ -97,7 +97,7 @@ function roofSpots(shell: Shell) {
 export function pitchedRoof(batch: GeometryBatch, shell: Shell, eaves: number, tiled: boolean, civil: boolean) {
   const positions = shell.footprint.positions;
   const vertices: number[] = [], uvs: number[] = [];
-  const steps = civil ? 10 : 8;
+  const steps = civil ? 7 : 6;
   let deepest = 0;
   function point(x: number, z: number): Point3 {
     const distance = outlineDistance(shell, { x, z });

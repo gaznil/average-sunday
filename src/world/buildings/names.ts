@@ -30,6 +30,11 @@ export const SHOP_NAMES: readonly ShopName[] = [
   { osmId: 799286817, name: "caltex milma booth", category: "Booth", wall: [799286817, 0], point: { x: 25.5240, z: -86.0929 } },
   { osmId: 1382333130, name: "Kannankandy E-store", malayalam: "കണ്ണങ്കണ്ടി ഇ-സ്റ്റോർ", category: "Building", wall: [1382333130, 3], point: { x: 101.5621, z: 3.3637 } },
   { osmId: 884260855, name: "Indian Coffee House", category: "Hotel", wall: [884260855, 1], point: { x: 39.8692, z: -112.5662 } },
+  { osmId: 7502643858, name: "Ali's", category: "Hotel", wall: [924858637, 18], point: { x: 95.16, z: 93.66 } },
+  { osmId: 5170685546, name: "Wheat House", category: "Restaurant", wall: [1061453047, 1], point: { x: -36.65, z: 134.09 } },
+  { osmId: 5170685548, name: "Raravi's Restaurant", category: "Restaurant", wall: [1061453043, 1], point: { x: 24.95, z: 135.39 } },
+  { osmId: 5170685547, name: "Bank of India", category: "Bank", wall: [1061453040, 0], point: { x: 48.03, z: 133.33 } },
+  { osmId: 5168685898, name: "Al Orabi Travel & Tourism", category: "Travel agency", wall: [9142543, 0], point: { x: -69.44, z: 124.01 } },
 ];
 
 /** The map shell is replaced by the detailed corner model. Coordinates here are local to it. */

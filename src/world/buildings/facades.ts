@@ -33,6 +33,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
   const { surface, tint } = style.finish;
   const shade = (n: number) => scaleTint(tint, n);
   const wallTint = rand(0.91, 1.04);
+  const windowStyle = Math.abs(Math.round(wall.a.x * 12 + wall.b.z * 9 + wall.buildingId)) % 4;
   const plaster = (a: number, b: number, low: number, high: number, damp = 0, z = 0) => {
     const streak = Math.min(damp, (high - low) * 0.75);
     face(surface, a, b, low, high - streak, z, shade(wallTint));
@@ -93,8 +94,8 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
     }
     const verandah = civil && ground && width > 7;
     const band = ground && !civil ? Math.min(0.59, storey * 0.2) : 0;
-    const low = ground ? Math.min(0.18, storey * 0.1) : bottom + storey * 0.29;
-    const high = ground ? top - Math.max(band + 0.16, storey * 0.19) : bottom + storey * 0.73;
+    const low = ground ? Math.min(0.18, storey * 0.1) : bottom + storey * (civil ? 0.29 : [0.22, 0.35, 0.29, 0.40][windowStyle]);
+    const high = ground ? top - Math.max(band + 0.16, storey * 0.19) : bottom + storey * (civil ? 0.73 : [0.79, 0.75, 0.82, 0.71][windowStyle]);
     plaster(0, width, ground ? low : bottom, low, 0.42);
     plaster(0, width, high, top - band, roofBand && floor === floors - 1 ? 0.47 : 0.28);
     if (band) {
@@ -109,7 +110,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
 
     for (let i = 0; i < count; i++) {
       const start = i * bay, end = start + bay, x = (start + end) / 2;
-      const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(0.84, bay * 0.31);
+      const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(windowStyle === 0 ? 1.16 : 0.84, bay * 0.38);
       const a = start + pier / 2, b = end - pier / 2, w = b - a;
       const art = ground ? realBays.get(i) : undefined;
       const open = verandah || (ground && width >= 2.8 && rand() < 0.42) || art !== undefined;
@@ -140,12 +141,16 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
         continue;
       }
       if (!detail && !civil) continue;
-      for (let k = 0; k <= 4; k++) {
-        const u = a + 0.044 + (w - 0.088) * k / 4;
-        face("metalDark", u - 0.022, u + 0.022, low, high, -0.07, rand(0.78, 1.2));
+      const grille = civil || windowStyle === 1;
+      const divisions = grille ? 4 : windowStyle === 3 ? 3 : 2;
+      for (let k = 0; k <= divisions; k++) {
+        const u = a + 0.044 + (w - 0.088) * k / divisions;
+        const colour = grille ? rand(0.78, 1.2) : 1.55;
+        face("metalDark", u - 0.022, u + 0.022, low, high, -0.07, colour);
       }
-      for (let k = 1; k < 4; k++) {
-        const y = low + (high - low) * k / 4;
+      const bars = grille ? 4 : windowStyle === 3 ? 3 : 1;
+      for (let k = 1; k < bars; k++) {
+        const y = low + (high - low) * k / bars;
         face("metalDark", a, b, y - 0.014, y + 0.014, -0.058, 0.84);
       }
       solid("concrete", w + 0.18, 0.08, 0.24, [x, low - 0.028, 0.04], 0.83);

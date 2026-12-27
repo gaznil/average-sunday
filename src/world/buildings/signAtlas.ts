@@ -4,6 +4,8 @@ import { random } from "../street/kit.ts";
 import { INTERIOR_TYPES, paintInterior } from "./interiorArt.ts";
 import type { Interior } from "./interiorArt.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
+import { PLACE_ART, paintPlaceArt } from "./placeArt.ts";
+import type { PlaceArt } from "./placeArt.ts";
 
 if (typeof document !== "undefined") {
   const fonts = [
@@ -35,9 +37,16 @@ function cell(index: number, columns: number, w: number, h: number, top = 0): Ce
 }
 const interiorCell = (index: number) => cell(index, 3, 520, 328);
 const signCell = (index: number) => index <= CORNER_SIGN
-  ? cell(index, 3, 520, 152, 656)
+  ? cell(index, 4, 500, 148, 656)
   : cell(index - CORNER_SIGN - 1, 10, 200, 64, 1720);
 const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
+const placeCells: Record<PlaceArt, Cell> = {
+  ferry: { x: 1568, y: 104, w: 148, h: 224 }, sunday: { x: 1720, y: 104, w: 148, h: 224 },
+  rain: { x: 1872, y: 104, w: 148, h: 224 }, cinema: { x: 1568, y: 332, w: 452, h: 122 },
+  terminal: { x: 1568, y: 458, w: 452, h: 90 }, tickets: { x: 1568, y: 552, w: 178, h: 90 },
+  bay1: { x: 1750, y: 552, w: 132, h: 90 }, bay2: { x: 1886, y: 552, w: 132, h: 90 },
+  showroom: { x: 1568, y: 0, w: 192, h: 100 }, library: { x: 1760, y: 0, w: 192, h: 100 },
+};
 
 export function signAtlasSlot(u: number, v: number) {
   const x = u * ATLAS_SIZE, y = (1 - v) * ATLAS_SIZE;
@@ -71,6 +80,11 @@ const treatments: readonly Treatment[] = [
   ["#687e53", "#efe1bc", "#394833", "shadow", true],
   ["#87463c", "#f4dfb3", "#b67755", "band", true],
   ["#dcc28a", "#354d47", "#a78655", "rule"],
+  ["#32635d", "#edd8a9", "#4b7770", "shadow"],
+  ["#ad7150", "#f9dfac", "#744434", "rule"],
+  ["#703a37", "#ffedc6", "#4c292b", "shadow"],
+  ["#303e54", "#f5e3ae", "#a97b4b", "rule"],
+  ["#bd9556", "#283e3e", "#8d5f40", "outline", true],
   ["#344e60", "#f1d696", "#202c36", "shadow"],
 ];
 
@@ -127,9 +141,13 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
     write(sign.name, main, hasCategory ? h * 0.423 : h * 0.49, condensed ? barlow : baloo, true);
     if (hasCategory) write(sign.category, real ? 16 : 7, h * 0.823, barlow, false);
   }
-  for (let i = 0; i < (real ? 95 : 22); i++) {
-    g.fillStyle = i % 2 ? "#e8dbc127" : "#392a2020";
-    g.fillRect(rand(10, w - 10), rand(9, h - 9), rand(0.5, 1.8), rand(1, 6));
+  for (let i = 0; i < (real ? 325 : 68); i++) {
+    g.fillStyle = i % 2 ? "#e8dbc134" : "#392a202b";
+    g.fillRect(rand(6, w - 8), rand(6, h - 8), rand(0.5, 3), rand(0.3, 3.8));
+  }
+  g.fillStyle = "#3a2f2328";
+  for (let i = 0; i < 14; i++) {
+    g.fillRect(rand(10, w - 10), rand(5, 10), rand(0.8, 3), rand(4, h * 0.22));
   }
 }
 
@@ -168,6 +186,13 @@ export function makeSignAtlas() {
         boardArt(g, index, cell, ratio);
         g.restore();
       }
+      for (const kind of PLACE_ART) {
+        const { x, y, w, h } = placeCells[kind];
+        g.save();
+        g.translate(x, y);
+        paintPlaceArt(g, kind, w, h);
+        g.restore();
+      }
       g.fillStyle = "#ffffff";
       g.fillRect(paintChips.x, paintChips.y, paintChips.w, paintChips.h);
       const texture = new CanvasTexture(canvas);
@@ -179,6 +204,9 @@ export function makeSignAtlas() {
     board(index: number, w: number, h: number) {
       proportions.set(index, w / h);
       return putUV(new PlaneGeometry(w, h), signCell(index));
+    },
+    placeArt(kind: PlaceArt, w: number, h: number) {
+      return putUV(new PlaneGeometry(w, h), placeCells[kind]);
     },
     room(kind: Interior, w: number, h: number) {
       return putUV(new PlaneGeometry(w, h), interiorCell(INTERIOR_TYPES.indexOf(kind)));

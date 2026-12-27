@@ -8,8 +8,12 @@ import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
+import { CINEMA } from "./placeArt.ts";
+import { CINEMA_FINISH, dressPlaceFront, PLACE_FRONTS } from "./placeFronts.ts";
 import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
 import type { Shell, Wall } from "./shells.ts";
+import { dressTerminal } from "./terminal.ts";
+import { TERMINAL } from "./terminalLayout.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -56,9 +60,13 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     const civil = shell.buildingId === 532563629;
     // The invented rows stand almost wall to wall: only their fronts are worth bars, shutter ribs and pipes.
     const mapped = shell.buildingId < 9_000_000 || shell.buildingId > 100_000_000;
-    const near = distanceToShell(shell) <= 75;
+    const distance = distanceToShell(shell);
+    const near = distance <= 75;
     const floors = Math.max(1, Math.round(shell.height / 3.4));
-    const finish = civil ? FINISHES[1] : FINISHES[Math.floor(rand(0, FINISHES.length))];
+    // Keep the seeded finish and roof choices stable for the existing shells.
+    const original = civil ? FINISHES[1] : FINISHES[Math.floor(rand(0, FINISHES.length))];
+    const place = PLACE_FRONTS.get(shell.buildingId);
+    const finish: Finish = place ? { surface: "wallWhite", tint: place.paint } : shell.buildingId === CINEMA.osmId ? CINEMA_FINISH : original;
     const pitched = civil || (floors === 1 && rand() < 0.55);
     const tiled = civil || rand() < 0.48;
     const eaves = shell.height - (civil ? 1.86 : 0.77);
@@ -72,14 +80,20 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const real = SHOP_NAMES.flatMap((sign, art) => sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
       const invented = inventedSigns.get(wall);
       const signs = invented === undefined ? real : [{ art: invented, point: undefined }];
+      if (exterior && dressPlaceFront(batch, wall, index, pitched ? eaves : shell.height, signs, atlas)) continue;
       dressWall(batch, wall, {
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
-        detail: (near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52))), civil: civil && exterior,
+        detail: near && exterior && (wall.facesRoad || mapped && distance < 42) && (mapped || distance <= 52),
+        civil: civil && exterior,
         atlas, signs,
       }, rand);
     }
     if (pitched) pitchedRoof(batch, shell, eaves, tiled, civil);
-    else flatRoof(batch, shell, roofDeck, finish, near, rand);
+    else if (shell.buildingId === CINEMA.osmId) flatRoof(batch, shell, shell.height - 0.18, finish, false, () => 0.99);
+    else flatRoof(batch, shell, roofDeck, finish, near && distance <= 48, rand);
+  }
+  if (shells.some(shell => shell.buildingId === TERMINAL.depotShell)) {
+    dressTerminal(region(TERMINAL.x, TERMINAL.z), atlas);
   }
 
   const colliders = (Object.keys(LANDMARKS) as (keyof typeof LANDMARKS)[]).flatMap(name => {

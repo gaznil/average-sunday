@@ -48,3 +48,23 @@ About 33% autos, 28% cars (mostly white and silver), 24% two-wheelers, 9% buses 
 
 ## Temporary or not proven
 Scaffolding, banners, sponsor boards and barricades change. The pale X and arrows on the road in the recording belong to the viewer: do not paint them.
+
+## Famous places, checked in open sources on 27 December 2026
+Names come from OpenStreetMap (live query that day), not from the recording. Being on the map is no proof that a place is open. "In the game" means today.
+
+| Place | Where | In the game |
+| --- | --- | --- |
+| Gandhi statue and circle, AKG statue | centre, 30 m north | Yes |
+| Indian Oil | 44 m east | Name only: build it |
+| Bharat Petroleum | 80 m south-west | Canopy in another place, no name: correct it |
+| NS cinema, the best known theatre here | 141 m south | **Missing** |
+| KSRTC bus stand and depot | 124 to 142 m south-east | **Missing** |
+| Civil Station, Vydyuthi Bhavanam (KSEB), Indian Coffee House, Kannur Library, Kannankandy, State Bank of India | 67 to 125 m | Name on a plain building: give each its own front |
+| Sheen Bakery, Golden Dish, Milma, Lakshmi Medical Supplies, Cocktail Juice Corner, Federal Bank | 36 to 128 m | Name sign |
+| Ali's, Wheat House, Raravi's Restaurant, Bank of India, Al Orabi Travel, Taluk office | 97 to 145 m | **Missing** |
+| Sub jail | 128 m north-west | Left out on purpose |
+
+Seen or listed, but no open source gives the exact place, so the owner decides: the jeweller at the south corner, the lodge on the west road, the big hoardings.
+150 to 350 m, for the next enlargement: Highway Sweets, Hotel Dakshin, Girija, Cita Pani, MCS Fruits, Fathima Hospital, Caltex Tower, Khadi, Children's Park, Traffic Police, Police Ground.
+Much later, all of Kannur: railway station, St. Angelo Fort, Payyambalam, Muzhappilangad drive-in beach, Arakkal Museum, Jawahar Stadium, Fort Road, Parassinikkadavu.
+Name: people here say a Caltex petrol station once stood at the junction; no document found. Signal: news of July and August 2026 says it went dark in power cuts; its state now is not known. In the game it works.

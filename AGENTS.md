@@ -3,7 +3,7 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Steps 1 and 2 of 6 (look and speed test) are done. Step 3, the scene, starts with one finished corner (Gate 2). First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+The state is in [CLAUDE.md](CLAUDE.md) under STATUS and in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -24,4 +24,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Look, speed test, scene, ride, online, live.
+See [docs/ROADMAP.md](docs/ROADMAP.md).

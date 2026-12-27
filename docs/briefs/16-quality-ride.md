@@ -1,6 +1,6 @@
 # Brief 16: the quality batch
 
-**Status: approved by the owner on 27 December 2026, and built the same evening on the branch `quality-ride`. The outside judge still prefers the reference (see Verdict). The owner still has to ride it.**
+**Status: approved by the owner on 27 December 2026, and built the same evening on the branch `quality-ride`. The outside judge still prefers the reference (see Verdict). The owner rode it and said yes the same evening; the realism batch follows ([brief 17](17-realism-1.md)).**
 
 **Owner's additions when approving:** a little more speed for the vehicles, the bike and the meter must be shown, look for things the videos do not name, "make it more premium".
 

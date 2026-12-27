@@ -3,6 +3,10 @@
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.
 
+**Now (evening of 27 December 2026):** the owner approved the ride ("yes its ok"). Next is [brief 17](briefs/17-realism-1.md), realism batch 1: scooter first, view toggle, map, the real junction with pump and signals.
+**It is a plan until the owner says yes to it.** What the real place looks like is in [CALTEX-TODAY.md](CALTEX-TODAY.md); the recording is fully read, do not watch it again.
+Before building, look at the laptop: on this evening a full disk (74 MB free) and full memory crashed the editor. Below 3 GB of free disk, free space first (with the owner's yes) and run one heavy thing at a time.
+
 ## The place
 - Centre: 11.8761, 75.3735 (OpenStreetMap roundabout, way 26475380, on NH66)
 - Build radius: about 150 m. OpenStreetMap buildings / road pieces inside it: 51/31
@@ -70,9 +74,9 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
    - The owner gave four videos (file names below, in the owner's Downloads folder; not in this repo). The first three show keywords that are said to make agents build better quality; the fourth shows a game somebody built, and that is the one to beat.
      `5456v1sdmqpl82ebrf6v.mp4`, `bwbuxcvdz7aznb7zyopj.mp4`, `AQPEeiJN6H9BqiH9FAeOE43TeQIY2_qxxYM_TBGTURtJ1wk8rT8EdI3L_VehyBuPXIee.mp4`, then the game: `AQOZCy49GVJBAzGuNGoBaeSNGtVXgTN3IPuogHD_SKBIMtOj4Q9_d5vzqTcp_hK.mp4`.
      **Watched, compared, approved and built on 27 December 2026, on the branch `quality-ride` (not pushed, not merged): [brief 16](briefs/16-quality-ride.md).** The ride is now from the rider's eyes (V: from behind, B: speed effects off).
-     **Open: the owner has to ride it and say yes or no.** The outside judge still prefers the reference (ours about 5 of 10, theirs about 8); both fix rounds are used, do not start a third.
+     **Approved by the owner on 27 December 2026.** The outside judge still prefers the reference (ours about 5 of 10, theirs about 8); both fix rounds are used, do not start a third.
    - The keywords are only a start: use own knowledge and research. The owner is open to another engine or system, or to improving this one. Check what limits us first; the engine was chosen by the [speed test](SPEED-TEST.md).
-   - **After the owner's yes, next job:** every element as real as it can be, each from 2 or 3 real references, scooter first ([IDEAS.md](IDEAS.md), "Quality"). The owner's wish of 27 December 2026. It needs its own brief and a plan shown first.
+   - **Next job, planned in [brief 17](briefs/17-realism-1.md):** every element as real as it can be, each from 2 or 3 real references, scooter first ([IDEAS.md](IDEAS.md), "Quality"). The owner's wish of 27 December 2026. It needs its own brief and a plan shown first.
    - Done when an independent judge, seeing both videos side by side, prefers ours for riding, movement and picture, at 30 frames a second or more on the owner's laptop, and the owner agrees.
 2. Not confirmed by the owner: the new sound. The verdict did not name it.
 3. Gate 6, live, only after 1. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:

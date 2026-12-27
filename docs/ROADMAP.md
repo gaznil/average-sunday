@@ -17,6 +17,8 @@ Steps 1 to 4 are done and approved by the owner (step 4 on 27 December 2026). A 
 Step 5 works and passes its checks on the owner's laptop, but the owner did not approve it (27 December 2026): the quality is too weak to go live. Now: a **quality batch** (riding, movement, motion blur, picture) against the owner's
 reference videos, described in [HANDOFF.md](HANDOFF.md). Step 6 waits for it. The workflow check is done: we keep our own, see [WORKFLOW.md](WORKFLOW.md).
 
+The ride batch is approved (27 December 2026). Now: realism, batch 1 ([brief 17](briefs/17-realism-1.md)), then batch 2 with vehicles and the people in them.
+
 ## After step 6
 1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.
 2. More to do there, from [IDEAS.md](IDEAS.md). Suggested first: people who react and talk with a closer camera, first-person view, then car and bus, then shops.

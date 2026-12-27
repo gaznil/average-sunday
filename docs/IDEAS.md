@@ -23,6 +23,12 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - Meet and party with other players, shop, buy things, go everywhere.
 - + Money from small jobs, food and tea that you really order, a home, clothes, a phone in the game, time of day, seasons, festivals such as Theyyam and Onam.
 
+## Notes of the owner, evening of 27 December 2026
+- A button to change between first and third person, and a premium map at the bottom left like the big open-world games, with real place and road names. In [brief 17](briefs/17-realism-1.md).
+- The circle has traffic signals, the road edges are weak, the petrol pump beside the circle is missing. In brief 17.
+- Every famous spot and popular shop of Caltex now; all big places of Kannur later. List in [CALTEX-TODAY.md](CALTEX-TODAY.md).
+- People visible inside buses and cars. Realism batch 2.
+
 ## Festivals: celebrate every one, or most, of Kerala's
 - **Christmas first** (the owner, 27 December 2026, because it is the season). A party on the Police Maidan near the stadium, close to Caltex: a staged snowy place, DJ night,
   people partying, and a rush on the roads around it because of the party. + Paper stars on shops and houses, a crib, carol singers, cake at the bakery, food stalls,

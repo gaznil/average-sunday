@@ -7,68 +7,100 @@ import type { Line } from "./placements.ts";
 
 const CELLS = 8;
 
-/** Eight hand-painted panels side by side: white ground, colour blocks and brush shapes, no words. */
+/** Hand-painted wall adverts with invented names: big line, second line, small line, colours of fill and outline. */
+const ADVERTS: ([string, string, string, string, string] | null)[] = [
+  ["MONSOON", "PAINTS", "Walls that laugh at the rain", "#1f59a8", "#e0a21f"],
+  ["SUNDAY", "STORES", "Caltex junction, all days open", "#b3242c", "#2a2b33"],
+  null,
+  ["GRAND", "CIRCUS", "3 shows daily  -  Town ground", "#1d7a56", "#b3242c"],
+  ["COCO", "OIL", "Pressed the same morning", "#c98a12", "#1d6a3c"],
+  ["TYPING", "CLASS", "New batch every Monday", "#7a2f6c", "#d8b13a"],
+  null,
+  ["KAVYA", "CLINIC", "Care close to home", "#167a8c", "#1f3f8a"],
+];
+
+/** Fat brush letters, each a little different in height and angle, with a coloured outline as the wall painters do it. */
+function lettering(g: CanvasRenderingContext2D, rand: ReturnType<typeof random>, text: string, x: number, y: number, width: number, tall: number, fill: string, edge: string): void {
+  g.font = `900 ${tall}px "Arial Black", Impact, sans-serif`;
+  g.textBaseline = "alphabetic";
+  g.lineJoin = "round";
+  const natural = g.measureText(text).width, squeeze = Math.min(1.15, width / natural);
+  const spots: [string, number, number, number][] = [];
+  let at = x + (width - natural * squeeze) / 2;
+  for (const letter of text) {
+    spots.push([letter, at, y + rand(-0.03, 0.03) * tall, rand(-0.03, 0.03)]);
+    at += g.measureText(letter).width * squeeze;
+  }
+  for (const [style, line] of [[edge, 0.2], ["#e9e5d8", 0.1], [fill, 0]] as const) {
+    for (const [letter, lx, ly, turn] of spots) {
+      g.save();
+      g.translate(lx, ly);
+      g.rotate(turn);
+      g.scale(squeeze, 1);
+      g.fillStyle = g.strokeStyle = style;
+      g.lineWidth = tall * line;
+      if (line) g.strokeText(letter, 0, 0);
+      else g.fillText(letter, 0, 0);
+      g.restore();
+    }
+  }
+}
+
+/** Eight wall panels side by side: bare black-stained plaster on top, whitewash below with an advert on most. */
 function paintings(g: CanvasRenderingContext2D, w: number, h: number): void {
-  const rand = random(113);
-  const colours = ["#1f4f9a", "#b02a2e", "#2d7a46", "#d19a22", "#23252c", "#7a3a72", "#20788c"];
-  const pick = () => colours[Math.floor(rand(0, colours.length))];
-  const cw = w / CELLS;
+  const rand = random(113), cw = w / CELLS;
   for (let i = 0; i < CELLS; i++) {
-    const x = i * cw;
+    const x = i * cw, top = h * 0.27;
     g.save();
     g.beginPath();
     g.rect(x, 0, cw, h);
     g.clip();
-    g.fillStyle = i % 3 === 2 ? "#c9c6ba" : "#dedbd0";
+    g.fillStyle = "#6d695f";
     g.fillRect(x, 0, cw, h);
-    if (rand() < 0.3) {
-      g.fillStyle = pick();
-      g.fillRect(x + cw * rand(0.05, 0.5), h * rand(0.15, 0.3), cw * rand(0.25, 0.42), h * rand(0.3, 0.55));
+    g.fillStyle = i % 3 === 2 ? "#cfccc0" : "#dfdcd1";
+    // The painter's upper edge is never straight.
+    g.beginPath();
+    g.moveTo(x, h);
+    for (let k = 0; k <= 12; k++) g.lineTo(x + (cw * k) / 12, top + rand(-0.012, 0.012) * h);
+    g.lineTo(x + cw, h);
+    g.fill();
+    const advert = ADVERTS[i];
+    if (advert) {
+      const [big, second, small, fill, edge] = advert, left = x + cw * 0.08, wide = cw * 0.84;
+      lettering(g, rand, big, left, h * 0.545, wide, h * 0.215, fill, edge);
+      lettering(g, rand, second, left + wide * 0.08, h * 0.775, wide * 0.84, h * 0.19, edge, fill);
+      g.fillStyle = "#2b2c31";
+      g.font = `700 ${h * 0.072}px Arial, sans-serif`;
+      g.textAlign = "center";
+      g.fillText(small, x + cw / 2, h * 0.885, wide);
+      g.textAlign = "left";
+    } else {
+      // An old advert under new whitewash, and a pasted notice half torn off.
+      g.globalAlpha = 0.16;
+      lettering(g, rand, i === 2 ? "MEETING" : "OPEN", x + cw * 0.1, h * 0.62, cw * 0.8, h * 0.2, "#3a4a7a", "#b06a5a");
+      g.globalAlpha = 1;
+      g.fillStyle = "#b9b39d";
+      g.fillRect(x + cw * 0.62, h * 0.48, cw * 0.13, h * 0.27);
+      g.fillStyle = "#8f3a34";
+      g.fillRect(x + cw * 0.63, h * 0.5, cw * 0.11, h * 0.07);
     }
-    // Two rows of tight, heavy brush marks and two of small ones: lettering from across the road, never words.
-    g.lineCap = "square";
-    const [head, second] = [pick(), pick()];
-    for (const [y, tall, count, colour] of [[0.22, 0.24, 9, head], [0.53, 0.17, 12, second], [0.77, 0.05, 30, "#2a2b30"], [0.86, 0.035, 36, "#2a2b30"]] as const) {
-      if (rand() < 0.18) continue;
-      g.strokeStyle = colour;
-      g.lineWidth = Math.max(2, h * tall * 0.16);
-      const step = (cw * 0.86) / count;
-      for (let k = 0; k < count; k++) {
-        if (rand() < 0.12) continue;
-        const px = x + cw * 0.07 + k * step, py = h * y;
-        const at = () => [px + step * [0, 0.38, 0.72][Math.floor(rand(0, 3))], py + h * tall * [0, 0.45, 1][Math.floor(rand(0, 3))]] as const;
-        g.beginPath();
-        g.moveTo(...at());
-        for (let j = 0; j < 3; j++) g.quadraticCurveTo(...at(), ...at());
-        g.stroke();
-      }
-    }
-    // One broad brush sweep behind or under the lettering.
-    if (rand() < 0.25) {
-      g.strokeStyle = `${pick()}90`;
-      g.lineWidth = h * rand(0.06, 0.14);
-      g.beginPath();
-      g.moveTo(x + cw * 0.06, h * rand(0.45, 0.95));
-      g.quadraticCurveTo(x + cw * 0.5, h * rand(0.3, 1), x + cw * 0.94, h * rand(0.45, 0.95));
-      g.stroke();
-    }
-    // Old paint showing through, peeling, and the joint between panels.
-    for (let k = 0; k < 60; k++) {
-      g.fillStyle = `rgba(${rand() < 0.5 ? "222,219,206" : "110,104,90"},${rand(0.15, 0.5)})`;
-      g.fillRect(x + rand(0, cw), rand(0, h), rand(2, 14), rand(2, 7));
+    // Peeling flecks, and the joint between panels.
+    for (let k = 0; k < 90; k++) {
+      g.fillStyle = `rgba(${rand() < 0.6 ? "214,210,196" : "104,99,87"},${rand(0.2, 0.7)})`;
+      g.fillRect(x + rand(0, cw), rand(top, h), rand(1, 9), rand(1, 5));
     }
     g.restore();
     g.fillStyle = "rgba(40,36,30,0.55)";
     g.fillRect(x, 0, 3, h);
   }
   // Black algae hanging from the top, green dirt rising from the ground.
-  for (let k = 0; k < 900; k++) {
-    g.fillStyle = `rgba(24,24,20,${rand(0.05, 0.3)})`;
-    g.fillRect(rand(0, w), 0, rand(1, 7), h * rand(0, 1) ** 3 * 0.65);
+  for (let k = 0; k < 1500; k++) {
+    g.fillStyle = `rgba(20,20,17,${rand(0.06, 0.32)})`;
+    g.fillRect(rand(0, w), 0, rand(1, 8), h * (0.06 + rand(0, 1) ** 2.4 * 0.36));
   }
   for (let k = 0; k < 900; k++) {
-    g.fillStyle = `rgba(62,70,38,${rand(0.08, 0.35)})`;
-    const tall = h * rand(0, 1) ** 2 * 0.28;
+    g.fillStyle = `rgba(62,66,40,${rand(0.08, 0.3)})`;
+    const tall = h * rand(0, 1) ** 2 * 0.2;
     g.fillRect(rand(0, w), h - tall, rand(2, 12), tall);
   }
 }
@@ -99,7 +131,7 @@ export function createWalls(ctx: Context): Part {
   const rand = random(109);
   const batch = new Batch();
   const colliders: Collider[] = [];
-  const art = ctx.look.sign(paintings, 2048, 256);
+  const art = ctx.look.sign(paintings, 4096, 384);
   const solid = (mid: [number, number], yaw: number, w: number, h: number, t: number) =>
     colliders.push({ center: [mid[0], h / 2, mid[1]], half: [w / 2, h / 2, t / 2], yaw });
 

@@ -7,7 +7,7 @@ const { apron } = await import("../../src/world/street/placements.ts");
 const { buildMap } = await import("../../src/world/map/index.ts");
 
 // Any canvas call works and returns another stand-in, so sign drawing runs through.
-const stand = () => new Proxy(() => stand(), { get: (t, k) => (k in t ? t[k] : (t[k] = stand())) });
+const stand = () => new Proxy(() => stand(), { get: (t, k) => (k === Symbol.toPrimitive ? () => 1 : k in t ? t[k] : (t[k] = stand())) });
 const canvas = stand();
 const materials = new Map();
 const look = {

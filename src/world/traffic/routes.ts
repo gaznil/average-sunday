@@ -15,6 +15,8 @@ export interface Route {
   /** Where to wait for the ring, and where the lane has joined it. */
   giveWay: number;
   joins: number;
+  /** Last metre on the circle. */
+  leaves: number;
 }
 
 type P = [number, number];
@@ -82,7 +84,7 @@ function build(from: string, to: string): Route {
   const joins = p.findIndex((q) => Math.hypot(...q) < RING + 1.6);
   return {
     from, to, x: Float32Array.from(p, (q) => q[0]), z: Float32Array.from(p, (q) => q[1]), speed: Float32Array.from(speed),
-    length: p.length - 1, giveWay: p.findIndex((q) => Math.hypot(...q) < RING + 8.5), joins,
+    length: p.length - 1, giveWay: p.findIndex((q) => Math.hypot(...q) < RING + 8.5), joins, leaves: p.findLastIndex((q) => Math.hypot(...q) < RING + 1.6),
   };
 }
 

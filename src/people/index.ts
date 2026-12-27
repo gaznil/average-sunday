@@ -4,6 +4,7 @@ import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
 import {advance,createRoutines} from "./routines.ts";
+import type {Zebra} from "../world/traffic/zebra.ts";
 
 export const drawLimit=26;
 export const triangleLimit=90_000;
@@ -11,13 +12,15 @@ export const nearLOD=12;
 let assets: ReturnType<typeof createModels> | undefined;
 const loader=makeLoader().setPath("/assets/people/");
 
-export async function createPeople(ctx:Context,player:T.Vector3):Promise<Part> {
+type Models = Awaited<ReturnType<typeof createModels>>;
+
+export async function createPeople(ctx:Context,player:T.Vector3,zebra?:Zebra):Promise<Part> {
   // The game and look preview use the same model acquisition and the same simulation.
   assets??=createModels(name=>loader.loadAsync(name+".glb"),ctx.params.rain);
-  return assemblePeople(ctx,player,await assets);
+  return assemblePeople(ctx,player,await assets,zebra);
 }
 
-export function assemblePeople(ctx:Context,player:T.Vector3,models:Awaited<ReturnType<typeof createModels>>) {
+export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?:Zebra) {
   const object=new T.Group();
   object.name="Junction people";
   const people=createRoutines();
@@ -46,7 +49,7 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Awaited<Retur
     const steps=Math.max(1,Math.ceil(dt/.0334));
     for(const e of entries) e.distance=0;
     for(let i=0;i<steps;i++) {
-      advance(people,dt/steps,player);
+      advance(people,dt/steps,player,zebra);
       for(const e of entries) e.distance+=e.person.distance;
     }
     focus.updateMatrixWorld();

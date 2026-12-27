@@ -1,6 +1,7 @@
 // How vehicles move: each follows its lane, keeps its distance, gives way to the circle and stops for people. No drawing here.
 import { at, RING, routes } from "./routes.ts";
 import type { Route } from "./routes.ts";
+import { createZebra, stripes } from "./zebra.ts";
 
 export type Kind = "auto" | "car" | "scooter" | "bus" | "carrier";
 export const SIZE: Record<Kind, { length: number; half: number; pace: number }> = {
@@ -29,6 +30,8 @@ export interface Vehicle {
 }
 export interface Walker { x: number; z: number }
 
+const crossings = new Map(routes.map((r) => [r, stripes(r.x, r.z)]));
+
 const p = { x: 0, z: 0 }, q = { x: 0, z: 0 };
 
 function settle(a: Vehicle): void {
@@ -48,7 +51,7 @@ function settle(a: Vehicle): void {
   }
 }
 
-export function createDrive(kinds: Kind[], rand: () => number) {
+export function createDrive(kinds: Kind[], rand: () => number, zebra = createZebra()) {
   const allowed = (kind: Kind) => (kind === "bus" ? routes.filter((r) => (r.from === "south" && r.to === "north") || (r.from === "north" && r.to === "south")) : routes);
   const pick = (kind: Kind) => allowed(kind)[Math.floor(rand() * allowed(kind).length)];
   const all: Vehicle[] = [];
@@ -66,9 +69,20 @@ export function createDrive(kinds: Kind[], rand: () => number) {
     all.push(a);
   });
 
-  function first(a: Vehicle, b: Vehicle): boolean {
-    const past = (v: Vehicle) => (v.s > v.route.joins ? 1 : 0);
-    return past(a) !== past(b) ? past(a) > past(b) : a.id < b.id;
+  /** 0 still outside the give-way line, 1 on the circle, 2 on the way out. */
+  function stage(v: Vehicle): number {
+    return v.s > v.route.leaves ? 2 : v.s + SIZE[v.kind].length / 2 > v.route.giveWay + 0.5 ? 1 : 0;
+  }
+  /**
+   * Does `a` have to mind `b`? One strict order for everybody, so two can never wait for each other:
+   * leaving goes before circling, circling before entering, and whoever is in front goes before whoever is behind.
+   */
+  function minds(a: Vehicle, b: Vehicle): boolean {
+    const i = stage(a), j = stage(b);
+    if (i !== j) return i < j;
+    if (i === 1) return (Math.atan2(b.z, b.x) - Math.atan2(a.z, a.x) + 4 * Math.PI) % (2 * Math.PI) < Math.PI;
+    const ra = Math.hypot(a.x, a.z), rb = Math.hypot(b.x, b.z);
+    return i === 0 ? a.route.from === b.route.from && rb < ra : a.route.to === b.route.to && rb > ra;
   }
 
   /** Metres of clear lane ahead of the nose, up to `look`. */
@@ -80,10 +94,8 @@ export function createDrive(kinds: Kind[], rand: () => number) {
     const side = a.mood * (a.kind === "scooter" ? 0.9 : 0.2);
     const near: { x: number; z: number; r: number; id: number }[] = [];
     for (const b of all) {
-      if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > look + 14) continue;
-      // Two that wait for each other: whoever is further round the circle goes first, then the lower number.
-      const squeeze = a.waited > 1.2 && b.behind === a.id && first(a, b);
-      for (const spot of b.spots) if ((spot.x - a.x) * fx + (spot.z - a.z) * fz > 0) near.push({ x: spot.x, z: spot.z, r: SIZE[b.kind].half + (squeeze ? -0.3 : 0.25), id: b.id });
+      if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > look + 14 || !minds(a, b)) continue;
+      for (const spot of b.spots) if ((spot.x - a.x) * fx + (spot.z - a.z) * fz > 0) near.push({ x: spot.x, z: spot.z, r: SIZE[b.kind].half + 0.25, id: b.id });
     }
     for (const w of walkers) if (Math.hypot(w.x - a.x, w.z - a.z) < look + 8) near.push({ x: w.x, z: w.z, r: 1.2, id: -1 });
     if (!near.length) return clear;
@@ -107,17 +119,26 @@ export function createDrive(kinds: Kind[], rand: () => number) {
       const r = Math.hypot(b.x, b.z);
       if (b === a || r > RING + 3.4) return false;
       const gap = (((join - Math.atan2(b.z, b.x)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      return gap * RING < 4 + SIZE[b.kind].length / 2 + b.v * 1.9 || gap > 2 * Math.PI - (SIZE[b.kind].length / 2 + 2.5) / RING;
+      return gap * RING < 4.5 + (SIZE[a.kind].length + SIZE[b.kind].length) / 2 + b.v * 2 || gap > 2 * Math.PI - (SIZE[b.kind].length / 2 + 3) / RING;
     });
   }
 
+  /** Seconds the people at the zebra have asked without getting an empty road. */
+  let asked = 0;
   function step(dt: number, walkers: Iterable<Walker>): void {
+    asked = zebra.wanted && !zebra.walking && !zebra.clear ? asked + dt : zebra.walking || asked < 7 ? 0 : asked + dt;
+    if (asked > 17) asked = 0;
+    // A queue for the circle can stand on the stripes. Then the road opens again for ten seconds, or nobody would move.
+    const shut = zebra.walking || (zebra.wanted && asked < 7);
     for (const a of all) {
       const size = SIZE[a.kind], nose = a.s + size.length / 2;
       const look = 5 + a.v * 0.7 + (a.v * a.v) / 4.4;
       let room = clearAhead(a, look, walkers) - 1.4;
       const toLine = a.route.giveWay - nose;
       if (toLine > -0.5 && toLine < look && ringBusy(a)) room = Math.min(room, toLine);
+      const band = shut && crossings.get(a.route);
+      // Stop at the line, unless it is too late for that.
+      if (band && band.from - nose > -0.1 && band.from - nose >= (a.v * a.v) / 14) room = Math.min(room, band.from - nose - 0.3);
       const limit = a.route.speed[Math.min(a.route.length, Math.max(0, Math.round(a.s)))] * size.pace * (1 + a.mood * 0.08);
       const wanted = room >= look - 1.5 ? limit : Math.min(limit, Math.sqrt(4.4 * Math.max(0, room)));
       const before = a.v;
@@ -134,6 +155,10 @@ export function createDrive(kinds: Kind[], rand: () => number) {
       }
       settle(a);
     }
+    zebra.clear = shut && all.every((a) => {
+      const band = crossings.get(a.route), reach = SIZE[a.kind].length / 2;
+      return !band || a.s - reach > band.to || band.from - a.s - reach > (a.v * a.v) / 9 - 0.05;
+    });
   }
   return { all, step };
 }

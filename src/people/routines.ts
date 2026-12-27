@@ -1,3 +1,4 @@
+import type {Zebra} from "../world/traffic/zebra.ts";
 import {groundAt} from "../world/street/geo.ts";
 import {byBuilding} from "../world/street/placements.ts";
 
@@ -45,8 +46,8 @@ const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activ
   {id:"tea customer 1", body:3, height:1.63, spot:tea(.55,2.94), face:5.43, activities:["drink","listen"], garment:"blue", folded:true, prop:"tea"},
   {id:"tea customer 2", body:6, height:1.74, spot:tea(-.7,2.85), face:5.88, activities:["listen","drink"], garment:"cream", prop:"tea"},
   {id:"newspaper reader", body:5, height:1.67, spot:tea(-3.2,3.1), face:2.8, activities:["newspaper"], garment:"white", prop:"paper"},
-  {id:"rain tree conversation 1", body:1, height:1.72, spot:[-25,27], face:-.75, activities:["talk","listen"], garment:"green"},
-  {id:"rain tree conversation 2", body:8, height:1.58, spot:[-25.65,27.72], face:2.4, activities:["listen","talk"], garment:"drape"},
+  {id:"rain tree conversation 1", body:5, height:1.72, spot:[-25,27], face:-.75, activities:["talk","listen"], garment:"green"},
+  {id:"rain tree conversation 2", body:8, height:1.58, spot:[-25.65,27.72], face:2.4, activities:["listen","talk"]},
   {id:"bus queue 1", body:2, height:1.73, spot:[44,-34.2], face:1.2, activities:queue, garment:"white"},
   {id:"bus queue 2", body:7, height:1.62, spot:[45.05,-34.11], face:1.46, activities:queue, garment:"kameez"},
   {id:"bus queue 3", body:10, height:1.59, spot:[46.2,-34.0], face:1.04, activities:queue, garment:"drape"},
@@ -62,13 +63,13 @@ const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activ
   {id:"apron walker 4", body:5, height:1.66, route:[[-15,36],[-20.3,42],[-24.5,47],[-28,52]], speed:1.00, garment:"green"},
   {id:"apron walker 5", body:9, height:1.55, route:[[-19,39],[-14,34],[-11,32],[-8.4,31.9]], speed:1.15, garment:"kameez", prop:"umbrella"},
   {id:"west walker 1", body:4, height:1.75, route:[[-36.8,-1.6],[-36.3,0],[-34.35,2.4],[-34.35,3],[-32.5,6.5],[-31.7,11],[-31.2,16]], speed:1.18, garment:"maroon", margin:.12},
-  {id:"west walker 2", body:8, height:1.64, route:[[-31.4,17],[-31.5,20],[-32.4,22.5],[-33,25],[-34,28.8]], speed:1.03, garment:"drape", margin:.12},
+  {id:"west walker 2", body:8, height:1.64, route:[[-31.4,17],[-31.5,20],[-32.4,22.5],[-33,25],[-34,28.8]], speed:1.03, margin:.12},
   {id:"bus pavement walker 1", body:6, height:1.76, route:[[38,-31.6],[43,-31.7],[48,-32],[53,-32.1],[56,-32.4]], speed:1.16, garment:"cream"},
   {id:"bus pavement walker 2", body:10, height:1.63, route:[[57,-33.1],[61,-33.5],[66,-34.1],[72,-34.55]], speed:1.08, garment:"kameez", prop:"umbrella"},
   {id:"bus pavement walker 3", body:0, height:1.70, route:[[39,-34.17],[42.1,-34.7],[43.15,-34.8]], speed:.98, garment:"white"},
-  {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.65)], speed:1.04, garment:"blue", crossing:true, phase:.91, margin:.02},
-  {id:"crossing family 2", body:7, height:1.62, route:[zebra(-.34,9),zebra(-.34,-4.1)], speed:1.04, garment:"drape", crossing:true, phase:.85, margin:.02},
-  {id:"crossing family 3", body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-3.65)], speed:1.04, garment:"kameez", crossing:true, phase:.78, margin:.02},
+  {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.65)], speed:1.04, garment:"blue", crossing:true, phase:0, margin:.02},
+  {id:"crossing family 2", body:8, height:1.62, route:[zebra(-.34,9),zebra(-.34,-4.1)], speed:1.04, crossing:true, phase:0, margin:.02},
+  {id:"crossing family 3", body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-4.45)], speed:1.04, garment:"kameez", crossing:true, phase:0, margin:.02},
 ];
 export const routines:readonly Routine[]=roster.map(r=>({ ...r, activities:r.activities??walk }));
 
@@ -101,13 +102,21 @@ export function createRoutines() {
     const [u,v] = at(Math.max(0,Math.min(length,s+direction*.05)),0);
     const y = groundAt(x,z);
     return {routine,index,length,at,s,x,z,y,side:0,direction,
-      yaw:routine.face ?? Math.atan2(u-x,v-z), distance:0, pause:0, turns:0, speed:0, clock:phase*YAW};
+      yaw:routine.face ?? Math.atan2(u-x,v-z), distance:0, pause:routine.crossing ? 2 : 0, going:false, turns:0, speed:0, clock:phase*YAW};
   });
 }
 
 export type Walker = ReturnType<typeof createRoutines>[number];
 
-export function advance(people: Walker[], dt: number, player: {x:number;z:number}) {
+export function advance(people: Walker[], dt: number, player: {x:number;z:number}, zebra: Zebra = {wanted:true,walking:false,clear:true}) {
+  // The family crosses together: wait at the kerb, ask for the road, walk once it is empty.
+  const family=people.filter(p=>p.routine.crossing);
+  if (family.length) {
+    const ready=family.every(p=>!p.going && p.pause<=0);
+    if (ready && zebra.wanted && zebra.clear) for (const p of family) p.going=true;
+    zebra.walking=family.some(p=>p.going);
+    zebra.wanted=ready || zebra.walking;
+  }
   for (const p of people) {
     p.clock += dt;
     p.distance = 0;
@@ -116,6 +125,7 @@ export function advance(people: Walker[], dt: number, player: {x:number;z:number
       p.pause = Math.max(0,p.pause-dt);
       continue;
     }
+    if (p.routine.crossing && !p.going) continue;
     const {routine} = p, direction = p.direction;
     // Look slightly ahead so yaw settles before departing after a pause.
     const peek = p.at(Math.max(0,Math.min(p.length,p.s + direction*.45)),0);
@@ -141,8 +151,9 @@ export function advance(people: Walker[], dt: number, player: {x:number;z:number
     if (s===0 || s===p.length) {
       p.direction *= -1;
       p.speed = 0;
+      p.going = false;
       p.turns++;
-      p.pause = p.routine.crossing ? 4.5 : 1.7 + (p.index*.73+p.turns*.62)%4.5;
+      p.pause = p.routine.crossing ? 26 : 1.7 + (p.index*.73+p.turns*.62)%4.5;
     }
   }
 }

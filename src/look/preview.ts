@@ -7,6 +7,7 @@ import type { Params, SurfaceName } from "../core/types.ts";
 import { buildMap, toSurfaceGeometries } from "../world/map/index.ts";
 import mapUrl from "../../data/osm-caltex.json?url";
 import { createTraffic } from "../world/traffic/index.ts";
+import { createZebra } from "../world/traffic/zebra.ts";
 import { createPeople } from "../people/index.ts";
 import { createBuildings } from "../world/buildings/index.ts";
 import { createStreet } from "../world/street/index.ts";
@@ -38,10 +39,11 @@ ground.castShadow = false;
 const street = await createStreet({ scene, camera, renderer, params, look });
 const buildings = createBuildings({ scene, camera, renderer, params, look }, map.buildings.filter((b) => !street.replacesBuildings.includes(b.buildingId)));
 // Nobody walks in the preview: the player stands far away.
-const people = await createPeople({ scene, camera, renderer, params, look }, new Vector3(0, 0, -400));
-const traffic = await createTraffic({ scene, camera, renderer, params, look }, () => []);
+const zebra = createZebra();
+const people = await createPeople({ scene, camera, renderer, params, look }, new Vector3(0, 0, -400), zebra);
+const traffic = await createTraffic({ scene, camera, renderer, params, look }, () => [], zebra);
 // ?drive=20 lets the traffic run for that many seconds before the picture.
-for (let t = 0; t < Number(query.get("drive") ?? 0); t += 1 / 30) traffic.update!(1 / 30, t);
+for (let t = 0; t < Number(query.get("drive") ?? 0); t += 1 / 30) { people.update!(1 / 30, t); traffic.update!(1 / 30, t); }
 const parts = [...street.parts, buildings, people, traffic];
 for (const part of parts) {
   part.object.traverse((child) => {

@@ -4,7 +4,7 @@ import {GLTFLoader, type GLTF} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {clothRings,clothSides,fabricGeometry,fitCloth,legNames,shoulderDrape} from "./clothes.ts";
+import {type Girth,clothRings,clothSides,fabricGeometry,fitCloth,legNames,shoulderDrape,waistRoll} from "./clothes.ts";
 import {bodies,routines,type Walker} from "./routines.ts";
 
 type LOD = "mid" | "low";
@@ -27,8 +27,10 @@ export const fileNames = [...bodies.flatMap(body=>[`${body}.mid`,`${body}.low`])
 const isSkinned = (o:T.Object3D): o is T.SkinnedMesh => (o as T.SkinnedMesh).isSkinnedMesh;
 const getMaterial = (o:T.SkinnedMesh) => o.material as T.MeshStandardMaterial;
 const count = (g:T.BufferGeometry) => g.index!.count/3;
-const neutrals = ["#704333","#925d44","#81513a","#a3694e","#633d2e","#8c5840","#9b6348"];
+const neutrals = ["#5b3e30","#74523f","#664636","#846049","#4d352a","#6f4d3b","#7b5743"];
 const shirts = ["#697a8b","#6c333d","#546850","#735e50","#3f4d5f","#8e7358","#60727a","#817781","#476565"];
+// Sari and kurta colours. The cloth itself is woven near white and dyed per person.
+const dyes = ["#2f5a5c","#7a2f3c","#8a6a2c","#4b4a78","#3f6146","#8b4a35","#6d3f63"];
 const hair = ["#201b19","#251d1b","#302823","#242022"];
 
 function makeAtlas(scenes: T.Object3D[]) {
@@ -81,12 +83,12 @@ function material(atlas: T.Texture, rain: boolean) {
   const hairMask = float(1).sub(smoothstep(.013,.16,tone)).mul(role.y).mul(float(1).sub(skinMask));
   const fabric = attribute("colour","vec3");
   const shirtMask = role.z.mul(float(1).sub(skinMask));
-  let dyed = mix(rgb,shirt.mul(tone.mul(1.1).add(.56)),shirtMask.mul(.74));
+  let dyed = mix(rgb,shirt.mul(tone.mul(1.1).add(.56)),shirtMask.mul(.9));
   dyed = mix(dyed,skin.mul(tone.mul(1.12).add(.63)),skinMask.mul(.87));
   dyed = mix(dyed,hair.mul(tone.mul(2).add(.67)),hairMask.mul(.8));
   // Generated cloth and accessories use the white atlas tile and baked weave colours.
   const sewn=attribute("sewn","float");
-  m.colorNode = mix(mix(dyed,fabric.mul(detail),sewn.min(1)),fabric.mul(skin).mul(.91),smoothstep(1,2,sewn));
+  m.colorNode = mix(mix(dyed,fabric.mul(detail),sewn.min(1)),fabric.mul(skin).mul(.80),smoothstep(1,2,sewn));
   m.maskNode = sample.a.greaterThan(.35);
   return m;
 }
@@ -192,6 +194,23 @@ function rigid(g:T.BufferGeometry,bone:number,colour:string) {
   g.setAttribute("skinIndex",new T.Uint16BufferAttribute(Array.from({length:n},()=>[bone,0,0,0]).flat(),4));
   g.setAttribute("skinWeight",new T.Float32BufferAttribute(Array.from({length:n},()=>[1,0,0,0]).flat(),4));
   return g;
+}
+
+/** Measure a body at one height, without its arms or hair. */
+function girth(scene:T.Object3D,y:number):Girth {
+  const box=new T.Box3(), point=new T.Vector3();
+  scene.traverse(o=>{
+    if(!isSkinned(o)||!getMaterial(o).name.endsWith("_body")) return;
+    const joints=o.geometry.getAttribute("skinIndex"), weights=o.geometry.getAttribute("skinWeight");
+    for(let i=0;i<joints.count;i++) {
+      let arm=0;
+      for(let j=0;j<4;j++) if(/UpperArm|Forearm|Hand|Finger/.test(o.skeleton.bones[joints.getComponent(i,j)]?.name??"")) arm+=weights.getComponent(i,j);
+      o.getVertexPosition(i,point);
+      if(arm<.3&&Math.abs(point.y-y)<.035) box.expandByPoint(point);
+    }
+  });
+  const centre=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
+  return {x:centre.x,z:centre.z,width:size.x/2+.008,depth:size.z/2+.008};
 }
 
 function lowerLegs(skeleton:T.Skeleton,fit:ReturnType<typeof fitCloth>,person:Person,atlas:ReturnType<typeof makeAtlas>) {
@@ -314,15 +333,18 @@ export async function createModels(load:Source,rain:boolean) {
     const person = p.routine, model = sources[person.body];
     const variant=[person.garment,person.folded,person.prop,person.id==="apron walker 5"].join("/");
     let geometries=model.geometries.get(variant);
-    const fit=person.garment && fitCloth(model.rig.skeleton,person.garment,!!person.folded);
+    const fit=person.garment && fitCloth(model.rig.skeleton,person.garment,!!person.folded,y=>girth(model.mid,y));
     if (!geometries) {
       const id=model.rig.skeleton;
       const geometry = (lod:LOD) => {
         const pieces=bodyPieces(model[lod],id,atlas,fit||undefined);
+        // The head pieces carry role.y = 1; a scarf lies over the sari, not under it.
+        const drape=fit && person.garment==="drape" && shoulderDrape(id,fit,pieces.filter(g=>g.getAttribute("role").getY(0)<1),lod==="low");
         if(fit) pieces.push(...lowerLegs(id,fit,person,atlas));
         const clothStart=pieces.reduce((n,g)=>n+g.getAttribute("position").count,0);
         if(fit) pieces.push(withFabricAttributes(fabricGeometry(id,fit,person.garment!,lod==="low"),atlas));
-        if(fit && person.garment==="drape") pieces.push(withFabricAttributes(shoulderDrape(id,fit),atlas));
+        if(fit) pieces.push(withFabricAttributes(waistRoll(id,fit,person.garment!,lod==="low"),atlas));
+        if(drape) pieces.push(withFabricAttributes(drape,atlas));
         for(const prop of accessory(person,id,rain)) pieces.push(withFabricAttributes(prop,atlas));
         const merged=mergeGeometries(pieces)!;
         if (fit) {
@@ -338,6 +360,8 @@ export async function createModels(load:Source,rain:boolean) {
     root.traverse(o=>{if(isSkinned(o)) originals.push(o);});
     const skeleton=originals[0].skeleton;
     root.updateMatrixWorld(true);
+    // A cloned skeleton shares this list with its source body; later outfits still need the original.
+    skeleton.boneInverses=[];
     skeleton.calculateInverses();
     for(const o of originals) o.removeFromParent();
     const mesh=new T.SkinnedMesh(geometries.mid,shared);
@@ -346,8 +370,10 @@ export async function createModels(load:Source,rain:boolean) {
     mesh.receiveShadow=true;
     mesh.name=person.id;
     const i=p.index;
-    mesh.userData={skin:new T.Color(neutrals[i%neutrals.length]),shirt:new T.Color(person.id==="office guard"?"#4b626b":person.garment==="kameez"?"#675c66":shirts[i%shirts.length]),
-      hair:new T.Color(hair[i%hair.length]),detail:new T.Color().setScalar(.89+((i*7)%15)/100)};
+    const dyed=person.garment==="kameez"||person.garment==="drape";
+    const dye=new T.Color(dyes[i*3%dyes.length]);
+    mesh.userData={skin:new T.Color(neutrals[i%neutrals.length]),shirt:person.id==="office guard"?new T.Color("#4b626b"):person.body===8?new T.Color(i%2?"#1d1c22":"#25242c"):dyed?dye.clone().multiplyScalar(person.garment==="drape"?.62:.95):new T.Color(shirts[i%shirts.length]),
+      hair:new T.Color(hair[i%hair.length]),detail:dyed?dye:new T.Color().setScalar(.89+((i*7)%15)/100)};
     root.add(mesh);
     const umbrella=rain && person.prop==="umbrella";
     const head=skeleton.getBoneByName("Bip01_Head")!;

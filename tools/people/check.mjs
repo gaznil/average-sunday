@@ -30,6 +30,16 @@ const ctx={camera,look:{surface:()=>new T.MeshBasicMaterial()},params:{rain:true
 const assembled=assemblePeople(ctx,player,models);
 const {entries}=assembled;
 let minSolid=Infinity,minPair=Infinity,maxTriangles=0,maxDraws=0,maxSlide=0,maxCloth=0,stances=0,clothFrames=0,clothSamples=0;
+// Every outfit at both detail levels must keep a full head on its shoulders.
+for(const {person,actor} of entries) for(const lod of ["mid","low"]) {
+  const g=actor.geometries[lod], role=g.attributes.role, y=g.attributes.position;
+  let faces=0,top=0;
+  for(let i=0;i<g.index.count;i+=3) {
+    const v=g.index.getX(i);
+    if(role.getX(v)===1&&role.getY(v)===1) {faces++;top=Math.max(top,y.getY(v));}
+  }
+  if(faces<1000||top<1.6) fail("Heads",`${person.routine.id} ${lod}: ${faces} faces, top ${top.toFixed(2)} m`);
+}
 const travel=new Float64Array(entries.length);
 const men=entries.filter(e=>e.person.routine.body<7);
 if (men.filter(e=>e.person.routine.garment).length/men.length<.6) fail("Routines","Less than 60% of men have local clothes");
@@ -158,7 +168,7 @@ const rows=[
   ["Solid clearance",minSolid.toFixed(3)+" m"],["Person clearance",minPair.toFixed(3)+" m"],
   ["Planted foot slide",`${(maxSlide*100).toFixed(2)} cm across ${stances} contacts`],["Cloth clearance",`${(maxCloth*100).toFixed(2)} cm cut across ${clothFrames} poses`],
   ["Main-view draws",`${maxDraws} / ${drawLimit}`],["Main-view triangles",`${maxTriangles} / ${triangleLimit}`],
-  ["LOD and shadows","Checked"],["Runtime",seconds.toFixed(1)+" s"],
+  ["Heads","Every outfit, both detail levels"],["LOD and shadows","Checked"],["Runtime",seconds.toFixed(1)+" s"],
 ];
 console.table(rows.map(([check,value])=>({check,value,result:failures.has(check)?"FAIL":"PASS"})));
 for(const [key,message] of failures) console.error(key+" — "+message);

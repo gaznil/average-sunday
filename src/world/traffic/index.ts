@@ -10,6 +10,7 @@ import { contact, lathe, prepare, random } from "../street/kit.ts";
 import type { Batch, Tint } from "../street/kit.ts";
 import { autoBody, scooterParts } from "../street/vehicles.ts";
 import { createDrive, SIZE } from "./drive.ts";
+import type { Zebra } from "./zebra.ts";
 import type { Kind, Vehicle, Walker } from "./drive.ts";
 import { loadRider } from "./rider.ts";
 import type { Rider } from "./rider.ts";
@@ -83,9 +84,9 @@ export interface Traffic extends Part {
 }
 
 /** Everything that drives. `walkers` lists who must not be run over, the player first. */
-export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker>): Promise<Traffic> {
+export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker>, zebra?: Zebra): Promise<Traffic> {
   const object = new Group();
-  const { all, step } = createDrive(CROWD, random(5));
+  const { all, step } = createDrive(CROWD, random(5), zebra);
   const evening = ctx.params.time === "evening";
 
   const coat = new MeshStandardNodeMaterial();

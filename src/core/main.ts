@@ -4,6 +4,7 @@ import type {Context,Look,Part,Params} from './types'
 import {worldFor} from './world'
 import {actor,controller} from './player'
 import {createTraffic} from '../world/traffic'
+import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
 import {createAudio} from '../audio'
 import {spots} from './cameras'
@@ -47,8 +48,9 @@ async function start(){
   const look=await createLook({scene,camera,renderer,params})
   const ctx={scene,camera,renderer,params,look}
   const {parts,replacesBuildings}=await createStreet(ctx)
-  const people=await createPeople(ctx,person.root.position)
-  const traffic=await createTraffic(ctx,()=>[person.root.position])
+  const zebra=createZebra()
+  const people=await createPeople(ctx,person.root.position,zebra)
+  const traffic=await createTraffic(ctx,()=>[person.root.position],zebra)
   parts.push(people,traffic)
   const {world,grounds,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))

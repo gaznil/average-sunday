@@ -4,7 +4,7 @@ import {createBuildings} from '../../src/world/buildings/index.ts';
 import {groundAt,inRing,surfaceAt,map} from '../../src/world/street/geo.ts';
 import {apron} from '../../src/world/street/placements.ts';
 
-const stand = () => new Proxy(() => stand(), {get: (t, k) => k in t ? t[k] : t[k] = stand()});
+const stand = () => new Proxy(() => stand(), {get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k in t ? t[k] : t[k] = stand()});
 const canvas = stand(), material = new MeshBasicMaterial();
 const ctx = {scene:new Scene(),camera:new PerspectiveCamera(),params:{rain:true},
   look:{surface:()=>material,sign:(draw,w,h)=>(draw(canvas,w,h),material),glow(){}}};

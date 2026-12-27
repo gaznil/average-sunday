@@ -60,7 +60,7 @@ A builder that needs another owner's file asks for the change and does not make 
 ## Look rules for builders
 - `look.surface("paint")` is neutral glossy white for vehicles: tint it with vertex or instance colours.
 - `look.glow()` is a cheap warm lamp pool. Do not add real lamps to the scene: one cost about 15 frames a second.
-- Every prop on the ground gets a `contact()` patch about 40 cm wider than its foot. One patch per prop: two stacked look like a sticker.
+- Every prop on the ground gets a `contact()` patch about 40 cm wider than its foot. A second, tight one suits tyres, stool legs and pots; under poles it looks like a sticker.
 - Darken a wall's vertex colour under sills, ledges and parapets: the material puts its streaks and stains there.
 - Flat ground, grass and rain sit on layer 1, which the puddle mirror skips. Sun shadows are redrawn once per frame.
 - Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.

@@ -9,9 +9,10 @@ import type {Actor} from './body'
 import {EDGE,type Controls,type Walker} from './player'
 import {contact,prepare} from '../world/street/kit'
 import {surfaceAt} from '../world/street/geo'
+import {scooterParts} from '../world/street/vehicles'
 import {freeScooters} from '../world/street/placements'
 import {AXLE,DIAL,fineScooter,GRIPS,LEAN_BACK,scooterPrint,swing} from '../world/street/scooterFine'
-import {SHADOW_ONLY} from '../look/light'
+import {NOT_MIRRORED,SHADOW_ONLY} from '../look/light'
 import {attribute,float,mix,positionGeometry,smoothstep,step as edge,texture,uv,vec3,vec4,vertexColor} from 'three/tsl'
 import {rearView} from '../look/mirror'
 import type {createSpray} from '../look/spray'
@@ -117,7 +118,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     return made
   }
   const frame=mesh(made(fine.body,fine.chrome.body,scooters.length),coat,true),front=mesh(made(fine.front,fine.chrome.front,scooters.length),coat,true)
+  // Shadow and road reflection take the simple scooter: a third of the triangles would go into detail nobody can see there.
+  const simple=mesh(made(scooterParts(true),new T.BoxGeometry(.01,.01,.01).translate(0,.5,0),scooters.length),coat,true)
+  simple.layers.set(SHADOW_ONLY)
   const wheels=mesh(made(fine.wheel,fine.chrome.wheel,scooters.length*2),coat,true,scooters.length*2)
+  for(const x of [frame,front,wheels]){x.castShadow=false;x.layers.set(NOT_MIRRORED)}
   const plate=mesh(fine.print.body,paper,false),dial=mesh(fine.print.front,paper,false),needle=mesh(fine.needle,red,false),mirrors=mesh(prepare(fine.mirrors),rearView(),false)
   const patch=mesh(prepare(contact(1,2.3)),look.surface('contact') as T.Material,false)
   const lamp=mesh(lights({...LAMPS.scooter,front:[[0,1,.58]],reach:0},.3),traffic.shine,false)
@@ -159,7 +164,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const poseOf=(s:Scooter,out:T.Matrix4)=>out.compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(s.pitch,s.yaw,s.lean,'YXZ')),one)
   const steering=(s:Scooter)=>new T.Matrix4().makeTranslation(HEADSET).multiply(turn.makeRotationAxis(AXIS,s.steer*.6)).multiply(new T.Matrix4().makeTranslation(-HEADSET.x,-HEADSET.y,-HEADSET.z))
   const turned=new T.Matrix4(),bar=new T.Matrix4(),dialAt=new T.Matrix4().compose(DIAL.at,LEAN_BACK,one),axles=[AXLE.front,AXLE.rear].map(z=>new T.Matrix4().makeTranslation(0,AXLE.y,z))
-  const all=[frame,front,patch,lamp,plate,dial,needle,mirrors,pool,wheels]
+  const all=[simple,frame,front,patch,lamp,plate,dial,needle,mirrors,pool,wheels]
   let blink=0,signalled=0
   function draw(dt:number){
     scooters.forEach((s,i)=>{
@@ -170,7 +175,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       }
       s.spin=(s.spin+s.v*dt/AXLE.y)%(Math.PI*2)
       poseOf(s,m)
-      frame.setMatrixAt(i,m)
+      frame.setMatrixAt(i,m);simple.setMatrixAt(i,m)
       lamp.setMatrixAt(i,(s===mine&&phase!=='off')||taken.has(s)?m:none)
       patch.setMatrixAt(i,turned.compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(0,s.yaw,0,'YXZ')),one))
       pool.setMatrixAt(i,(s===mine&&phase!=='off')||taken.has(s)?turned:none)
@@ -612,7 +617,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         eye.applyQuaternion(q.setFromEuler(e.set(s.pitch*.6,s.yaw,s.lean*.72,'YXZ')));eye.x+=s.x;eye.y+=s.y;eye.z+=s.z
         facing.setFromEuler(e.set(s.pitch*.45+sy*1.4,s.yaw+ahead-wrap(L.heading-behind),0,'YXZ')).multiply(q.setFromEuler(e.set(0,Math.PI,-s.lean*(calm?.2:.36)+sx*1.5,'YXZ')))
           .multiply(q.setFromEuler(e.set(-T.MathUtils.clamp(DOWN+(L.pitch-.13)*1.5,-.5,.85),0,0)))
-        view.onboard(dt,eye,facing,WIDE+fast*13,part)
+        view.onboard(at.set(s.x,s.y+1.3,s.z),eye,facing,WIDE+fast*13,part)
       }
       return focus
     },

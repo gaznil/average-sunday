@@ -1,8 +1,8 @@
 import {run,read} from './browser.mjs'
 import assert from 'node:assert/strict'
 
-// node tools/playtest.mjs [walk|ride|ride1|ride2|ride3|stuck] [seed]     Without a name it runs all, one after another, in one game.
-const [only,given]=process.argv.slice(2),tests=only?[only]:['walk','ride','stuck'],seed=Number(given)||Date.now()%100000
+// node tools/playtest.mjs [walk|view|ride|ride1|ride2|ride3|stuck] [seed]     Without a name it runs all, one after another, in one game.
+const [only,given]=process.argv.slice(2),tests=only?[only]:['walk','view','ride','stuck'],seed=Number(given)||Date.now()%100000
 let rolled=seed
 const random=(low,high)=>{rolled=(rolled*16807+11)%2147483647;return low+(high-low)*(rolled/2147483647)}
 
@@ -136,7 +136,8 @@ async function ride(page,only=0){
       const done=next*3+arc*4
       if(done>best+.3){best=done;progress=Date.now()}
       if(reads%15===1) track.push(`${s.x.toFixed(1)},${s.z.toFixed(1)} v${s.v.toFixed(1)} yaw${s.yaw.toFixed(1)}${back?' back':''} way${next}${Math.abs(s.v)<.3&&!back?' near '+near.join(' '):''}`)
-      assert(Date.now()-progress<25000,`Stuck on the way to ${to}. Track: ${track.slice(-50).join(' | ')}`)
+      // Traffic alone can hold a vehicle for 37 s in the worst simulated jam.
+      assert(Date.now()-progress<40000,`Stuck on the way to ${to}. Track: ${track.slice(-50).join(' | ')}`)
       const off=wrap(Math.atan2(to[0]-s.x,to[1]-s.z)-s.yaw)
       // Something close in front, or the way lies behind: back up and turn, as with a real scooter.
       if(!back&&Math.abs(s.v)<.3&&(Math.abs(off)>1.9||Date.now()-Math.max(progress,backed)>3500)) back=Date.now()+1500
@@ -236,11 +237,41 @@ async function stuck(page){
   await page.waitForFunction(()=>window.__SUNDAY__.phase==='foot',null,{timeout:5000})
 }
 
+/** The rider's own eyes, the view from behind, the speedometer on the screen, and the switch for blur. */
+async function view(page){
+  const spot=await page.evaluate(()=>{const {x,z}=window.__SUNDAY__.game.ride.scooters[0];for(let a=0;a<6.3;a+=.3) if(window.__SUNDAY__.place(x+Math.sin(a)*1.35,z+Math.cos(a)*1.35)) return true})
+  assert(spot,'No room beside the first scooter')
+  await page.waitForTimeout(200)
+  await page.keyboard.press('e')
+  await page.waitForFunction(()=>window.__SUNDAY__.phase==='riding',null,{timeout:3000})
+  await page.waitForTimeout(700)
+  const see=()=>page.evaluate(()=>{const {ride,view,motion}=window.__SUNDAY__.game;return {eyes:ride.through,clear:view.clear(),blur:motion.blur,visor:motion.visor,
+    v:Math.abs(ride.mine.v)*3.6,shown:Number(document.querySelector('#meter .v').textContent),meter:!document.querySelector('#meter').classList.contains('off')}})
+  let s=await see()
+  assert(s.eyes===1&&s.clear&&!s.meter,'Not in the rider\'s eyes '+JSON.stringify(s))
+  await page.keyboard.press('v')
+  await page.waitForTimeout(700)
+  await page.keyboard.down('w')
+  await page.waitForTimeout(900)
+  s=await see()
+  await page.keyboard.up('w')
+  assert(s.eyes===0&&s.meter&&s.visor===0,'Not behind the scooter '+JSON.stringify(s))
+  assert(s.v>4&&Math.abs(s.shown-s.v)<2.5,'Speedometer wrong '+JSON.stringify(s))
+  assert(s.blur>0,'No blur while riding')
+  await page.keyboard.press('b')
+  await page.waitForTimeout(100)
+  assert((await see()).blur===0,'The switch leaves the blur on')
+  await page.keyboard.press('b');await page.keyboard.press('v')
+  await page.waitForTimeout(600)
+  await page.keyboard.press('e')
+  await page.waitForFunction(()=>window.__SUNDAY__.phase==='foot',null,{timeout:8000})
+}
+
 console.log('seed',seed)
 await run(async page=>{
   for(const name of tests){
     const t=Date.now()
-    await {walk,ride,stuck}[name.replace(/\d/,'')](page,Number(name.match(/\d/)?.[0]))
+    await {walk,view,ride,stuck}[name.replace(/\d/,'')](page,Number(name.match(/\d/)?.[0]))
     console.log(name,'passed in',Math.round((Date.now()-t)/1000),'s')
   }
 })

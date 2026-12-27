@@ -1,3 +1,4 @@
+import { openShop } from "./openShop.ts";
 import { LatheGeometry, PlaneGeometry, Vector2 } from "three/webgpu";
 import type { BufferGeometry, Material, Matrix4 } from "three/webgpu";
 import type { Context, Part, SurfaceName } from "../../core/types.ts";
@@ -97,6 +98,11 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
     if (i === face.open) continue;
     const slats = shutter(w, SHUTTER_TOP - 0.25 - PAVEMENT, rand);
     if (i === face.shop) continue;
+    if (i % 3 === 1) {
+      openShop(batch, place, x - w / 2, x + w / 2, PAVEMENT + 0.04, SHUTTER_TOP - 0.2, 0.34, 1);
+      add("metalDark", bevelBox(w, 0.25, 0.12, [x, SHUTTER_TOP - 0.11, -0.28]), 0.8);
+      continue;
+    }
     for (const g of slats) add("shutter", move(g, [x, PAVEMENT + 0.04, -0.32]));
     add("metalDark", bevelBox(w, 0.25, 0.12, [x, SHUTTER_TOP - 0.11, -0.28]), 0.8);
     add("metalDark", box(w, 0.07, 0.07, [x, PAVEMENT + 0.04, -0.29]), 0.6);
@@ -123,7 +129,7 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   for (const [a, b] of holes) {
     const x = (a + b) / 2;
     // Set deep and leaning out at the top, so it mirrors the street and not the bright sky.
-    add("glass", quad([a, WINDOW_LOW, -0.24], [b, WINDOW_LOW, -0.24], [b, WINDOW_HIGH, -0.13], [a, WINDOW_HIGH, -0.13]), rand(0.3, 0.7));
+    add("window", quad([a, WINDOW_LOW, -0.24], [b, WINDOW_LOW, -0.24], [b, WINDOW_HIGH, -0.13], [a, WINDOW_HIGH, -0.13]), rand(0.3, 0.7));
     for (const [y, side] of [[WINDOW_LOW, 1], [WINDOW_HIGH, -1]]) add("wallWhite", box(wide, 0.05, 0.25, [x, y + side * 0.025, -0.125]), 0.45);
     for (const ex of [a + 0.025, b - 0.025]) add("wallWhite", box(0.05, high, 0.25, [ex, midY, -0.125]), 0.5);
     for (let k = 0; k <= 4; k++) add("metalDark", box(0.055, high, 0.05, [a + (k * wide) / 4, midY, -0.07]), 0.8);
@@ -206,11 +212,13 @@ function rearBay(batch: Batch, place: Matrix4, length: number, bay: Bay, rand: R
     const x = (a + c) / 2, w = c - a;
     if (bay.shops && i >= upstairs) {
       // Wider than its opening, so no slanted look slips past the edge.
-      for (const part of shutter(w + 0.5, high - 0.06, rand)) add("shutter", move(part, [x, 0.1, -0.2]));
+      const slats = shutter(w + 0.5, high - 0.06, rand);
+      if ((i - upstairs) % 2 === 0) openShop(batch, place, a, c, 0.1, high, 0.2, 1);
+      else for (const part of slats) add("shutter", move(part, [x, 0.1, -0.2]));
       add("metalDark", box(w, 0.2, 0.1, [x, high - 0.08, -0.12]), 0.8);
       return;
     }
-    add("glass", quad([a - 0.2, low - 0.1, -0.2], [c + 0.2, low - 0.1, -0.2], [c + 0.2, high + 0.1, -0.13], [a - 0.2, high + 0.1, -0.13]), rand(0.3, 0.7));
+    add("window", quad([a - 0.2, low - 0.1, -0.2], [c + 0.2, low - 0.1, -0.2], [c + 0.2, high + 0.1, -0.13], [a - 0.2, high + 0.1, -0.13]), rand(0.3, 0.7));
     for (const y of [low, high]) add("concrete", box(w + 0.1, 0.08, 0.26, [x, y, -0.1]), 0.6);
     const bars = Math.max(2, Math.round(w / 0.45));
     for (let k = 0; k <= bars; k++) add("metalDark", box(0.05, high - low, 0.05, [a + (k * w) / bars, (low + high) / 2, -0.07]), 0.8);
@@ -302,7 +310,7 @@ function services(batch: Batch, rand: Rand): void {
   for (let i = 0; i < 4; i++) {
     const z = -5.2 - i * 0.02, y = 1.45 + (i % 2) * 0.45, x = 6.55, dz = -Math.floor(i / 2) * 0.36;
     batch.add("wallGrey", bevelBox(0.14, 0.38, 0.3, [x, y, z + dz + 0.75], 0.015), rand(0.45, 0.8));
-    batch.add("glass", box(0.01, 0.12, 0.16, [x + 0.08, y + 0.05, z + dz + 0.75]), 0.6);
+    batch.add("metalDark", box(0.01, 0.12, 0.16, [x + 0.08, y + 0.05, z + dz + 0.75]), 0.6);
     batch.add("wire", cable([x, y + 0.2, z + dz + 0.75], [6.6, 3, -3.6], -0.1, 0.01));
   }
   // Air conditioner outdoor units.

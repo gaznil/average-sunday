@@ -45,7 +45,7 @@ export function walker(world:R.World,{root,animate}:Actor,input:Controls,view:Ch
   const body=world.createCollider(R.ColliderDesc.cylinder(.72,.29).setTranslation(p.x,.94,p.z))
   const kcc=world.createCharacterController(.01)
   world.step()
-  let course=Math.PI,speed=0,moved=0,sway=0,ground:SurfaceName='asphalt'
+  let course=Math.PI,speed=0,gain=0,turning=0,tip=0,moved=0,sway=0,ground:SurfaceName='asphalt'
   root.position.copy(p)
 
   function step(d:number){
@@ -65,7 +65,7 @@ export function walker(world:R.World,{root,animate}:Actor,input:Controls,view:Ch
     /** Puts the player somewhere at once, standing still. */
     place(x:number,y:number,z:number,facing=course){
       p.set(x,y,z)
-      course=facing;speed=0
+      course=facing;speed=gain=turning=0
       body.setTranslation({x,y:y+.94,z})
       root.position.copy(p)
     },
@@ -79,22 +79,38 @@ export function walker(world:R.World,{root,animate}:Actor,input:Controls,view:Ch
       if(going){
         // Quick on the spot, wider at a run. A sharp turn costs speed first.
         const k=override!==undefined?14:T.MathUtils.lerp(13,6.5,Math.min(1,speed/RUN))
-        swing=turn*(1-Math.exp(-k*dt))
+        if(override!==undefined) swing=turn*(1-Math.exp(-k*dt))
+        else{
+          // The turn itself starts softly, like the shoulders before the feet. No overshoot.
+          const w=k*1.7
+          turning+=(turn*w*w-2*w*turning)*Math.min(dt,1/w)
+          swing=Math.abs(turning*dt)>Math.abs(turn)?turn:turning*dt
+        }
         course=wrap(course+swing)
         wanted*=Math.max(.12,Math.cos(Math.min(Math.PI/2,Math.abs(turn))))
       }
-      speed+=T.MathUtils.clamp(wanted-speed,-9*dt,(speed<WALK?7:5)*dt)
+      else turning=0
+      // Weight: the push builds up and fades out, so nobody starts or stops like a machine.
+      const snap=wanted<speed?15:speed<WALK?13:9
+      for(let left=dt;left>1e-6;left-=.008){
+        const h=Math.min(left,.008)
+        gain+=((wanted-speed)*snap*snap-2*snap*gain)*h
+        speed=Math.max(0,speed+T.MathUtils.clamp(gain,-11,8.5)*h)
+      }
+      if(!going&&speed<.03) speed=gain=0
+      tip=T.MathUtils.damp(tip,T.MathUtils.clamp(gain*.011,-.075,.085),8,dt)
       moved=0
       if(speed>.01){
         const steps=Math.ceil(dt/.016)
         for(let i=0;i<steps;i++) moved+=step(speed*dt/steps)
         // Against a wall the legs stop too.
-        speed=Math.min(speed,moved/Math.max(dt,.001)+.35)
+        const most=moved/Math.max(dt,.001)+.35
+        if(speed>most){speed=most;gain=Math.min(0,gain)}
       }
       const real=dt?moved/dt:0
       sway=T.MathUtils.damp(sway,T.MathUtils.clamp((swing/Math.max(dt,.001))*real*.022,-.16,.16),7,dt)
       root.position.set(p.x,T.MathUtils.damp(root.position.y,p.y,20,dt),p.z)
-      root.rotation.set(Math.min(.09,Math.max(0,real-WALK)*.03),Math.PI-course,sway)
+      root.rotation.set(Math.min(.09,Math.max(0,real-WALK)*.03)+tip*Math.min(1,real+.25),Math.PI-course,sway)
       animate(dt,{distance:moved,speed:real,seat:0})
       const pace=T.MathUtils.smoothstep(real,WALK,RUN)
       return view.update(dt,{at:p,height:1.22,distance:3.2+pace*.55,yaw:override??look.heading,pitch:look.pitch,hold:9-pace*2,fov:50+pace*5})

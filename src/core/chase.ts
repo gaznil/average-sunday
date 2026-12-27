@@ -16,7 +16,7 @@ export interface View {
 }
 
 export function chase(world:R.World,camera:T.PerspectiveCamera,skip:(c:R.Collider)=>boolean){
-  const trail=new T.Vector3(NaN),focus=new T.Vector3(),dir=new T.Vector3(),ball=new R.Ball(.2)
+  const trail=new T.Vector3(NaN),focus=new T.Vector3(),dir=new T.Vector3(),ball=new R.Ball(.2),near=new R.Ball(.1)
   let reach=NaN,distance=NaN,height=NaN,fov=50
   const place=new T.Vector3(),turn=new T.Quaternion()
   return {
@@ -51,9 +51,14 @@ export function chase(world:R.World,camera:T.PerspectiveCamera,skip:(c:R.Collide
       camera.lookAt(focus)
       return focus
     },
-    /** Into the rider's eyes: `part` 0 is the view from behind, 1 is all the way. Call after `update`. */
-    onboard(dt:number,eye:T.Vector3,facing:T.Quaternion,wide:number,part:number){
-      camera.position.copy(place.copy(camera.position).lerp(eye,part))
+    /** Into the rider's eyes: `part` 0 is the view from behind, 1 is all the way. Call after `update`. `chest` is a place in the rider's own free space. */
+    onboard(chest:T.Vector3,eye:T.Vector3,facing:T.Quaternion,wide:number,part:number){
+      place.copy(camera.position).lerp(eye,part).sub(chest)
+      // Leaning over beside a bus or a wall, the head stops short of it.
+      const length=place.length()
+      place.divideScalar(length||1)
+      const hit=world.castShape(chest,{x:0,y:0,z:0,w:1},place,near,0,length,true,undefined,undefined,undefined,undefined,skip)
+      camera.position.copy(chest).addScaledVector(place,hit?Math.max(0,hit.time_of_impact-.02):length)
       camera.quaternion.copy(turn.copy(camera.quaternion).slerp(facing,part))
       const want=T.MathUtils.lerp(fov,wide,part)
       if(Math.abs(camera.fov-want)>.005){camera.fov=want;camera.updateProjectionMatrix()}

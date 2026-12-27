@@ -20,7 +20,7 @@ const FINISHES: Finish[] = [
   { surface: "concrete", tint: [0.98, 0.99, 1.02] }, // Exposed concrete
 ];
 
-const REGIONAL = new Set(["wallWhite", "concrete", "glass", "metalDark"]);
+const REGIONAL = new Set(["wallWhite", "concrete", "window", "metalDark"]);
 
 /** The core already makes each map shell solid. Return colliders for the four additions. */
 export function createBuildings(ctx: Context, shells: Shell[]): Part {
@@ -99,7 +99,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     if ("material" in mesh && mesh.material === atlas.material && "castShadow" in mesh) {
       mesh.castShadow = mesh.receiveShadow = false;
     }
-    if (mesh.name === "contact") mesh.castShadow = false;
+    if (mesh.name === "contact" || mesh.name === "spill") mesh.castShadow = false;
   }
   return { object, colliders };
 }

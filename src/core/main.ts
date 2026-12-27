@@ -118,14 +118,16 @@ async function start(){
       angle=T.MathUtils.degToRad(heading)
       remaining=seconds
     },
-    place})
+    place,
+    /** For pictures of one corner: eye and target. */
+    spotAt(view:(typeof spots)[string]){spots.custom=view;setCamera('custom')}})
   // Online everybody arrives here: spread them out, so that nobody stands inside somebody else.
   if(!import.meta.env.DEV) for(let i=0;i<6;i++){
     const a=Math.random()*Math.PI*2,r=.8+Math.random()*2.2
     if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
   }
   // Kept out of the state, which the tests read as plain data.
-  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd}})
+  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd,motion:look.motion}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){

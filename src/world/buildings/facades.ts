@@ -4,6 +4,7 @@ import { interiorFor } from "./interiorArt.ts";
 import { addShopInterior } from "./storefront.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
+import { openShop, shopLight } from "../street/openShop.ts";
 import { facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
@@ -39,7 +40,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       (_x, y) => shade(wallTint * (1 - 0.36 * Math.max(0, Math.min(1, (y - (high - streak)) / streak)))));
   };
   const opening = (a: number, b: number, low: number, high: number, depth: number, shutter = false) => {
-    face(shutter ? "shutter" : "glass", a, b, low, high, -depth, shutter ? shade(0.85) : rand(0.52, 0.93));
+    face(shutter ? "shutter" : "window", a, b, low, high, -depth, shutter ? shade(0.85) : rand(0.52, 0.93));
     add(surface, quad([a, low, 0], [a, low, -depth], [a, high, -depth], [a, high, 0]), shade(0.63));
     add(surface, quad([b, low, -depth], [b, low, 0], [b, high, 0], [b, high, -depth]), shade(0.66));
     add(surface, quad([a, low, 0], [b, low, 0], [b, low, -depth], [a, low, -depth]), shade(0.82));
@@ -111,7 +112,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(0.84, bay * 0.31);
       const a = start + pier / 2, b = end - pier / 2, w = b - a;
       const art = ground ? realBays.get(i) : undefined;
-      const open = verandah || (ground && width >= 2.8 && rand() < 0.19) || art !== undefined;
+      const open = verandah || (ground && width >= 2.8 && rand() < 0.42) || art !== undefined;
       // Taper the ground-floor colonnade back to the outline at the end bays.
       const depth = art !== undefined ? 0.62 : verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
       plaster(start, a, low, high, 0.19);
@@ -119,6 +120,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       if (art === undefined) opening(a, b, low, high, depth, ground && !open);
       else {
         rand(0.52, 0.93); // Keep the wall and window variations aligned with the original opening.
+        shopLight(batch, place, a, b);
         addShopInterior(batch, atlas, place, interiorFor(SHOP_NAMES[art].category), x, w, low, high, depth);
       }
       if (ground) {
@@ -128,9 +130,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
         }
         if (art !== undefined) continue;
         if (open) {
-          face("metalDark", a + w * 0.28, b - w * 0.14, low, high - 0.11, -depth + 0.027, 0.72);
-          face("glass", a + w * 0.31, b - w * 0.17, low + 0.48, high - 0.18, -depth + 0.033);
-          face("concrete", b - w * 0.23, b - w * 0.20, low + 0.85, low + 1.17, -depth + 0.037, 1.2);
+          openShop(batch, place, a, b, low, high, depth, rand(0.8, 1.3), false);
         } else if (detail) {
           for (let y = low + 0.09; y < high - 0.08; y += 0.115) {
             face("shutter", a, b, y, y + 0.023, -depth + 0.009, shade(rand(0.50, 0.68)));

@@ -7,7 +7,7 @@ type Node = any;
 
 /** Exposure time of the imagined film camera, in seconds, and the longest smear as a share of the picture. */
 const SHUTTER = 0.024, LONGEST = 0.055;
-const TAPS = 7;
+const TAPS = 5;
 
 /** Drops as little lenses: red and green bend the view, blue is the dark rim, alpha says when in its life each one is. */
 function dropTexture(): CanvasTexture {
@@ -17,7 +17,7 @@ function dropTexture(): CanvasTexture {
   for (let i = 0; i < data.length; i += 4) { data[i] = data[i + 1] = 128; data[i + 2] = 0; data[i + 3] = 255; }
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0; n < 46; n++) {
+  for (let n = 0; n < 62; n++) {
     const r = 2.5 + random() ** 3 * 9, x0 = random() * size, y0 = random() * size, long = 1 + random() * 0.5, life = 40 + random() * 210;
     for (let y = -Math.ceil(r * long); y <= r * long; y++) for (let x = -Math.ceil(r); x <= r; x++) {
       const dx = x / r, dy = y / (r * long), d = Math.hypot(dx, dy);
@@ -47,7 +47,8 @@ export function createMotion(camera: PerspectiveCamera, picture: Node, depth: No
     const here: Node = uv().toVar();
     const shade: Node = float(1).toVar();
     If(visor.greaterThan(0.01), () => {
-      for (const [scale, rate] of [[1.35, 0.09], [2.9, 0.13]]) {
+      {
+        const scale = 1.75, rate = 0.1;
         const drop: Node = texture(drops, uv().mul(vec2(shape, 1)).mul(scale)).toVar();
         const there: Node = step(0.1, drop.b);
         // Each drop lands at its own moment, stays, and is blown off.
@@ -63,7 +64,7 @@ export function createMotion(camera: PerspectiveCamera, picture: Node, depth: No
       const p: Node = toBike.mul(c), q: Node = p.xyz.div(p.w).toVar();
       return select(abs(q.x).lessThan(0.66).and(q.y.greaterThan(0.045)).and(q.y.lessThan(2.1)).and(abs(q.z).lessThan(1.12)), riding, float(0));
     };
-    const spot: Node = clip(here).toVar();
+    const spot: Node = clip(here).toVar(), nearest: Node = spot.z.mul(1.5).add(0.0004).toVar();
     const before: Node = back.mul(spot).toVar();
     const was: Node = vec2(before.x.div(before.w).mul(0.5).add(0.5), before.y.div(before.w).mul(-0.5).add(0.5));
     const move: Node = here.sub(was).mul(strength).mul(own(spot).oneMinus()).toVar();
@@ -76,7 +77,8 @@ export function createMotion(camera: PerspectiveCamera, picture: Node, depth: No
       const start: Node = (interleavedGradientNoise as any)(screenCoordinate.xy);
       (Loop as any)(TAPS, ({ i }: { i: Node }) => {
         const at: Node = here.add(move.mul(float(i).add(start).div(TAPS).sub(0.5))).clamp(0.001, 0.999).toVar();
-        const w: Node = own(clip(at)).oneMinus().toVar();
+        // Something clearly nearer, such as the handlebar, must not smear into the street behind it. Near is 1 in this depth.
+        const w: Node = step(depth.sample(at).r, nearest).toVar();
         // One lamp must not draw a white bar across the street.
         sum.addAssign(picture.sample(at).rgb.min(vec3(4)).mul(w));
         weight.addAssign(w);

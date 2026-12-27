@@ -7,6 +7,7 @@ import {
   vec3, vec4, vertexColor,
 } from "three/tsl";
 import type { SurfaceName } from "../core/types.ts";
+import { rooms, spill } from "./rooms.ts";
 import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
 
 // TSL's published types reject many valid node combinations, so shader graphs are built untyped.
@@ -47,8 +48,8 @@ interface Spec {
   blocks?: [number, number];
 }
 
-const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#34383c", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact" | "window" | "spill">, Spec> = {
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#393836", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
@@ -75,7 +76,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "cont
 };
 
 /** Where the glare on wet ground starts to be held back, and how much brighter it may still get. */
-const GLARE = { from: 0.2, room: 0.26 };
+const GLARE = { from: 0.18, room: 0.19 };
 
 export interface Weather {
   /** 0 dry, 1 soaked. */
@@ -85,6 +86,8 @@ export interface Weather {
   sunDirection: Vector3;
   sunColor: Color;
   shade: Color;
+  /** Lamps are on. */
+  evening: boolean;
 }
 
 export interface Library {
@@ -219,7 +222,10 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         // The film of water on damp road mirrors too, drawn out into streaks by the grain. Standing water mirrors fully.
         const amount: Node = fresnel.mul(mix(wide.z.mul(0.4).add(0.5).mul(weather.wet), 0.92, puddle)).mul(upward);
         // The sky round the sun is far brighter than anything else: hold it back, or the whole road turns white.
-        const seen: Node = node.rgb.div(dot(node.rgb, vec3(0.3, 0.59, 0.11)).mul(0.55).add(0.9));
+        const light: Node = dot(node.rgb, vec3(0.3, 0.59, 0.11)).toVar();
+        // A dull sky on dark road reads as blue paint. Take most of that blue out and let the lamps keep their colour.
+        const cool: Node = smoothstep(0, 0.12, node.b.sub(node.r));
+        const seen: Node = mix(node.rgb, vec3(light).mul(vec3(1.02, 1, 0.97)), cool.mul(0.85)).div(light.mul(0.55).add(0.9));
         reflection = seen.mul(amount);
         color = color.mul(amount.oneMinus());
         // The mirror already shows the sky, so the sky light on the road itself is turned down.
@@ -312,7 +318,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   function surface(name: SurfaceName): Material {
     let material = cache.get(name);
     if (!material) {
-      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : name === "contact" ? contact() : build(SPECS[name]);
+      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : name === "contact" ? contact() : name === "spill" ? spill() : name === "window" ? rooms(weather.evening, (metres) => texture(noise, metres.mul(0.4)).x) : build(SPECS[name]);
       material.name = name;
       cache.set(name, material);
     }

@@ -3,7 +3,7 @@ import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, 
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import type { Context, Look } from "../core/types.ts";
-import { createLight, NOT_MIRRORED } from "./light.ts";
+import { createLight, NOT_MIRRORED, SHADOW_ONLY } from "./light.ts";
 import { createMaterials } from "./materials.ts";
 import { createMotion } from "./motion.ts";
 import { createRain } from "./rain.ts";
@@ -25,16 +25,18 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const query = new URLSearchParams(location.search);
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
-    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade },
+    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
     query.get("mirror") !== "0",
   );
   if (materials.mirror) {
     materials.mirror.target.rotateX(-Math.PI / 2);
     scene.add(materials.mirror.target);
     materials.mirror.reflector.getVirtualCamera(camera).layers.disable(NOT_MIRRORED);
+    // The road shows the whole rider, also when the picture leaves out head and back.
+    materials.mirror.reflector.getVirtualCamera(camera).layers.enable(SHADOW_ONLY);
   }
   camera.layers.enable(NOT_MIRRORED);
-  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb"]);
+  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb", "spill"]);
   // Leaves, crows, posters and hoses: too small to find in a puddle.
   const small = new Set(["details"]);
   const rain = params.rain ? createRain() : null;
@@ -72,7 +74,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
         if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? ""))) object.layers.set(NOT_MIRRORED);
-        if (material?.name === "contact") object.castShadow = object.receiveShadow = false;
+        if (material?.name === "contact" || material?.name === "spill") object.castShadow = object.receiveShadow = false;
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
         if (object.frustumCulled) hidden.push(object);
         object.frustumCulled = false;

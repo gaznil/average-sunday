@@ -16,7 +16,11 @@ export type SurfaceName =
   | "shutter" | "glass" | "metalYellow" | "metalDark" | "metalBlue" | "tarpBlue"
   | "paint" | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm"
   /** Soft dark patch under things that touch the ground. Use kit.ts `contact()`. */
-  | "contact";
+  | "contact"
+  /** Glass of a building, with a room behind it. */
+  | "window"
+  /** Warm light on the ground in front of an open shop. */
+  | "spill";
 
 /** Movement as the picture should show it. The core sets it each frame, before `render()`. */
 export interface Motion {

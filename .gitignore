@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+*.blend1
+captures/
+playwright-report/
+test-results/

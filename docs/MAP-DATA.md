@@ -25,3 +25,8 @@ Sources: [Google Maps Platform terms](https://cloud.google.com/maps-platform/ter
 - Show "© OpenStreetMap contributors" in the game.
 - Look references must be our own photos, or openly licensed ones credited in [CREDITS.md](../CREDITS.md).
 - Use invented shop names, and no identifiable private people or number plates.
+
+## Proof it works, and its limit
+[World Explorer](https://github.com/axieyangb/world-explorer) (MIT) builds any place on Earth from open map data. Tested at
+Kannur on 27 December 2026 on an Intel Iris Xe laptop: the town and Caltex junction are recognisable from above, but it ran at about
+7 fps on foot, with plain surfaces at street level. Lesson: use the same data for one small area only, and hand-finish it.

@@ -4,6 +4,7 @@ import type { Context, Part, SurfaceName } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, paint, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { PAVEMENT } from "./placements.ts";
+import { CORNER_SHOP } from "../buildings/names.ts";
 import { hoarding } from "./signs.ts";
 
 const SHUTTER_TOP = 2.85;
@@ -328,20 +329,27 @@ export function createCornerBuilding(ctx: Context): Part {
     facade(batch, matrix([CURVE_X + Math.sin(a) * reach, 0, -CURVE + Math.cos(a) * reach], a), chord, 1, 1, rand, { curved: true });
   }
   curvedTrim(batch);
-  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, 4, 5, rand);
+  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, 4, 5, rand, { open: 3 });
   facade(batch, matrix([HALF, 0, -CURVE - westLength / 2], Math.PI / 2), westLength, 4, 4, rand);
   signBox(batch, matrix([-3.9, 0, -0.05]));
 
   const sign = ctx.look.sign((g, w, h) => {
-    g.fillStyle = "#9d3034";
+    g.fillStyle = "#d7c6a3";
     g.fillRect(0, 0, w, h);
-    g.fillStyle = "#f2e9da";
+    g.strokeStyle = "#8b7457";
+    g.strokeRect(10, 9, w - 20, h - 18);
+    g.fillStyle = "#453930";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = `bold ${h * 0.6}px sans-serif`;
-    g.fillText("SUNDAY STORES", w / 2, h * 0.52, w * 0.92);
-  }, 1024, 128);
-  batch.add(sign, new PlaneGeometry(5, 0.62), 1, matrix([-0.1, 3.32, 0.135]));
+    g.font = "43px Georgia";
+    g.fillText(CORNER_SHOP.name, w / 2, 41);
+    g.font = "18px sans-serif";
+    g.fillText(CORNER_SHOP.category, w / 2, 82);
+  }, 384, 112);
+  sign.name = CORNER_SHOP.name;
+  const [shopX, shopY, shopZ] = CORNER_SHOP.local;
+  batch.add(sign, new PlaneGeometry(3.05, 0.66), 1, matrix([shopX, shopY, shopZ], -Math.PI / 2));
+  batch.add("lampWarm", box(0.08, 0.045, 2.15, [-6.43, 2.62, shopZ]), 1);
 
   // The long rear wing, in four bays built and kept up by different people.
   const rear = DEPTH - DETAIL_DEPTH, wide = rear / BAYS.length;

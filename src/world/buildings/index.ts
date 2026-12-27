@@ -1,6 +1,8 @@
 import { Group } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { Batch, random } from "../street/kit.ts";
+import { SHOP_NAMES } from "./names.ts";
+import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import type { GeometryBatch } from "./geometry.ts";
@@ -17,37 +19,6 @@ const FINISHES: Finish[] = [
   { surface: "concrete", tint: [0.98, 0.99, 1.02] }, // Exposed concrete
 ];
 
-const SIGN_ART = [
-  ["Rainfern Textiles", "COTTON & LINEN", "#794948", "#d8b98a"],
-  ["West Quay Stores", "GROCERIES & PROVISIONS", "#3e5c51", "#e2cb91"],
-  ["Laterite Hardware", "TOOLS & FITTINGS", "#465b73", "#ddd4b6"],
-  ["Palm Court Bakery", "BREAD & SAVOURIES", "#8d6943", "#f0d59f"],
-  ["Tideglass Optics", "FRAMES & REPAIRS", "#50636c", "#cfdbd7"],
-  ["Forestlane Tailors", "ALTERATIONS & FABRICS", "#6a555e", "#e2c9b9"],
-];
-
-function makeSigns(look: Context["look"]) {
-  return SIGN_ART.map(([title, line, ground, ink], index) => look.sign((g, w, h) => {
-    const rand = random(index + 507);
-    g.fillStyle = ground;
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = ink;
-    g.lineWidth = 2;
-    g.strokeRect(8, 7, w - 16, h - 14);
-    g.fillStyle = ink;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.font = `bold ${h * 0.39}px ${index % 3 === 0 ? "Georgia" : "sans-serif"}`;
-    g.fillText(title, w / 2, h * 0.42, w * 0.87);
-    g.font = `bold ${h * 0.15}px sans-serif`;
-    g.fillText(line, w / 2, h * 0.76, w * 0.85);
-    for (let i = 0; i < 30; i++) {
-      g.fillStyle = i % 2 ? "#e4dcc616" : "#29201417";
-      g.fillRect(rand(1, w - 1), rand(2, h * 0.75), rand(1, 4), rand(6, 37));
-    }
-  }, 512, 148));
-}
-
 const REGIONAL = new Set(["wallWhite", "concrete", "glass", "metalDark"]);
 
 /** The core already makes each map shell solid. Return colliders for the four additions. */
@@ -62,7 +33,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       (typeof key === "string" && REGIONAL.has(key) ? local : shared).add(key, geometry, tint, transform);
     },
   });
-  const signs = makeSigns(ctx.look);
+  const atlas = makeSignAtlas(ctx.look);
+  let invented = 0;
 
   for (const shell of shells) {
     const rand = random(shell.buildingId);
@@ -79,18 +51,23 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     const outer = shell.rings[0].length;
     const centre = shell.rings[0].reduce((p, q) => ({ x: p.x + q.x / outer, z: p.z + q.z / outer }), { x: 0, z: 0 });
     const batch = region(centre.x, centre.z);
-    const sign = signs[Math.floor(rand(0, signs.length))];
+    rand();
+    const named = SHOP_NAMES.some(sign => sign.wall[0] === shell.buildingId);
     for (const [index, wall] of shell.walls.entries()) {
       const exterior = index < outer;
       const retail = exterior && wall.facesRoad && wall.distanceToRoad < 16;
+      const real = SHOP_NAMES.flatMap((sign, art) => sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
+      const wallWidth = Math.hypot(wall.a.x - wall.b.x, wall.a.z - wall.b.z);
+      const inventedFront = !named && !shell.name && near && retail && wallWidth > 2.5 && invented < INVENTED_NAMES.length;
+      const signs = inventedFront ? [{ art: SHOP_NAMES.length + invented++, point: undefined }] : real;
       dressWall(batch, wall, {
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
-        detail: near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52)), civil: civil && exterior,
-        sign: near && retail && !civil ? sign : undefined,
+        detail: (near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52))), civil: civil && exterior,
+        atlas, signs,
       }, rand);
     }
     if (pitched) pitchedRoof(batch, shell, eaves, tiled, civil);
-    else flatRoof(batch, shell, roofDeck, finish, near, signs, rand);
+    else flatRoof(batch, shell, roofDeck, finish, near, rand);
   }
 
   const colliders = (Object.keys(LANDMARKS) as (keyof typeof LANDMARKS)[]).flatMap(name => {
@@ -105,7 +82,9 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     object.add(group);
   });
   for (const mesh of object.children) {
+    if ("material" in mesh && mesh.material === atlas.material) mesh.material = atlas.paint();
     if (mesh.name === "contact") mesh.castShadow = false;
   }
+  atlas.material.dispose();
   return { object, colliders };
 }

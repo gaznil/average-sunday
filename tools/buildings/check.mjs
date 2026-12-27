@@ -5,14 +5,16 @@ import { createBuildings } from "../../src/world/buildings/index.ts";
 import { buildLandmark, LANDMARKS, PHOTO_CAMERA } from "../../src/world/buildings/landmarks.ts";
 import { buildMap } from "../../src/world/map/index.ts";
 import { triangles } from "../../src/world/map/mesh.ts";
+import { checkNames } from "./names.mjs";
 import { apron } from "../../src/world/street/placements.ts";
 import { Batch } from "../../src/world/street/kit.ts";
 
-const map = buildMap(JSON.parse(readFileSync(new URL("../../data/osm-caltex.json", import.meta.url))));
+const source = JSON.parse(readFileSync(new URL("../../data/osm-caltex.json", import.meta.url)));
+const map = buildMap(source);
 const failures = [];
 const materials = new Map();
 const noop = () => {};
-const canvas = new Proxy({}, { get: (object, key) => object[key] ?? noop });
+const canvas = new Proxy({ measureText: () => ({ width: 100 }), createRadialGradient: () => ({ addColorStop: noop }) }, { get: (object, key) => object[key] ?? noop });
 let signCount = 0;
 const look = {
   surface(name) {
@@ -152,7 +154,8 @@ for (const [name, layout] of Object.entries(LANDMARKS)) {
 if (playable.colliders.length !== rows.slice(2).reduce((sum, row) => sum + row.colliders, 0)) {
   failures.push("the building part lost landmark colliders");
 }
-if (signCount !== 12) failures.push("expected six shared sign materials in each building part");
+if (signCount !== 2) failures.push("expected one atlas in each building part");
+checkNames(source, map, playable, ctx, failures);
 console.table(rows);
 console.table(stand);
 for (const failure of failures) console.error("FAIL", failure);

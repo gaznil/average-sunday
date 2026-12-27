@@ -16,9 +16,13 @@ export function byBuilding(x: number, z: number, turn = 0, y = PAVEMENT): Placem
 }
 
 export const pillar: Placement = { x: 0, z: 0, yaw: 0 };
+/** Solved from the photo: laterite wall, sloping soil strip, black and white kerb ring. */
+export const island = { wall: 8, wallTop: 0.75, kerbIn: 9.9, kerbOut: 10.3, soilHigh: 0.22, soilLow: 0.07 };
+/** The drum and statue stand off the island's centre. */
+export const drum = { x: -3.5, z: -1 };
 export const statueYaw = 75 * DEG;
 export const teaStall: Placement = byBuilding(-6.4, 1.15, -12 * DEG);
-export const rainTree: Placement = { x: -21.5, z: 25.5, y: 0.1, yaw: 0.6 };
+export const rainTree: Placement = { x: -22, z: 26, y: 0.1, yaw: 0.6 };
 
 export const signalPole: Placement = byBuilding(9.6, 6.5, -20 * DEG);
 export const electricPoles: (Placement & { lean: number })[] = [
@@ -31,9 +35,11 @@ export const electricPoles: (Placement & { lean: number })[] = [
 export const scooters: Placement[] = [0.2, 1.05, 1.85, 2.75, 3.55, 4.45, 5.3].map((x) => byBuilding(x, 1.55, Math.PI));
 export const autorickshaw: Placement = { x: -2.5, z: 18.4, y: 0, yaw: -100 * DEG };
 
-/** Paving that fills the bare ground between the road's footpath and the shops, as [x, z]. */
+/** Paving from wall to road on both sides of the corner block, as [x, z]. Its edge lies under the road's footpath. */
 export const apron: [number, number][] = [
-  [5.8, 22.4], [0, 22.6], [-7.3, 21.8], [-12, 33], [-7.42, 36.11], [3.64, 42.91], [7, 44], [9.5, 36],
+  [-14, 28], [-10, 24.3], [-6, 21.7], [-2, 20.4], [0, 20], [2, 20.9], [4, 19.9], [8, 23.8],
+  [12.4, 30], [14.1, 34], [15.4, 38], [16.7, 42], [17.9, 46], [19, 50], [21.3, 56], [21.6, 62], [24, 66], [25.2, 70], [27.4, 76],
+  [-46.2, 76], [-42.2, 68], [-37.8, 62], [-34.9, 58], [-32, 54], [-29, 50], [-26.1, 46], [-23.3, 42], [-20.8, 38], [-18.4, 34],
 ];
 
 export const dustbin: Placement = byBuilding(7.3, 0.6);
@@ -41,5 +47,5 @@ export const plants: Placement[] = [byBuilding(6.8, 1.9), byBuilding(7.1, -0.6),
 /** Crows: two on the hoarding frame, one on the road, one on the island wall, one by the stall. */
 export const crows: Placement[] = [
   byBuilding(-1.6, -0.45, 0.9, 17.62), byBuilding(3.4, -0.45, -1.2, 17.62),
-  { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -5, z: 11.95, y: 0.76, yaw: -0.6 }, byBuilding(-5.2, 2.4, 0.4),
+  { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -3, z: 7.25, y: 0.76, yaw: -0.6 }, byBuilding(-5.2, 2.4, 0.4),
 ];

@@ -1,26 +1,56 @@
+import { Vector3 } from "three/webgpu";
 import type { BufferGeometry, Matrix4 } from "three/webgpu";
-import { Batch, cylinder, lathe, move, tube } from "./kit.ts";
+import { Batch, cylinder, lathe, matrix, move, tube } from "./kit.ts";
+import type { Point3 } from "./kit.ts";
 
-/** Standing figure in a wrapped cloth and shawl, mid-step, 2.4 m from sole to crown. Faces +Z, feet at y = 0. */
+/** Presses upright folds into a turned shape; `slant` leans them across the body. */
+function fold(g: BufferGeometry, count: number, depth: number, slant = 0): BufferGeometry {
+  const p = g.getAttribute("position"), v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + depth * Math.sin(Math.atan2(v.x, v.z) * count + v.y * slant);
+    p.setXYZ(i, v.x * k, v.y, v.z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * A heavy walking figure with a staff, 2.4 m tall: bald head bent forward, shawl wrapped over the left
+ * shoulder, knee-length dhoti, thin legs. Faces +Z (so its left is +X), feet at y = 0.
+ */
 export function addStatue(batch: Batch, place: Matrix4): void {
   const add = (g: BufferGeometry, tint = 1) => batch.add("statue", g, tint, place);
-  for (const [side, step] of [[-1, 0.2], [1, -0.14]]) {
-    add(tube([[side * 0.13, 1.0, 0], [side * 0.14, 0.56, step * 0.6 + 0.02], [side * 0.14, 0.09, step]], 0.095, 8, 8, 0.6));
-    add(move(lathe([[0, 0], [0.085, 0.01], [0.075, 0.07], [0, 0.1]], 8), [side * 0.14, 0, step + 0.06]).scale(1, 1, 1), 0.8);
+  // Legs: the right one forward, the left one trailing on its toe.
+  for (const [hip, knee, foot] of [
+    [[-0.11, 0.95, 0.02], [-0.13, 0.58, 0.19], [-0.14, 0.08, 0.33]],
+    [[0.11, 0.95, 0], [0.12, 0.54, -0.06], [0.14, 0.11, -0.27]],
+  ] as Point3[][]) {
+    add(tube([hip, knee, foot], 0.085, 10, 8, 0.55));
+    add(move(lathe([[0, 0], [0.07, 0.01], [0.06, 0.06], [0, 0.085]], 8).scale(1, 1, 1.7), [foot[0], foot[1] - 0.08, foot[2] + 0.05]), 0.8);
   }
-  // Wrapped lower cloth, waist to knee, flatter front to back.
-  add(lathe([[0.17, 0.78], [0.27, 0.86], [0.265, 1.05], [0.22, 1.28], [0.2, 1.36]], 14).scale(1, 1, 0.74), 0.9);
-  // Torso, sloping shoulders.
-  add(lathe([[0.2, 1.32], [0.2, 1.5], [0.27, 1.78], [0.29, 1.9], [0.2, 1.99], [0.07, 2.04]], 14).scale(1, 1, 0.68));
-  // Shawl over the left shoulder and hanging down the back, with folds.
-  add(tube([[0.2, 1.3, 0.17], [-0.02, 1.62, 0.21], [-0.2, 1.93, 0.08], [-0.22, 1.9, -0.14], [-0.14, 1.45, -0.2], [-0.12, 1.0, -0.23]], 0.075, 24, 8, 1.25), 0.82);
-  add(tube([[0.24, 1.82, 0.08], [0.05, 1.55, 0.19], [-0.17, 1.38, 0.16], [-0.2, 1.3, -0.14], [0.12, 1.28, -0.17]], 0.05, 18, 6), 1.1);
-  for (const x of [-0.1, 0.02, 0.13]) add(tube([[x, 1.34, 0.15], [x * 1.3, 1.08, 0.2], [x * 1.5, 0.84, 0.19]], 0.026, 8, 5, 1.6), 0.8);
-  // Arms: one by the side, one bent forward.
-  add(tube([[0.28, 1.87, 0], [0.37, 1.55, -0.03], [0.36, 1.25, 0.04], [0.33, 1.05, 0.08]], 0.075, 12, 8, 0.55));
-  add(tube([[-0.27, 1.87, 0], [-0.36, 1.55, -0.02], [-0.33, 1.42, 0.14], [-0.2, 1.46, 0.3]], 0.075, 12, 8, 0.6));
-  add(cylinder(0.065, 0.06, 0.13, 8, [0, 2.0, 0.01]));
-  add(move(lathe([[0, 0], [0.07, 0.025], [0.115, 0.11], [0.12, 0.18], [0.095, 0.245], [0, 0.28]], 14), [0, 2.1, 0.02]).scale(1, 1, 1));
-  for (const x of [-0.12, 0.12]) add(move(lathe([[0, -0.04], [0.022, 0], [0, 0.04]], 6), [x, 2.24, 0.02]));
-  add(move(lathe([[0.028, 0], [0, 0.06]], 6), [0, 2.21, 0.14], 0, 1.5));
+  // Dhoti to the knee, deeply pleated, with the pleated end hanging in front.
+  add(fold(lathe([[0.2, 0.6], [0.25, 0.68], [0.27, 0.92], [0.25, 1.15], [0.23, 1.34]], 36), 11, 0.09).scale(1.05, 1, 0.82), 0.9);
+  add(tube([[0, 1.2, 0.2], [-0.02, 0.9, 0.25], [-0.05, 0.62, 0.27]], 0.04, 8, 5, 2), 0.75);
+
+  // Body, head and arms lean forward from the hips.
+  const lean = matrix([0, 0, -0.12], 0, 0.11);
+  const upper = (g: BufferGeometry, tint = 1) => add(g.applyMatrix4(lean), tint);
+  upper(lathe([[0.22, 1.24], [0.23, 1.45], [0.29, 1.72], [0.31, 1.86], [0.24, 1.98], [0.09, 2.05]], 24).scale(1.05, 1, 0.72), 0.95);
+  // The wrapped shawl: one thick mass over the left shoulder and chest, hanging behind, folds running diagonally.
+  const shawl = fold(lathe([[0.26, -0.55], [0.3, -0.3], [0.29, 0], [0.27, 0.2], [0.2, 0.31], [0.08, 0.36], [0, 0.37]], 40), 7, 0.08, 16);
+  upper(move(shawl.scale(1.02, 1, 0.8), [0.07, 1.66, -0.015], 0, 0, 0.2), 0.82);
+  upper(tube([[0.22, 1.99, 0], [0.16, 1.82, 0.22], [-0.03, 1.57, 0.25], [-0.23, 1.38, 0.13], [-0.24, 1.33, -0.1]], 0.075, 18, 7), 1.05);
+  upper(tube([[0.22, 1.99, 0], [0.22, 1.7, -0.23], [0.17, 1.3, -0.25], [0.14, 0.95, -0.27]], 0.09, 14, 7, 0.9), 0.78);
+  // Left arm wrapped under the cloth; right arm close to the side, hand out to the staff.
+  upper(tube([[0.3, 1.86, 0], [0.34, 1.55, 0], [0.31, 1.33, 0.11], [0.18, 1.34, 0.23]], 0.09, 12, 8, 0.6), 0.85);
+  upper(tube([[-0.28, 1.87, 0], [-0.31, 1.55, -0.01], [-0.31, 1.35, 0.08], [-0.35, 1.3, 0.27]], 0.08, 12, 8, 0.6));
+  upper(move(lathe([[0, -0.06], [0.05, 0], [0, 0.06]], 8), [-0.36, 1.3, 0.29]));
+  upper(tube([[0, 1.98, 0], [0, 2.1, 0.1]], 0.075, 4, 10));
+  upper(move(lathe([[0, 0], [0.075, 0.02], [0.12, 0.1], [0.135, 0.19], [0.115, 0.27], [0.06, 0.315], [0, 0.325]], 16).scale(1, 1, 1.1), [0, 2.04, 0.13], 0, 0.2));
+  for (const x of [-0.13, 0.13]) upper(move(lathe([[0, -0.045], [0.022, 0], [0, 0.045]], 6), [x, 2.2, 0.14]));
+  upper(move(lathe([[0.03, 0], [0, 0.07]], 6), [0, 2.17, 0.27], 0, 1.7));
+  // Staff from the ground to above the shoulder.
+  add(tube([[-0.37, 0, 0.42], [-0.36, 1.3, 0.19], [-0.36, 2.02, 0.07]], 0.027, 8, 6), 0.8);
+  add(cylinder(0.04, 0.02, 0.05, 8, [-0.36, 2.01, 0.07]), 0.8);
 }

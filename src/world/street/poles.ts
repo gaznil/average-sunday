@@ -19,7 +19,7 @@ function signal(batch: Batch, colliders: Collider[]): void {
     batch.add("metalDark", bevelBox(across ? 1.05 : 0.34, across ? 0.34 : 1.0, 0.28, [0, 0, 0], 0.04), 0.5, at);
     [-1, 0, 1].forEach((k) => {
       const lx = across ? k * 0.32 : 0, ly = across ? 0 : -k * 0.3;
-      batch.add(k === 1 ? "lampWarm" : "glass", move(lathe([[0.1, 0], [0.07, 0.02], [0, 0.03]], 12), [lx, ly, 0.14], 0, Math.PI / 2), 0.6, at);
+      batch.add(k === -1 ? "trimRed" : "glass", move(lathe([[0.1, 0], [0.07, 0.02], [0, 0.03]], 12), [lx, ly, 0.14], 0, Math.PI / 2), k === -1 ? [1.5, 0.4, 0.3] : 0.6, at);
       batch.add("metalDark", box(0.22, 0.03, 0.16, [lx, ly + 0.12, 0.2]), 0.4, at);
     });
   };

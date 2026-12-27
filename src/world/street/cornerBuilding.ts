@@ -4,6 +4,7 @@ import type { Context, Part, SurfaceName } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, paint, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { PAVEMENT } from "./placements.ts";
+import { hoarding } from "./signs.ts";
 
 const SHUTTER_TOP = 2.85;
 const BAND_TOP = 3.75;
@@ -95,11 +96,12 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   const midY = (WINDOW_LOW + WINDOW_HIGH) / 2, high = WINDOW_HIGH - WINDOW_LOW;
   for (const [a, b] of holes) {
     const x = (a + b) / 2;
-    add("glass", quad([a, WINDOW_LOW, -0.16], [b, WINDOW_LOW, -0.16], [b, WINDOW_HIGH, -0.16], [a, WINDOW_HIGH, -0.16]), rand(0.45, 0.9));
-    for (const [y, side] of [[WINDOW_LOW, 1], [WINDOW_HIGH, -1]]) add("wallWhite", box(wide, 0.05, 0.17, [x, y + side * 0.025, -0.085]), 0.6);
-    for (const ex of [a + 0.025, b - 0.025]) add("wallWhite", box(0.05, high, 0.17, [ex, midY, -0.085]), 0.65);
-    for (let k = 0; k <= 4; k++) add("metalDark", box(0.045, high, 0.05, [a + (k * wide) / 4, midY, -0.12]), 0.8);
-    for (let k = 1; k < 5; k++) add("metalDark", box(wide, 0.025, 0.03, [x, WINDOW_LOW + (k * high) / 5, -0.09]), 0.7);
+    // Set deep and leaning out at the top, so it mirrors the street and not the bright sky.
+    add("glass", quad([a, WINDOW_LOW, -0.24], [b, WINDOW_LOW, -0.24], [b, WINDOW_HIGH, -0.13], [a, WINDOW_HIGH, -0.13]), rand(0.3, 0.7));
+    for (const [y, side] of [[WINDOW_LOW, 1], [WINDOW_HIGH, -1]]) add("wallWhite", box(wide, 0.05, 0.25, [x, y + side * 0.025, -0.125]), 0.45);
+    for (const ex of [a + 0.025, b - 0.025]) add("wallWhite", box(0.05, high, 0.25, [ex, midY, -0.125]), 0.5);
+    for (let k = 0; k <= 4; k++) add("metalDark", box(0.055, high, 0.05, [a + (k * wide) / 4, midY, -0.07]), 0.8);
+    for (let k = 1; k < 5; k++) add("metalDark", box(wide, 0.03, 0.03, [x, WINDOW_LOW + (k * high) / 5, -0.04]), 0.7);
     add("concrete", bevelBox(wide + 0.24, 0.09, 0.22, [x, WINDOW_LOW - 0.04, 0.05]), 0.8);
     add("concrete", bevelBox(wide + 0.3, 0.1, 0.42, [x, WINDOW_HIGH + 0.2, 0.12]), 0.72);
   }
@@ -110,39 +112,6 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   add("concrete", bevelBox(length + 0.1, 0.16, 0.55, [0, LEDGE + 0.08, 0.08], 0.03), 0.85);
   for (const g of wall(-half, half, LEDGE + 0.16, PARAPET, [])) add("wallWhite", g);
   add("concrete", bevelBox(length + 0.06, 0.12, 0.26, [0, PARAPET + 0.05, -0.05]), 0.6);
-}
-
-function hoarding(title: string, line: string, ground: string, ink: string, seed: number) {
-  return (g: CanvasRenderingContext2D, w: number, h: number) => {
-    const rand = random(seed);
-    g.fillStyle = ground;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "#e7e3d8";
-    g.fillRect(0, 0, w, h * 0.2);
-    g.textBaseline = "middle";
-    g.textAlign = "left";
-    g.fillStyle = "#3a3a42";
-    g.font = `bold ${h * 0.12}px sans-serif`;
-    g.fillText(title, w * 0.04, h * 0.105, w * 0.6);
-    g.fillStyle = ink;
-    g.font = `bold ${h * 0.19}px sans-serif`;
-    g.fillText(line, w * 0.05, h * 0.46, w * 0.66);
-    g.font = `${h * 0.11}px sans-serif`;
-    g.fillText("Open every day. Near the circle.", w * 0.05, h * 0.72, w * 0.62);
-    for (const [r, colour] of [[0.27, "#e8d9a0"], [0.17, "#d6813a"], [0.08, "#7c3425"]] as const) {
-      g.fillStyle = colour;
-      g.beginPath();
-      g.arc(w * 0.84, h * 0.6, h * r, 0, Math.PI * 2);
-      g.fill();
-    }
-    // Sun-faded streaks and seams between flex sheets.
-    for (let i = 0; i < 140; i++) {
-      g.fillStyle = `rgba(${rand() < 0.5 ? "230,226,214" : "40,34,28"},${rand(0.03, 0.09)})`;
-      g.fillRect(rand(0, w), rand(0, h * 0.6), rand(2, 12), rand(h * 0.1, h * 0.6));
-    }
-    g.fillStyle = "rgba(0,0,0,0.12)";
-    for (let i = 1; i < 4; i++) g.fillRect((w * i) / 4, 0, 2, h);
-  };
 }
 
 function board(batch: Batch, material: Material, w: number, h: number, place: Matrix4): void {
@@ -172,9 +141,9 @@ function roofSteel(batch: Batch, ctx: Context): void {
   for (let x = -5.2; x <= 6; x += 0.8) steel([x, 8.45, 0.08], [x, 9, 0.08], 0.035);
   steel([-5.3, 8.95, 0.08], [6, 8.95, 0.08], 0.04);
 
-  board(batch, ctx.look.sign(hoarding("Kavya Family Clinic", "CARE CLOSE TO HOME", "#a9363a", "#f4ece0", 3), 1024, 406), 11.7, 4.65, matrix([0.45, 11.35, -0.3]));
-  board(batch, ctx.look.sign(hoarding("Monsoon Paints", "COLOUR THAT STAYS", "#3f8a45", "#f1f0e2", 5), 1024, 390), 10.3, 3.9, matrix([0.05, 15.75, -0.32]));
-  board(batch, ctx.look.sign(hoarding("Sunday Mobiles", "SALES AND REPAIR", "#2d4f86", "#e8ecf4", 8), 640, 512), 5, 4, matrix([-6.1, 10.9, -4.4], -Math.PI / 2));
+  board(batch, ctx.look.sign(hoarding("Kavya Family Clinic", ["Care that stays", "close to home"], "#9c3438", "#f1e8da", 3), 1024, 406), 11.7, 4.65, matrix([0.45, 11.35, -0.3]));
+  board(batch, ctx.look.sign(hoarding("Monsoon Paints", ["Walls that laugh", "at the rain"], "#3c7a45", "#eef0e0", 5), 1024, 390), 10.3, 3.9, matrix([0.05, 15.75, -0.32]));
+  board(batch, ctx.look.sign(hoarding("Sunday Mobiles", ["Sales, service", "and recharge"], "#2c487a", "#e6ebf3", 8), 640, 512), 5, 4, matrix([-6.1, 10.9, -4.4], -Math.PI / 2));
   for (const z of [-2.2, -6.6]) for (const y of [8.9, 12.9]) steel([-6, y, z], [-4.8, y, z]);
   for (const z of [-2.2, -6.6]) steel([-5.9, LEDGE, z], [-5.9, 13, z]);
 
@@ -258,12 +227,18 @@ export function createCornerBuilding(ctx: Context): Part {
   const rear = DEPTH - DETAIL_DEPTH;
   for (const side of [-1, 1]) {
     const place = matrix([side * HALF, 0, -DETAIL_DEPTH - rear / 2], (side * Math.PI) / 2);
-    for (const g of wall(-rear / 2, rear / 2, 0, LEDGE, [])) batch.add("wallWhite", g, rand(0.85, 0.9), place);
+    const openings: [number, number, number, number][] = [];
     for (let i = 0; i < 10; i++) {
       const x = -rear / 2 + 1.6 + i * 3.25;
-      for (const y of [1.6, 5.2]) batch.add("glass", box(1.4, 1.2, 0.04, [x, y + rand(-0.04, 0.04), 0.02]), rand(0.4, 0.8), place);
-      batch.add("concrete", box(1.7, 0.1, 0.4, [x, 6, 0.15]), 0.7, place);
+      for (const y of [1.6, 5.2]) openings.push([x - 0.7, x + 0.7, y - 0.6, y + 0.6]);
     }
+    for (const g of wall(-rear / 2, rear / 2, 0, LEDGE, openings)) batch.add("wallWhite", g, rand(0.85, 0.9), place);
+    for (const [a, b, low, high] of openings) {
+      batch.add("glass", quad([a, low, -0.2], [b, low, -0.2], [b, high, -0.13], [a, high, -0.13]), rand(0.3, 0.7), place);
+      for (const x of [a + 0.03, (a + b) / 2, b - 0.03]) batch.add("metalDark", box(0.06, high - low, 0.05, [x, (low + high) / 2, -0.07]), 0.8, place);
+      for (const y of [low, high]) batch.add("concrete", box(b - a + 0.1, 0.08, 0.26, [(a + b) / 2, y, -0.1]), 0.6, place);
+    }
+    for (let i = 0; i < 10; i++) batch.add("concrete", box(1.7, 0.1, 0.4, [-rear / 2 + 1.6 + i * 3.25, 6, 0.15]), 0.7, place);
     batch.add("concrete", box(rear, 0.16, 0.3, [0, LEDGE + 0.08, 0]), 0.6, place);
   }
   for (const g of wall(-HALF, HALF, 0, LEDGE, [])) batch.add("wallWhite", g, 0.8, matrix([0, 0, -DEPTH], Math.PI));

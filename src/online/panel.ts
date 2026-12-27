@@ -9,7 +9,7 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
     #nearby{top:66px;right:14px;width:min(334px,100vw - 28px);max-height:calc(100dvh - 82px);overflow:auto;
       padding:12px;box-sizing:border-box;border-radius:20px;font:500 14px system-ui}
     #nearby div{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid #fff2;padding:6px 0}
-    #nearby b{flex:1} #nearby button{min-height:44px;min-width:44px;border:0;border-radius:14px;color:white;background:#fff1;
+    #nearby b{flex:1 0 auto;white-space:nowrap} #nearby button{min-height:44px;min-width:44px;border:0;border-radius:14px;color:white;background:#fff1;
       padding:0 10px;font:600 14px system-ui;cursor:pointer}
     #nearby button:disabled{color:#ccc;cursor:default}
     #nearby button:hover,#company:hover{background:#483b30}

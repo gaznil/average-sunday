@@ -21,7 +21,8 @@ export function speaker(ctx:AudioContext,stream:MediaStream,to:AudioNode):Voice{
   const wave=new Float32Array(meter.fftSize)
   return {
     move(x,y,z){panner.positionX.value=x;panner.positionY.value=y;panner.positionZ.value=z},
-    volume(value){gain.gain.setTargetAtTime(value,ctx.currentTime,.05)},
+    // Muting is at once (a hundredth of a second, so that it does not click); everything else glides.
+    volume(value){gain.gain.setTargetAtTime(value,ctx.currentTime,value?.05:.01)},
     level(){
       meter.getFloatTimeDomainData(wave)
       let sum=0

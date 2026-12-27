@@ -123,7 +123,7 @@ function start(game:Game){
       if(active){
         if(trip.vehicle) buttons='RH'
         else if(scene.phase==='ask') buttons='12'
-        else if(ride.phase==='riding') buttons='H'
+        else if(ride.phase==='riding') buttons=''
         else if(foot&&!scene.holding){
           if(near) buttons=range<=1.55?'FG':'F'
           if(cars.offer()) buttons+='E'

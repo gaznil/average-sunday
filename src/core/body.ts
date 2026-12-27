@@ -575,11 +575,14 @@ function buildBodyPieces(
         if (/Forearm/.test(name)) forearm += w
         if (/Foot|Toe/.test(name)) foot += w
       }
-      const neckSkin = T.MathUtils.smoothstep(y, neckY - .12, neckY + .015) * Number(ax < .14)
+      const neckSkin = T.MathUtils.smoothstep(y, neckY - .10, neckY + .015) * Number(ax < .115)
+      const throat = T.MathUtils.smoothstep(y, neckY - .025, neckY + .04) * Number(ax < .075)
+      const face = hasScarf && isHead && vertex.z > headFit.cz
+        && ((vertex.x - headFit.cx) / .052) ** 2 + ((y - headFit.browY + .064) / .068) ** 2 < 1
       coatA.push(
         isHead ? 1 : isAlpha ? 0 : Math.max(hands, neckSkin),
-        isHead || isAlpha ? 1 : 0,
-        isHead || isAlpha ? 0 : 1 - Math.max(hands, neckSkin) * .92,
+        face ? 0 : isHead || isAlpha ? 1 : 0,
+        isHead || isAlpha ? 0 : 1 - Math.max(T.MathUtils.smoothstep(hands, .35, .75), throat) * .92,
         0,
       )
       // Store exact bind-pose body coordinates so fragment shader borders stay millimeter sharp.
@@ -588,13 +591,8 @@ function buildBodyPieces(
       let rChan = 0
       if (isHead || isAlpha) {
         if (hasScarf) {
-          // Exclude the eyes/nose/mouth oval so eye whites & teeth are never tinted; dye the entire headscarf & fringed hem.
-          const inFaceOval = isHead
-            && Math.abs(vertex.x - headFit.cx) < .068
-            && y > headFit.browY - .115
-            && y < headFit.browY + .026
-            && vertex.z > headFit.cz + .042
-          rChan = inFaceOval ? 0 : 1
+          // Eyes and mouth are never tinted; the whole headscarf and its fringe are.
+          rChan = face ? 0 : 1
         }
       } else {
         rChan = T.MathUtils.smoothstep(arms, .25, .55)
@@ -666,6 +664,26 @@ function buildBodyPieces(
   return pieces
 }
 
+/** Smooth normals across vertices that share a place, so cut and unshared triangles still look like soft cloth. */
+function weldNormals(g: T.BufferGeometry) {
+  const pos = g.getAttribute('position'), index = g.index!, sums = new Map<string, T.Vector3>()
+  const key = (i: number) => `${Math.round(pos.getX(i) * 2500)},${Math.round(pos.getY(i) * 2500)},${Math.round(pos.getZ(i) * 2500)}`
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
+  for (let i = 0; i < index.count; i += 3) {
+    const ids = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+    a.fromBufferAttribute(pos, ids[0]); b.fromBufferAttribute(pos, ids[1]).sub(a); c.fromBufferAttribute(pos, ids[2]).sub(a)
+    b.cross(c)
+    for (const id of ids) {
+      const k = key(id), sum = sums.get(k)
+      if (sum) sum.add(b)
+      else sums.set(k, b.clone())
+    }
+  }
+  const out = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) (sums.get(key(i)) ?? a.set(0, 0, 1)).clone().normalize().toArray(out, i * 3)
+  g.setAttribute('normal', new T.BufferAttribute(out, 3))
+}
+
 /**
  * Builds a real 3D open-front jacket with padded shoulders, rising collar, and metallic zipper tracks
  * skinned to the exact same skeleton (merged into Player body for zero extra draw calls).
@@ -675,11 +693,12 @@ function buildJacketPieces(
   target: T.Skeleton,
   atlas: PlayerAtlas,
   hasScarf: boolean,
+  wrapped: boolean,
 ): T.BufferGeometry[] {
   const pelvisPos = target.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
   const neckPos = target.getBoneByName('Bip01_Neck')!.getWorldPosition(new T.Vector3())
   const waistY = pelvisPos.y + .078
-  const hemY = waistY - .022
+  const hemY = waistY + (wrapped ? .046 : -.022) // above the rolled band of a mundu
   const neckY = neckPos.y
   const torsoX = pelvisPos.x
   const torsoZ = pelvisPos.z
@@ -692,7 +711,7 @@ function buildJacketPieces(
 
   // Track front open-edge Z profile per height bin so the 3D zipper hugs the exact chest curve.
   const BINS = 14
-  const zipTop = neckY - .095
+  const zipTop = neckY - (hasScarf ? .34 : .095) // a headscarf falls over the upper part of the zip
   const zipBot = hemY + .012
   const leftEdgeZ = new Float32Array(BINS).fill(-9)
   const rightEdgeZ = new Float32Array(BINS).fill(-9)
@@ -717,7 +736,7 @@ function buildJacketPieces(
       const shoulder = shY * shX
       const collar = T.MathUtils.smoothstep(v.y, neckY - .072, neckY - .026) * (1 - T.MathUtils.smoothstep(absX, .095, .145))
 
-      const outAmt = .012 + shoulder * (hasScarf ? .007 : .015) + collar * .009
+      const outAmt = .016 + shoulder * (hasScarf ? .007 : .015) + collar * .009
       const upAmt = shoulder * (hasScarf ? .004 : .010) + collar * .013
       const px = v.x + dx * outAmt
       const py = v.y + dy * outAmt + upAmt
@@ -825,7 +844,7 @@ function buildJacketPieces(
     shell.setAttribute('coatA', new T.Float32BufferAttribute(caOut, 4))
     shell.setAttribute('coatB', new T.Float32BufferAttribute(cbOut, 4))
     shell.setAttribute('colour', new T.Uint8BufferAttribute(new Uint8Array(colOut), 4, true))
-    shell.computeVertexNormals()
+    weldNormals(shell)
     pieces.push(shell)
   }
 
@@ -967,22 +986,22 @@ function buildHeadwear(fit: HeadFit, atlas: PlayerAtlas) {
 
   // Open-face scooter helmet (sewn = 3 glossy shell, sewn = 4 accent stripe & dark liner/visor).
   const hrX = rx + .040, hrZ = rz + .042, hy = browY + .008, hz = cz - .008
-  const shellDome = new T.LatheGeometry([
-    new T.Vector2(.92, -.02), new T.Vector2(.99, .012), new T.Vector2(1.01, .062),
-    new T.Vector2(.88, .112), new T.Vector2(.50, .148), new T.Vector2(0, .156),
-  ], 26).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
-  const shellSkirt = new T.LatheGeometry([
-    new T.Vector2(.88, -.092), new T.Vector2(.98, -.072), new T.Vector2(1.01, -.022), new T.Vector2(1.0, .024),
-  ], 22, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+  const smooth = (points: [number, number][], n: number) => new T.SplineCurve(points.map(p => new T.Vector2(...p))).getPoints(n)
+  const shellDome = new T.LatheGeometry(smooth([
+    [.94, -.02], [1.0, .012], [1.0, .042], [.90, .078], [.70, .101], [.40, .115], [.0001, .119],
+  ], 16), 34).scale(hrX, 1, hrZ).rotateX(-.16).translate(cx, hy, hz)
+  const shellSkirt = new T.LatheGeometry(smooth([
+    [.84, -.150], [.93, -.128], [.99, -.075], [1.01, -.022], [1.0, .024],
+  ], 10), 30, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.16).translate(cx, hy, hz)
   const stripeBand = new T.LatheGeometry([
-    new T.Vector2(1.018, .018), new T.Vector2(1.028, .036), new T.Vector2(1.022, .052),
-  ], 26).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+    new T.Vector2(1.012, .012), new T.Vector2(1.020, .026), new T.Vector2(1.010, .042),
+  ], 34).scale(hrX, 1, hrZ).rotateX(-.16).translate(cx, hy, hz)
   const browVisor = new T.LatheGeometry([
     new T.Vector2(1.02, -.024), new T.Vector2(1.035, .016),
-  ], 18, -Math.PI * .34, Math.PI * .68).scale(hrX, 1, hrZ).rotateX(-.18).translate(cx, hy + .004, hz + .004)
+  ], 18, -Math.PI * .34, Math.PI * .68).scale(hrX, 1, hrZ).rotateX(-.14).translate(cx, hy + .004, hz + .004)
   const liner = new T.LatheGeometry([
-    new T.Vector2(.84, -.086), new T.Vector2(.91, -.02), new T.Vector2(.94, .015),
-  ], 20, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+    new T.Vector2(.82, -.148), new T.Vector2(.91, -.06), new T.Vector2(.94, .015),
+  ], 26, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.16).translate(cx, hy, hz)
 
   const helmetGeom = mergeGeometries([
     stampFabric(rigidSkin(shellDome, bone, [1, 1, 1]), atlas, 3),
@@ -1390,7 +1409,7 @@ export async function actor() {
       pieces.push(stampFabric(waistRoll(skel, fit, garment, false), atlas, 1))
     }
     if (drape) pieces.push(stampFabric(drape, atlas, 1))
-    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf))
+    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment))
     g = mergeGeometries(pieces)!
     source.geometries.set(key, g)
     return g

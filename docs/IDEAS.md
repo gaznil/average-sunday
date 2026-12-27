@@ -31,6 +31,7 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - + Then through the year: New Year, Theyyam season, Vishu, Eid, Onam, temple festivals. The game follows the real calendar, and the town changes with it.
 - + One festival kit to reuse: lights, stage, crowd, stalls, music, traffic rush. Each festival then needs only its own dress.
 - Music: only with a clear licence, never a known song without one.
+- **A lit Christmas tree on the Maidan, bigger and better looking than the famous one in Fort Kochi**, and a reel that says so (27 December 2026). In the plan, with the real tree's numbers.
 - **Planned on 27 December 2026:** [FESTIVALS.md](FESTIVALS.md), with sources and dates. Still open: what the Maidan looks like on a fair night.
 
 ## Quality

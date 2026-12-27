@@ -1,4 +1,5 @@
-// Pictures of another player, from the built game: node tools/online/look.mjs   Saves captures/online/*.png. Build first (npx vite build).
+// Pictures of another player, from the built game: node tools/online/look.mjs [0-3: which look]   Saves captures/online/*.png. Build first (npx vite build).
+import {createHash} from 'node:crypto'
 import {spawn,execFileSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -7,6 +8,10 @@ import {chromium} from 'playwright-core'
 
 const origin='http://127.0.0.1:5195'
 mkdirSync('captures/online',{recursive:true})
+// The room picks the look from the device token.
+let token=0
+const hex=()=>token.toString(16).padStart(32,'0')
+if(process.argv[2]) while(createHash('sha256').update(hex()).digest()[0]%4!==Number(process.argv[2])) token++
 const server=spawn(process.execPath,[createRequire(import.meta.url).resolve('wrangler/package.json').replace(/package\.json$/,'bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port','5195','--inspector-port','5184',
   '--persist-to','build/online-look','--log-level','error','--show-interactive-dev-session=false'],{stdio:'inherit',windowsHide:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11','--disable-renderer-backgrounding',
@@ -17,6 +22,7 @@ try{
     const page=await browser.newPage({viewport:{width,height}})
     page.on('pageerror',e=>console.error(e))
     // Take the places before the first message: the room refuses jumps later on.
+    if(process.argv[2]&&width<999) await page.addInitScript(t=>localStorage.setItem('average-sunday.device',t),hex())
     await page.addInitScript(me=>{
       const setup=setInterval(()=>{
         const g=window.__SUNDAY__

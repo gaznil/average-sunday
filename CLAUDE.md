@@ -3,7 +3,7 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved by the owner. Now: a short workflow check ([roadmap](docs/ROADMAP.md)), then step 5, online. First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved by the owner. Step 5 (online, premium sound, real shop names) is built and passes its checks locally; the owner's verdict is open. Then step 6, live. First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Workflow check, online, live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+Verdict on step 5, live, look batch. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

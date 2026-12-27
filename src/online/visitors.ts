@@ -24,7 +24,8 @@ function sample(queue:Sample[],at:number){
 
 export function visitors(ctx:Context,people:People,ride:Ride,patch:T.Mesh,voice:ReturnType<typeof calls>){
   // Reuse the crowd's atlas, bones and low-detail geometry. Each copy has its own mixer.
-  const sources=[1,2,3,4].map(n=>people.entries.find(e=>e.person.routine.body===n&&!e.person.routine.prop)!.actor)
+  // Only people in trousers: a mundu or a sari stands out like a cone on a scooter.
+  const sources=['office guard','shop browser 2','bus queue 2','apron walker 5'].map(id=>people.entries.find(e=>e.person.routine.id===id)!.actor)
   function make(look:number){
     // The crowd renders its skin separately from the off-scene bones.
     const source=sources[look],root=source.root.clone()

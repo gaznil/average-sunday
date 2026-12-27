@@ -13,19 +13,13 @@ Steps 1 to 4 are done and approved by the owner (step 4 on 27 December 2026). A 
 | 5 | Online | Two browsers see and hear each other; mute, block and report work; the game still plays solo if online is down |
 | 6 | Live | Opens from the public address on a computer and a phone. The phone needs touch controls, which do not exist yet |
 
-## Now, between steps 4 and 5: one short workflow check
-Asked for by the owner on 27 December 2026. It must not delay the plan.
-- Read, do not install first: `garrytan/gstack`, `cursor/plugins` (folder `pstack`), `mattpocock/skills`, `karpathy`, and a few other proven agent workflows on GitHub.
-- Compare them with [WORKFLOW.md](WORKFLOW.md) on time and tokens per finished step for this game. Switch, or take over a single idea, only if it is clearly faster. Otherwise change nothing.
-- Install one only if it is really useful now; note the rest as saved finds.
-- Result: one system that the next chats follow without thinking about it again: brief, parallel lanes, one command for all checks, judges, one result, notes saved.
-  Keep it general enough to reuse for another game, because everything here is open source.
-- Judge everything against the feeling in [VISION.md](VISION.md): small, finished, beautiful in the first second.
+## Now
+Step 5 is built and passes its checks on the owner's laptop (27 December 2026); the owner's verdict is open. What step 6 needs is in [HANDOFF.md](HANDOFF.md). The workflow check is done: we keep our own, see [WORKFLOW.md](WORKFLOW.md).
 
 ## After step 6
 1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.
 2. More to do there, from [IDEAS.md](IDEAS.md). Suggested first: people who react and talk with a closer camera, first-person view, then car and bus, then shops.
-   The first festival is the Christmas party on the Police Maidan. Plan it, with its research, right after the workflow check, as a brief only; building it waits for its turn.
+   The first festival is the Christmas party on the Police Maidan, planned in [FESTIVALS.md](FESTIVALS.md); building it waits for its turn.
 3. Then enlarge, one area at a time, at the same quality, towards full Kerala.
 
 ## Later
@@ -34,7 +28,7 @@ Buses, train station, airport, temple festival, homes, more streets.
 ## The owner's ideas and open points
 All ideas are in [IDEAS.md](IDEAS.md); new wishes go there. They join a step only when the owner picks them, so the plan does not drift.
 - Drive a car, drive a bus (27 December 2026, named as an example, not ordered yet). The scooter code in `src/core/ride.ts` is the starting point.
-- Polish left from step 4: rider sits too far forward, blank number plate, plain rear body, pale petrol-pump forecourt, no horn.
+- Polish left from step 4: rider sits too far forward, blank number plate, plain rear body, pale petrol-pump forecourt.
 - Try motion blur and headlight beams when a frame has room ([LOOK.md](LOOK.md)).
 - For the owner to bring, if possible: own phone photos or a video of the junction. They help the look. What the screen recording informed stays: decided by the owner,
   who heard the concern about Google's terms twice (27 December 2026). Do not raise it again. The rule stays: look only, copy nothing.

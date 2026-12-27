@@ -53,17 +53,28 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
     Getting on checks for walls at chest height only, so it works across a low barrier.
   - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. Kept by the owner's decision, see [MAP-DATA.md](MAP-DATA.md).
+- **Gate 5 built and joined on 27 December 2026, waiting for the owner's verdict.** Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks pass, only on this computer; nothing is online yet.
+  - Online (`server/`, `src/online/`): two browsers see each other walk, ride and share the three scooters, and hear each other's voice by distance. Mute, block, report. If the server dies the game plays on alone and joins again later.
+  - Scooters left behind go home (solo: unseen, or after 40 s from 10 m off; online: after 45 s with nobody within 12 m). One parked on the circle had jammed all traffic.
+  - Sound: own engine that follows the throttle, traffic with separate engines, cues, tea stall, street echo. 11 new recordings, licence of each looked up at its source. **Nobody has listened yet**: measured only. The owner's ear decides.
+  - Shop names: 20 real ones from the map in 19 walls plus Sheen Bakery, painted signs, lit interiors, 50 invented names for the rest. Left out: Bharat Petroleum, E sand, PWD, Caltex Tower, Khadi (no wall near enough), the jail on purpose.
+  - Speed riding: **56 fps** on mains power, 98.1% of frames in time, 247 draw calls, 961,000 triangles, playing alone. Not measured with a full room.
+  - Outside judge (Neon, one round): signs 2, interiors 2, other players 4 (their mundus stood out like cones; fixed after), panel 7. It wants people and clutter in the shops, brushwork and weathering on the signs, Malayalam (we only have it where the map does), less repeated facades.
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
-2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Two lanes run beside it,
-   both ordered by the owner: premium sound and real shop names ([ROADMAP.md](ROADMAP.md)). Putting anything online needs the owner's yes.
-3. Write a one-page plan for the Christmas party and the festival calendar, with the research listed in [IDEAS.md](IDEAS.md). A plan only: it must not hold up Gate 5.
-4. The owner's wishes are in [IDEAS.md](IDEAS.md), open points at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
+1. Get the owner's verdict on Gate 5 (sound above all, by ear). Collect it for the next batch, no single fixes.
+2. Gate 6, live. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:
+   - Write the server part that fetches short-lived TURN passwords. It does not exist: a safety check stopped the builder, because it uses account credentials. Until then voice works on localhost only and the button says so elsewhere.
+   - Make reports harder to abuse: one person with three browsers can have somebody removed for 24 hours, and a removed person can come back by clearing the browser.
+   - Measure a full room (8 visible players) on the laptop. Touch controls for the phone.
+3. The look batch from the judge's list above, first item after going live ([ROADMAP.md](ROADMAP.md)).
+4. Festivals are planned in [FESTIVALS.md](FESTIVALS.md); not started. The owner's wishes are in [IDEAS.md](IDEAS.md). Do not start them unasked.
+
+**To show online play:** `npx vite build`, then `npx wrangler dev --local --ip 127.0.0.1 --port 5195`, and open http://127.0.0.1:5195 in two windows, one of them private (the same browser profile counts as one person). `vite` alone always plays solo.
 
 To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Pushed once on 27 December 2026 with the owner's yes; every later push needs a new yes.
 

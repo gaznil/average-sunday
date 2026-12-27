@@ -29,16 +29,15 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 | --- | --- | --- | --- |
 | Speed test | Astra | `.worktrees/astra`, branch `speed-test` | [01](briefs/01-speed-test.md) |
 | Real map into roads and buildings | Sol | **Done, merged.** Open points in [MAP-DATA.md](MAP-DATA.md) | [02](briefs/02-map-geometry.md) |
-| Target picture | Claude, drawn with Codex image generation | `refs/target/circle-evening.jpg`, **waiting for the owner's yes** | [03](briefs/03-target-picture.md) |
+| Target picture | Claude, drawn with Codex image generation | `refs/target/circle-evening.jpg`, **approved 27 December 2026**; update to today's look later | [03](briefs/03-target-picture.md) |
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
 from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.
 
 ## Do next, in order
-1. The owner approves the target picture.
-2. The other lead checks each result: Claude checks the speed test, Astra checks the look. Merge both branches.
-3. Choose the engine from the measured numbers and write it in [TECH-DECISIONS.md](TECH-DECISIONS.md).
-4. Gate 2: one finished corner. See [WORKFLOW.md](WORKFLOW.md).
+1. The other lead checks each result: Claude checks the speed test, Astra checks the look. Merge both branches.
+2. Choose the engine from the measured numbers and write it in [TECH-DECISIONS.md](TECH-DECISIONS.md).
+3. Gate 2: one finished corner. See [WORKFLOW.md](WORKFLOW.md).
 
 ## Already researched, do not repeat
 Tools, rejected tools and reasons are in [TECH-DECISIONS.md](TECH-DECISIONS.md).

@@ -3,7 +3,7 @@ import {parseArgs} from 'node:util'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {run,read} from './browser.mjs'
 
-const {values:v}=parseArgs({options:{seconds:{type:'string',default:'20'},scale:{type:'string',default:'1'},ride:{type:'boolean'},
+const {values:v}=parseArgs({options:{seconds:{type:'string',default:'20'},scale:{type:'string',default:'0.8333'},ride:{type:'boolean'},
   'allow-battery':{type:'boolean'}}})
 const seconds=Number(v.seconds)
 if(!(seconds>0&&seconds<=60)) throw Error('Invalid duration')

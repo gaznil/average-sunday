@@ -20,7 +20,7 @@ const output=document.querySelector('output')!
 const state={ready:false,error:'',engine:'three',backend:'',renderer:'',mode:params.rain?'rain':'dry',time:params.time,
   cam:'walk',position:[0,0,0],frameMs:0,drawCalls:0,triangles:0,resolution:[0,0],heading:180,
   /** Share of the screen's own pixels that is drawn. */
-  scale:T.MathUtils.clamp(Number(query.get('scale'))||1,.6,1),
+  scale:T.MathUtils.clamp(Number(query.get('scale'))||.8333,.6,1),
   phase:'foot',speed:0,ground:0,scooter:null as null|{x:number,z:number,yaw:number,v:number},offer:null as null|{x:number,z:number,range:number,ready:boolean}}
 Object.assign(window,{__SUNDAY__:state})
 /** Never more than a full HD picture, also on a 4K screen or a phone. */
@@ -112,7 +112,7 @@ async function start(){
     }})
   // Kept out of the state, which the tests read as plain data.
   Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd}})
-  let last=0,time=0,total=0,count=0,smooth=0
+  let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
     state.frameMs=last?now-last:0
@@ -163,7 +163,11 @@ async function start(){
       if(total>=2500){
         const mean=total/count
         // A browser saving battery shows 30 pictures a second whatever the size: 33 ms is no reason to blur.
-        const scale=T.MathUtils.clamp(state.scale+(mean>36?-.04:mean<30?.025:0),.7,1)
+        // With every frame in time, try a larger picture. If that costs frames, go back and leave it there.
+        const failed=raised&&mean>18.5
+        if(failed) top=state.scale-.04
+        raised=!failed&&mean<17.2&&state.scale<top
+        const scale=T.MathUtils.clamp(state.scale+(failed||mean>36?-.04:raised?.04:0),.7,top)
         if(scale!==state.scale){state.scale=scale;fit()}
         total=count=0
       }

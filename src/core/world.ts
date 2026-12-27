@@ -15,12 +15,14 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
   const world=new R.World({x:0,y:0,z:0})
   const grounds=new Map<number,SurfaceName>()
   const map=buildMap(data as OsmData)
+  // Large pieces: the time goes into the number of drawings, not into the few triangles of flat ground behind the player.
+  const CELL=200
   const cells=new Map<string,{material:T.Material,p:number[],uv:number[]}>()
   function add(name:SurfaceName,{positions:p,uvs}:MeshData){
     const material=look.surface(name)
     // Map exports triangle soup. Keep whole triangles together across cell boundaries.
     for(let i=0;i<p.length;i+=9){
-      const key=[material.id,Math.floor(p[i]/50),Math.floor(p[i+2]/50)].join('/')
+      const key=[material.id,Math.floor(p[i]/CELL+.5),Math.floor(p[i+2]/CELL+.5)].join('/')
       if(!cells.has(key)) cells.set(key,{material,p:[],uv:[]})
       const cell=cells.get(key)!
       for(let j=i;j<i+9;j++) cell.p.push(p[j])

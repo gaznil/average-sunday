@@ -1,6 +1,7 @@
 import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
 import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
+import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import type { Context, Look } from "../core/types.ts";
 import { createLight, NOT_MIRRORED } from "./light.ts";
 import { createMaterials } from "./materials.ts";
@@ -32,7 +33,9 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     materials.mirror.reflector.getVirtualCamera(camera).layers.disable(NOT_MIRRORED);
   }
   camera.layers.enable(NOT_MIRRORED);
-  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact"]);
+  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb"]);
+  // Leaves, crows, posters and hoses: too small to find in a puddle.
+  const small = new Set(["details"]);
   if (params.rain) scene.add(createRain());
 
   renderer.toneMapping = NoToneMapping;
@@ -40,7 +43,9 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   pipeline.outputColorTransform = false;
   const view: Node = pass(scene, camera);
   const shown: Node = renderOutput(view.getTextureNode(), AgXToneMapping, renderer.outputColorSpace);
-  const smooth: Node = fxaa(shown);
+  // The picture is drawn a little smaller than the window. This brings the edges back before the browser enlarges it. 0 is strongest, 2 is off.
+  const strength = Number(query.get("sharpen") ?? 0.35);
+  const smooth: Node = strength < 2 ? sharpen(fxaa(shown) as Node, float(strength)) : fxaa(shown);
   const grain: Node = mx_noise_float(screenCoordinate.xy.mul(0.9)).mul(0.008);
   pipeline.outputNode = vec4(grade(smooth.rgb).add(grain), 1);
 
@@ -61,7 +66,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
-        if (material && (flat.has(material.name) || object.name === "rain")) object.layers.set(NOT_MIRRORED);
+        if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? ""))) object.layers.set(NOT_MIRRORED);
         if (material?.name === "contact") object.castShadow = object.receiveShadow = false;
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
         if (object.frustumCulled) hidden.push(object);

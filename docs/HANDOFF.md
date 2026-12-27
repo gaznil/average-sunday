@@ -59,13 +59,15 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
+0. **Push to GitHub: the owner said yes on 27 December 2026** ("push to github yes", to be done in the new chat). Normal push of `main` to `origin`, no force. First check the
+   unpushed commits for keys, private paths and personal details. Remove this line once it is done; later pushes need a new yes.
 1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
 2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Two lanes run beside it,
    both ordered by the owner: premium sound and real shop names ([ROADMAP.md](ROADMAP.md)). Putting anything online needs the owner's yes.
 3. Write a one-page plan for the Christmas party and the festival calendar, with the research listed in [IDEAS.md](IDEAS.md). A plan only: it must not hold up Gate 5.
 4. The owner's wishes are in [IDEAS.md](IDEAS.md), open points at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
 
-To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Local commits are not pushed; pushing needs a yes.
+To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Apart from point 0, pushing needs a yes.
 
 **How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
 run all checks once, show one result. Do not stop to fix or ask about each remark.

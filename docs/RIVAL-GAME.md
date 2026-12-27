@@ -34,3 +34,13 @@ What this cannot do: make a front match the real one stone by stone. Name, place
 - Money: nothing beyond the AI subscriptions already paid.
 - Law: OpenStreetMap needs its credit line (it is there). A real shop name with an invented room needs the shop's yes, or an invented name, before going live.
 - Laptop: rooms are drawn only when near; fronts share a few materials, so many buildings cost few draw calls. Limits are in the briefs and measured on the Iris Xe laptop.
+
+## Suggested by Gemini, checked on 28 December 2026
+| Idea | Answer for Caltex |
+|---|---|
+| Google Photorealistic 3D Tiles in Three.js (`3d-tiles-renderer`), needs a key and a billing account | Not possible here: Google's [coverage list](https://developers.google.com/maps/coverage) shows no 3D maps for India, so the tiles have no buildings to give |
+| MapLibre or CesiumJS with OpenStreetMap | Same map data we already use, drawn as plain blocks. Ours is the same base with far more detail |
+| Blender with BlenderGIS or OSM2World | Same data again, plain grey blocks |
+| Ripping Google's 3D out of Chrome (RenderDoc) | Against Google's terms, and there is no 3D here to rip |
+
+New and useful from the same search: measured roof heights under an open licence ([brief 20](briefs/20-real-fronts.md)). No API key is needed for anything planned.

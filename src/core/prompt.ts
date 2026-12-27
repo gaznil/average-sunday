@@ -17,8 +17,8 @@ const STYLE=`
 @media (prefers-reduced-motion:reduce){#use,#keys{transition:none}}`
 
 const list=(items:[string,string][])=>items.map(([k,what])=>`<span><kbd>${k}</kbd>${what}</span>`).join('')
-const FOOT=list([['W A S D','Walk'],['Shift','Run'],['Drag','Look round']])
-const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['H','Horn'],['V','View'],['E','Get off']])
+const FOOT=list([['W A S D','Walk'],['Shift','Run'],['Drag','Look round'],['V','View'],['M','Map']])
+const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['H','Horn'],['V','View'],['M','Map'],['E','Get off']])
 
 export function createPrompt(camera:Camera,use:()=>void){
   const style=document.createElement('style')

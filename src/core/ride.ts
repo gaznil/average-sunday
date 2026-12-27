@@ -412,7 +412,6 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     }else if(phase==='riding') leaving=!leaving
   }
   window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()
-    if(ev.code==='KeyV'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase!=='foot') first=!first
     if(ev.code==='KeyH'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase==='riding'&&mine) cue('horn',mine)})
 
   function fitHat(body:Actor,h:T.Mesh,s:Scooter){

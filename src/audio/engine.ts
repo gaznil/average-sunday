@@ -1,11 +1,18 @@
 /** The soundscape on any audio context, so tools/audio can render it offline. */
 import {autorickshaw,busStop,bushRows,crows,rainTree,roadTrees,stalls,teaStall} from '../world/street/placements'
 import type {SurfaceName} from '../core/types'
+import {createRider} from './me'
+import {createMix} from './mix'
+import {makeSounds} from './synth'
 
-const BEDS=['rain','tin','leaves','drips','traffic','insects','frogs','murmur','auto-idle'] as const
+/** Engine sounds, which loop. */
+export const LOOPS=['auto-idle','me-idle','me-pull','scooter-eng','car-eng','bus-eng']
+/** Long sounds of the place, played in pieces from here and there so that no repeat is heard. */
+const BEDS=['rain','tin','leaves','drips','traffic','insects','frogs','murmur']
 const four=(name:string)=>[1,2,3,4].map(i=>name+i)
 const GROUNDS=['asphalt','paving','soil','grass'] as const
-export const FILES:string[]=[...BEDS,'auto-pass','bus-pass','horn1','horn2','horn3',...four('crow'),...four('clink'),...GROUNDS.flatMap(g=>four('step-'+g))]
+export const FILES:string[]=[...BEDS,...LOOPS,'auto-pass','bus-pass','horn1','horn2','horn3','hornme1','hornme2',
+  'start','stop','brake','helmet','kick-up','kick-down','pour',...four('crow'),...four('clink'),...GROUNDS.flatMap(g=>four('step-'+g))]
 
 export interface Point { x:number, y:number, z:number }
 export type VehicleKind='auto'|'car'|'bus'|'scooter'
@@ -23,6 +30,11 @@ export interface Frame {
   ear:Point
   forward:Point
   up:Point
+  /** The player's feet, to tell whether there is a roof overhead. */
+  at?:Point
+  /** Single sounds asked for since the last frame. */
+  cues?:CueEvent[]
+  others?:Iterable<Feet>
 }
 
 /** Loaded sounds. Missing files are left out and named once. */
@@ -33,7 +45,7 @@ export async function load(ctx:BaseAudioContext,base='/assets/sound/'){
       const reply=await fetch(base+name+'.mp3')
       if(!reply.ok) throw Error(reply.statusText)
       const buffer=await ctx.decodeAudioData(await reply.arrayBuffer())
-      buffers.set(name,(BEDS as readonly string[]).includes(name)?seamless(ctx,buffer):buffer)
+      buffers.set(name,LOOPS.includes(name)?seamless(ctx,buffer):buffer)
     }catch{missing.push(name)}
   }))
   if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)
@@ -55,10 +67,17 @@ export function seamless(ctx:BaseAudioContext,buffer:AudioBuffer){
 }
 
 interface Spot { panner:PannerNode, at:Point }
-interface Voice { spot:Spot, source:AudioBufferSourceNode, gain:GainNode, filter:BiquadFilterNode }
-const ENGINES:Record<VehicleKind,{rate:number,cut:number,gain:number}>={
-  auto:{rate:1,cut:7000,gain:.55},car:{rate:.8,cut:700,gain:.4},bus:{rate:.62,cut:900,gain:.7},scooter:{rate:1.55,cut:4500,gain:.35},
+interface Voice { spot:Spot, source:AudioBufferSourceNode, gain:GainNode, filter:BiquadFilterNode, far:number, closing:number, horn:number }
+/** Each kind with its own recording. `weight` lifts the low end in dB, `ref` is how far it carries. */
+const ENGINES:Record<VehicleKind,{name:string,cut:number,gain:number,weight:number,ref:number,horn:[string,number]}>={
+  auto:{name:'auto-idle',cut:8000,gain:.5,weight:0,ref:3,horn:['horn1',1]},
+  car:{name:'car-eng',cut:5000,gain:.55,weight:2,ref:3,horn:['horn3',1]},
+  bus:{name:'bus-eng',cut:5500,gain:.75,weight:7,ref:5,horn:['horn2',.8]},
+  scooter:{name:'scooter-eng',cut:7000,gain:.35,weight:0,ref:2.5,horn:['hornme1',1.08]},
 }
+const SEGMENT=7,FADE=1.5
+const curve=(f:(a:number)=>number)=>Float32Array.from({length:33},(_,i)=>f(i/32*Math.PI/2))
+const FADE_IN=curve(Math.sin),FADE_OUT=curve(Math.cos)
 
 export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,params:{rain:boolean,time:string},vehicles:Set<Vehicle>,random=Math.random){
   const between=(a:number,b:number)=>a+random()*(b-a)
@@ -67,25 +86,22 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
   const filterNode=(type:BiquadFilterType,frequency:number,to:AudioNode)=>{
     const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=frequency;f.connect(to);return f
   }
+  const glide=(param:AudioParam,value:number,time:number)=>param.setTargetAtTime(value,ctx.currentTime,time)
 
-  // Everything goes into one bus, a gentle compressor, then the output level (fade in and mute).
-  const output=gainNode(1,ctx.destination)
-  const compressor=ctx.createDynamicsCompressor()
-  compressor.threshold.value=-16;compressor.knee.value=10;compressor.ratio.value=3
-  compressor.attack.value=.005;compressor.release.value=.25
-  compressor.connect(output)
-  const bus=gainNode(.8,compressor)
+  const made=makeSounds(ctx)
+  const {output,buses,duck}=createMix(ctx,made)
+  const rider=createRider(ctx,buffers,made,buses.me,params,random)
 
   const spots=new Set<Spot>()
   function move(panner:PannerNode,{x,y,z}:Point){
     if(panner.positionX){panner.positionX.value=x;panner.positionY.value=y;panner.positionZ.value=z}
     else panner.setPosition(x,y,z)
   }
-  function spot(at:Point,ref:number,rolloff=1.2):Spot{
+  function spot(at:Point,ref:number,rolloff=1.2,to:AudioNode=duck):Spot{
     const panner=ctx.createPanner()
     panner.panningModel='equalpower';panner.distanceModel='inverse'
     panner.refDistance=ref;panner.rolloffFactor=rolloff
-    move(panner,at);panner.connect(bus)
+    move(panner,at);panner.connect(to)
     const s={panner,at};spots.add(s)
     return s
   }
@@ -99,71 +115,113 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     source.connect(to);source.start(0,random()*buffer.duration)
     return source
   }
-  function shot(name:string,to:AudioNode,level:number,rate=1,delay=0){
-    const buffer=buffers.get(name)
+  /** Plays once. Returns null when the file is not there. */
+  function shot(name:string|AudioBuffer,to:AudioNode,level:number,rate=1,delay=0){
+    const buffer=typeof name==='string'?buffers.get(name):name
     if(!buffer) return null
     const source=ctx.createBufferSource(),gain=gainNode(level,to)
     source.buffer=buffer;source.playbackRate.value=rate
     source.connect(gain);source.start(ctx.currentTime+delay)
-    source.onended=()=>gain.disconnect()
+    source.addEventListener('ended',()=>gain.disconnect())
     return source
   }
+  /** Plays once at a place. */
+  function shotAt(name:string|AudioBuffer,at:Point,ref:number,level:number,to:AudioNode,rate=1,cut=0){
+    const s=spot(at,ref,1.2,to),muffle=cut?filterNode('lowpass',cut,s.panner):null
+    const source=shot(name,muffle??s.panner,level,rate)
+    if(source) source.addEventListener('ended',()=>{muffle?.disconnect();drop(s)});else drop(s)
+  }
 
-  // Beds. `wet` ones follow the rain, `dry` ones play when it has stopped.
+  // Beds: pieces of a recording from anywhere in it, each fading into the next.
+  const scattered:{name:string,to:AudioNode,rate:number,next:number}[]=[]
+  const scatter=(name:string,to:AudioNode,rate=1)=>{if(buffers.has(name)) scattered.push({name,to,rate,next:0})}
+  function pieces(){
+    const now=ctx.currentTime
+    for(const bed of scattered){
+      if(bed.next>now+.5) continue
+      const first=bed.next===0,at=first?now:Math.max(now,bed.next),buffer=buffers.get(bed.name)!
+      const length=Math.min(SEGMENT*between(.8,1.3),(buffer.duration-.2)/bed.rate),fade=Math.min(FADE,length/3)
+      const source=ctx.createBufferSource(),gain=gainNode(first?1:0,bed.to)
+      source.buffer=buffer;source.playbackRate.value=bed.rate
+      if(!first) gain.gain.setValueCurveAtTime(FADE_IN,at,fade)
+      gain.gain.setValueCurveAtTime(FADE_OUT,at+length-fade,fade)
+      source.connect(gain)
+      source.start(at,between(.06,Math.max(.07,buffer.duration-.1-length*bed.rate)),length*bed.rate)
+      source.onended=()=>gain.disconnect()
+      bed.next=at+length-fade
+    }
+  }
+
+  // `wet` beds follow the rain, `dry` ones play when it has stopped.
   const wet:{gain:GainNode,rain:number,dry:number}[]=[]
   const level=(to:AudioNode,dry:number,rain:number)=>{const gain=gainNode(0,to);wet.push({gain,rain,dry});return gain}
-  /** Two copies of one loop, left and right, for a wide sound with no place. */
-  function wide(name:string,dry:number,rain:number){
-    const to=level(bus,dry,rain)
+  /** Two copies of one bed, left and right, for a wide sound with no place. */
+  function wide(name:string,dry:number,rain:number,to:AudioNode=duck){
+    const all=level(to,dry,rain)
     for(const side of [-.7,.7]){
-      const pan=ctx.createStereoPanner();pan.pan.value=side;pan.connect(to);loop(name,pan,between(.97,1.03))
+      const pan=ctx.createStereoPanner();pan.pan.value=side;pan.connect(all);scatter(name,pan,between(.96,1.04))
     }
   }
   function placed(name:string,at:Point,ref:number,dry:number,rain:number,rolloff=1.2){
-    loop(name,level(spot(at,ref,rolloff).panner,dry,rain),between(.95,1.05))
+    scatter(name,level(spot(at,ref,rolloff).panner,dry,rain),between(.95,1.05))
   }
   const high=(p:{x:number,z:number},y:number)=>({x:p.x,y,z:p.z})
   const trees=[high(rainTree,4),...[0,3,5,8].map(i=>high({x:roadTrees[i][0],z:roadTrees[i][1]},4))]
-  wide('rain',0,.55)
-  wide('traffic',.3,.2)
-  for(const s of [teaStall,...stalls,busStop]) placed('tin',high(s,2.3),2.5,0,.75,1.4)
-  for(const tree of trees) placed('leaves',tree,5,0,.6,1.5)
-  for(const p of [trees[0],trees[1],high(teaStall,2.3),high(busStop,2.3)]) placed('drips',p,2.5,.45,0,1.4)
+  // Open rain goes dull and soft under a roof, and the tin takes over above you.
+  const openRain=gainNode(1,duck),openTone=filterNode('lowpass',16000,openRain)
+  const overhead=gainNode(0,duck)
+  wide('rain',0,.45,openTone)
+  wide('tin',0,.6,overhead)
+  // Town traffic far off swells and drops, so that there are quiet moments.
+  const town=gainNode(1,duck)
+  wide('traffic',.2,.13,town)
+  const roofs=[teaStall,...stalls,busStop]
+  for(const s of roofs) placed('tin',high(s,2.3),2.5,0,.7,1.4)
+  for(const tree of trees) placed('leaves',tree,5,0,.55,1.5)
+  for(const p of [trees[0],trees[1],high(teaStall,2.3),high(busStop,2.3)]) placed('drips',p,2.5,.4,0,1.4)
   const green=bushRows.map(([x0,z0,x1,z1])=>({x:(x0+x1)/2,y:.4,z:(z0+z1)/2}))
   if(params.time==='evening'){
-    for(const i of [0,3,5,7]) if(green[i]) placed('insects',green[i],9,.5,.15)
-    for(const i of [1,6,8]) if(green[i]) placed('frogs',green[i],8,.35,.6)
+    for(const i of [0,3,5,7]) if(green[i]) placed('insects',green[i],9,.4,.12)
+    for(const i of [1,6,8]) if(green[i]) placed('frogs',green[i],8,.28,.5)
   }
   const stall=high(teaStall,1.3),stallSpot=spot(stall,2,1.3)
-  loop('murmur',gainNode(.3,filterNode('lowpass',1500,stallSpot.panner)))
-  loop('auto-idle',gainNode(.35,spot(high(autorickshaw,.5),2,1.5).panner))
+  const talk=gainNode(.3,filterNode('lowpass',1500,stallSpot.panner))
+  scatter('murmur',talk)
+  loop('auto-idle',gainNode(.3,spot(high(autorickshaw,.5),2,1.5,buses.vehicles).panner))
 
   // One-shots, at uneven times.
-  const next={crow:between(1,5),horn:between(3,9),clink:between(.5,3),pass:between(4,12)}
-  let clock=0,walked=.45,lastStep='',rank=0
+  const next={crow:between(1,5),clink:between(.5,3),pour:between(2,8),pass:between(6,14),horn:between(4,10),mood:0}
+  let clock=0,caws=0,perch:Point={x:0,y:0,z:0},call='crow1',horned=0
   const passing:{spot:Spot,angle:number,turn:number,left:number}[]=[]
   const voices=new Map<Vehicle,Voice>()
   let vehiclesHeard=-1e9
 
-  function events(ear:Point){
+  function events(){
+    // One crow calls a few times in its own voice, then all are quiet for long. None in the rain.
     if(clock>next.crow){
-      next.crow=clock+between(4,15)
-      const s=spot(random()<.7?pick(crows.map(c=>({x:c.x,y:c.y??0,z:c.z}))):pick(trees),6)
-      const name='crow'+Math.ceil(random()*4)
-      const source=shot(name,s.panner,between(.35,.6),between(.9,1.1))
-      if(source) source.addEventListener('ended',()=>drop(s));else drop(s)
-    }
-    if(clock>next.horn){
-      next.horn=clock+between(9,28)
-      const a=between(0,Math.PI*2),d=between(40,75)
-      const s=spot({x:ear.x+Math.sin(a)*d,y:1,z:ear.z+Math.cos(a)*d},30,1)
-      const muffle=filterNode('lowpass',between(1500,3000),s.panner)
-      const source=shot('horn'+Math.ceil(random()*3),muffle,between(.2,.45),between(.92,1.08))
-      if(source) source.addEventListener('ended',()=>{muffle.disconnect();drop(s)});else drop(s)
+      if(params.rain) next.crow=clock+3
+      else{
+        if(caws<=0){
+          caws=1+Math.floor(random()*4)
+          perch=random()<.7?pick(crows.map(c=>({x:c.x,y:c.y??0,z:c.z}))):pick(trees)
+          call='crow'+Math.ceil(random()*4)
+        }
+        shotAt(call,perch,6,between(.3,.55),duck,between(.94,1.06))
+        next.crow=clock+(--caws>0?(buffers.get(call)?.duration??1)+between(.1,.5):between(6,19))
+      }
     }
     if(clock>next.clink){
       next.clink=clock+between(1.5,9)
-      shot('clink'+Math.ceil(random()*4),stallSpot.panner,between(.15,.4),between(.92,1.1))
+      shot('clink'+Math.ceil(random()*4),stallSpot.panner,between(.12,.35),between(.92,1.1))
+    }
+    if(clock>next.pour){
+      next.pour=clock+between(9,24)
+      shot('pour',stallSpot.panner,between(.25,.45),between(.93,1.07))
+    }
+    if(clock>next.mood){
+      next.mood=clock+between(3,8)
+      glide(town.gain,random()<.3?between(.1,.35):between(.7,1.2),2.5)
+      glide(talk.gain,between(.12,.38),2)
     }
     // Unseen traffic round the circle, only while no real vehicle is driving.
     if(clock>next.pass){
@@ -171,14 +229,19 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       const bus=random()<.3,name=bus?'bus-pass':'auto-pass'
       if(clock-vehiclesHeard>5&&buffers.has(name)){
         const speed=bus?6:5,time=buffers.get(name)!.duration
-        const s=spot({x:0,y:1,z:0},6),angle=between(0,Math.PI*2)
-        shot(name,s.panner,bus?.6:.5,between(.94,1.06))
+        const s=spot({x:0,y:1,z:0},6,1.2,buses.vehicles),angle=between(0,Math.PI*2)
+        shot(name,s.panner,bus?.5:.4,between(.94,1.06))
         passing.push({spot:s,angle,turn:speed/17.4,left:time*1.1})
       }
     }
   }
 
-  function traffic(dt:number,ear:Point){
+  const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+
+  /** Distance on the ground. */
+  const level2=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
+
+  function traffic(dt:number,ear:Point,at?:Point){
     for(let i=passing.length-1;i>=0;i--){
       const p=passing[i]
       p.angle+=p.turn*dt;p.left-=dt
@@ -187,50 +250,109 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       move(p.spot.panner,p.spot.at)
       if(p.left<=0){drop(p.spot);passing.splice(i,1)}
     }
-    const far=(v:Point)=>Math.hypot(v.x-ear.x,v.y-ear.y,v.z-ear.z)
     for(const v of vehicles){
       v.age=v.fresh?0:v.age+dt
       v.fresh=false
     }
-    const audible=new Set([...vehicles].filter(v=>v.age<.3&&far(v)<70).sort((a,b)=>far(a)-far(b)).slice(0,4))
+    const live=[...vehicles].filter(v=>v.age<.3&&distance(v,ear)<70)
+    // Mine is the ridden scooter I am sitting on; others that report pedals belong to other riders.
+    const mine=live.find(v=>v.gas!==undefined&&(at?level2(v,at)<1:distance(v,ear)<9))??null
+    const audible=new Set(live.filter(v=>v!==mine).sort((a,b)=>distance(a,ear)-distance(b,ear)).slice(0,4))
     if(audible.size) vehiclesHeard=clock
     for(const [vehicle,voice] of voices){
       if(audible.has(vehicle)) continue
-      voice.gain.gain.setTargetAtTime(0,ctx.currentTime,.08)
+      glide(voice.gain.gain,0,.08)
       voice.source.onended=()=>{voice.gain.disconnect();voice.filter.disconnect();drop(voice.spot)}
       voice.source.stop(ctx.currentTime+.4)
       voices.delete(vehicle)
     }
     for(const vehicle of audible){
       const kind=ENGINES[vehicle.kind]
+      const far=distance(vehicle,ear)
       let voice=voices.get(vehicle)
       if(!voice){
-        const s=spot({x:vehicle.x,y:vehicle.y,z:vehicle.z},3,1.4)
-        const filter=filterNode('lowpass',kind.cut,s.panner),gain=gainNode(0,filter)
-        const source=loop('auto-idle',gain,kind.rate)
+        const s=spot({x:vehicle.x,y:vehicle.y,z:vehicle.z},kind.ref,1.4,buses.vehicles)
+        const filter=filterNode('lowpass',kind.cut,s.panner),shelf=filterNode('lowshelf',180,filter),gain=gainNode(0,shelf)
+        shelf.gain.value=kind.weight
+        const source=loop(kind.name,gain)
         if(!source){drop(s);filter.disconnect();continue}
-        voice={spot:s,source,gain,filter}
+        voice={spot:s,source,gain,filter,far,closing:0,horn:0}
         voices.set(vehicle,voice)
       }
       voice.spot.at={x:vehicle.x,y:vehicle.y+.6,z:vehicle.z}
       move(voice.spot.panner,voice.spot.at)
+      // Doppler, a little stronger than life: WebAudio no longer does it.
+      if(dt>0) voice.closing+=((voice.far-far)/dt-voice.closing)*Math.min(1,dt*8)
+      voice.far=far
+      const bend=1+1.5*Math.max(-20,Math.min(20,voice.closing))/343
       const speed=Math.min(14,Math.abs(vehicle.speed))
-      voice.source.playbackRate.setTargetAtTime(kind.rate*(.85+speed/20),ctx.currentTime,.1)
-      voice.gain.gain.setTargetAtTime(kind.gain*(.55+speed/30),ctx.currentTime,.15)
+      glide(voice.source.playbackRate,(.9+speed/28)*bend,.08)
+      glide(voice.gain.gain,kind.gain*(.55+speed/30),.15)
+      // The air takes the high tones first.
+      glide(voice.filter.frequency,Math.max(500,kind.cut/(1+far/13)),.1)
+    }
+    // Now and then one of those near sounds its horn.
+    if(clock>next.horn){
+      next.horn=clock+2
+      const near=[...audible].filter(v=>distance(v,ear)>5&&distance(v,ear)<35&&Math.abs(v.speed)>1)
+      if(near.length&&clock-horned>9){
+        const v=pick(near),[name,rate]=ENGINES[v.kind].horn
+        shotAt(name,v,8,between(.3,.5),buses.vehicles,rate*between(.96,1.04),6000)
+        horned=clock
+        next.horn=clock+between(8,22)
+      }
+    }
+    return mine
+  }
+
+  const under=(ground:SurfaceName)=>ground==='asphalt'||ground==='marking'?'asphalt':ground==='soil'||ground==='laterite'?'soil':ground==='grass'||ground==='leaves'?'grass':'paving'
+  interface Gait { walked:number, last:string }
+  const gaits=new WeakMap<object,Gait>(),own:Gait={walked:.45,last:''}
+  /** One footfall when a stride is full: the sound to play, or null. */
+  function stride(gait:Gait,dt:number,moved:number,ground:SurfaceName){
+    if(moved<=0){gait.walked=.45;return null}
+    gait.walked+=moved
+    const length=moved/Math.max(dt,.001)>2?.95:.72
+    if(gait.walked<length) return null
+    gait.walked=Math.min(gait.walked-length,length)
+    let name=gait.last
+    while(name===gait.last) name=`step-${under(ground)}${Math.ceil(random()*4)}`
+    gait.last=name
+    return {name,level:between(.22,.34)*(length>.8?1.25:1),rate:between(.92,1.08)}
+  }
+  function steps(dt:number,frame:Frame){
+    const step=stride(own,dt,frame.moved,frame.ground)
+    if(step) shot(step.name,buses.me,step.level,step.rate)
+    for(const other of frame.others??[]){
+      let gait=gaits.get(other)
+      if(!gait) gaits.set(other,gait={walked:.45,last:''})
+      const theirs=stride(gait,dt,other.moved,other.ground)
+      if(theirs&&distance(other,frame.ear)<30) shotAt(theirs.name,other,3,theirs.level*1.6,buses.me,theirs.rate)
     }
   }
 
-  function steps(dt:number,moved:number,ground:SurfaceName){
-    if(moved<=0){walked=.45;return}
-    walked+=moved
-    const stride=moved/Math.max(dt,.001)>2?.95:.72
-    if(walked<stride) return
-    walked=Math.min(walked-stride,stride)
-    const under=ground==='asphalt'||ground==='marking'?'asphalt':ground==='soil'||ground==='laterite'?'soil':ground==='grass'||ground==='leaves'?'grass':'paving'
-    let name=lastStep
-    while(name===lastStep) name=`step-${under}${Math.ceil(random()*4)}`
-    lastStep=name
-    shot(name,bus,between(.22,.34)*(stride>.8?1.25:1),between(.92,1.08))
+  let variant=0
+  function play({name,at,strength}:CueEvent,ear:Point,player?:Point){
+    variant++
+    const rate=between(.96,1.04)
+    /** Yours at the ear; somebody else's where it happens. */
+    const sound=(what:string|AudioBuffer,gain:number,delay=0,speed=rate)=>{
+      if(at&&distance(at,ear)>9){if(!delay) shotAt(what,at,4,gain*1.5,buses.me,speed)}
+      else shot(what,buses.me,gain,speed,delay)
+    }
+    // Only my own key turns my engine.
+    const mine=!at||!player||level2(at,player)<1.5
+    // Getting on happens in one frame; the sounds follow one another as the body does.
+    if(name==='helmet') sound('helmet',.45)
+    else if(name==='stand-up') sound('kick-up',.4,.3)
+    else if(name==='stand-down') sound('kick-down',.4,.55)
+    else if(name==='start'){sound('start',.6,.5);if(mine) rider.start(1.35)}
+    else if(name==='stop'){sound('stop',.55);if(mine) rider.stop()}
+    else if(name==='bump') sound(made.bump[variant%3],.25+.55*Math.max(0,Math.min(1,strength)))
+    else if(name==='horn') sound(variant%3===2?'hornme2':'hornme1',.6,0,between(.98,1.02))
+    else if(name==='tap') shot(made.tap[variant%2],buses.me,.45)
+    else if(name==='join') shot(made.join,buses.me,.3)
+    else shot(made.leave,buses.me,.3)
   }
 
   function listen({ear,forward,up}:Frame){
@@ -242,9 +364,9 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     }else{l.setPosition(ear.x,ear.y,ear.z);l.setOrientation(forward.x,forward.y,forward.z,up.x,up.y,up.z)}
   }
 
-  let raining:boolean|null=null
+  let raining:boolean|null=null,rank=0,roofed=false
   return {
-    output,
+    output,buses,
     update(dt:number,frame:Frame){
       clock+=dt
       if(params.rain!==raining){
@@ -252,15 +374,23 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
         raining=params.rain
       }
       listen(frame)
-      events(frame.ear)
-      traffic(dt,frame.ear)
-      steps(dt,frame.moved,frame.ground)
+      pieces()
+      events()
+      for(const cue of frame.cues??[]) play(cue,frame.ear,frame.at)
+      const mine=traffic(dt,frame.ear,frame.at)
+      rider.update(dt,mine,()=>shot('brake',buses.me,.16,between(.95,1.08)))
+      glide(duck.gain,1-.38*rider.amount,.25)
+      const at=frame.at??frame.ear,roof=roofs.some(r=>Math.hypot(r.x-at.x,r.z-at.z)<2.6)
+      if(roof!==roofed){
+        roofed=roof
+        glide(openRain.gain,roof?.45:1,.3);glide(openTone.frequency,roof?2200:16000,.3);glide(overhead.gain,roof?1:0,.3)
+      }
+      steps(dt,frame)
       // Head-related panning costs the most, so only the four nearest sources get it.
       rank-=dt
       if(rank<=0){
         rank=.5
-        const far=(s:Spot)=>Math.hypot(s.at.x-frame.ear.x,s.at.y-frame.ear.y,s.at.z-frame.ear.z)
-        ;[...spots].sort((a,b)=>far(a)-far(b)).forEach((s,i)=>{
+        ;[...spots].sort((a,b)=>distance(a.at,frame.ear)-distance(b.at,frame.ear)).forEach((s,i)=>{
           const model=i<4?'HRTF':'equalpower'
           if(s.panner.panningModel!==model) s.panner.panningModel=model
         })

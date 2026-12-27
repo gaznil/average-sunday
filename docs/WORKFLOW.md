@@ -9,6 +9,12 @@ Set 27 December 2026 by Claude, then challenged and corrected by Astra as co-lea
 4. **Judge**: a different model compares the result with the photo.
 5. **Fix**: two rounds at most, then change the approach.
 
+One batch per gate: brief (one page per lane), shared hooks committed first, lanes side by side in their own worktrees, join, `node tools/check-all.mjs`, judges, one result, notes.
+
+**Checked against others on 27 December 2026, and kept.** Read, not installed: gstack, pstack (`cursor/plugins`), `mattpocock/skills`, the Karpathy rules, superpowers. gstack's own published tests show no clear benefit of its skills on Opus 5.6, and cost up to 16 times
+a plain review. pstack is the same loop as ours with more steps, made for code reviews. Pocock's version needs a ticket tracker. The Karpathy rules are already in how we work. Nothing was installed. Taken over: commit the shared hooks before the
+lanes start, so that no lane waits, and one command for all checks. Look again only if a gate takes clearly longer than it should.
+
 ## Who does what
 Astra and Claude are equal leads. Each decides in its own area. When they disagree, measure it in the game: the number wins.
 

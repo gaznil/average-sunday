@@ -71,6 +71,8 @@ To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`
 run all checks once, show one result. Do not stop to fix or ask about each remark.
 
 ## Checks
+**All of them, in the right order:** `node tools/check-all.mjs`, or parts: `offline`, `sound`, `online`, `play`, `speed`. The single commands:
+
 `npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`,
 `node tools/people/check.mjs` (these can run together), then `node tools/audio/check.mjs` (it hung once beside the others), then alone on the graphics chip:
 `node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60 --ride`. Builders working at the same time make the speed number wrong.

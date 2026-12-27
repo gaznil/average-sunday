@@ -35,6 +35,7 @@ Traffic keeps left, clockwise around the circle. Starting values, to be correcte
 | `src/world/map/`, `src/world/buildings/` | Sol |
 | `src/world/street/`, `src/audio/` | Sonnet |
 | `src/people/` | Sol |
+| `src/world/traffic/`, `src/world/street/car.ts`, `tools/statue/` | Claude |
 | `src/look/` | Claude |
 | `src/core/`, `src/speed/`, `tools/` | Astra |
 | `docs/`, `refs/`, `package.json` | Claude |
@@ -63,6 +64,7 @@ A builder that needs another owner's file asks for the change and does not make 
 - Every prop on the ground gets a `contact()` patch about 40 cm wider than its foot. A second, tight one suits tyres, stool legs and pots; under poles it looks like a sticker.
 - Darken a wall's vertex colour under sills, ledges and parapets: the material puts its streaks and stains there.
 - Flat ground, grass and rain sit on layer 1, which the puddle mirror skips. Sun shadows are redrawn once per frame.
+- Shared surfaces are pinned to the world. On anything that moves they would slide, so vehicles bake colour and roughness into one mesh (`src/world/traffic/index.ts`).
 - Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.
 
 ## Testing

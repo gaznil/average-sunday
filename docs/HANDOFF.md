@@ -25,25 +25,24 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 - **Gate 0 done:** [CONVENTIONS.md](CONVENTIONS.md), [photo notes](../refs/OBSERVATIONS.md), map data in `data/`, credits.
 - **Gate 1 passed.** Target picture approved ([circle-evening.jpg](../refs/target/circle-evening.jpg)). Engine chosen by the
   [speed test](SPEED-TEST.md): plain Three.js in WebGPU mode. Real map built, with open points in [MAP-DATA.md](MAP-DATA.md).
-- **Gate 2 waits only for the owner's verdict.** The corner is built, joined and playable: island, pillar and statue, curved
-  corner building, tea stall, rain tree, wet road, rain, one walking man. The independent judge (Astra,
-  [brief 07](briefs/07-look-critique.md)) scored it 5.5, 6.6, 7.1, 7.3, then **7.4 out of 10, still "no"**. The fix rounds are used up.
-- **Speed passes on mains:** 58.5 fps, 99.5% of frames on target, 60 s in the rain. Measured before the last small edit, which only
-  removed the extra dark discs under the poles.
-- Look fixes on 27 December: sun 20% down, grey humid horizon, dirt gathers under sills and parapets (from the mesh's vertex colour),
-  contact patches reach the edges of square things, lamp light keeps each object's own colour, service cables end on brackets.
-- First visit takes about 15 s to prepare materials on battery, later visits less. See `node tools/startup.mjs`.
+- **Gate 2 passed.** The owner said yes on 27 December ("Gate 2 yes, fix the statue first"). The statue is now sculpted from the
+  photo by `tools/statue/` (posed body plus cloth as a distance field, about 11,500 triangles).
+- **Gate 3 is being built.** Joined: surrounding buildings and four landmarks ([brief 08](briefs/08-buildings.md)), the rest of the street
+  ([brief 09](briefs/09-street-life.md)), moving traffic (`src/world/traffic/`: real one-way lanes, giving way at the circle, stopping
+  for people, headlights, drivers). People ([brief 10](briefs/10-people.md)) and sound ([brief 11](briefs/11-sound.md)) are the last two lanes.
+- The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
-Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
-from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.
+Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then
+`python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. Get the owner's verdict on the real game picture beside the target. A yes closes Gate 2, then start Gate 3 (see WORKFLOW).
-2. What the judge still wants, if the owner agrees:
-   (a) `src/world/street/statue.ts`: hunched and bulky. Torso 20% narrower, legs 25% slimmer, diagonal folds.
-   (b) Walls: longer runoff streaks (15 to 60 cm) under sills and parapets, smaller chipped patches.
-   (c) Sunlight another 15% down and less orange. **Not done on purpose:** in the matching view the white wall measures darker than
-   the target (141 against 185) and equally warm (28 against 29). Check with `python tools/look-colours.py` before changing it.
+1. Join people and sound, then run every check below and the independent judge over the whole junction.
+2. Close Gate 3: the judge finds no major fake-looking item beside the photos, and the speed check passes with everything in.
+3. Then Gate 4, one ride. `src/world/traffic/rider.ts` already seats a person with both hands on the bar.
+
+## Checks
+`npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`, then alone on the graphics chip:
+`node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60`. Builders working at the same time make the speed number wrong.
 
 Owner's notes: no Google Street View recordings (offered and declined, see MAP-DATA). A phone video from the junction may come.
 Update the place to today's look later.

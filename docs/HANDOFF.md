@@ -14,9 +14,13 @@ as close to the exact real place as we can get. Target: playable by the morning 
 - Never from Google Maps or Street View. See [MAP-DATA.md](MAP-DATA.md).
 - Open question for the owner: real shop signs or invented names? Until answered, use invented names.
 
+## Who builds
+Astra and Claude are equal leads; Sol, Sonnet, Luna, Haiku and Gemini help. Follow [WORKFLOW.md](WORKFLOW.md) and
+[LOOK.md](LOOK.md). Nothing is built yet: the next step is Gate 0.
+
 ## Do next, in order
 1. Look: gather own and openly licensed photos in `refs/`, write an observations file, make one target picture. The owner approves it.
-2. Speed test: ThreeNative with this street and one walking Rocketbox person. Needs 30 fps on Intel Iris Xe. If it fails, use plain Three.js.
+2. Speed test, at the same time as step 1: ThreeNative with a realistic street and one walking Rocketbox person. Needs 30 fps on Intel Iris Xe. If it fails, use plain Three.js.
 3. Continue with [ROADMAP.md](ROADMAP.md).
 
 ## Already researched, do not repeat

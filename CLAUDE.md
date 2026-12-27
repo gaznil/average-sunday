@@ -13,6 +13,7 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 
 ## RULES
 - Quality before size. Finish one place before starting another.
+- Follow [docs/WORKFLOW.md](docs/WORKFLOW.md) (who builds what) and [docs/LOOK.md](docs/LOOK.md) (visual checklist).
 - Follow [docs/TECH-DECISIONS.md](docs/TECH-DECISIONS.md); change a decision there before changing the code.
 - Run the current step's check before calling it done. At most two fix rounds per problem, then change the approach.
 - Two agents never edit the same files.

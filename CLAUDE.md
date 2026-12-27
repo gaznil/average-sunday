@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Workflow check, online, live. The owner's ideas wait at the end of the [roadmap](docs/ROADMAP.md).
+Workflow check, online, live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

@@ -24,14 +24,14 @@ Asked for by the owner on 27 December 2026. It must not delay the plan.
 
 ## After step 6
 1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.
-2. More to do there: meet, party, shop, buy things, drive a car, drive a bus.
+2. More to do there, from [IDEAS.md](IDEAS.md). Suggested first: people who react and talk with a closer camera, first-person view, then car and bus, then shops.
 3. Then enlarge, one area at a time, at the same quality, towards full Kerala.
 
 ## Later
 Buses, train station, airport, temple festival, homes, more streets.
 
 ## The owner's ideas and open points
-New wishes go here first. They join a step only when the owner picks them, so the plan does not drift.
+All ideas are in [IDEAS.md](IDEAS.md); new wishes go there. They join a step only when the owner picks them, so the plan does not drift.
 - Drive a car, drive a bus (27 December 2026, named as an example, not ordered yet). The scooter code in `src/core/ride.ts` is the starting point.
 - Polish left from step 4: rider sits too far forward, blank number plate, plain rear body, pale petrol-pump forecourt, no horn.
 - Try motion blur and headlight beams when a frame has room ([LOOK.md](LOOK.md)).

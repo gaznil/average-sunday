@@ -10,7 +10,7 @@ const films = [
 ];
 
 export const PLACE_ART = [
-  "ferry", "sunday", "rain", "cinema", "terminal", "tickets", "bay1", "bay2", "showroom", "library",
+  "ferry", "sunday", "rain", "cinema", "terminal", "tickets", "bay1", "bay2", "showroom", "library", "sideAdvert",
 ] as const;
 export type PlaceArt = typeof PLACE_ART[number];
 
@@ -19,6 +19,33 @@ export function paintPlaceArt(g: CanvasRenderingContext2D, kind: PlaceArt, w: nu
   const film = films[i];
   const rand = random(1130 + i);
   g.textAlign = "center";
+  if (kind === "sideAdvert") {
+    // Hand-painted Kerala building-side wall advert (sun-faded mural with Malayalam & English).
+    g.fillStyle = "#e3d2a8";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#7c2620";
+    g.fillRect(6, 6, w - 12, h - 12);
+    g.fillStyle = "#eedcb0";
+    g.fillRect(11, 11, w - 22, h - 22);
+    g.fillStyle = "#1d4f8a";
+    g.fillRect(11, 11, w - 22, h * 0.28);
+    g.fillStyle = "#f4d88c";
+    g.textBaseline = "middle";
+    g.font = `800 ${h * 0.17}px "Barlow Condensed", sans-serif`;
+    g.fillText("MALABAR LOOMS", w / 2, 11 + h * 0.145, w - 34);
+    g.fillStyle = "#8a2420";
+    g.font = `800 ${h * 0.22}px "Baloo Chettan 2", sans-serif`;
+    g.fillText("മലബാർ സിൽക്സ്", w / 2, h * 0.56, w - 34);
+    g.fillStyle = "#2b3d38";
+    g.font = `700 ${h * 0.11}px "Barlow Condensed", sans-serif`;
+    g.fillText("SAREES  •  MUNDUS  •  CALTEX JUNCTION", w / 2, h * 0.80, w - 34);
+    // Rain streaks & weathered plaster flecks
+    for (let k = 0; k < 140; k++) {
+      g.fillStyle = k % 2 ? "#3d332624" : "#f2e6c828";
+      g.fillRect(rand(4, w - 8), rand(4, h - 8), rand(1, 4), rand(2, 14));
+    }
+    return;
+  }
   if (kind === "showroom" || kind === "library") {
     const electronics = kind === "showroom";
     g.fillStyle = electronics ? "#a6b6ae" : "#bdb18c";

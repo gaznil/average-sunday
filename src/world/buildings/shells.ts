@@ -3,9 +3,11 @@ import { MeshBuilder, signedArea } from '../map/mesh.ts';
 import type { MeshData } from '../map/mesh.ts';
 import { closestPoint, isPath } from '../map/parse.ts';
 import type { Footprint, MapData, Point } from '../map/parse.ts';
+import { MEASURED } from './measured.ts';
 import { TERMINAL, terminalCollision } from './terminalLayout.ts';
 
-const frontLevels = new Map([[801580975, 4], [796363236, 3]]);
+/** Golden Dish is owned by the hotel lane and keeps its existing height. */
+const GOLDEN_DISH_ID = 1130886743;
 
 /** A feature can supply the ground floor collision for one signed shop before worldFor runs. */
 export const walkIns = new Map<number, number>();
@@ -49,7 +51,10 @@ export function buildShells(data: MapData): Shell[] {
   return data.buildings.map(building => {
     const rings = orientedRings(building);
     const area = rings.reduce((sum, ring) => sum + signedArea(ring), 0);
-    const height = (frontLevels.get(building.id) ?? building.levels ?? floorsFor(building.id, area)) * 3.4;
+    const measured = building.id !== GOLDEN_DISH_ID && building.levels === undefined ? MEASURED[building.id] : undefined;
+    const height = measured !== undefined
+      ? Math.max(3.0, measured)
+      : (building.levels ?? floorsFor(building.id, area)) * 3.4;
     const mesh = new MeshBuilder(), footprint = new MeshBuilder();
     const walls: Wall[] = [];
     for (const ring of rings) {

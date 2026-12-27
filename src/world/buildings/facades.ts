@@ -4,13 +4,14 @@ import { interiorFor } from "./interiorArt.ts";
 import { addShopInterior } from "./storefront.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
+import type { Point3 } from "../street/kit.ts";
 import { openShop, shopLight } from "../street/openShop.ts";
-import { facade, scaleTint, wallFrame } from "./geometry.ts";
+import { BOX_LEDGE, facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
 import { walkIns } from "./shells.ts";
-import { addGroundWires, dressGroundBay } from "./bays.ts";
-import { buildingScheme, hashSeed, recessBox, seededRand, weatheredPlaster } from "./paints.ts";
+import { addGroundWires, bayCountFor, boardDimensions, dressGroundBay, TRADE_BOARD_COLOURS } from "./bays.ts";
+import { buildingScheme, hashSeed, SE_CORNER_ID, seededRand, weatheredPlaster } from "./paints.ts";
 import type { ColourScheme, Weathering } from "./paints.ts";
 import { dressUpperFloor } from "./upper.ts";
 
@@ -32,7 +33,9 @@ export interface WallStyle {
   civil: boolean;
   atlas: ReturnType<typeof makeSignAtlas>;
   signs: { art: number; point?: Point }[];
+  baySigns?: Map<number, { art: number; isReal: boolean }>;
   wallIndex?: number;
+  near45?: boolean;
   near60?: boolean;
   within100?: boolean;
   scheme?: ColourScheme;
@@ -197,6 +200,125 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
   }
 }
 
+/**
+ * Cheap, lively Kerala street front for road-facing houses beyond 60 m (~60-85 tris per wall):
+ * dark shutter row + coloured boards at street level, lighter glass with frames & sills in 3 window sizes,
+ * sun shade line per floor, parapet band in the second colour.
+ */
+function dressFarRoadWall(
+  batch: GeometryBatch,
+  wall: Wall,
+  width: number,
+  place: ReturnType<typeof wallFrame>["place"],
+  front: ReturnType<typeof facade>,
+  style: WallStyle,
+  scheme: ColourScheme,
+  weather: Weathering,
+  roofBand: number,
+  storey: number,
+  wallIndex: number,
+  baySigns: Map<number, { art: number; isReal: boolean }>,
+) {
+  const { face, part } = front;
+  const { floors, height, civil, atlas } = style;
+  const count = bayCountFor(wall.buildingId, wallIndex, width, civil, false, style.signs.length);
+  const bay = width / Math.max(1, count);
+  const plinthH = Math.min(0.28, storey * 0.10);
+  const band = civil ? 0 : Math.min(0.84, Math.max(0.54, storey * 0.24));
+  const openHigh = Math.max(plinthH + 1.35, Math.min(plinthH + 2.30, storey - band - 0.08));
+
+  // Single continuous weathered base wall behind ground & upper openings (no hole cutting!)
+  face("concrete", 0, width, 0, plinthH, 0.01, scaleTint(scheme.trim, 0.68));
+  weatheredPlaster(front, scheme.surface, 0, width, plinthH, height - roofBand, 0, weather, false);
+
+  // Ground floor: dark shutter row with coloured shop boards at street level
+  if (band > 0.05) {
+    face("wallWhite", 0, width, storey - band, storey, 0.015, scaleTint(scheme.trim, 0.90));
+  }
+  // Keep front of ledge at z = 0.12 (strictly behind z = 0.20 sign boards so real OSM rays stay clear).
+  part("concrete", width, 0.10, 0.14, [width / 2, storey - 0.03, 0.05], 0.76, BOX_LEDGE);
+
+  const pier = Math.min(0.36, Math.max(0.16, bay * 0.11));
+  for (let i = 0; i < count; i++) {
+    const start = i * bay, end = start + bay;
+    const a = start + pier * 0.5, b = end - pier * 0.5;
+    const baySeed = hashSeed(wall.buildingId, wallIndex * 31 + i, 17);
+    const assigned = baySigns.get(i);
+
+    if (assigned?.isReal) {
+      // Preserve real OSM shop signage + interior visibility even beyond 60 m
+      const w = b - a, x = (a + b) / 2;
+      batch.add(atlas.material, atlas.room(interiorFor(SHOP_NAMES[assigned.art].category), w, openHigh - plinthH)
+        .translate(x, (plinthH + openHigh) / 2, 0.025), 0.85, place);
+    } else if (baySeed % 3 === 1) {
+      // Warm open shop bay accent breaking up the dark shutter row
+      face("glass", a, b, plinthH, openHigh, 0.018, [1.08, 0.96, 0.72]);
+      face("metalDark", a, b, openHigh - 0.16, openHigh, 0.024, 0.65);
+    } else {
+      // Dark painted steel shutter at street level
+      face("shutter", a, b, plinthH, openHigh, 0.018, scaleTint(scheme.shutter, 0.58));
+      face("metalDark", a, b, openHigh - 0.14, openHigh, 0.024, 0.55);
+    }
+
+    // Street-level board: real lettered board if assigned, else clean solid coloured shop board (no fake bars!)
+    if (assigned !== undefined) {
+      const dims = boardDimensions({
+        bayIndex: i, bayCount: count, start, end, storey, band, baySeed, isRealSign: assigned.isReal,
+      });
+      batch.add(atlas.material, atlas.board(assigned.art, dims.w, dims.h).translate(dims.x, dims.y, 0.20), 1, place);
+    } else if (!civil && band > 0.05 && baySeed % 4 !== 0) {
+      const dims = boardDimensions({
+        bayIndex: i, bayCount: count, start, end, storey, band, baySeed, isRealSign: false,
+      });
+      const col = TRADE_BOARD_COLOURS[(baySeed + i * 3) % TRADE_BOARD_COLOURS.length];
+      face("paint", dims.x - dims.w / 2, dims.x + dims.w / 2, dims.y - dims.h / 2, dims.y + dims.h / 2, 0.04, col);
+    }
+  }
+
+  // Upper floors: 3 distinct window sizes, lighter sky-reflecting glass, frames, sills & sun shade line per floor
+  const winSizeKind = hashSeed(wall.buildingId, 41) % 3;
+  const winProfiles: readonly [wRatio: number, wMax: number, lowFrac: number, highFrac: number][] = [
+    [0.64, 1.95, 0.30, 0.74], // Wide modern sliding window
+    [0.44, 1.25, 0.25, 0.77], // Tall classic Kerala twin window
+    [0.34, 0.96, 0.35, 0.73], // Compact square house window
+  ];
+  for (let floor = 1; floor < floors; floor++) {
+    const bottom = floor * storey;
+    const profile = winProfiles[(winSizeKind + (floor === floors - 1 && hashSeed(wall.buildingId, 59) % 3 === 0 ? 1 : 0)) % 3];
+    const [wRatio, wMax, lowFrac, highFrac] = profile;
+    const winLow = bottom + storey * lowFrac;
+    const winHigh = bottom + storey * highFrac;
+    const winW = Math.min(bay * wRatio, wMax);
+
+    // Continuous concrete sun shade (chajja) line running across the floor above window heads
+    part("concrete", width + 0.04, 0.09, 0.34, [width / 2, winHigh + 0.09, 0.15], scaleTint(scheme.trim, 0.95), BOX_LEDGE);
+
+    for (let i = 0; i < count; i++) {
+      const cx = (i + 0.5) * bay;
+      if (winW < 0.45) continue;
+      const wa = cx - winW / 2, wb = cx + winW / 2;
+      const winSeed = hashSeed(wall.buildingId, floor * 37 + i, 23);
+      // Window frame in dark/trim colour
+      face("metalDark", wa - 0.05, wb + 0.05, winLow - 0.04, winHigh + 0.04, 0.016, 0.65);
+      // Lighter sky-tinted glass (never a black hole!)
+      const glassTint: Point3 = winSeed % 4 === 0 ? [1.32, 1.24, 1.02] : [1.12, 1.34, 1.54];
+      face("glass", wa, wb, winLow, winHigh, 0.025, glassTint);
+      // Center mullion on wider windows
+      if (winW > 1.05) {
+        face("metalDark", cx - 0.018, cx + 0.018, winLow, winHigh, 0.032, 1.25);
+      }
+      // Crisp light concrete sill below each window
+      face("concrete", wa - 0.09, wb + 0.09, winLow - 0.09, winLow - 0.02, 0.045, 0.88);
+    }
+  }
+
+  // Parapet band in the second colour (trim) + weathered coping strip
+  if (roofBand > 0.04) {
+    face("wallWhite", 0, width, height - roofBand, height - 0.08, 0.016, scaleTint(scheme.trim, 0.90));
+    face("concrete", 0, width, height - 0.08, height, 0.024, 0.68);
+  }
+}
+
 /** Kerala street facades: two-colour schemes, 13 ground shop kinds, 7 upper floor types, weathered plaster. */
 export function dressWall(batch: GeometryBatch, wall: Wall, style: WallStyle, rand: ReturnType<typeof random>) {
   if (wall.buildingId === GOLDEN_DISH_ID || walkIns.has(wall.buildingId)) {
@@ -206,12 +328,13 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ra
 
   const { width, place } = wallFrame(wall);
   const front = facade(batch, place);
-  const { add, face, solid } = front;
+  const { add, face, part } = front;
   const { floors, height, civil, parapet, atlas, signs } = style;
   const wallIndex = style.wallIndex ?? 0;
-  const near60 = style.near60 ?? style.detail;
-  const within100 = style.within100 ?? true;
-  const detail = style.detail && near60;
+  const isSeCornerSide = wall.buildingId === SE_CORNER_ID && wallIndex === 2;
+  const isSeCornerFront = wall.buildingId === SE_CORNER_ID && wallIndex === 3;
+  const near45 = (style.near45 ?? style.detail) || isSeCornerSide || isSeCornerFront;
+  const near60 = (style.near60 ?? style.detail) || isSeCornerSide || isSeCornerFront;
   const scheme = style.scheme ?? buildingScheme(wall.buildingId, civil);
   const wallRand = seededRand(wall.buildingId, wallIndex, 3);
 
@@ -227,182 +350,141 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ra
     parapetLow: height - roofBand - 0.10,
   };
 
-  // Short return walls get a weathered plaster pier with a painted 0.3 m plinth.
-  if (width < 1.65) {
-    const plinthH = Math.min(0.30, storey * 0.11);
-    face("concrete", 0, width, 0, plinthH, 0.01, scaleTint(scheme.trim, 0.68));
-    weatheredPlaster(front, scheme.surface, 0, width, plinthH, height - roofBand, 0, weather, detail);
-    if (roofBand) {
-      weatheredPlaster(front, scheme.surface, 0, width, height - roofBand, height - 0.09, 0, weather, detail);
-      solid("concrete", width, 0.09, 0.21, [width / 2, height - 0.045, -0.04], 0.72);
+  const streetFront = wall.facesRoad || signs.length > 0 || isSeCornerSide;
+
+  // Non-road walls (and short return walls < 1.65 m): zero extra detail geometry — clean weathered plaster + second-colour parapet!
+  if (!streetFront || width < 1.65) {
+    weatheredPlaster(front, scheme.surface, 0, width, 0, height - roofBand, 0, weather, false);
+    if (roofBand > 0.04) {
+      face("wallWhite", 0, width, height - roofBand, height, 0, scaleTint(scheme.trim, 0.88));
     }
     return;
   }
 
-  // Real shutter bay sizing: 2.4 to 3.0 m opening + ~0.35 m piers => 2.85 to 3.45 m bay width.
-  const targetBay = civil ? 3.5 : detail ? wallRand(2.85, 3.40) : wallRand(3.05, 3.65);
-  const count = Math.max(signs.length, Math.max(1, Math.round(width / targetBay)));
-  const bay = width / count;
-  const streetFront = (wall.facesRoad && (within100 || wall.distanceToRoad < 18)) || signs.length > 0;
+  const count = bayCountFor(wall.buildingId, wallIndex, width, civil, near45, signs.length);
+  const bay = width / Math.max(1, count);
 
-  // Assign real OSM signs to their nearest bay slot, and invented signs to balanced remaining slots.
-  const baySigns = new Map<number, { art: number; isReal: boolean }>();
-  const realSigns = signs.filter(s => s.point !== undefined);
-  const inventedSigns = signs.filter(s => s.point === undefined);
-  for (const sign of realSigns) {
-    const along = ((sign.point!.x - wall.b.x) * (wall.a.x - wall.b.x)
-      + (sign.point!.z - wall.b.z) * (wall.a.z - wall.b.z)) / width;
-    const slots = Array.from({ length: count }, (_, k) => k).filter(k => !baySigns.has(k));
-    slots.sort((p, q) => Math.abs((p + 0.5) * bay - along) - Math.abs((q + 0.5) * bay - along));
-    if (slots[0] !== undefined) baySigns.set(slots[0], { art: sign.art, isReal: true });
+  // Use pre-assigned baySigns from index.ts if supplied, otherwise match real & invented signs deterministically.
+  let baySigns = style.baySigns;
+  if (!baySigns) {
+    baySigns = new Map<number, { art: number; isReal: boolean }>();
+    const realSigns = signs.filter(s => s.point !== undefined);
+    const inventedSigns = signs.filter(s => s.point === undefined);
+    for (const sign of realSigns) {
+      const along = ((sign.point!.x - wall.b.x) * (wall.a.x - wall.b.x)
+        + (sign.point!.z - wall.b.z) * (wall.a.z - wall.b.z)) / width;
+      const slots = Array.from({ length: count }, (_, k) => k).filter(k => !baySigns!.has(k));
+      slots.sort((p, q) => Math.abs((p + 0.5) * bay - along) - Math.abs((q + 0.5) * bay - along));
+      if (slots[0] !== undefined) baySigns.set(slots[0], { art: sign.art, isReal: true });
+    }
+    for (const sign of inventedSigns) {
+      const slots = Array.from({ length: count }, (_, k) => k).filter(k => !baySigns!.has(k));
+      if (!slots.length) continue;
+      const mid = (count - 1) / 2;
+      slots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
+      baySigns.set(slots[0], { art: sign.art, isReal: false });
+    }
   }
-  for (const sign of inventedSigns) {
-    const slots = Array.from({ length: count }, (_, k) => k).filter(k => !baySigns.has(k));
-    if (!slots.length) continue;
-    // Pick slots spread nicely away from center/existing signs.
-    const mid = (count - 1) / 2;
-    slots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
-    baySigns.set(slots[0], { art: sign.art, isReal: false });
-  }
-  const hasRealSign = realSigns.length > 0;
 
-  // --- GROUND FLOOR (0 to storey) ---
+  // Road-facing houses beyond 60 m: cheap, crisp Kerala facade (no blank blocks, no black holes).
+  if (!near60) {
+    dressFarRoadWall(batch, wall, width, place, front, style, scheme, weather, roofBand, storey, wallIndex, baySigns);
+    return;
+  }
+
+  const hasRealSign = signs.some(s => s.point !== undefined);
+
+  // --- GROUND FLOOR (0 to storey) for near (<= 45 m) & mid (45-60 m) street fronts ---
   const plinthH = Math.min(0.30, storey * 0.11);
-  if (streetFront) {
-    const band = civil ? 0 : Math.min(0.84, Math.max(0.54, storey * 0.24));
-    const openHigh = Math.max(plinthH + 1.4, Math.min(plinthH + 2.40, storey - Math.max(band + 0.08, 0.24)));
-    const pier = Math.min(0.38, Math.max(0.18, bay * 0.11));
+  const band = civil ? 0 : Math.min(0.84, Math.max(0.54, storey * 0.24));
+  const openHigh = Math.max(plinthH + 1.4, Math.min(plinthH + 2.40, storey - Math.max(band + 0.08, 0.24)));
+  const pier = Math.min(0.38, Math.max(0.18, bay * 0.11));
 
-    // Spandrel strip between shutter tops and fascia band
-    weatheredPlaster(front, scheme.surface, 0, width, openHigh, storey - band, 0, weather, detail);
-    if (band > 0.05) {
-      // Two-colour trim fascia band behind shop boards (front at z = 0.08, well behind boards at z = 0.21)
-      solid("wallWhite", width - 0.02, band, 0.10, [width / 2, storey - band / 2, 0.03], scheme.trim);
-    }
-    if (detail || civil || floors > 1) {
-      solid("concrete", width, civil ? 0.16 : 0.11, detail ? 0.24 : 0.16, [width / 2, storey - 0.035, 0.04], 0.78);
-    }
-
-    for (let i = 0; i < count; i++) {
-      const start = i * bay, end = start + bay;
-      const a = start + pier * 0.5, b = end - pier * 0.5;
-      weatheredPlaster(front, scheme.surface, start, a, plinthH, openHigh, 0, weather, detail);
-      weatheredPlaster(front, scheme.surface, b, end, plinthH, openHigh, 0, weather, detail);
-      const assigned = baySigns.get(i);
-      dressGroundBay({
-        batch,
-        backdrop: style.backdrop,
-        front,
-        atlas,
-        place,
-        buildingId: wall.buildingId,
-        wallIndex,
-        bayIndex: i,
-        bayCount: count,
-        floors,
-        start,
-        end,
-        storey,
-        band,
-        distanceToRoad: wall.distanceToRoad,
-        detail,
-        scheme,
-        signArt: assigned?.art,
-        isRealSign: assigned?.isReal ?? false,
-      });
-    }
-    if (detail) addGroundWires(front, width, storey, wall.buildingId, wallIndex, hasRealSign);
-  } else {
-    // Non-road side/alley wall: weathered two-colour plaster + painted shutters/service openings (never blank brown).
-    const openHigh = Math.min(plinthH + 2.30, storey * 0.78);
-    face("concrete", 0, width, 0, plinthH, 0.01, scaleTint(scheme.trim, 0.68));
-    weatheredPlaster(front, scheme.surface, 0, width, openHigh, storey, 0, weather, detail);
-    const pier = Math.min(0.45, bay * 0.16);
-    for (let i = 0; i < count; i++) {
-      const start = i * bay, end = start + bay;
-      const a = start + pier / 2, b = end - pier / 2;
-      weatheredPlaster(front, scheme.surface, start, a, plinthH, openHigh, 0, weather, false);
-      weatheredPlaster(front, scheme.surface, b, end, plinthH, openHigh, 0, weather, false);
-      const sideSeed = hashSeed(wall.buildingId, wallIndex * 17 + i, 29);
-      if (sideSeed % 3 === 0) {
-        // Closed painted shutter on side lane
-        recessBox(front, scheme.surface, a, b, plinthH, openHigh, 0.14, scheme.primary);
-        face("shutter", a, b, plinthH, openHigh, -0.14, scheme.shutter);
-      } else {
-        // High service window on weathered side plaster
-        const winLow = plinthH + 0.95;
-        weatheredPlaster(front, scheme.surface, a, b, plinthH, winLow, 0, weather, false);
-        recessBox(front, scheme.surface, a + 0.18, b - 0.18, winLow, openHigh - 0.12, 0.12, scheme.primary);
-        face("window", a + 0.18, b - 0.18, winLow, openHigh - 0.12, -0.12, 0.65);
-      }
-    }
+  weatheredPlaster(front, scheme.surface, 0, width, openHigh, storey - band, 0, weather, near45);
+  if (band > 0.05) {
+    part("wallWhite", width - 0.02, band, 0.10, [width / 2, storey - band / 2, 0.03], scheme.trim, BOX_LEDGE);
   }
+  if (near45 || civil || floors > 1) {
+    part("concrete", width, civil ? 0.16 : 0.11, near45 ? 0.24 : 0.16, [width / 2, storey - 0.035, 0.04], 0.78, BOX_LEDGE);
+  }
+
+  for (let i = 0; i < count; i++) {
+    const start = i * bay, end = start + bay;
+    const a = start + pier * 0.5, b = end - pier * 0.5;
+    weatheredPlaster(front, scheme.surface, start, a, plinthH, openHigh, 0, weather, false);
+    weatheredPlaster(front, scheme.surface, b, end, plinthH, openHigh, 0, weather, false);
+    const assigned = baySigns.get(i);
+    dressGroundBay({
+      batch,
+      backdrop: style.backdrop,
+      front,
+      atlas,
+      place,
+      buildingId: wall.buildingId,
+      wallIndex,
+      bayIndex: i,
+      bayCount: count,
+      floors,
+      start,
+      end,
+      storey,
+      band,
+      distanceToRoad: isSeCornerSide ? Math.max(2.5, wall.distanceToRoad) : wall.distanceToRoad,
+      near45,
+      scheme,
+      signArt: assigned?.art,
+      isRealSign: assigned?.isReal ?? false,
+    });
+  }
+  if (near45) addGroundWires(front, width, storey, wall.buildingId, wallIndex, hasRealSign);
 
   // --- UPPER FLOORS (1 .. floors - 1) ---
   for (let floor = 1; floor < floors; floor++) {
     const bottom = floor * storey, top = bottom + storey;
-    if (streetFront || detail) {
-      dressUpperFloor({
-        batch,
-        front,
-        atlas,
-        place,
-        buildingId: wall.buildingId,
-        wallIndex,
-        floor,
-        floors,
-        width,
-        count,
-        bay,
-        bottom,
-        top,
-        distanceToRoad: wall.distanceToRoad,
-        detail,
-        civil,
-        scheme,
-        weather,
-      });
-    } else {
-      // Cheap distant side/back upper floor: weathered plaster + simple recessed windows.
-      const low = bottom + storey * 0.30, high = bottom + storey * 0.74;
-      weatheredPlaster(front, scheme.surface, 0, width, bottom, low, 0, weather, false);
-      weatheredPlaster(front, scheme.surface, 0, width, high, top, 0, weather, false);
-      const pier = Math.min(0.95, bay * 0.38);
-      for (let i = 0; i < count; i++) {
-        const start = i * bay, end = start + bay;
-        const a = start + pier / 2, b = end - pier / 2;
-        weatheredPlaster(front, scheme.surface, start, a, low, high, 0, weather, false);
-        weatheredPlaster(front, scheme.surface, b, end, low, high, 0, weather, false);
-        recessBox(front, scheme.surface, a, b, low, high, 0.10, scheme.primary);
-        face("window", a, b, low, high, -0.10, 0.68);
-      }
-    }
+    dressUpperFloor({
+      batch,
+      front,
+      atlas,
+      place,
+      buildingId: wall.buildingId,
+      wallIndex,
+      floor,
+      floors,
+      width,
+      count,
+      bay,
+      bottom,
+      top,
+      distanceToRoad: isSeCornerSide ? Math.max(2.5, wall.distanceToRoad) : wall.distanceToRoad,
+      near45,
+      civil,
+      scheme,
+      weather,
+      forceType: (isSeCornerSide || isSeCornerFront) ? "balconySteel" : undefined,
+      forceLaundry: isSeCornerSide || isSeCornerFront,
+      advertBay: isSeCornerSide && count >= 3 && floor === 1 ? count - 1 : undefined,
+    });
   }
 
-  // --- PARAPET WITH MONSOON ALGAE & UNEVEN COPING ---
-  if (roofBand) {
-    const runs = detail ? Math.max(1, Math.ceil(width / 2.6)) : 1;
-    // Accent trim band along the base of the parapet
-    solid("wallWhite", width, 0.10, 0.14, [width / 2, height - roofBand + 0.05, 0.03], scaleTint(scheme.trim, 0.88));
+  // --- PARAPET WITH SECOND-COLOUR BAND & MONSOON ALGAE ---
+  if (roofBand > 0.04) {
+    const runs = near45 ? Math.min(3, Math.max(1, Math.ceil(width / 3.8))) : 1;
+    face("wallWhite", 0, width, height - roofBand, height - roofBand + 0.12, 0.02, scaleTint(scheme.trim, 0.90));
     for (let i = 0; i < runs; i++) {
       const a = (width * i) / runs, b = (width * (i + 1)) / runs;
-      const coping = detail ? wallRand(0.06, 0.12) : 0.09;
-      const crown = height - (detail && i > 0 ? wallRand(0.005, 0.05) : 0);
-      weatheredPlaster(front, scheme.surface, a, b, height - roofBand + 0.08, crown - coping, 0, weather, detail);
-      if (crown - coping > height - roofBand + 0.02) {
-        add(scheme.surface, quad([b, height - roofBand, -0.13], [a, height - roofBand, -0.13],
-          [a, crown - coping, -0.13], [b, crown - coping, -0.13]), scaleTint(scheme.primary, 0.56));
-      }
-      solid("concrete", b - a, coping, 0.21, [(a + b) / 2, crown - coping / 2, -0.042], wallRand(0.54, 0.82));
+      const coping = near45 ? wallRand(0.06, 0.11) : 0.09;
+      const crown = height - (near45 && i > 0 ? wallRand(0.005, 0.045) : 0);
+      weatheredPlaster(front, scheme.surface, a, b, height - roofBand + 0.10, crown - coping, 0, weather, near45);
+      part("concrete", b - a, coping, 0.19, [(a + b) / 2, crown - coping / 2, -0.035], wallRand(0.54, 0.82), BOX_LEDGE);
     }
   }
 
-  // --- VERTICAL WATER DOWNPIPE ON DETAILED FRONTS ---
-  if ((detail || civil) && width > 3.6 && !hasRealSign) {
+  // --- VERTICAL WATER DOWNPIPE ONLY WITHIN 45 M ---
+  if (near45 && width > 3.6 && !hasRealSign) {
     const x = hashSeed(wall.buildingId, wallIndex, 211) % 2 === 0 ? 0.16 : width - 0.16;
-    add("wallGrey", cylinder(0.044, 0.044, height - 0.36, 5, [x, 0.22, 0.11], true), scaleTint(scheme.primary, 0.72));
-    for (let y = 0.9; y < height - 0.3; y += 1.65) {
-      solid("metalDark", 0.11, 0.032, 0.13, [x, y, 0.09], 0.82);
+    add("wallGrey", cylinder(0.042, 0.042, height - 0.36, 4, [x, 0.22, 0.10], true), scaleTint(scheme.primary, 0.72));
+    for (let y = 1.0; y < height - 0.4; y += 2.1) {
+      face("metalDark", x - 0.055, x + 0.055, y - 0.016, y + 0.016, 0.145, 0.82);
     }
   }
 }

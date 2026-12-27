@@ -68,7 +68,23 @@ const AWNING_TINTS: readonly Point3[] = [
   [0.54, 0.20, 0.34], // Maroon-violet
 ];
 
+/** Prominent SE corner building near the circle (right side of fronts view 1). */
+export const SE_CORNER_ID = 1061452991;
+
 export function buildingScheme(buildingId: number, civil = false): ColourScheme {
+  if (buildingId === SE_CORNER_ID) {
+    // Rich Kerala sandal-ochre + terracotta-maroon two-colour scheme (never pale white).
+    return {
+      surface: "wallWhite",
+      primary: [0.92, 0.77, 0.53],
+      trim: [0.54, 0.20, 0.16],
+      shutter: [0.66, 0.96, 0.84],
+      awning: [0.16, 0.44, 0.30],
+      awningStriped: true,
+      awningTarp: true,
+      age: 0.62,
+    };
+  }
   if (civil) {
     return {
       surface: "wallWhite",
@@ -185,24 +201,29 @@ export function weatheredPlaster(
 ) {
   if (b - a < 0.005 || high - low < 0.005) return;
   const tint = weatherColor(weather);
-  const cols = detail ? Math.max(1, Math.min(4, Math.ceil((b - a) / 1.9))) : 1;
+  const cols = detail && b - a > 3.8 ? 2 : 1;
   const ys: number[] = [low];
-  if (detail) {
+  if (detail && high - low > 1.25) {
     const foot = 0.62 + 0.42 * weather.age;
-    if (low < foot && high > foot + 0.12) ys.push(foot);
-    for (const ledge of weather.ledges) {
-      const bandLow = ledge - 0.62;
-      if (bandLow > low + 0.12 && bandLow < high - 0.12) ys.push(bandLow);
+    if (low < foot && high > foot + 0.18) ys.push(foot);
+    else if (weather.parapetLow > low + 0.18 && weather.parapetLow < high - 0.18) ys.push(weather.parapetLow);
+    else {
+      for (const ledge of weather.ledges) {
+        const bandLow = ledge - 0.62;
+        if (bandLow > low + 0.18 && bandLow < high - 0.18) {
+          ys.push(bandLow);
+          break;
+        }
+      }
     }
-    if (weather.parapetLow > low + 0.12 && weather.parapetLow < high - 0.12) ys.push(weather.parapetLow);
-  } else if (high - low > 1.4 && low < 0.5) {
-    ys.push(Math.min(high - 0.25, 0.75));
+  } else if (high - low > 2.2 && low < 0.4) {
+    ys.push(Math.min(high - 0.3, 0.85));
   }
   ys.push(high);
   ys.sort((p, q) => p - q);
   const rows: number[] = [ys[0]];
   for (let i = 1; i < ys.length; i++) {
-    if (ys[i] - rows[rows.length - 1] > 0.06) rows.push(ys[i]);
+    if (ys[i] - rows[rows.length - 1] > 0.08) rows.push(ys[i]);
   }
   if (rows[rows.length - 1] < high) rows[rows.length - 1] = high;
 
@@ -215,7 +236,7 @@ export function weatheredPlaster(
   }
 }
 
-/** Small recessed side-jamb / soffit box for openings, tinted with depth shading. */
+/** Small recessed side-jamb / soffit box for openings, omitting hidden bottom on ground floor. */
 export function recessBox(
   front: FrontFacade,
   surface: WallSurface,
@@ -229,6 +250,8 @@ export function recessBox(
   if (b - a < 0.01 || high - low < 0.01 || depth < 0.01) return;
   front.add(surface, quad([a, low, 0], [a, low, -depth], [a, high, -depth], [a, high, 0]), scaleTint(base, 0.62));
   front.add(surface, quad([b, low, -depth], [b, low, 0], [b, high, 0], [b, high, -depth]), scaleTint(base, 0.66));
-  front.add(surface, quad([a, low, 0], [b, low, 0], [b, low, -depth], [a, low, -depth]), scaleTint(base, 0.80));
+  if (low > 0.35) {
+    front.add(surface, quad([a, low, 0], [b, low, 0], [b, low, -depth], [a, low, -depth]), scaleTint(base, 0.80));
+  }
   front.add(surface, quad([a, high, -depth], [b, high, -depth], [b, high, 0], [a, high, 0]), scaleTint(base, 0.46));
 }

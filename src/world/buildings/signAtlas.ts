@@ -20,6 +20,9 @@ const prefixes = [
   "Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
   "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher",
   "Redclay", "Bluebay", "Silverfin", "Coralshade",
+  "Banyan", "Cinnamon", "Cardamom", "Nutmeg", "Teakwood", "Cashew",
+  "Pebble", "Driftwood", "Sunbeam", "Breezeway", "Seashell", "Mangrove",
+  "Terracotta", "Lantern", "Hibiscus", "Jasmine",
 ];
 const trades: readonly { label: string; category: string; ml: string }[] = [
   { label: "Textiles", category: "Textiles", ml: "ടെക്സ്റ്റൈൽസ്" },
@@ -54,19 +57,22 @@ export const INVENTED_NAMES: readonly { name: string; category: string; malayala
 const signs = [...SHOP_NAMES, CORNER_SHOP, ...INVENTED_NAMES];
 export const CORNER_SIGN = SHOP_NAMES.length;
 export const ATLAS_SIZE = 2048;
-const bleed = 4;
+const bleed = 3;
 type Cell = { x: number; y: number; w: number; h: number };
 
 function cell(index: number, columns: number, w: number, h: number, top = 0): Cell {
   return { x: index % columns * w, y: top + Math.floor(index / columns) * h, w, h };
 }
-const interiorCell = (index: number) => cell(index, 3, 520, 328);
+// 8 interiors in 4 x 2 grid: x = 0..1560, y = 0..656
+const interiorCell = (index: number) => cell(index, 4, 390, 328);
+// Real signs (0..24): 4 x 6 + 1 at 500 x 132 in y = 656..1580.
+// Invented signs (128 slots at 146 x 58): 112 in y = 1584..2048 (14 x 8) + 16 in x = 776..1944, y = 1456..1572 (8 x 2).
 const signCell = (index: number): Cell => {
-  if (index <= CORNER_SIGN) return cell(index, 4, 500, 148, 656);
+  if (index <= CORNER_SIGN) return cell(index, 4, 500, 132, 656);
   const k = index - CORNER_SIGN - 1;
-  if (k < 50) return cell(k, 10, 200, 64, 1720);
-  const extra = k - 50;
-  return { x: 520 + (extra % 7) * 200, y: 1552 + Math.floor(extra / 7) * 64, w: 200, h: 64 };
+  if (k < 112) return cell(k, 14, 146, 58, 1584);
+  const extra = k - 112;
+  return { x: 776 + (extra % 8) * 146, y: 1456 + Math.floor(extra / 8) * 58, w: 146, h: 58 };
 };
 const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
 const placeCells: Record<PlaceArt, Cell> = {
@@ -75,6 +81,7 @@ const placeCells: Record<PlaceArt, Cell> = {
   terminal: { x: 1568, y: 458, w: 452, h: 90 }, tickets: { x: 1568, y: 552, w: 178, h: 90 },
   bay1: { x: 1750, y: 552, w: 132, h: 90 }, bay2: { x: 1886, y: 552, w: 132, h: 90 },
   showroom: { x: 1568, y: 0, w: 192, h: 100 }, library: { x: 1760, y: 0, w: 192, h: 100 },
+  sideAdvert: { x: 508, y: 1448, w: 256, h: 132 },
 };
 
 export function signAtlasSlot(u: number, v: number) {
@@ -136,9 +143,9 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
     g.fillStyle = glow;
     g.fillRect(0, 0, w, h);
   }
-  const inset = real ? 8 : 5;
+  const inset = real ? 7 : 4;
   g.strokeStyle = finish === "rule" ? accent : ink + "85";
-  g.lineWidth = real ? 2.0 : 1.2;
+  g.lineWidth = real ? 2.0 : 1.1;
   g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
@@ -150,10 +157,10 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
     const { width, actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = g.measureText(label);
     const boxH = Math.max(1, ascent + descent);
     const scale = height / boxH;
-    const padX = real ? 32 : 18;
+    const padX = real ? 28 : 14;
     const textWidth = Math.min(scale * horizontal, (w - padX) / Math.max(1, width));
     g.save();
-    g.translate(w / 2 + rand(-0.7, 0.7), y);
+    g.translate(w / 2 + rand(-0.6, 0.6), y);
     g.scale(textWidth, scale);
     const baseline = (ascent - descent) / 2;
     if (decorated && finish === "shadow") {
@@ -175,24 +182,24 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
     && !sign.category.toLowerCase().split(" ").some(word => words.includes(word));
   if (sign.malayalam) {
     if (real) {
-      write(sign.name, 47, 44, condensed ? barlow : baloo, true);
-      write(sign.malayalam, 39, 104, baloo, true);
+      write(sign.name, h * 0.33, h * 0.31, condensed ? barlow : baloo, true);
+      write(sign.malayalam, h * 0.27, h * 0.71, baloo, true);
     } else {
-      write(sign.name, h * 0.35, h * 0.33, condensed ? barlow : baloo, true);
-      write(sign.malayalam, h * 0.29, h * 0.73, baloo, true);
+      write(sign.name, h * 0.36, h * 0.34, condensed ? barlow : baloo, true);
+      write(sign.malayalam, h * 0.28, h * 0.74, baloo, true);
     }
   } else {
-    const main = real ? (h - 2 * bleed) * 0.59 : h * 0.45;
-    write(sign.name, main, hasCategory ? h * 0.423 : h * 0.49, condensed ? barlow : baloo, true);
-    if (hasCategory) write(sign.category, real ? 16 : 8, h * 0.823, barlow, false);
+    const main = real ? (h - 2 * bleed) * 0.56 : h * 0.44;
+    write(sign.name, main, hasCategory ? h * 0.42 : h * 0.49, condensed ? barlow : baloo, true);
+    if (hasCategory) write(sign.category, real ? 15 : 8, h * 0.82, barlow, false);
   }
-  for (let i = 0; i < (real ? 325 : 68); i++) {
+  for (let i = 0; i < (real ? 280 : 54); i++) {
     g.fillStyle = i % 2 ? "#e8dbc134" : "#392a202b";
-    g.fillRect(rand(6, w - 8), rand(6, h - 8), rand(0.5, 3), rand(0.3, 3.8));
+    g.fillRect(rand(5, w - 7), rand(5, h - 7), rand(0.5, 2.8), rand(0.3, 3.4));
   }
   g.fillStyle = "#3a2f2328";
-  for (let i = 0; i < 14; i++) {
-    g.fillRect(rand(10, w - 10), rand(5, 10), rand(0.8, 3), rand(4, h * 0.22));
+  for (let i = 0; i < 12; i++) {
+    g.fillRect(rand(8, w - 8), rand(4, 9), rand(0.8, 2.8), rand(3, h * 0.22));
   }
 }
 

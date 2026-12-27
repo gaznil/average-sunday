@@ -9,15 +9,17 @@ import type {Actor} from './body'
 import {EDGE,type Controls,type Walker} from './player'
 import {contact,prepare} from '../world/street/kit'
 import {surfaceAt} from '../world/street/geo'
+import {ANKLES,AXIS,AXLE,BASE,DIAL,EYE,GRIPS,HEADSET,HIPS,LAMPS} from '../world/street/scooterSpec'
+import {relaxArms} from '../world/traffic/rider'
 import {scooterParts} from '../world/street/vehicles'
 import {freeScooters} from '../world/street/placements'
-import {AXLE,DIAL,fineScooter,GRIPS,LEAN_BACK,scooterPrint,swing} from '../world/street/scooterFine'
+import {fineScooter,LEAN_BACK,scooterPrint,swing} from '../world/street/scooterFine'
 import {NOT_MIRRORED,SHADOW_ONLY} from '../look/light'
 import {attribute,float,hash,mix,positionGeometry,smoothstep,step as edge,texture,uv,vec3,vec4,vertexColor} from 'three/tsl'
 import {rearView} from '../look/mirror'
 import type {createSpray} from '../look/spray'
 import type {SurfaceName} from './types'
-import {dress,helmet,LAMPS,lights,OWN,type Traffic} from '../world/traffic'
+import {dress,helmet,lights,OWN,type Traffic} from '../world/traffic'
 import {cue} from '../audio'
 import type {Point,Pose} from '../online/protocol'
 
@@ -25,19 +27,16 @@ import type {Point,Pose} from '../online/protocol'
 export const TOP=19.5
 const GAS=5.2,BRAKE=8.5,BACK=1.2
 /** Distance between the axles, and from the middle to the rear one. */
-const BASE=1.28,REAR=.64
+const REAR=-AXLE.rear
 /** Sideways pull a rider dares, m/s2. */
 const GRIP=5.8
 /** A kerb is taken at a walking pace. */
 const KERB=2.4
 const HALF={x:.29,y:.46,z:.92},MIDDLE=.8
 const REACH=1.5
-const AXIS=new T.Vector3(0,.68,-.2).normalize(),HEADSET=new T.Vector3(0,.9,.45)
 /** How much of a lean the rider's head takes back. */
 const LEVEL=.65
-const SEAT=new T.Vector3(0,.925,-.29)
-/** The rider's eyes, a little further back than real ones, so that the bar and the dial stay in the picture. */
-const EYE=new T.Vector3(0,1.52,-.32)
+const SEAT=new T.Vector3(...HIPS)
 /** How far the rider looks down on the road, and how wide. */
 const DOWN=.2,WIDE=66
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -46,7 +45,7 @@ export interface Scooter {
   x:number,y:number,z:number,yaw:number
   v:number,steer:number,lean:number,pitch:number
   /** How far the wheels have turned. */
-  spin:number
+  spin:number,rearSpin:number
   home:{x:number,y:number,z:number,yaw:number}
   body:R.Collider
   /** Seconds since somebody left it, and whether it stands where the next rider could not get out. */
@@ -64,7 +63,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const body=world.createCollider(R.ColliderDesc.cuboid(HALF.x,HALF.y,HALF.z))
     loose.add(body.handle)
     const home={x,y,z,yaw:wrap(yaw)}
-    return {...home,v:0,steer:.25,lean:.08,pitch:0,spin:0,home,body,left:0,boxed:false}
+    return {...home,v:0,steer:.25,lean:.08,pitch:0,spin:0,rearSpin:0,home,body,left:0,boxed:false}
   })
   const kcc=world.createCharacterController(.02)
   const quat=(yaw:number)=>({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
@@ -128,8 +127,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const wheels=mesh(made(fine.wheel,fine.chrome.wheel,scooters.length*2),coat,true,scooters.length*2)
   for(const x of [frame,front,wheels]){x.castShadow=false;x.layers.set(NOT_MIRRORED)}
   const plate=mesh(fine.print.body,paper,false),dial=mesh(fine.print.front,paper,false),needle=mesh(fine.needle,red,false),mirrors=mesh(prepare(fine.mirrors),rearView(),false)
-  const patch=mesh(prepare(contact(1,2.3)),look.surface('contact') as T.Material,false)
-  const lamp=mesh(lights({...LAMPS.scooter,front:[[0,1,.58]],reach:0},.3),traffic.shine,false)
+  const patch=mesh(mergeGeometries([contact(1,2.3),contact(.28,.49,[0,.001,AXLE.front]),contact(.28,.49,[0,.001,AXLE.rear])].map(g=>prepare(g))),look.surface('contact') as T.Material,false)
+  const lamp=mesh(lights({front:[LAMPS.front],rear:[LAMPS.rear],reach:0},.3),traffic.shine,false)
   // The pool of light lies on the road, also when the scooter leans.
   const beam=(w:number,l:number,z:number,k:number)=>{const card=prepare(new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,.05,z),[1.05*k,.82*k,.5*k]);card.deleteAttribute('normal');return card}
   const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.05),beam(2,6,4.4,.035)]),traffic.shine,false)
@@ -143,8 +142,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     group.add(lit)
     return lit
   }
-  const stopLamp=signal([[0,.635,-.96]],1.6,.09,.05,.62)
-  const blinkers=[1,-1].map(k=>signal([[k*.142,.63,-.93],[k*.165,.985,.505]],1.1,.5,.06,.3))
+  const stopLamp=signal([LAMPS.rear],1.6,.09,.05,.62)
+  const blinkers=[1,-1].map(k=>signal(LAMPS.indicators(k),1.1,.5,.06,.3))
   // An open-face helmet: the shell, its sides and back down over the ears, and a thin stripe.
   const skirt=new T.LatheGeometry([[.122,-.1],[.139,-.085],[.145,-.03],[.143,.03]].map(([x,y])=>new T.Vector2(x,y)),22,Math.PI*.34,Math.PI*1.32)
     .rotateX(-.3).scale(.95,1,1.12)
@@ -168,8 +167,13 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const poseOf=(s:Scooter,out:T.Matrix4)=>out.compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(s.pitch,s.yaw,s.lean,'YXZ')),one)
   /** The bar shivers in the hands: the engine when standing, the road when moving. */
   const shiver=(s:Scooter)=>s!==mine||calm?0:(Math.sin(seconds*67)+Math.sin(seconds*41.3+1)*.8+Math.sin(seconds*19.1+2)*.9)*(.0011+.0075*Math.min(1,Math.abs(s.v)/TOP))
-  const steering=(s:Scooter)=>new T.Matrix4().makeTranslation(HEADSET).multiply(turn.makeRotationAxis(AXIS,s.steer*.6+shiver(s))).multiply(new T.Matrix4().makeTranslation(-HEADSET.x,-HEADSET.y,-HEADSET.z))
-  const turned=new T.Matrix4(),bar=new T.Matrix4(),dialAt=new T.Matrix4().compose(DIAL.at,LEAN_BACK,one),axles=[AXLE.front,AXLE.rear].map(z=>new T.Matrix4().makeTranslation(0,AXLE.y,z))
+  const pivot=new T.Matrix4().makeTranslation(HEADSET),inversePivot=pivot.clone().invert(),steered=new T.Matrix4()
+  const steering=(s:Scooter)=>steered.copy(pivot).multiply(turn.makeRotationAxis(AXIS,s.steer*.6+shiver(s))).multiply(inversePivot)
+  const turned=new T.Matrix4(),bar=new T.Matrix4(),dialAt=new T.Matrix4().compose(DIAL.at,LEAN_BACK,one),axles=[
+    new T.Matrix4().makeTranslation(0,AXLE.frontRadius,AXLE.front),
+    new T.Matrix4().makeTranslation(0,AXLE.rearRadius,AXLE.rear)
+  ]
+  const ratio=AXLE.rearRadius/AXLE.frontRadius,rearSize=new T.Matrix4().makeScale(1,ratio,ratio)
   const all=[simple,frame,front,patch,lamp,plate,dial,needle,mirrors,pool,wheels]
   let blink=0,signalled=0
   function draw(dt:number){
@@ -179,7 +183,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         wheels.setMatrixAt(i*2,none);wheels.setMatrixAt(i*2+1,none)
         return
       }
-      s.spin=(s.spin+s.v*dt/AXLE.y)%(Math.PI*2)
+      s.spin=(s.spin+s.v*dt/AXLE.frontRadius)%(Math.PI*2)
+      s.rearSpin=(s.rearSpin+s.v*dt/AXLE.rearRadius)%(Math.PI*2)
       poseOf(s,m)
       frame.setMatrixAt(i,m);simple.setMatrixAt(i,m)
       lamp.setMatrixAt(i,(s===mine&&phase!=='off')||taken.has(s)?m:none)
@@ -190,7 +195,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       needle.setMatrixAt(i,turned.multiplyMatrices(bar,dialAt).multiply(turn.makeRotationZ(swing(Math.abs(s.v)*3.6))))
       turn.makeRotationX(s.spin)
       wheels.setMatrixAt(i*2,turned.multiplyMatrices(bar,axles[0]).multiply(turn))
-      wheels.setMatrixAt(i*2+1,turned.multiplyMatrices(m,axles[1]).multiply(turn))
+      wheels.setMatrixAt(i*2+1,turned.multiplyMatrices(m,axles[1]).multiply(turn.makeRotationX(s.rearSpin)).multiply(rearSize))
       if(s===mine){
         stopLamp.matrix.copy(m);blinkers.forEach(b=>b.matrix.copy(m))
         for(const x of [stopLamp,...blinkers]) x.matrixWorldNeedsUpdate=true
@@ -432,6 +437,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const grips=[new T.Matrix4(),new T.Matrix4()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
   function sit(s:Scooter,dt:number,t:number,body=actor,rest=down,acceleration=push){
+    relaxArms(body.root)
     if(body===actor) seat=t
     poseOf(s,seated)
     // The body goes into the bend a little further than the scooter.
@@ -441,12 +447,12 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     if(t>=1){root.position.copy(seatAt);root.quaternion.copy(toTurn)}
     const bar=steering(s).premultiply(seated)
     for(const i of [0,1]) grips[i].multiplyMatrices(bar,holds[i])
-    for(const i of [0,1]) board[i].set(i?-.115:.115,.425,.04).applyMatrix4(seated)
+    for(const i of [0,1]) board[i].set(...ANKLES[i]).applyMatrix4(seated)
     foot.set(.36,.1,.02).applyMatrix4(seated)
     foot.y=(floor(foot.x,s.y+.4,foot.z)?.y??s.y)+.1
     return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,board,foot,footDown:rest*T.MathUtils.smoothstep(t,.6,1),
       // Seen through the eyes the shoulders have to stay beside the lens, not in front of it.
-      crouch:(body===actor&&through>.5?-.06:.13+.1*Math.min(1,Math.abs(s.v)/TOP))*t+T.MathUtils.clamp(acceleration*.02,-.1,.08)}
+      crouch:(.09+.08*Math.min(1,Math.abs(s.v)/TOP))*t+T.MathUtils.clamp(acceleration*.02,-.1,.08)}
   }
 
   return {

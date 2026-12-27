@@ -4,7 +4,10 @@ import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { contact, Batch, bar, bevelBox, box, cylinder, extrudeSide, instances, lathe, matrix, move, prepare, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { autorickshaw, scooters } from "./placements.ts";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+import { AXLE } from "./scooterSpec.ts";
+import { shell, wheel as scooterWheel } from "./scooterShell.ts";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
 
@@ -17,79 +20,26 @@ function wheel(add: Add, at: Point3, radius: number, width: number, segments: nu
   add("metalDark", move(cylinder(radius * 0.2, radius * 0.2, width * 0.9, 10, [0, -width * 0.45, 0]), at, 0, 0, Math.PI / 2), 1.4);
 }
 
-/** A rounded body along Z from [z, radius] points, squashed to the given half width and half height. */
-export function pod(profile: [number, number][], y: number, halfWidth: number, halfHeight: number, sides = 16): BufferGeometry {
-  const widest = Math.max(...profile.map(([, r]) => r));
-  const g = lathe(profile.map(([z, r]) => [r / widest, z]), sides);
-  g.rotateX(Math.PI / 2);
-  g.scale(halfWidth, halfHeight, 1);
-  g.computeVertexNormals();
-  return g.translate(0, y, 0);
-}
-
-/** The curved front apron: tall, wrapping back at its sides, narrowing towards the handlebar. */
-export function apronShield(add: Add): void {
-  const rows: [number, number, number][] = [[0.24, 0.38, 0.17], [0.36, 0.5, 0.22], [0.55, 0.58, 0.235], [0.74, 0.57, 0.21], [0.9, 0.51, 0.15], [0.98, 0.46, 0.09]];
-  const at = ([y, z, half]: number[], u: number, depth: number): Point3 => [u * half, y, z - 0.11 * u * u - depth];
-  // Both faces are curved sheets: joined corners, so the light runs over them without creases.
-  for (const depth of [0, 0.06]) {
-    const sheet: BufferGeometry[] = [];
-    for (let i = 1; i < rows.length; i++) for (let k = -4; k < 4; k++) {
-      const [a, b] = depth ? [(k + 1) / 4, k / 4] : [k / 4, (k + 1) / 4];
-      sheet.push(quad(at(rows[i - 1], a, depth), at(rows[i - 1], b, depth), at(rows[i], b, depth), at(rows[i], a, depth)).deleteAttribute("normal"));
-    }
-    const smooth = mergeVertices(mergeGeometries(sheet));
-    smooth.computeVertexNormals();
-    add("paint", smooth.toNonIndexed());
-  }
-  for (let i = 1; i < rows.length; i++) {
-    for (const u of [-1, 1]) add("paint", quad(at(rows[i - 1], u, u < 0 ? 0.06 : 0), at(rows[i - 1], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0.06 : 0)));
-  }
-}
-
-/** A 110 cc town scooter: 1.8 m long, 0.7 m over the bars, 1.15 m high, 10 inch wheels. Nose towards +Z. */
-export function scooterParts(lite = false, half?: "body" | "front"): Map<SurfaceName, BufferGeometry> {
+/** Parked scooters and the shadow/traffic version share the ride's sections. */
+export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
+  const level = lite ? "far" : "parked";
   const parts = new Map<SurfaceName, BufferGeometry[]>();
-  const round = (profile: [number, number][], y: number, w: number, h: number) => pod(profile, y, w, h, lite ? 7 : 16);
   const add: Add = (name, g, tint = 1) => {
+    // Bake the light trim into one instanced surface.
+    if (name === "wallGrey") {
+      name = "wallWhite";
+      tint = Number(tint) * .46;
+    } else if (name === "metalYellow") {
+      name = "wallWhite";
+      tint = [1.5,.37,.016];
+    }
     const list = parts.get(name) ?? [];
     list.push(prepare(g, tint));
     parts.set(name, list);
   };
-  const body = half !== "front", front = half !== "body";
-  if (body) wheel(add, [0, 0.215, -0.63], 0.215, 0.095, lite ? 8 : 16);
-  if (front) wheel(add, [0, 0.215, 0.65], 0.215, 0.095, lite ? 8 : 16);
-  if (body) {
-    // Full round tail over the rear wheel, tapering to the lamp.
-    add("paint", round([[-0.93, 0], [-0.9, 0.35], [-0.76, 0.7], [-0.52, 0.95], [-0.28, 1], [-0.1, 0.82], [-0.02, 0.45], [0, 0]], 0.57, 0.22, 0.2));
-    add("metalDark", round([[-0.6, 0], [-0.52, 0.8], [-0.25, 1], [-0.1, 0.7], [-0.05, 0]], 0.33, 0.13, 0.11));
-    // Flat footboard, the trim under it, the apron and the mudguard.
-    add("rubber", bevelBox(0.38, 0.035, 0.46, [0, 0.29, 0.12], 0.012), 1.3);
-    add("paint", round([[-0.14, 0], [-0.1, 0.9], [0.1, 1], [0.36, 0.85], [0.42, 0]], 0.235, 0.18, 0.055));
-    apronShield(add);
-    add("glass", round([[0.54, 0], [0.56, 1], [0.6, 0]], 0.8, 0.06, 0.08), 2);
-    // Long black seat, grab rail, tail lamp, plate, exhaust and stand.
-    add("rubber", round([[-0.76, 0], [-0.72, 0.7], [-0.55, 0.95], [-0.3, 0.85], [-0.08, 0.7], [0.02, 0]], 0.775, 0.155, 0.065), 0.5);
-    add("metalDark", tube([[-0.17, 0.75, -0.66], [-0.12, 0.8, -0.9], [0.12, 0.8, -0.9], [0.17, 0.75, -0.66]], 0.016, 12, 5), 1.5);
-    add("trimRed", round([[-0.955, 0], [-0.94, 0.9], [-0.9, 1], [-0.88, 0]], 0.62, 0.08, 0.05));
-    add("glass", box(0.17, 0.11, 0.012, [0, 0.45, -0.9]), 3);
-    add("metalDark", tube([[0.13, 0.3, -0.25], [0.19, 0.25, -0.6], [0.19, 0.31, -0.9]], 0.05, 8, 8), 1.2);
-    // Folded up on the ones that are ridden.
-    add("metalDark", half ? bar([-0.12, 0.24, -0.1], [-0.16, 0.19, -0.4], 0.03) : bar([-0.12, 0.28, -0.1], [-0.26, 0.01, -0.16], 0.03));
-  }
-  if (front) {
-    const guard = new TorusGeometry(0.25, 0.05, 6, 14, 2.1).rotateZ((Math.PI - 2.1) / 2).scale(1, 1, 1.5).rotateY(-Math.PI / 2);
-    add("paint", guard.translate(0, 0.215, 0.65));
-    // Handlebar cowl with headlamp, grips and mirrors.
-    add("paint", round([[0.32, 0], [0.34, 0.6], [0.41, 1], [0.49, 0.85], [0.54, 0]], 1.01, 0.18, 0.1));
-    add("glass", round([[0.49, 0], [0.5, 0.9], [0.535, 0.8], [0.56, 0]], 1.01, 0.07, 0.05), 2);
-    for (const x of [-1, 1]) {
-      add("metalDark", bar([x * 0.14, 1.02, 0.43], [x * 0.25, 1.02, 0.4], 0.03));
-      add("rubber", bar([x * 0.23, 1.02, 0.4], [x * 0.35, 1.01, 0.37], 0.042));
-      add("metalDark", tube([[x * 0.15, 1.07, 0.42], [x * 0.24, 1.14, 0.41], [x * 0.29, 1.15, 0.4]], 0.007, 4, 4));
-      add("metalDark", move(lathe([[0, -0.012], [0.05, 0], [0, 0.012]], 10).rotateX(Math.PI / 2).scale(1.15, 0.75, 1), [x * 0.3, 1.155, 0.4]));
-  }
-  for (const x of [-0.07, 0.07]) add("metalDark", bar([x, 0.22, 0.65], [x, 0.9, 0.45], 0.035), 2);
+  shell(level, add, add);
+  for (const [z,r] of [[AXLE.front,AXLE.frontRadius],[AXLE.rear,AXLE.rearRadius]]) {
+    scooterWheel(level, (name,g,tint) => add(name,g.translate(0,r,z),tint),r);
   }
   return new Map([...parts].map(([name, list]) => [name, mergeGeometries(list)]));
 }
@@ -156,7 +106,7 @@ export function createVehicles(ctx: Context): Part {
   batch.add("contact", contact(2, 3.3), 1, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   for (const s of scooters) batch.add("contact", contact(0.95, 2.3), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   // Tight and dark where each tyre meets the ground.
-  for (const s of scooters) for (const z of [-0.63, 0.65]) batch.add("contact", contact(0.3, 0.55, [0, 0.002, z]), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
+  for (const s of scooters) for (const z of [AXLE.rear, AXLE.front]) batch.add("contact", contact(0.3, 0.55, [0, 0.002, z]), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   batch.build(ctx.look, object);
   colliders.push({ center: [autorickshaw.x, 0.85, autorickshaw.z], half: [0.65, 0.85, 1.32], yaw: autorickshaw.yaw });
 
@@ -165,7 +115,7 @@ export function createVehicles(ctx: Context): Part {
     const x = s.x + rand(-0.05, 0.05), z = s.z + rand(-0.05, 0.05);
     colliders.push({ center: [x, 0.7, z], half: [0.25, 0.55, 0.9], yaw });
     // Leaning on the side stand.
-    return matrix([x, s.y ?? 0, z], yaw, 0, rand(0.07, 0.13), rand(0.94, 1.03));
+    return matrix([x, s.y ?? 0, z], yaw, 0, rand(0.07, 0.13), 1);
   });
   // Dark grey, black, white, maroon, black, dull blue, dark grey.
   const paints: Tint[] = [0.13, 0.025, 1.1, [0.3, 0.025, 0.04], 0.03, [0.07, 0.14, 0.3], 0.16];

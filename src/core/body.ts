@@ -42,6 +42,10 @@ function runClip(){
 export async function actor(){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setPath('/assets/people/')
   const [{scene:root},{animations}]=await Promise.all(['Male_Adult_08.mid','rocketbox-anims-male'].map(n=>loader.loadAsync(n+'.glb')))
+  return animateBody(root,animations)
+}
+
+export function animateBody(root:T.Object3D,animations:T.AnimationClip[]){
   const find=(name:string)=>T.AnimationClip.findByName(animations,name)!
   const bone=(name:string)=>root.getObjectByName('Bip01_'+name) as T.Bone
   const mixer=new T.AnimationMixer(root)

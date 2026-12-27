@@ -14,6 +14,10 @@ export function controls(canvas:HTMLCanvasElement){
   const keys=new Set<string>()
   const look={heading:Math.PI,pitch:.13,/** Seconds since the mouse last turned the view. */idle:99}
   window.addEventListener('keydown',e=>{
+    if(e.target instanceof HTMLButtonElement){
+      if(e.code==='Space') return
+      if(/^Key[WASDE]$|^Arrow/.test(e.code)) e.target.blur()
+    }
     keys.add(e.code)
     if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault()
   })

@@ -12,6 +12,7 @@ import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
 import {createAudio,moving} from '../audio'
 import {spots} from './cameras'
+import {online} from '../online'
 
 const query=new URLSearchParams(location.search)
 const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',rain:query.get('rain')==='1',cam:query.get('cam')}
@@ -61,9 +62,11 @@ async function start(){
   const zebra=createZebra()
   /** The player as the others see him: on foot, or as fast and as wide as a scooter. */
   const me={x:0,z:-17.4,vx:0,vz:0}
-  const people=await createPeople(ctx,me,zebra)
+  let network:ReturnType<typeof online>|undefined
+  const nearby={...me}
+  const people=await createPeople(ctx,nearby,zebra)
   let ride:ReturnType<typeof createRide>|null=null
-  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[])],zebra)
+  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[]),...(network?.obstacles()??[])],zebra)
   parts.push(people,traffic)
   const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
@@ -119,6 +122,8 @@ async function start(){
     last=now
     const dt=Math.min(.1,state.frameMs/1000)
     time+=dt
+    network?.update(dt)
+    Object.assign(nearby,network?.avoid(me)??me)
     // Traffic first: the camera must see where the buses are now, not where they were.
     for(const part of parts) part.update?.(dt,time)
     follow(traffic.solids)
@@ -156,7 +161,11 @@ async function start(){
     // The first frames stall while the graphics chip prepares each material. Stay on the loading screen until they flow.
     if(!state.ready){
       smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
-      if(smooth>=20||now-begun>20000){output.value='';state.ready=true}
+      if(smooth>=20||now-begun>20000){
+        output.value='';state.ready=true
+        network=online(ctx,people,riding,player,person,patch,audio)
+        Object.defineProperty(state,'online',{enumerable:true,get:network.read})
+      }
     }
     if(!query.has('scale')&&!document.hidden&&state.ready){
       total+=state.frameMs;count++

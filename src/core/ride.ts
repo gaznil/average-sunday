@@ -13,6 +13,7 @@ import {freeScooters} from '../world/street/placements'
 import {scooterParts} from '../world/street/vehicles'
 import {dress,helmet,LAMPS,lights,OWN,type Traffic} from '../world/traffic'
 import {cue} from '../audio'
+import type {Point,Pose} from '../online/protocol'
 
 const TOP=11.5,GAS=3.1,BRAKE=6.5,BACK=1.2
 /** Distance between the axles, and from the middle to the rear one. */
@@ -43,6 +44,8 @@ export type Phase='foot'|'on'|'riding'|'off'
 export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<number>,me:Walker,actor:Actor,input:Controls,view:Chase,
   traffic:Traffic,people:readonly {x:number,z:number}[]){
   const {scene,look}=ctx
+  const taken=new Set<Scooter>(),hidden=new Set<Scooter>()
+  let request:((index:number)=>void)|null=null,seat=0
   const scooters:Scooter[]=freeScooters.map(({x,y=0,z,yaw})=>{
     const body=world.createCollider(R.ColliderDesc.cuboid(HALF.x,HALF.y,HALF.z))
     loose.add(body.handle)
@@ -101,9 +104,13 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const steering=(s:Scooter)=>new T.Matrix4().makeTranslation(HEADSET).multiply(turn.makeRotationAxis(AXIS,s.steer*.6)).multiply(new T.Matrix4().makeTranslation(-HEADSET.x,-HEADSET.y,-HEADSET.z))
   function draw(){
     scooters.forEach((s,i)=>{
+      if(hidden.has(s)){
+        for(const mesh of [frame,front,patch,lamp]) mesh.setMatrixAt(i,none)
+        return
+      }
       poseOf(s,m)
       frame.setMatrixAt(i,m)
-      lamp.setMatrixAt(i,s===mine&&phase!=='off'?m:none)
+      lamp.setMatrixAt(i,(s===mine&&phase!=='off')||taken.has(s)?m:none)
       patch.setMatrixAt(i,new T.Matrix4().compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(s.pitch,s.yaw,0,'YXZ')),one))
       front.setMatrixAt(i,m.clone().multiply(steering(s)))
     })
@@ -226,6 +233,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const nearest=()=>{
     let best:Scooter|null=null,range=Infinity
     for(const s of scooters){
+      if(taken.has(s)) continue
       // From the nearest point of the scooter's length, not from its middle.
       const dx=me.p.x-s.x,dz=me.p.z-s.z,along=T.MathUtils.clamp(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw),-.7,.7)
       const d=Math.hypot(dx-Math.sin(s.yaw)*along,dz-Math.cos(s.yaw)*along)
@@ -289,31 +297,83 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function use(){
     if(phase==='foot'){
       const {scooter,range}=nearest()
-      if(scooter&&range<REACH) mount(scooter)
+      if(scooter&&range<REACH){
+        if(request) request(scooters.indexOf(scooter))
+        else mount(scooter)
+      }else if(scooters.some(s=>taken.has(s)&&Math.hypot(s.x-me.p.x,s.z-me.p.z)<2.3)) say('Somebody just took it')
     }else if(phase==='riding') leaving=!leaving
   }
   window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()
     if(ev.code==='KeyH'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase==='riding'&&mine) cue('horn',mine)})
 
+  function fitHat(body:Actor,h:T.Mesh,s:Scooter){
+    body.root.updateMatrixWorld(true)
+    h.quaternion.copy(body.root.quaternion).multiply(q.setFromEuler(e.set(0,0,-s.lean*LEVEL,'YXZ')))
+    body.head.getWorldPosition(h.position).add(at.set(0,.058,.02).applyQuaternion(h.quaternion))
+  }
+
   const grips=[new T.Vector3(),new T.Vector3()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
-  function sit(s:Scooter,dt:number,t:number){
+  function sit(s:Scooter,dt:number,t:number,body=actor,rest=down,acceleration=push){
+    if(body===actor) seat=t
     poseOf(s,seated)
     toTurn.setFromRotationMatrix(seated)
-    seatAt.copy(SEAT).sub(actor.hips).applyMatrix4(seated)
-    const {root}=actor
+    seatAt.copy(SEAT).sub(body.hips).applyMatrix4(seated)
+    const {root}=body
     if(t>=1){root.position.copy(seatAt);root.quaternion.copy(toTurn)}
     const bar=steering(s).premultiply(seated)
     for(const i of [0,1]) grips[i].set(i?-.29:.29,1.055,.3).applyMatrix4(bar)
     for(const i of [0,1]) board[i].set(i?-.115:.115,.425,.06).applyMatrix4(seated)
     foot.set(.36,.1,.02).applyMatrix4(seated)
     foot.y=(floor(foot.x,s.y+.4,foot.z)?.y??s.y)+.1
-    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,board,foot,footDown:down*T.MathUtils.smoothstep(t,.6,1),
-      crouch:.3*t+T.MathUtils.clamp(push*.02,-.09,.07)}
+    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,board,foot,footDown:rest*T.MathUtils.smoothstep(t,.6,1),
+      crouch:.3*t+T.MathUtils.clamp(acceleration*.02,-.09,.07)}
   }
 
   return {
     scooters,use,
+    get seat(){return seat},
+    share(ask:typeof request){
+      request=ask
+      if(!ask){
+        for(const s of taken){
+          Object.assign(s,s.home,{v:0,lean:.08,pitch:0,steer:.25})
+          s.body.setEnabled(true);settle(s)
+        }
+        taken.clear();hidden.clear()
+      }
+    },
+    grant(index:number){
+      if(index<0){say('Somebody just took it');return}
+      if(phase==='foot') mount(scooters[index])
+    },
+    park(bikes:(Point|null)[]){
+      bikes.forEach((p,i)=>{
+        const s=scooters[i]
+        if(s===mine) return
+        if(!p){
+          taken.add(s);hidden.add(s);s.body.setEnabled(false)
+          return
+        }
+        taken.delete(s);hidden.delete(s)
+        Object.assign(s,p,{v:0,lean:.08,pitch:0,steer:.25,boxed:false})
+        s.body.setEnabled(true);settle(s)
+      })
+    },
+    remote(index:number,p:Pose){
+      const s=scooters[index]
+      if(!taken.has(s)) return
+      hidden.delete(s)
+      const {x,y,z,yaw,steer,lean,pitch,v}=p
+      Object.assign(s,{x,y,z,yaw,steer,lean,pitch,v})
+    },
+    makeHat:()=>hat.clone(),
+    passenger(index:number,p:Pose,body:Actor,helmet:T.Mesh,dt:number){
+      const s=scooters[index]
+      body.animate(dt,sit(s,dt,p.seat,body,Math.abs(p.v)<.7?1:0,0))
+      helmet.visible=p.seat>.75
+      if(helmet.visible) fitHat(body,helmet,s)
+    },
     /** Throttle and brake, 0 to 1, for the engine sound. */
     pedals,
     get phase(){return phase},get mine(){return mine},get moved(){return moved},get engine(){return engine},
@@ -330,7 +390,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     /** What drivers have to mind besides the player on foot. */
     *obstacles():Generator<{x:number,z:number,r:number,v:number,vx:number,vz:number}>{
       for(const s of scooters){
-        if(s!==mine&&!surfaceAt(s.x,s.z)?.startsWith('asphalt')) continue
+        if(hidden.has(s)) continue
+        if(s!==mine&&!taken.has(s)&&!surfaceAt(s.x,s.z)?.startsWith('asphalt')) continue
         for(const d of [-.6,0,.6]) yield {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,r:.75,v:Math.abs(s.v),vx:Math.sin(s.yaw)*s.v,vz:Math.cos(s.yaw)*s.v}
       }
     },
@@ -338,7 +399,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     update(dt:number){
       noteFor-=dt
       // A scooter left on the road, or in a corner with no way out, goes back to its place once nobody is near. Traffic would wait behind it for ever.
-      for(const s of scooters) if(s!==mine){
+      for(const s of scooters) if(!request&&s!==mine){
         s.left+=dt
         if(s.left>20&&(s.boxed||surfaceAt(s.x,s.z)==='asphalt')&&Math.hypot(s.x-me.p.x,s.z-me.p.z)>30&&Math.hypot(s.home.x-me.p.x,s.home.z-me.p.z)>8){
           Object.assign(s,s.home,{lean:.08,steer:.25,pitch:0,v:0,boxed:false})
@@ -396,11 +457,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       }else if(phase==='riding') actor.animate(dt,sit(s,dt,1))
       if(phase!=='foot') me.p.set(s.x,s.y,s.z)
       hat.visible=phase==='riding'||(phase==='on'&&t>.75)||(phase==='off'&&t<.2)
-      if(hat.visible){
-        actor.root.updateMatrixWorld(true)
-        hat.quaternion.copy(root.quaternion).multiply(q.setFromEuler(e.set(0,0,-s.lean*LEVEL,'YXZ')))
-        actor.head.getWorldPosition(hat.position).add(at.set(0,.058,.02).applyQuaternion(hat.quaternion))
-      }
+      if(hat.visible) fitHat(actor,hat,s)
       // The view comes round behind the rider, unless the mouse holds it.
       input.look.idle+=dt
       const behind=Math.PI-s.yaw,L=input.look

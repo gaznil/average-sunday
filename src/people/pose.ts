@@ -44,6 +44,13 @@ export function createPose(actor:Actor,person:Walker) {
   const up = new T.Vector3(0,1,0);
   const locks=feet.map(()=>({point:new T.Vector3(),held:false}));
   const hand=actor.skeleton.getBoneByName("Bip01_R_Hand")!;
+  const left=actor.skeleton.getBoneByName("Bip01_L_Hand")!;
+  const face=["MJaw","LInnerEyebrow","RInnerEyebrow","LMouthCorner","RMouthCorner"].map(name=>{
+    const bone=actor.skeleton.getBoneByName("Bip01_"+name)!;
+    return {bone,rest:bone.position.clone()};
+  });
+  const cleanHead=new T.Quaternion(),lift=new T.Vector3();
+  let expressive=false;
   const grip=new T.Vector3();
   // The mocap's left and right contacts have different heel-strike times.
   const windows=person.routine.body<7 ? [[.70,1.16],[.19,.65]] : [[.22,.71],[.74,1.22]];
@@ -70,7 +77,13 @@ export function createPose(actor:Actor,person:Walker) {
     current.weight=blend*(1-gait);
     walking.weight=gait;
     walking.timeScale=dt ? (distance/actor.scale)*clip.duration/(stride*dt) : 0;
+    if(expressive){
+      head.quaternion.copy(cleanHead);
+      for(const f of face) f.bone.position.copy(f.rest);
+      expressive=false;
+    }
     mixer.update(dt);
+    cleanHead.copy(head.quaternion);
     const stance=contacts(walking.time/clip.duration);
     for(const [i,foot] of feet.entries()) {
       const lock=locks[i], weight=stance[i]*gait;
@@ -84,12 +97,35 @@ export function createPose(actor:Actor,person:Walker) {
     }
     const dx=player.x-person.x,dz=player.z-person.z;
     const dist=Math.hypot(dx,dz);
-    const localFacing=angleDelta(Math.atan2(dx,dz),person.yaw);
+    const localFacing=angleDelta(Math.atan2(dx,dz),actor.root.rotation.y);
     const target=dist<3 && Math.abs(localFacing)<2.2 ? T.MathUtils.clamp(localFacing,-.72,.72)*(1-dist/3)*1.35 : 0;
     gaze=T.MathUtils.damp(gaze,target,5,dt);
     if (Math.abs(gaze)>.001) {
       neckAxis.copy(up).applyQuaternion(head.getWorldQuaternion(inverse).invert());
       head.quaternion.multiply(q.setFromAxisAngle(neckAxis,gaze));
+    }
+    const g=person.gesture,t=g.speech;
+    if(t>0){
+      expressive=true;
+      const weight=Math.min(1,t*6,Math.max(0,(2.7-t)*3));
+      const smile=g.mood==="joking"?1:g.mood==="kind"?.5:-.45;
+      const brow=g.mood==="annoyed"?-1:g.mood==="worried"?1:.4;
+      head.rotateZ(weight*smile*.13);
+      head.rotateX(weight*(.055*Math.sin(t*(smile>0?9:5))-.08*brow));
+      for(let i=0;i<face.length;i++){
+        const {bone,rest}=face[i];
+        const dy=i===0?-.009*Math.abs(Math.sin(t*13)):i<3?.005*brow:.006*smile;
+        lift.copy(up).applyQuaternion(bone.parent!.getWorldQuaternion(inverse).invert());
+        bone.position.copy(rest).addScaledVector(lift,dy*weight/actor.scale);
+      }
+      if(!g.reach&&!person.routine.prop){
+        grip.set(.34,1.12+.18*brow+.08*Math.sin(7*t),.38).divideScalar(actor.scale);
+        solveLimb(left,actor.root.localToWorld(grip),weight*.8);
+      }
+    }
+    if(g.reach){
+      solveLimb(left,actor.root.localToWorld(grip.set(.19,1.29,.64).divideScalar(actor.scale)),g.reach);
+      if(!person.routine.prop) solveLimb(hand,actor.root.localToWorld(grip.set(-.19,1.29,.64).divideScalar(actor.scale)),g.reach);
     }
     if(actor.grip) solveLimb(hand,head.localToWorld(grip.copy(actor.grip)),1);
   }};

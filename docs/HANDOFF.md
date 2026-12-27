@@ -11,7 +11,7 @@ as close to the exact real place as we can get. Target: playable by the morning 
 **Going live needs the owner's own yes in the morning.** So do merging to `main`, force-push, deleting anything, and paid credits.
 
 ### Done: joined on `realism-1` and pushed
-Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. The walk-in tea shop (hotel part 1) is joined too. Last full check, before the tea shop: every check passed; after it: types, all offline checks and the hotel check passed, sound, online and play still have to be run again.
+Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. The walk-in tea shop (hotel part 1) is joined too. Last full check, before the tea shop: every check passed; after it: types, offline, hotel, sound, online and play (walk, view, stuck, ride 1) passed again.
 **Speed, measured 28 December 00:40:** riding on High 41 to 43 frames a second (99.8% of frames in time, 270 draw calls, 1.16 million triangles), on Medium 53 (221 draw calls). The 55.8 noted earlier was with Medium, chosen by the game itself. The tea shop costs nothing while riding (41.9 without it). Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
 
 ### Half done: each on its own branch, not joined

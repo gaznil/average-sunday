@@ -98,6 +98,8 @@ async function ride(page,only=0){
       placed=await page.evaluate(([x,z])=>window.__SUNDAY__.place(x,z),[home.x+Math.sin(a)*r,home.z+Math.cos(a)*r])
       if(!placed) continue
       const t=Date.now()
+      // Let the game notice the new place first, or the offer is still the one from before.
+      await page.waitForTimeout(150)
       let s=await see()
       while(!s.offer?.ready&&Date.now()-t<6000){
         await page.evaluate(h=>{window.__SUNDAY__.game.input.look.heading=h},Math.atan2(home.x-s.p[0],-(home.z-s.p[2])))
@@ -109,7 +111,10 @@ async function ride(page,only=0){
     }
     assert(placed,'Never reached scooter '+i)
     await key.press('e')
-    await page.waitForFunction(()=>window.__SUNDAY__.phase==='riding',null,{timeout:3000})
+    const asked=Date.now()
+    await page.waitForFunction(()=>window.__SUNDAY__.phase==='riding',null,{timeout:3000}).catch(async()=>{
+      throw Error('E did not start ride '+(i+1)+': '+JSON.stringify({...await see(),frameMs:(await read(page)).frameMs,waited:Date.now()-asked}))
+    })
     const park=random(0,6.28),began=Date.now()
     const track=[]
     let backed=0,next=0,arc=0,last=null,best=0,progress=Date.now(),blind=0,reads=0,top=0,back=0

@@ -43,7 +43,9 @@ try{
   await build({logLevel:'error'})
   console.log('Build passed')
   await start()
-  const jobs=await Promise.allSettled([protocol(origin),browsers(origin,stop,start)])
+  const jobs=[]
+  // One after the other: both fill the same rooms.
+  for(const part of [()=>protocol(origin),()=>browsers(origin,stop,start)]) jobs.push(...await Promise.allSettled([part()]))
   const errors=jobs.filter(j=>j.status==='rejected').map(j=>j.reason)
   const failure=await typecheck
   if(failure) errors.push(failure)

@@ -28,8 +28,8 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 | Job | Who | Where | Brief |
 | --- | --- | --- | --- |
 | Speed test | Astra | `.worktrees/astra`, branch `speed-test` | [01](briefs/01-speed-test.md) |
-| Real map into roads and buildings | Sol | `.worktrees/sol`, branch `map-geometry` | [02](briefs/02-map-geometry.md) |
-| Target picture | Claude, drawn with Codex image generation | `refs/target/` when chosen | Photo `circle-2022` is the camera |
+| Real map into roads and buildings | Sol | **Done, merged.** Open points in [MAP-DATA.md](MAP-DATA.md) | [02](briefs/02-map-geometry.md) |
+| Target picture | Claude, drawn with Codex image generation | `refs/target/circle-evening.jpg`, **waiting for the owner's yes** | [03](briefs/03-target-picture.md) |
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
 from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.

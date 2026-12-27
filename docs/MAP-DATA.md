@@ -30,3 +30,15 @@ Sources: [Google Maps Platform terms](https://cloud.google.com/maps-platform/ter
 [World Explorer](https://github.com/axieyangb/world-explorer) (MIT) builds any place on Earth from open map data. Tested at
 Kannur on 27 December 2026 on an Intel Iris Xe laptop: the town and Caltex junction are recognisable from above, but it ran at about
 7 fps on foot, with plain surfaces at street level. Lesson: use the same data for one small area only, and hand-finish it.
+
+## Built from it (27 December 2026)
+`src/world/map/` and `src/world/buildings/`: roads, circle, kerbs, footpaths and 52 building shells, 4,794 triangles.
+Checks: `node tools/map/check.mjs`. Top view: `node tools/map/preview.mjs`, written to `captures/map/top.svg`.
+
+**Still to settle, needs a photo match or somebody who knows the junction**
+- Which way the main photo (`circle-2022`) looks. The blue and yellow canopy fits Bharat Petroleum, mapped southwest of the circle
+  near (-37, 71), and the photo's own location is just west of the circle. So it probably looks **south**, with the white corner
+  building being way 532550301. Sol guessed east. The zebra crossing placed at (18, 25) depends on this.
+- Indian Coffee House overlapped the road by 15.6 m2 before trimming, so that road edge is probably wrong.
+- Missing from the map: the canopy, the unfinished tower, the half-built frame behind the office wall.
+- Wall height of the island (0.65 m) and the kerb lines of the small traffic islands are estimates.

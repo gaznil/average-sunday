@@ -1,6 +1,70 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Average Sunday · Caltex</title><link rel="icon" href="data:,">
-<style>body{margin:0;background:#252929;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100vh;touch-action:none}a{position:absolute;bottom:0;right:0;background:#0009;color:white;padding:3px;font-size:11px}output{position:absolute;inset:45% 0 auto;text-align:center;pointer-events:none}</style></head>
-<body><canvas></canvas><output>Loading Caltex…</output><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-<script type="module" src="/src/core/main.ts"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Average Sunday · Caltex</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;height:100%;background:#14110e;color:#fff;font:14px system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  .osm{position:fixed;bottom:4px;right:6px;z-index:5;background:#14110e99;color:#ffffffaa;padding:3px 7px;border-radius:8px;font-size:11px;text-decoration:none}
+  .osm:hover{color:#fff}
+  #intro{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+    background:radial-gradient(ellipse 70% 55% at 50% 48%,rgba(255,176,46,.13) 0%,rgba(20,17,14,.96) 58%,#14110e 100%);
+    transition:opacity .55s cubic-bezier(.22,1,.36,1),visibility .55s;
+  }
+  #intro[hidden]{display:none}
+  #intro.intro-done{opacity:0;visibility:hidden;pointer-events:none}
+  .intro-off #intro{display:none}
+  .intro-inner{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;animation:introRise .9s cubic-bezier(.22,1,.36,1) both}
+  .intro-place{margin:0 0 14px;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .intro-title{margin:0;font:300 clamp(36px,6.4vw,72px)/1.02 system-ui,-apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+  .intro-bar{margin:28px 0 16px;width:min(220px,54vw);height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+  .intro-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:44%;border-radius:2px;background:#ffb02e;animation:introSweep 1.5s cubic-bezier(.4,0,.2,1) infinite}
+  output{display:block;min-height:18px;font:500 12px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.52);max-width:86vw}
+  .intro-off output{position:fixed;inset:45% 0 auto;text-align:center;pointer-events:none;z-index:30}
+  .intro-skip{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);font:500 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.36);pointer-events:none}
+  @keyframes introRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes introSweep{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+  @media (prefers-reduced-motion:reduce){
+    #intro,.intro-inner,.intro-bar::after{animation:none!important;transition:none!important}
+    .intro-bar::after{width:60%;left:20%}
+  }
+</style>
+<script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const off = (q.get('off') || '').split(',');
+    if (off.includes('menu') || q.get('cam')) {
+      document.documentElement.classList.add('intro-off');
+      return;
+    }
+    window.__INTRO_START__ = performance.now();
+    window.__INTRO_SKIP__ = false;
+    const skip = () => {
+      window.__INTRO_SKIP__ = true;
+      const el = document.getElementById('intro');
+      if (el && window.__SUNDAY__ && window.__SUNDAY__.ready) el.hidden = true;
+    };
+    window.addEventListener('keydown', skip, {passive: true});
+    window.addEventListener('pointerdown', skip, {passive: true});
+  })();
+</script>
+</head>
+<body>
+<canvas></canvas>
+<div id="intro" role="status" aria-live="polite">
+  <div class="intro-inner">
+    <p class="intro-place">Kannur · Kerala</p>
+    <h1 class="intro-title">Average Sunday</h1>
+    <div class="intro-bar" aria-hidden="true"></div>
+    <output>Loading Caltex…</output>
+  </div>
+  <span class="intro-skip">Press any key to skip</span>
+</div>
+<a class="osm" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+<script type="module" src="/src/core/main.ts"></script>
+</body>
+</html>

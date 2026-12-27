@@ -20,7 +20,10 @@ export async function run(test,options={}){
     page.on('pageerror',e=>errors.push(e.stack))
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
     const check=()=>{if(errors.length)throw Error(errors.join('\n'))}
-    await page.goto('http://127.0.0.1:5182/?'+new URLSearchParams(options))
+    const query={off:'menu',...options}
+    if(!query.off) delete query.off
+    const search=new URLSearchParams(query).toString()
+    await page.goto('http://127.0.0.1:5182/'+(search?'?'+search:''))
     await page.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error)
     check()
     await mkdir('captures',{recursive:true})

@@ -1,222 +1,987 @@
 // The player's body: idle, walk and run share one step rhythm; on the scooter the hands and the resting foot are placed each frame.
+// Reuses Rocketbox avatars and Kerala clothes from src/people/ with a single pre-compiled material so live customization never stalls.
 import * as T from 'three/webgpu'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {attribute, float, materialColor, materialRoughness, mix, smoothstep, texture, uniform, uv, vec3, vec4} from 'three/tsl'
 import {inPlace} from '../people/pose'
 import {solveLimb} from '../people/feet'
+import {makeLoader} from '../people/models'
+import {fabricGeometry, fitCloth, shoulderDrape, waistRoll, type Fit, type Girth} from '../people/clothes'
+import type {Garment} from '../people/routines'
 import {reach} from '../world/traffic/rider'
 import {SHADOW_ONLY} from '../look/light'
-import {attribute,float,materialColor,materialRoughness,mix,smoothstep,uniform,uv,vec3,vec4} from 'three/tsl'
 import recorded from './run.json'
+import {
+  AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, SKIN_TONES, TOP_COLORS,
+  encodeAvatar, garmentOf, loadSavedAvatar, normalizeAvatar, saveAvatar, type Avatar,
+} from './avatar'
 
-export const WALK=1.55,RUN=4.2
+// deno-lint-ignore no-explicit-any
+type Node = any
+
+export const WALK = 1.55, RUN = 4.2
 /** Where in the walk the left foot swings past the right one. The recorded run starts there. */
-const PASSING=.42
+const PASSING = .42
 
 export interface Gait {
   /** Metres moved over the ground in this frame. */
-  distance:number
-  speed:number
+  distance: number
+  speed: number
   /** 0 on foot, 1 on the scooter. */
-  seat:number
+  seat: number
   /** The left and right grip in the world, while seated: X along the bar to the rider's left, Y up, Z the way the fingers point. */
-  grips?:readonly [T.Matrix4,T.Matrix4]
+  grips?: readonly [T.Matrix4, T.Matrix4]
   /** World place of the left foot when the scooter stands, and how firmly it is down. */
-  foot?:T.Vector3
-  footDown?:number
+  foot?: T.Vector3
+  footDown?: number
   /** World places of the ankles on the footboard. */
-  board?:readonly [T.Vector3,T.Vector3]
+  board?: readonly [T.Vector3, T.Vector3]
   /** Bends the back forward, radians. */
-  crouch?:number
+  crouch?: number
   /** Rolls the head, radians: riders keep their eyes level in a bend. */
-  level?:number
+  level?: number
 }
 
-function runClip(){
-  const {bones,hips,duration}=recorded
-  const times=hips.map((_,i)=>i*duration/(hips.length-1))
-  return new T.AnimationClip('run',duration,[
-    new T.VectorKeyframeTrack('Bip01_Pelvis.position',times,hips.flat()),
-    ...Object.entries(bones).map(([name,keys])=>new T.QuaternionKeyframeTrack(name+'.quaternion',times,keys)),
+const isSkinned = (o: T.Object3D): o is T.SkinnedMesh => (o as T.SkinnedMesh).isSkinnedMesh
+const getMat = (o: T.SkinnedMesh) => o.material as T.MeshStandardMaterial
+
+function runClip() {
+  const {bones, hips, duration} = recorded
+  const times = hips.map((_, i) => i * duration / (hips.length - 1))
+  return new T.AnimationClip('run', duration, [
+    new T.VectorKeyframeTrack('Bip01_Pelvis.position', times, hips.flat()),
+    ...Object.entries(bones).map(([name, keys]) => new T.QuaternionKeyframeTrack(name + '.quaternion', times, keys)),
   ])
 }
 
-export async function actor(){
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setPath('/assets/people/')
-  const [{scene:root},{animations}]=await Promise.all(['Male_Adult_08.mid','rocketbox-anims-male'].map(n=>loader.loadAsync(n+'.glb')))
-  return animateBody(root,animations,true)
+/** One body has light brown hair, too close to skin for the shader to tell apart. Dye it in the picture itself. */
+function darkenHair(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const picture = ctx.getImageData(x, y, size, size), d = picture.data
+  for (let i = 0; i < d.length; i += 4) {
+    const tone = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11
+    const keep = .2 + .8 * T.MathUtils.smoothstep(tone, 104, 132)
+    for (let j = 0; j < 3; j++) d[i + j] = T.MathUtils.lerp(tone, d[i + j], keep) * keep
+  }
+  ctx.putImageData(picture, x, y)
 }
 
-/** `wear`: gloves and jacket for the ride. Only for the player: a new material for everybody who arrives online would stop the picture for half a second. */
-export function animateBody(root:T.Object3D,animations:T.AnimationClip[],wear=false){
-  const find=(name:string)=>T.AnimationClip.findByName(animations,name)!
-  const bone=(name:string)=>root.getObjectByName('Bip01_'+name) as T.Bone
-  const mixer=new T.AnimationMixer(root)
-  const {clip,stride}=inPlace(find('walk'))
-  const run=runClip()
+/** Single expandable canvas atlas so all 8 Rocketbox bodies share one texture and one GPU pipeline. */
+function createPlayerAtlas() {
+  const columns = 8, rows = 4, tile = 256
+  const width = columns * tile, height = rows * tile
+  const slots = new Map<string, number>()
+  let ctx: CanvasRenderingContext2D | null = null
+  let atlas: T.Texture
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, tile, tile)
+    atlas = new T.CanvasTexture(canvas)
+  } else {
+    atlas = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)
+    atlas.needsUpdate = true
+  }
+  atlas.colorSpace = T.SRGBColorSpace
+  atlas.flipY = false
+  atlas.anisotropy = 4
+
+  function register(map: T.Texture | null, matName: string): number {
+    if (!map) return 0
+    const key = map.uuid
+    const existing = slots.get(key)
+    if (existing !== undefined) return existing
+    const idx = Math.min(columns * rows - 1, slots.size + 1)
+    slots.set(key, idx)
+    if (ctx && map.image) {
+      const x = (idx % columns) * tile, y = Math.floor(idx / columns) * tile
+      ctx.drawImage(map.image as CanvasImageSource, x + 4, y + 4, tile - 8, tile - 8)
+      if (/^f018_(head|opacity)/.test(matName)) darkenHair(ctx, x, y, tile)
+      atlas.needsUpdate = true
+    }
+    return idx
+  }
+
+  function uvOf(slot: number, u: number, v: number): [number, number] {
+    return [
+      ((slot % columns) * tile + 4 + u * (tile - 8)) / width,
+      (Math.floor(slot / columns) * tile + 4 + v * (tile - 8)) / height,
+    ]
+  }
+  return {atlas, register, uvOf}
+}
+
+type PlayerAtlas = ReturnType<typeof createPlayerAtlas>
+
+/** One pre-compiled WebGPU material for body, shirt/jacket, trousers/mundu, cap, riding gloves, and helmet. */
+function createPlayerMaterial(atlas: T.Texture) {
+  const m = new T.MeshStandardNodeMaterial({name: 'Player avatar', roughness: .88, metalness: 0, side: T.DoubleSide})
+  const skinU = uniform(new T.Color(SKIN_TONES[3].color))
+  const hairU = uniform(new T.Color(HAIR_TONES[0].color))
+  const topU = uniform(new T.Color(TOP_COLORS[0].color))
+  const pantsU = uniform(new T.Color(BOTTOM_STYLES[0].color))
+  const detailU = uniform(new T.Color('#ffffff'))
+  const jacketU = uniform(0)
+  const glovesU = uniform(0)
+  const helmetU = uniform(new T.Color(HELMET_COLORS[0].color))
+  const stripeU = uniform(new T.Color(HELMET_COLORS[0].stripe))
+
+  const skin: Node = skinU, hair: Node = hairU, topCol: Node = topU, pantsCol: Node = pantsU
+  const detail: Node = detailU, jacketAmt: Node = jacketU, gloves: Node = glovesU
+  const helmetCol: Node = helmetU, stripeCol: Node = stripeU
+
+  const sample: Node = texture(atlas, uv())
+  const rgb: Node = sample.rgb
+  const role: Node = attribute('role', 'vec3')
+  const zone: Node = attribute('zone', 'vec3')
+  const glv: Node = attribute('glove', 'vec3')
+  const fabric: Node = attribute('colour', 'vec3')
+  const sewn: Node = attribute('sewn', 'float')
+
+  const tone: Node = rgb.dot(vec3(.29, .57, .14))
+  const warm: Node = smoothstep(.018, .09, rgb.r.sub(rgb.b))
+    .mul(smoothstep(.008, .045, rgb.r.sub(rgb.g)))
+    .mul(smoothstep(.008, .055, rgb.g))
+    .mul(float(1).sub(smoothstep(.22, .55, rgb.r.sub(rgb.g))))
+  const skinMask: Node = warm.mul(role.x)
+  const hairMask: Node = float(1).sub(smoothstep(.013, .16, tone)).mul(role.y).mul(float(1).sub(skinMask))
+  const clothMask: Node = role.z.mul(float(1).sub(skinMask))
+  const topMask: Node = clothMask.mul(zone.x)
+  const pantsMask: Node = clothMask.mul(zone.y)
+
+  const weave: Node = (uv() as Node).mul(360).fract().sub(.5).abs()
+  const weaveTex: Node = weave.x.add(weave.y).mul(.5).add(.84)
+
+  const shirtDye: Node = topCol.mul(tone.mul(1.12).add(.54))
+  // Jacket: deeper structured fabric with contrast collar, placket and shoulder trim.
+  const jacketDye: Node = mix(topCol.mul(.84), topCol.mul(.38), zone.z).mul(tone.mul(1.16).add(.44)).mul(weaveTex)
+  const upperDye: Node = mix(shirtDye, jacketDye, jacketAmt)
+  const lowerDye: Node = pantsCol.mul(tone.mul(1.06).add(.48))
+
+  let dyed: Node = mix(rgb, upperDye, topMask.mul(.92))
+  dyed = mix(dyed, lowerDye, pantsMask.mul(.92))
+  dyed = mix(dyed, skin.mul(tone.mul(1.12).add(.63)), skinMask.mul(.88))
+  dyed = mix(dyed, hair.mul(tone.mul(2).add(.67)), hairMask.mul(.84))
+
+  // Riding gloves when on the scooter (wrist trim matches the helmet accent).
+  const onGlove: Node = smoothstep(.5, .56, glv.x).mul(gloves)
+  const gloveTrim: Node = smoothstep(.5, .56, glv.x).mul(smoothstep(.86, .8, glv.x))
+  const gloveWeave: Node = weave.x.add(weave.y).mul(.5).add(.75)
+  const gloveCol: Node = mix(
+    mix(vec3(.028, .03, .034), vec3(.078, .082, .088), smoothstep(.35, .8, glv.y)).mul(gloveWeave),
+    stripeCol,
+    gloveTrim,
+  )
+  const bodyCol: Node = mix(dyed, gloveCol, onGlove)
+
+  // sewn: 0 body, 1 sewn cloth & caps, 2 lower legs under mundu, 3 glossy helmet shell, 4 helmet stripe / inner liner.
+  const isCloth: Node = smoothstep(.5, 1.0, sewn)
+  const isLegs: Node = smoothstep(1.5, 2.0, sewn)
+  const isShell: Node = smoothstep(2.5, 3.0, sewn)
+  const isStripe: Node = smoothstep(3.5, 4.0, sewn)
+
+  const clothCol: Node = fabric.mul(detail)
+  const legsCol: Node = fabric.mul(skin).mul(.84)
+  const stripeMix: Node = mix(vec3(.055, .055, .06), stripeCol, fabric.r)
+
+  let finalCol: Node = mix(bodyCol, clothCol, isCloth)
+  finalCol = mix(finalCol, legsCol, isLegs)
+  finalCol = mix(finalCol, helmetCol, isShell)
+  finalCol = mix(finalCol, stripeMix, isStripe)
+  m.colorNode = vec4(finalCol, 1)
+
+  let rough: Node = mix(float(.88), float(.58), topMask.mul(jacketAmt))
+  rough = mix(rough, float(.62), onGlove)
+  rough = mix(rough, float(.88), isCloth)
+  rough = mix(rough, float(.74), isLegs)
+  rough = mix(rough, float(.19), isShell)
+  rough = mix(rough, mix(float(.88), float(.24), fabric.r), isStripe)
+  m.roughnessNode = rough
+  m.metalnessNode = mix(float(0), float(.09), isShell.mul(float(1).sub(isStripe)))
+  m.maskNode = sample.a.greaterThan(.35)
+
+  return {
+    material: m,
+    uniforms: {skinU, hairU, topU, pantsU, detailU, jacketU, glovesU, helmetU, stripeU},
+  }
+}
+
+/** Measure a body at one height, without its arms or hair (matches src/people/models.ts). */
+function girthOf(scene: T.Object3D, y: number): Girth {
+  const box = new T.Box3(), point = new T.Vector3()
+  scene.traverse(o => {
+    if (!isSkinned(o) || !getMat(o).name.endsWith('_body')) return
+    const joints = o.geometry.getAttribute('skinIndex'), weights = o.geometry.getAttribute('skinWeight')
+    for (let i = 0; i < joints.count; i++) {
+      let arm = 0
+      for (let j = 0; j < 4; j++) {
+        if (/UpperArm|Forearm|Hand|Finger/.test(o.skeleton.bones[joints.getComponent(i, j)]?.name ?? '')) arm += weights.getComponent(i, j)
+      }
+      o.getVertexPosition(i, point)
+      if (arm < .3 && Math.abs(point.y - y) < .035) box.expandByPoint(point)
+    }
+  })
+  const centre = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+  return {x: centre.x, z: centre.z, width: size.x / 2 + .008, depth: size.z / 2 + .008}
+}
+
+/** Ensure every geometry piece has the exact same attribute layout before merging. */
+function stampFabric(g: T.BufferGeometry, atlas: PlayerAtlas, sewnCode: number): T.BufferGeometry {
+  if (!g.getAttribute('normal')) g.computeVertexNormals()
+  const n = g.getAttribute('position').count
+  const [u0, v0] = atlas.uvOf(0, .5, .5)
+  const uvs = new Float32Array(n * 2)
+  for (let i = 0; i < n; i++) { uvs[i * 2] = u0; uvs[i * 2 + 1] = v0 }
+  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+  g.setAttribute('role', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
+  g.setAttribute('zone', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
+  g.setAttribute('glove', new T.Float32BufferAttribute(new Float32Array(n * 3), 3))
+  g.setAttribute('sewn', new T.Float32BufferAttribute(new Float32Array(n).fill(sewnCode), 1))
+  const col = g.getAttribute('color') as T.BufferAttribute | undefined
+  if (col) {
+    g.setAttribute('colour', col)
+    g.deleteAttribute('color')
+  } else if (!g.getAttribute('colour')) {
+    g.setAttribute('colour', new T.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3))
+  }
+  return g
+}
+
+function rigidSkin(g: T.BufferGeometry, bone: number, hex: string | [number, number, number]): T.BufferGeometry {
+  const c = Array.isArray(hex) ? hex : new T.Color(hex).toArray()
+  const n = g.getAttribute('position').count
+  const col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4)
+  for (let i = 0; i < n; i++) {
+    col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]
+    si[i * 4] = bone; sw[i * 4] = 1
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3))
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4))
+  g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4))
+  return g
+}
+
+function lowerLegsFor(skeleton: T.Skeleton, fit: Fit, female: boolean, atlas: PlayerAtlas): T.BufferGeometry[] {
+  const result: T.BufferGeometry[] = []
+  for (const s of ['L', 'R']) {
+    const knee = skeleton.getBoneByName(`Bip01_${s}_Calf`)!
+    const ankle = skeleton.getBoneByName(`Bip01_${s}_Foot`)!
+    const thigh = knee.parent as T.Bone
+    const a = ankle.getWorldPosition(new T.Vector3()), k = knee.getWorldPosition(new T.Vector3())
+    const top = fit.hem + .064
+    const f = T.MathUtils.clamp((top - a.y) / (k.y - a.y), 0, 1.24)
+    const axis = k.clone().sub(a)
+    const shade = female ? '#423d48' : '#fff9eb'
+    const unskinned = new T.LatheGeometry([
+      new T.Vector2(.034, 0), new T.Vector2(.037, f * .22), new T.Vector2(.048, f * .64), new T.Vector2(.049, f),
+    ], 10).scale(1, axis.length(), .91)
+      .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize()))
+      .translate(a.x, a.y, a.z)
+    const shin = rigidSkin(unskinned, skeleton.bones.indexOf(knee), shade)
+    const p = shin.getAttribute('position'), si = shin.getAttribute('skinIndex'), sw = shin.getAttribute('skinWeight')
+    for (let i = 0; i < p.count; i++) {
+      const w = T.MathUtils.smoothstep(p.getY(i), k.y - .1, k.y + .05) * .55
+      si.setY(i, skeleton.bones.indexOf(thigh)); sw.setX(i, 1 - w); sw.setY(i, w)
+    }
+    result.push(stampFabric(shin, atlas, female ? 1 : 2))
+    const foot = skeleton.bones.indexOf(ankle)
+    const sole = a.y - .083, z = a.z + .075
+    const shape = new T.SphereGeometry(1, 10, 6).scale(.049, .037, .118).translate(a.x, sole + .047, z)
+    result.push(stampFabric(rigidSkin(shape, foot, '#fff9eb'), atlas, 2))
+    const sandal = new T.BoxGeometry(.098, .016, .23).translate(a.x, sole + .011, z)
+    const strap = new T.CylinderGeometry(.054, .054, .026, 10, 1, true).rotateX(Math.PI / 2).scale(.92, .61, 1).translate(a.x, sole + .055, z + .035)
+    for (const part of [sandal, strap]) result.push(stampFabric(rigidSkin(part, foot, '#312b27'), atlas, 1))
+  }
+  return result
+}
+
+function buildBodyPieces(scene: T.Object3D, target: T.Skeleton, atlas: PlayerAtlas, fit?: Fit): T.BufferGeometry[] {
+  const pieces: T.BufferGeometry[] = []
+  const pelvisY = target.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3()).y
+  const neckY = target.getBoneByName('Bip01_Neck')!.getWorldPosition(new T.Vector3()).y
+  const waistY = pelvisY + .082
+  scene.traverse(o => {
+    if (!isSkinned(o)) return
+    const mat = getMat(o), isHead = mat.name.endsWith('_head'), isAlpha = mat.name.endsWith('_opacity')
+    const slot = atlas.register(mat.map, mat.name)
+    const g = o.geometry, pos = g.getAttribute('position'), sourceUV = g.getAttribute('uv')
+    const rawNormal = g.getAttribute('normal'), index = g.index!
+    const weights = g.getAttribute('skinWeight'), joints = g.getAttribute('skinIndex')
+    const indexMap = o.skeleton.bones.map(b => target.bones.findIndex(bone => bone.name === b.name))
+    const position: number[] = [], normals: number[] = [], texcoords: number[] = []
+    const roles: number[] = [], zones: number[] = [], glovesAttr: number[] = []
+    const newSkin: number[] = [], newWeights: number[] = [], indices: number[] = []
+    const vertex = new T.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      o.getVertexPosition(i, vertex)
+      position.push(vertex.x, vertex.y, vertex.z)
+      normals.push(rawNormal.getX(i), rawNormal.getY(i), rawNormal.getZ(i))
+      const ax = Math.abs(vertex.x), y = vertex.y
+      let hands = 0, fingers = 0, arms = 0, forearm = 0, torso = 0, foot = 0
+      for (let j = 0; j < 4; j++) {
+        const k = joints.getComponent(i, j), w = weights.getComponent(i, j)
+        const name = o.skeleton.bones[k]?.name ?? ''
+        newSkin.push(Math.max(0, indexMap[k]))
+        newWeights.push(w)
+        if (/Hand|Finger/.test(name)) hands += w
+        if (/Finger/.test(name)) fingers += w
+        if (/Clavicle|UpperArm|Forearm/.test(name)) arms += w
+        if (/Forearm/.test(name)) forearm += w
+        if (/Spine|Clavicle|UpperArm|Forearm/.test(name)) torso += w
+        if (/Foot|Toe/.test(name)) foot += w
+      }
+      const neck = T.MathUtils.smoothstep(y, neckY - .14, neckY + .02) * Number(ax < .17)
+      roles.push(
+        isHead ? 1 : isAlpha ? 0 : Math.max(hands, neck),
+        isHead || isAlpha ? 1 : 0,
+        isHead || isAlpha ? 0 : 1 - Math.max(hands, neck) * .9,
+      )
+      const isArm = T.MathUtils.smoothstep(arms, .22, .52)
+      const isShoe = foot > .45 || y < .11 ? 1 : 0
+      const aboveWaist = T.MathUtils.smoothstep(y, waistY - .03, waistY + .03)
+      const topZ = Math.max(isArm, aboveWaist) * (1 - hands) * (1 - isShoe)
+      const pantsZ = (1 - topZ) * (1 - isShoe) * (1 - hands)
+      const collar = T.MathUtils.smoothstep(y, neckY - .10, neckY - .02) * (1 - T.MathUtils.smoothstep(ax, .11, .16))
+      const placket = (1 - T.MathUtils.smoothstep(ax, .025, .055)) * Number(vertex.z > .04) * aboveWaist * (1 - isArm)
+      const cuff = T.MathUtils.smoothstep(forearm, .55, .85) * T.MathUtils.smoothstep(hands, .05, .35)
+      const trimZ = Math.min(1, Math.max(collar, placket * .85, cuff)) * topZ
+      zones.push(topZ, pantsZ, trimZ)
+      glovesAttr.push(hands, fingers, torso)
+      texcoords.push(...atlas.uvOf(slot, sourceUV.getX(i), sourceUV.getY(i)))
+    }
+    const cutoff = fit ? fit.waist - .024 : 0
+    const edges = new Map<number, number>()
+    function cut(a: number, b: number) {
+      const key = Math.min(a, b) * pos.count + Math.max(a, b)
+      const former = edges.get(key)
+      if (former !== undefined) return former
+      const t = (cutoff - position[a * 3 + 1]) / (position[b * 3 + 1] - position[a * 3 + 1])
+      const next = position.length / 3
+      edges.set(key, next)
+      const lerpArr = (arr: number[], stride: number) => {
+        for (let j = 0; j < stride; j++) arr.push(T.MathUtils.lerp(arr[a * stride + j], arr[b * stride + j], t))
+      }
+      lerpArr(position, 3); lerpArr(normals, 3); lerpArr(roles, 3)
+      lerpArr(zones, 3); lerpArr(glovesAttr, 3); lerpArr(texcoords, 2)
+      const influence = new Map<number, number>()
+      for (const [idx, amt] of [[a, 1 - t], [b, t]] as const) {
+        for (let j = 0; j < 4; j++) {
+          const joint = newSkin[idx * 4 + j], w = newWeights[idx * 4 + j] * amt
+          influence.set(joint, (influence.get(joint) ?? 0) + w)
+        }
+      }
+      const best = [...influence].sort((u, v) => v[1] - u[1]).slice(0, 4)
+      const sum = best.reduce((acc, j) => acc + j[1], 0) || 1
+      for (let j = 0; j < 4; j++) { newSkin.push(best[j]?.[0] ?? 0); newWeights.push((best[j]?.[1] ?? 0) / sum) }
+      return next
+    }
+    for (let i = 0; i < index.count; i += 3) {
+      const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+      if (!fit) { indices.push(...face); continue }
+      const clipped: number[] = []
+      for (let j = 0; j < 3; j++) {
+        const a = face[j], b = face[(j + 1) % 3], inside = position[a * 3 + 1] >= cutoff
+        if (inside) clipped.push(a)
+        if (inside !== (position[b * 3 + 1] >= cutoff)) clipped.push(cut(a, b))
+      }
+      for (let j = 2; j < clipped.length; j++) indices.push(clipped[0], clipped[j - 1], clipped[j])
+    }
+    const out = new T.BufferGeometry()
+    out.setIndex(indices)
+    out.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    out.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    out.setAttribute('uv', new T.Float32BufferAttribute(texcoords, 2))
+    out.setAttribute('skinIndex', new T.Uint16BufferAttribute(newSkin, 4))
+    out.setAttribute('skinWeight', new T.Float32BufferAttribute(newWeights, 4))
+    out.setAttribute('role', new T.Float32BufferAttribute(roles, 3))
+    out.setAttribute('zone', new T.Float32BufferAttribute(zones, 3))
+    out.setAttribute('glove', new T.Float32BufferAttribute(glovesAttr, 3))
+    out.setAttribute('colour', new T.Float32BufferAttribute(new Float32Array(position.length), 3))
+    out.setAttribute('sewn', new T.Float32BufferAttribute(new Float32Array(position.length / 3), 1))
+    pieces.push(out)
+  })
+  return pieces
+}
+
+interface HeadFit { cx: number; cz: number; browY: number; topY: number; rx: number; rz: number; bone: number }
+
+/** Measure exact skull dome in bind pose so caps and helmets fit every male and female body cleanly. */
+function measureHead(scene: T.Object3D, skeleton: T.Skeleton): HeadFit {
+  const head = skeleton.getBoneByName('Bip01_Head')!
+  const bone = skeleton.bones.indexOf(head)
+  const hPos = head.getWorldPosition(new T.Vector3())
+  const box = new T.Box3(), pt = new T.Vector3()
+  scene.traverse(o => {
+    if (!isSkinned(o) || getMat(o).name.endsWith('_opacity')) return
+    const joints = o.geometry.getAttribute('skinIndex'), weights = o.geometry.getAttribute('skinWeight')
+    for (let i = 0; i < joints.count; i++) {
+      let hw = 0
+      for (let j = 0; j < 4; j++) {
+        if (o.skeleton.bones[joints.getComponent(i, j)]?.name === 'Bip01_Head') hw += weights.getComponent(i, j)
+      }
+      if (hw < .5) continue
+      o.getVertexPosition(i, pt)
+      if (pt.y >= hPos.y - .02 && pt.y <= hPos.y + .25 && Math.abs(pt.x - hPos.x) < .13 && Math.abs(pt.z - hPos.z) < .15) {
+        box.expandByPoint(pt)
+      }
+    }
+  })
+  const c = box.isEmpty() ? hPos.clone().add(new T.Vector3(0, .1, 0)) : box.getCenter(new T.Vector3())
+  const s = box.isEmpty() ? new T.Vector3(.18, .2, .21) : box.getSize(new T.Vector3())
+  const topY = box.isEmpty() ? hPos.y + .19 : box.max.y
+  return {
+    cx: c.x,
+    cz: c.z,
+    topY,
+    browY: topY - .072,
+    rx: T.MathUtils.clamp(s.x * .5, .084, .106),
+    rz: T.MathUtils.clamp(s.z * .5, .094, .118),
+    bone,
+  }
+}
+
+/** Build a curved peak/brim strip pointing toward +Z. */
+function curvedPeak(cx: number, y: number, zStart: number, halfWidth: number, length: number, drop: number): T.BufferGeometry {
+  const cols = 12, rows = 4
+  const p: number[] = [], idx: number[] = []
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows
+    const w = halfWidth * (1 - v * v * .32)
+    for (let c = 0; c <= cols; c++) {
+      const u = (c / cols) * 2 - 1
+      const arch = (1 - u * u) * .014 * (1 - v * .35)
+      const curveZ = Math.cos(u * 1.15) * .022 * (1 - v * .5)
+      p.push(cx + u * w, y + arch - v * drop, zStart + curveZ + v * length)
+      if (r && c) {
+        const d = r * (cols + 1) + c, a = d - cols - 2, b = d - cols - 1, e = d - 1
+        idx.push(a, e, b, e, d, b)
+      }
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setIndex(idx)
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+/** Pre-builds the 3 cap styles + 1 open-face helmet skinned to `Bip01_Head` for one body. */
+function buildHeadwear(fit: HeadFit, atlas: PlayerAtlas) {
+  const {cx, cz, browY, rx, rz, bone} = fit
+
+  // 1. Cricket / baseball cap
+  const capDome = new T.LatheGeometry([
+    new T.Vector2(1.06, -.008), new T.Vector2(1.09, .018), new T.Vector2(1.02, .056),
+    new T.Vector2(.76, .088), new T.Vector2(.36, .103), new T.Vector2(0, .107),
+  ], 20).scale(rx, 1, rz).translate(cx, browY, cz - .006)
+  const capPeak = curvedPeak(cx, browY + .004, cz + rz * .72, rx * 1.06, .084, .019)
+  const capBtn = new T.CylinderGeometry(.009, .009, .006, 8).translate(cx, browY + .108, cz - .006)
+  const cap1 = mergeGeometries([
+    stampFabric(rigidSkin(capDome, bone, CAP_STYLES[1].color), atlas, 1),
+    stampFabric(rigidSkin(capPeak, bone, '#171a20'), atlas, 1),
+    stampFabric(rigidSkin(capBtn, bone, '#d89428'), atlas, 1),
+  ])!
+
+  // 2. Ribbed knit beanie
+  const beanieDome = new T.LatheGeometry([
+    new T.Vector2(1.08, -.026), new T.Vector2(1.13, -.016), new T.Vector2(1.14, .018),
+    new T.Vector2(1.06, .022), new T.Vector2(1.04, .062), new T.Vector2(.82, .098),
+    new T.Vector2(.44, .118), new T.Vector2(0, .125),
+  ], 24).scale(rx, 1, rz)
+  const bPos = beanieDome.getAttribute('position')
+  for (let i = 0; i < bPos.count; i++) {
+    const x = bPos.getX(i), z = bPos.getZ(i), a = Math.atan2(x, z)
+    const rib = 1 + Math.cos(a * 20) * .018
+    bPos.setX(i, x * rib + cx); bPos.setY(i, bPos.getY(i) + browY); bPos.setZ(i, z * rib + cz - .008)
+  }
+  beanieDome.computeVertexNormals()
+  const cap2 = stampFabric(rigidSkin(beanieDome, bone, CAP_STYLES[2].color), atlas, 1)
+
+  // 3. Flat cap
+  const flatTop = new T.LatheGeometry([
+    new T.Vector2(1.04, -.005), new T.Vector2(1.10, .022), new T.Vector2(1.08, .054),
+    new T.Vector2(.82, .074), new T.Vector2(.38, .082), new T.Vector2(0, .084),
+  ], 20).scale(rx * 1.04, 1, rz * 1.15).rotateX(.10).translate(cx, browY + .004, cz + .012)
+  const flatPeak = curvedPeak(cx, browY + .004, cz + rz * .80, rx * .92, .048, .016)
+  const cap3 = mergeGeometries([
+    stampFabric(rigidSkin(flatTop, bone, CAP_STYLES[3].color), atlas, 1),
+    stampFabric(rigidSkin(flatPeak, bone, '#3b3228'), atlas, 1),
+  ])!
+
+  // Open-face scooter helmet (sewn = 3 glossy shell, sewn = 4 accent stripe & dark liner/visor).
+  const hrX = rx + .040, hrZ = rz + .042, hy = browY + .008, hz = cz - .008
+  const shellDome = new T.LatheGeometry([
+    new T.Vector2(.92, -.02), new T.Vector2(.99, .012), new T.Vector2(1.01, .062),
+    new T.Vector2(.88, .112), new T.Vector2(.50, .148), new T.Vector2(0, .156),
+  ], 26).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+  const shellSkirt = new T.LatheGeometry([
+    new T.Vector2(.88, -.092), new T.Vector2(.98, -.072), new T.Vector2(1.01, -.022), new T.Vector2(1.0, .024),
+  ], 22, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+  const stripeBand = new T.LatheGeometry([
+    new T.Vector2(1.018, .018), new T.Vector2(1.028, .036), new T.Vector2(1.022, .052),
+  ], 26).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+  const browVisor = new T.LatheGeometry([
+    new T.Vector2(1.02, -.024), new T.Vector2(1.035, .016),
+  ], 18, -Math.PI * .34, Math.PI * .68).scale(hrX, 1, hrZ).rotateX(-.18).translate(cx, hy + .004, hz + .004)
+  const liner = new T.LatheGeometry([
+    new T.Vector2(.84, -.086), new T.Vector2(.91, -.02), new T.Vector2(.94, .015),
+  ], 20, Math.PI * .34, Math.PI * 1.32).scale(hrX, 1, hrZ).rotateX(-.22).translate(cx, hy, hz)
+
+  const helmetGeom = mergeGeometries([
+    stampFabric(rigidSkin(shellDome, bone, [1, 1, 1]), atlas, 3),
+    stampFabric(rigidSkin(shellSkirt, bone, [1, 1, 1]), atlas, 3),
+    stampFabric(rigidSkin(stripeBand, bone, [1, 1, 1]), atlas, 4),
+    stampFabric(rigidSkin(browVisor, bone, [0, 0, 0]), atlas, 4),
+    stampFabric(rigidSkin(liner, bone, [0, 0, 0]), atlas, 4),
+  ])!
+
+  return {caps: [null, cap1, cap2, cap3] as const, helmet: helmetGeom}
+}
+
+interface BodySource {
+  scene: T.Object3D
+  rig: T.SkinnedMesh
+  scale: number
+  sole: number
+  headFit: HeadFit
+  headwear: ReturnType<typeof buildHeadwear>
+  geometries: Map<string, T.BufferGeometry>
+  clips: T.AnimationClip[]
+}
+
+/** `wear`: gloves and jacket for the ride. Used by visitors.ts (wear=false) and standalone rigs. */
+export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wear = false, scale = 1) {
+  const find = (name: string) => T.AnimationClip.findByName(animations, name)!
+  const bone = (name: string) => root.getObjectByName('Bip01_' + name) as T.Bone
+  const mixer = new T.AnimationMixer(root)
+  const {clip, stride} = inPlace(find('walk'))
+  const run = runClip()
   root.updateMatrixWorld(true)
-  // The recorded hips are measured from the lowest toe. Our toe joint rests a little above the sole.
-  const lift=bone('L_Toe0').getWorldPosition(new T.Vector3()).y
-  const hipTrack=run.tracks[0]
-  for(let i=1;i<hipTrack.values.length;i+=3) hipTrack.values[i]+=lift
-  const [idle,walking,running,sitting]=[find('idle'),clip,run,find('sit_chair_idle')].map(c=>mixer.clipAction(c).play())
-  walking.timeScale=running.timeScale=sitting.timeScale=0
-  sitting.time=1
-  // Where the hips are, from the root, in the sitting pose.
-  for(const a of [idle,walking,running]) a.weight=0
+  // Measure lift in the rig's own unscaled space so the run pelvis track matches the sole.
+  const invScale = scale ? 1 / scale : 1
+  const toeWorld = bone('L_Toe0').getWorldPosition(new T.Vector3())
+  const lift = (toeWorld.y - root.position.y) * invScale
+  const hipTrack = run.tracks[0]
+  for (let i = 1; i < hipTrack.values.length; i += 3) hipTrack.values[i] += lift
+  const [idle, walking, running, sitting] = [find('idle'), clip, run, find('sit_chair_idle')].map(c => mixer.clipAction(c).play())
+  walking.timeScale = running.timeScale = sitting.timeScale = 0
+  sitting.time = 1
+  for (const a of [idle, walking, running]) a.weight = 0
   mixer.update(0)
   root.updateMatrixWorld(true)
-  const hips=bone('Pelvis').getWorldPosition(new T.Vector3())
-  const spine=bone('Spine'),hands=[bone('L_Hand'),bone('R_Hand')],leftFoot=bone('L_Foot'),feet=[leftFoot,bone('R_Foot')],head=bone('Head')
-  root.rotation.order='YXZ'
-  root.traverse(o=>{o.receiveShadow=o.castShadow=true;o.frustumCulled=false})
-  // The mixer writes a bone only when its clip moved it. Corrections made on top must be taken off again, or they add up.
-  const fingers=['L','R'].flatMap(s=>[0,1,2,3,4].flatMap(n=>['','1','2'].map(k=>bone(`${s}_Finger${n}${k}`))))
-  const neck=bone('Neck')
-  const corrected=[spine,neck,...fingers,...['L','R'].flatMap(s=>['UpperArm','Forearm','Hand'].map(n=>bone(`${s}_${n}`))),...['L','R'].flatMap(s=>['Thigh','Calf','Foot'].map(n=>bone(`${s}_${n}`)))]
-  const clean=corrected.map(b=>b.quaternion.clone())
-  // In the hand's own space: along the fingers, and from the little finger to the first one.
-  const palms=['L','R'].map((s,i)=>{
-    const f=new T.Vector3()
-    for(const n of [1,2,3,4]) f.add(bone(`${s}_Finger${n}`).position)
-    const length=f.multiplyScalar(.25).length(),z=f.clone().normalize()
-    const x=bone(`${s}_Finger1`).position.clone().sub(bone(`${s}_Finger4`).position).multiplyScalar(i?1:-1)
-    x.addScaledVector(z,-x.dot(z)).normalize()
-    return {length,back:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z)).invert()}
+  // Hips offset in world metres relative to the character's ground origin.
+  const hips = bone('Pelvis').getWorldPosition(new T.Vector3())
+  if (root.parent) root.parent.worldToLocal(hips)
+  const spine = bone('Spine'), hands = [bone('L_Hand'), bone('R_Hand')], leftFoot = bone('L_Foot'), feet = [leftFoot, bone('R_Foot')], head = bone('Head')
+  root.rotation.order = 'YXZ'
+  root.traverse(o => { o.receiveShadow = o.castShadow = true; o.frustumCulled = false })
+  const fingers = ['L', 'R'].flatMap(s => [0, 1, 2, 3, 4].flatMap(n => ['', '1', '2'].map(k => bone(`${s}_Finger${n}${k}`))))
+  const neck = bone('Neck')
+  const corrected = [
+    spine, neck, ...fingers,
+    ...['L', 'R'].flatMap(s => ['UpperArm', 'Forearm', 'Hand'].map(n => bone(`${s}_${n}`))),
+    ...['L', 'R'].flatMap(s => ['Thigh', 'Calf', 'Foot'].map(n => bone(`${s}_${n}`))),
+  ]
+  const clean = corrected.map(b => b.quaternion.clone())
+  const palms = ['L', 'R'].map((s, i) => {
+    const f = new T.Vector3()
+    for (const n of [1, 2, 3, 4]) f.add(bone(`${s}_Finger${n}`).position)
+    const length = f.multiplyScalar(.25).length(), z = f.clone().normalize()
+    const x = bone(`${s}_Finger1`).position.clone().sub(bone(`${s}_Finger4`).position).multiplyScalar(i ? 1 : -1)
+    x.addScaledVector(z, -x.dot(z)).normalize()
+    return {length, back: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, z.clone().cross(x), z)).invert()}
   })
-  /** How far each finger joint closes round a grip, radians. */
-  const CLOSE=[[0,0,0],...Array(4).fill([1.0,1.25,.7])]
-  const THUMB=[[.75,-.3,.6],[.75,-.55,.35],[.6,-.4,.7]] as const,still=new T.Quaternion()
-  const gripAt=new T.Vector3(),gripTurn=new T.Quaternion(),size=new T.Vector3(),along=new T.Vector3()
-  function hold(i:number,grip:T.Matrix4,k:number){
-    const hand=hands[i],palm=palms[i]
-    grip.decompose(gripAt,gripTurn,size)
-    // The wrist stays behind and a little above, so that the palm lies on the rubber.
-    gripAt.add(size.set(0,.043,-palm.length*.8).applyQuaternion(gripTurn))
-    reach(root,i?'R':'L',hand.getWorldPosition(target).lerp(gripAt,k))
-    hand.quaternion.slerp(bend.copy(gripTurn).multiply(palm.back).premultiply(hand.parent!.getWorldQuaternion(parent).invert()),k)
+  const CLOSE = [[0, 0, 0], ...Array(4).fill([1.0, 1.25, .7])]
+  const THUMB = [[.75, -.3, .6], [.75, -.55, .35], [.6, -.4, .7]] as const, still = new T.Quaternion()
+  const gripAt = new T.Vector3(), gripTurn = new T.Quaternion(), size = new T.Vector3(), along = new T.Vector3()
+  const target = new T.Vector3(), side = new T.Vector3(), parent = new T.Quaternion(), bend = new T.Quaternion(), worldQ = new T.Quaternion()
+
+  function hold(i: number, grip: T.Matrix4, k: number) {
+    const hand = hands[i], palm = palms[i]
+    grip.decompose(gripAt, gripTurn, size)
+    gripAt.add(size.set(0, .043, -palm.length * .8).applyQuaternion(gripTurn))
+    reach(root, i ? 'R' : 'L', hand.getWorldPosition(target).lerp(gripAt, k))
+    hand.quaternion.slerp(bend.copy(gripTurn).multiply(palm.back).premultiply(hand.parent!.getWorldQuaternion(parent).invert()), k)
     hand.updateMatrixWorld(true)
-    along.set(1,0,0).applyQuaternion(gripTurn)
-    CLOSE.forEach((joints,n)=>joints.forEach((angle:number,j:number)=>{
-      const f=fingers[i*15+n*3+j]
+    along.set(1, 0, 0).applyQuaternion(gripTurn)
+    CLOSE.forEach((joints, n) => joints.forEach((angle: number, j: number) => {
+      const f = fingers[i * 15 + n * 3 + j]
       f.parent!.getWorldQuaternion(parent).invert()
-      f.quaternion.premultiply(bend.setFromAxisAngle(side.copy(along).applyQuaternion(parent),angle*k))
+      f.quaternion.premultiply(bend.setFromAxisAngle(side.copy(along).applyQuaternion(parent), angle * k))
       f.updateMatrixWorld(true)
     }))
-    // The thumb goes round the other way: inwards under the bar.
-    THUMB.forEach(([x,y,z],j)=>{
-      const f=fingers[i*15+j],next=fingers[i*15+Math.min(2,j+1)]
+    THUMB.forEach(([x, y, z], j) => {
+      const f = fingers[i * 15 + j], next = fingers[i * 15 + Math.min(2, j + 1)]
       f.parent!.getWorldQuaternion(parent)
-      along.copy(j<2?next.position:f.position).normalize().applyQuaternion(f.quaternion).applyQuaternion(parent)
-      side.set(i?x:-x,y,z).normalize().applyQuaternion(gripTurn)
-      bend.setFromUnitVectors(along,side);bend.slerp(still.identity(),1-k)
+      along.copy(j < 2 ? next.position : f.position).normalize().applyQuaternion(f.quaternion).applyQuaternion(parent)
+      side.set(i ? x : -x, y, z).normalize().applyQuaternion(gripTurn)
+      bend.setFromUnitVectors(along, side); bend.slerp(still.identity(), 1 - k)
       f.quaternion.premultiply(parent).premultiply(bend).premultiply(parent.invert())
       f.updateMatrixWorld(true)
     })
   }
-  let phase=0,moving=0,crouch=0
-  const target=new T.Vector3(),side=new T.Vector3(),parent=new T.Quaternion(),bend=new T.Quaternion()
-  /** Bends a bone forward, about the body's own left-right line. */
-  function tilt(b:T.Bone,angle:number){
+
+  let phase = 0, moving = 0, crouch = 0
+  function tilt(b: T.Bone, angle: number) {
     b.parent!.getWorldQuaternion(parent).invert()
-    side.set(1,0,0).applyQuaternion(root.quaternion).applyQuaternion(parent)
-    b.quaternion.premultiply(bend.setFromAxisAngle(side,angle))
+    root.getWorldQuaternion(worldQ)
+    side.set(1, 0, 0).applyQuaternion(worldQ).applyQuaternion(parent)
+    b.quaternion.premultiply(bend.setFromAxisAngle(side, angle))
     b.updateMatrixWorld(true)
   }
-  function roll(b:T.Bone,angle:number){
+  function roll(b: T.Bone, angle: number) {
     b.parent!.getWorldQuaternion(parent).invert()
-    side.set(0,0,1).applyQuaternion(root.quaternion).applyQuaternion(parent)
-    b.quaternion.premultiply(bend.setFromAxisAngle(side,angle))
+    root.getWorldQuaternion(worldQ)
+    side.set(0, 0, 1).applyQuaternion(worldQ).applyQuaternion(parent)
+    b.quaternion.premultiply(bend.setFromAxisAngle(side, angle))
     b.updateMatrixWorld(true)
   }
-  // Through the rider's eyes only arms and legs are drawn. Head and back would stand in front of the lens, but still throw their shadow.
-  const whole:T.SkinnedMesh[]=[],limbs:T.SkinnedMesh[]=[]
-  root.traverse(o=>{if((o as T.SkinnedMesh).isSkinnedMesh) whole.push(o as T.SkinnedMesh)})
-  // Riding gloves: dark cloth, lighter fingers and a trim in the colour of the scooter at the wrist.
-  const gloves=uniform(0),dressed=new Map<T.Material,T.Material>()
-  if(wear) for(const mesh of whole){
-    const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),n=g.getAttribute('position').count,part=new Float32Array(n*3)
-    const names=mesh.skeleton.bones.map(b=>b.name)
-    for(let i=0;i<n;i++) for(let k=0;k<4;k++){
-      const name=names[bones.getComponent(i,k)],w=weights.getComponent(i,k)
-      if(/Hand|Finger/.test(name)) part[i*3]+=w
-      if(/Finger/.test(name)) part[i*3+1]+=w
-      if(/Spine|Clavicle|UpperArm|Forearm/.test(name)) part[i*3+2]+=w
+
+  const whole: T.SkinnedMesh[] = [], limbs: T.SkinnedMesh[] = []
+  root.traverse(o => { if (isSkinned(o)) whole.push(o) })
+  const gloves = uniform(0), dressed = new Map<T.Material, T.Material>()
+  if (wear) for (const mesh of whole) {
+    const g = mesh.geometry, bones = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight'), n = g.getAttribute('position').count, part = new Float32Array(n * 3)
+    const names = mesh.skeleton.bones.map(b => b.name)
+    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
+      const name = names[bones.getComponent(i, k)], w = weights.getComponent(i, k)
+      if (/Hand|Finger/.test(name)) part[i * 3] += w
+      if (/Finger/.test(name)) part[i * 3 + 1] += w
+      if (/Spine|Clavicle|UpperArm|Forearm/.test(name)) part[i * 3 + 2] += w
     }
-    g.setAttribute('glove',new T.BufferAttribute(part,3))
-    const old=mesh.material as T.MeshStandardMaterial
-    if(!dressed.has(old)){
-      const m=new T.MeshStandardNodeMaterial()
+    g.setAttribute('glove', new T.BufferAttribute(part, 3))
+    const old = mesh.material as T.MeshStandardMaterial
+    if (!dressed.has(old)) {
+      const m = new T.MeshStandardNodeMaterial()
       // deno-lint-ignore no-explicit-any
-      for(const key in old) if(!/^(uuid|id|type|version|is.*)$/.test(key)) try{(m as any)[key]=(old as any)[key]}catch{/* read only */}
-      const at:any=attribute('glove','vec3'),on:any=smoothstep(.5,.56,at.x).mul(gloves),trim:any=smoothstep(.5,.56,at.x).mul(smoothstep(.86,.8,at.x))
-      const weave:any=(uv() as any).mul(420).fract().sub(.5).abs(),cloth:any=weave.x.add(weave.y).mul(.5).add(.75),blend=mix as any
-      const glove:any=blend((blend(vec3(.028,.03,.034),vec3(.075,.078,.084),smoothstep(.35,.8,at.y)) as any).mul(cloth),vec3(.8,.3,.012),trim)
-      // A dark rain jacket down to the gloves. The folds of the shirt below still show through.
-      const own:any=(materialColor as any).rgb,jacket:any=smoothstep(.45,.52,at.z).mul(on.oneMinus()).mul(gloves)
-      const slate:any=(vec3 as any)(.05,.062,.085).mul(own.g.mul(1.5).add(.35)).mul(cloth)
-      m.colorNode=vec4(blend(blend(own,slate,jacket),glove,on),1)
-      m.roughnessNode=mix(materialRoughness as any,float(.62),on.max(jacket))
-      dressed.set(old,m)
+      for (const key in old) if (!/^(uuid|id|type|version|is.*)$/.test(key)) try { (m as any)[key] = (old as any)[key] } catch { /* read only */ }
+      const at: Node = attribute('glove', 'vec3'), on: Node = smoothstep(.5, .56, at.x).mul(gloves), trim: Node = smoothstep(.5, .56, at.x).mul(smoothstep(.86, .8, at.x))
+      const weave: Node = (uv() as Node).mul(420).fract().sub(.5).abs(), cloth: Node = weave.x.add(weave.y).mul(.5).add(.75), blend = mix as Node
+      const glove: Node = blend((blend(vec3(.028, .03, .034), vec3(.075, .078, .084), smoothstep(.35, .8, at.y)) as Node).mul(cloth), vec3(.8, .3, .012), trim)
+      const own: Node = (materialColor as Node).rgb, jacket: Node = smoothstep(.45, .52, at.z).mul(on.oneMinus()).mul(gloves)
+      const slate: Node = (vec3 as Node)(.05, .062, .085).mul(own.g.mul(1.5).add(.35)).mul(cloth)
+      m.colorNode = vec4(blend(blend(own, slate, jacket), glove, on), 1)
+      m.roughnessNode = mix(materialRoughness as Node, float(.62), on.max(jacket))
+      dressed.set(old, m)
     }
-    mesh.material=dressed.get(old)!
+    mesh.material = dressed.get(old)!
   }
-  function makeLimbs(){
-    for(const mesh of whole){
-      const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),index=g.index
-      const kept=mesh.skeleton.bones.map(b=>/Forearm|Hand|Finger|UpperArm|Clavicle|Thigh|Calf|Foot|Toe/.test(b.name))
-      const mine=(i:number)=>{let sum=0;for(let k=0;k<4;k++) if(kept[bones.getComponent(i,k)]) sum+=weights.getComponent(i,k);return sum>.4}
-      const n=index?index.count:g.getAttribute('position').count,at=(i:number)=>index?index.getX(i):i,list:number[]=[]
-      for(let i=0;i<n;i+=3){const t=[at(i),at(i+1),at(i+2)];if(t.some(mine)) list.push(...t)}
-      const part=new T.BufferGeometry()
-      for(const [name,a] of Object.entries(g.attributes)) part.setAttribute(name,a)
+
+  function makeLimbs(targets: T.SkinnedMesh[]) {
+    for (const mesh of targets) {
+      const g = mesh.geometry, bones = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight'), index = g.index
+      const kept = mesh.skeleton.bones.map(b => /Forearm|Hand|Finger|UpperArm|Clavicle|Thigh|Calf|Foot|Toe/.test(b.name))
+      const mine = (i: number) => {
+        let sum = 0
+        for (let k = 0; k < 4; k++) if (kept[bones.getComponent(i, k)]) sum += weights.getComponent(i, k)
+        return sum > .4
+      }
+      const n = index ? index.count : g.getAttribute('position').count, at = (i: number) => index ? index.getX(i) : i, list: number[] = []
+      for (let i = 0; i < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t.some(mine)) list.push(...t) }
+      const part = new T.BufferGeometry()
+      for (const [name, a] of Object.entries(g.attributes)) part.setAttribute(name, a)
       part.setIndex(list)
-      const limb=new T.SkinnedMesh(part,mesh.material)
-      limb.bind(mesh.skeleton,mesh.bindMatrix)
-      limb.frustumCulled=false;limb.receiveShadow=true;limb.castShadow=false;limb.visible=false
+      const limb = new T.SkinnedMesh(part, mesh.material)
+      limb.bind(mesh.skeleton, mesh.bindMatrix)
+      limb.frustumCulled = false; limb.receiveShadow = true; limb.castShadow = false; limb.visible = false
       mesh.parent!.add(limb)
       limbs.push(limb)
     }
   }
-  return {root,hips,head,
-  /** Riding gloves and jacket, 0 to 1. */
-  set gloved(k:number){gloves.value=k},
-  /** Seen through this person's own eyes. */
-  eyes(on:boolean){
-    if(on&&!limbs.length) makeLimbs()
-    for(const m of whole) m.layers.set(on?SHADOW_ONLY:0)
-    for(const m of limbs) m.visible=on
-  },
-  animate(dt:number,g:Gait){
-    // Legs follow the ground really covered, so the feet do not slide.
-    const fast=T.MathUtils.smoothstep(g.speed,WALK+.25,RUN-.7)
-    moving=T.MathUtils.damp(moving,T.MathUtils.smoothstep(g.speed,.05,.75),14,dt)
-    phase=(phase+g.distance/T.MathUtils.lerp(stride,recorded.stride,fast))%1
-    walking.time=phase*clip.duration
-    running.time=((phase-PASSING+1)%1)*run.duration
-    const afoot=1-g.seat
-    sitting.weight=g.seat
-    idle.weight=afoot*(1-moving)
-    walking.weight=afoot*moving*(1-fast)
-    running.weight=afoot*moving*fast
-    corrected.forEach((b,i)=>b.quaternion.copy(clean[i]))
-    mixer.update(dt)
-    corrected.forEach((b,i)=>clean[i].copy(b.quaternion))
-    crouch=T.MathUtils.damp(crouch,g.crouch??0,7,dt)
-    root.updateMatrixWorld(true)
-    if(Math.abs(crouch)>.001){
-      tilt(spine,crouch)
-      // The eyes stay on the road.
-      tilt(neck,-crouch*.8)
-    }
-    if(g.level) roll(neck,g.level)
-    if(g.grips&&g.seat>.35){
-      const k=T.MathUtils.smoothstep(g.seat,.35,1)
-      g.grips.forEach((grip,i)=>hold(i,grip,k))
-    }
-    if(g.board&&g.seat>.35) feet.forEach((f,i)=>solveLimb(f,g.board![i],T.MathUtils.smoothstep(g.seat,.35,1)))
-    root.updateMatrixWorld(true)
-    if(g.foot&&g.footDown) solveLimb(leftFoot,g.foot,g.footDown)
-  }}
+
+  function rebuildLimbs() {
+    for (const l of limbs) { l.geometry.dispose(); l.removeFromParent() }
+    limbs.length = 0
+  }
+
+  const walkStride = stride * scale, runStride = recorded.stride * scale
+  return {
+    root, hips, head, rebuildLimbs,
+    set gloved(k: number) { gloves.value = k },
+    eyes(on: boolean, bodyMeshes = whole) {
+      if (on && !limbs.length) makeLimbs(bodyMeshes)
+      for (const m of bodyMeshes) m.layers.set(on ? SHADOW_ONLY : 0)
+      for (const m of limbs) m.visible = on
+    },
+    animate(dt: number, g: Gait) {
+      const fast = T.MathUtils.smoothstep(g.speed, WALK + .25, RUN - .7)
+      moving = T.MathUtils.damp(moving, T.MathUtils.smoothstep(g.speed, .05, .75), 14, dt)
+      phase = (phase + g.distance / T.MathUtils.lerp(walkStride, runStride, fast)) % 1
+      walking.time = phase * clip.duration
+      running.time = ((phase - PASSING + 1) % 1) * run.duration
+      const afoot = 1 - g.seat
+      sitting.weight = g.seat
+      idle.weight = afoot * (1 - moving)
+      walking.weight = afoot * moving * (1 - fast)
+      running.weight = afoot * moving * fast
+      corrected.forEach((b, i) => b.quaternion.copy(clean[i]))
+      mixer.update(dt)
+      corrected.forEach((b, i) => clean[i].copy(b.quaternion))
+      crouch = T.MathUtils.damp(crouch, g.crouch ?? 0, 7, dt)
+      root.updateMatrixWorld(true)
+      if (Math.abs(crouch) > .001) {
+        tilt(spine, crouch)
+        tilt(neck, -crouch * .8)
+      }
+      if (g.level) roll(neck, g.level)
+      if (g.grips && g.seat > .35) {
+        const k = T.MathUtils.smoothstep(g.seat, .35, 1)
+        g.grips.forEach((grip, i) => hold(i, grip, k))
+      }
+      if (g.board && g.seat > .35) feet.forEach((f, i) => solveLimb(f, g.board![i], T.MathUtils.smoothstep(g.seat, .35, 1)))
+      root.updateMatrixWorld(true)
+      if (g.foot && g.footDown) solveLimb(leftFoot, g.foot, g.footDown)
+    },
+  }
 }
-export type Actor=Awaited<ReturnType<typeof actor>>
+
+export async function actor() {
+  const loader = makeLoader().setPath('/assets/people/')
+  const atlas = createPlayerAtlas()
+  const {material, uniforms} = createPlayerMaterial(atlas.atlas)
+  const animCache = new Map<boolean, Promise<T.AnimationClip[]>>()
+  const sourceCache = new Map<number, Promise<BodySource>>()
+
+  const loadAnims = (female: boolean) => {
+    let p = animCache.get(female)
+    if (!p) {
+      p = loader.loadAsync(`rocketbox-anims-${female ? 'female' : 'male'}.glb`).then(g => g.animations)
+      animCache.set(female, p)
+    }
+    return p
+  }
+
+  const loadSource = (bodyIdx: number) => {
+    let p = sourceCache.get(bodyIdx)
+    if (!p) {
+      const info = AVATAR_BODIES[bodyIdx]
+      p = Promise.all([loader.loadAsync(`${info.file}.mid.glb`), loadAnims(info.female)]).then(([{scene}, clips]) => {
+        scene.updateMatrixWorld(true)
+        let rig!: T.SkinnedMesh
+        const bounds = new T.Box3(), pt = new T.Vector3()
+        scene.traverse(o => {
+          if (!isSkinned(o)) return
+          rig ??= o
+          const pos = o.geometry.getAttribute('position')
+          for (let i = 0; i < pos.count; i++) bounds.expandByPoint(o.getVertexPosition(i, pt))
+        })
+        const scale = info.height / Math.max(.5, bounds.max.y - bounds.min.y)
+        const sole = bounds.min.y * scale
+        const headFit = measureHead(scene, rig.skeleton)
+        const headwear = buildHeadwear(headFit, atlas)
+        return {scene, rig, scale, sole, headFit, headwear, geometries: new Map(), clips}
+      })
+      sourceCache.set(bodyIdx, p)
+    }
+    return p
+  }
+
+  function geometryFor(source: BodySource, female: boolean, garment: Garment | null, folded: boolean): T.BufferGeometry {
+    const key = `${garment ?? 'pants'}/${folded ? 1 : 0}`
+    let g = source.geometries.get(key)
+    if (g) return g
+    const skel = source.rig.skeleton
+    const fit = garment ? fitCloth(skel, garment, folded, y => girthOf(source.scene, y)) : undefined
+    const pieces = buildBodyPieces(source.scene, skel, atlas, fit)
+    const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.getAttribute('role').getY(0) < 1), false)
+    if (fit) pieces.push(...lowerLegsFor(skel, fit, female, atlas))
+    if (fit && garment) {
+      pieces.push(stampFabric(fabricGeometry(skel, fit, garment, false), atlas, 1))
+      pieces.push(stampFabric(waistRoll(skel, fit, garment, false), atlas, 1))
+    }
+    if (drape) pieces.push(stampFabric(drape, atlas, 1))
+    g = mergeGeometries(pieces)!
+    source.geometries.set(key, g)
+    return g
+  }
+
+  // Stable outer group: main.ts, walker(), and ride.ts all hold references to `root` and `hips`.
+  const root = new T.Group()
+  root.name = 'Player'
+  root.rotation.order = 'YXZ'
+  const hips = new T.Vector3()
+
+  let current = loadSavedAvatar()
+  let activeBodyIdx = -1
+  let activeGarmentKey = ''
+  let activeRig: ReturnType<typeof animateBody> | null = null
+  let activeInner: T.Object3D | null = null
+  let activeBodyMesh: T.SkinnedMesh | null = null
+  let activeCapMesh: T.SkinnedMesh | null = null
+  let activeHelmetMesh: T.SkinnedMesh | null = null
+  let activeSource: BodySource | null = null
+  let glovedVal = 0
+  let eyesOn = false
+  let helmetShown = false
+  let dressSeq = 0
+
+  function applyUniforms(a: Avatar) {
+    const {garment} = garmentOf(a)
+    uniforms.skinU.value.set(SKIN_TONES[a.skin].color)
+    uniforms.hairU.value.set(HAIR_TONES[a.hair].color)
+    uniforms.topU.value.set(TOP_COLORS[a.topColor].color)
+    uniforms.pantsU.value.set(BOTTOM_STYLES[a.bottom].color)
+    uniforms.jacketU.value = a.top === 1 ? 1 : 0
+    uniforms.glovesU.value = glovedVal
+    // Softly warm or brighten traditional drape/mundu weaves; keep cotton crisp white/cream.
+    uniforms.detailU.value.set(garment === 'drape' ? '#f5efe2' : '#ffffff')
+    uniforms.helmetU.value.set(HELMET_COLORS[a.helmet].color)
+    uniforms.stripeU.value.set(HELMET_COLORS[a.helmet].stripe)
+  }
+
+  function syncHeadwear() {
+    if (!activeSource || !activeCapMesh || !activeHelmetMesh) return
+    const capGeom = activeSource.headwear.caps[current.cap]
+    activeCapMesh.visible = !!capGeom && !helmetShown
+    if (capGeom && activeCapMesh.geometry !== capGeom) activeCapMesh.geometry = capGeom
+    activeHelmetMesh.visible = helmetShown
+    const layer = eyesOn ? SHADOW_ONLY : 0
+    activeCapMesh.layers.set(layer)
+    activeHelmetMesh.layers.set(layer)
+  }
+
+  function mountBody(bodyIdx: number, source: BodySource, garment: Garment | null, folded: boolean) {
+    const info = AVATAR_BODIES[bodyIdx]
+    const bodyGeom = geometryFor(source, info.female, garment, folded)
+    const garmentKey = `${garment ?? 'pants'}/${folded ? 1 : 0}`
+
+    if (activeBodyIdx === bodyIdx && activeBodyMesh && activeRig) {
+      if (activeGarmentKey !== garmentKey) {
+        activeBodyMesh.geometry = bodyGeom
+        activeRig.rebuildLimbs()
+        if (eyesOn) activeRig.eyes(true, [activeBodyMesh])
+        activeGarmentKey = garmentKey
+      }
+      syncHeadwear()
+      return
+    }
+
+    if (activeInner) {
+      activeRig?.rebuildLimbs()
+      activeInner.removeFromParent()
+    }
+    const inner = clone(source.scene)
+    const originals: T.SkinnedMesh[] = []
+    inner.traverse(o => { if (isSkinned(o)) originals.push(o) })
+    const skeleton = originals[0].skeleton
+    inner.updateMatrixWorld(true)
+    skeleton.boneInverses = []
+    skeleton.calculateInverses()
+    for (const o of originals) o.removeFromParent()
+
+    const bodyMesh = new T.SkinnedMesh(bodyGeom, material)
+    bodyMesh.bind(skeleton, new T.Matrix4())
+    bodyMesh.castShadow = bodyMesh.receiveShadow = true
+    bodyMesh.frustumCulled = false
+    bodyMesh.name = 'Player body'
+    inner.add(bodyMesh)
+
+    const capMesh = new T.SkinnedMesh(source.headwear.caps[1], material)
+    capMesh.bind(skeleton, new T.Matrix4())
+    capMesh.castShadow = capMesh.receiveShadow = true
+    capMesh.frustumCulled = false
+    capMesh.visible = false
+    capMesh.name = 'Player cap'
+    inner.add(capMesh)
+
+    const helmetMesh = new T.SkinnedMesh(source.headwear.helmet, material)
+    helmetMesh.bind(skeleton, new T.Matrix4())
+    helmetMesh.castShadow = helmetMesh.receiveShadow = true
+    helmetMesh.frustumCulled = false
+    helmetMesh.visible = false
+    helmetMesh.name = 'Player helmet'
+    inner.add(helmetMesh)
+
+    inner.scale.setScalar(source.scale)
+    inner.position.set(0, -source.sole, 0)
+    // Temporarily measure seated hips in local space independent of outer root world transform.
+    const savedPos = root.position.clone(), savedQuat = root.quaternion.clone()
+    root.position.set(0, 0, 0); root.quaternion.identity()
+    root.add(inner)
+    root.updateMatrixWorld(true)
+    const rig = animateBody(inner, source.clips, false, source.scale)
+    hips.copy(rig.hips)
+    root.position.copy(savedPos); root.quaternion.copy(savedQuat)
+    root.updateMatrixWorld(true)
+
+    activeBodyIdx = bodyIdx
+    activeGarmentKey = garmentKey
+    activeRig = rig
+    activeInner = inner
+    activeBodyMesh = bodyMesh
+    activeCapMesh = capMesh
+    activeHelmetMesh = helmetMesh
+    activeSource = source
+    if (eyesOn) rig.eyes(true, [bodyMesh])
+    syncHeadwear()
+  }
+
+  // Initial load: only the starting body (2 files), keeping first-load time unchanged.
+  const firstSource = await loadSource(current.body)
+  const firstCloth = garmentOf(current)
+  mountBody(current.body, firstSource, firstCloth.garment, firstCloth.folded)
+  applyUniforms(current)
+
+  let prefetched = false
+  function prefetchBodies() {
+    if (prefetched) return
+    prefetched = true
+    void (async () => {
+      for (let i = 0; i < AVATAR_BODIES.length; i++) {
+        if (i !== activeBodyIdx) {
+          try { await loadSource(i) } catch { /* ignore prefetch error */ }
+        }
+      }
+    })()
+  }
+
+  async function dress(patch: Partial<Avatar>): Promise<Avatar> {
+    const seq = ++dressSeq
+    current = normalizeAvatar({...current, ...patch})
+    saveAvatar(current)
+    applyUniforms(current)
+    const {garment, folded} = garmentOf(current)
+    const needBody = current.body !== activeBodyIdx
+    const needCloth = `${garment ?? 'pants'}/${folded ? 1 : 0}` !== activeGarmentKey
+    if (needBody || needCloth) {
+      const source = await loadSource(current.body)
+      if (seq !== dressSeq) return current
+      mountBody(current.body, source, garment, folded)
+    } else {
+      syncHeadwear()
+    }
+    return current
+  }
+
+  return {
+    root,
+    hips,
+    get head(): T.Bone { return activeRig!.head },
+    get avatar(): Avatar { return {...current} },
+    get code(): string { return encodeAvatar(current) },
+    get helmetMesh(): T.SkinnedMesh | null { return activeHelmetMesh },
+    set gloved(k: number) {
+      glovedVal = k
+      uniforms.glovesU.value = k
+    },
+    eyes(on: boolean) {
+      eyesOn = on
+      if (activeRig && activeBodyMesh) activeRig.eyes(on, [activeBodyMesh])
+      syncHeadwear()
+    },
+    previewHelmet(show: boolean) {
+      helmetShown = show
+      syncHeadwear()
+    },
+    dress,
+    prefetchBodies,
+    animate(dt: number, g: Gait) {
+      activeRig?.animate(dt, g)
+    },
+  }
+}
+
+export type Actor = Awaited<ReturnType<typeof actor>>

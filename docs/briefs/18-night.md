@@ -23,7 +23,7 @@ Ordered by the owner before going to sleep: brief 17 completely, then as much of
 | 3 | Junction and signals | Sol | `world/traffic/{drive,routes,zebra,signals}.ts`, `street/{ground,today,walls,placements}.ts`, `world/map/roads.ts`, `features/pump/` |
 | 4 | Start screen and own character | Neon | `features/menu/`, `core/avatar.ts`, `core/body.ts`, `index.html` |
 | 5 | People who react | Astra | `src/people/`, `features/social/` |
-| 6 | Hoardings | Sol | `features/hoardings/`, `public/hoardings/` |
+| 6 | Hoardings | Sol | `features/hoardings/` (pictures in its own `art/`, reached with `new URL(..., import.meta.url)`) |
 | 7 | Phone | Sol | `features/touch/`, quality steps |
 | 8 | Online for all of it | Astra | `server/`, `src/online/` |
 | 9 | Christmas lights at Caltex | Neon | `features/christmas/` |

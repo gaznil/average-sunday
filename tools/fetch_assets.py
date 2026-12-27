@@ -18,3 +18,10 @@ def one(t):
         return t,', '.join(info['authors']),n,info.get('dimensions')
     except Exception as e: return t,'ERR',str(e),''
 for r in ThreadPoolExecutor(5).map(one,tex+sky): print(*r,sep=' | ')
+
+# Shop lettering (SIL Open Font License 1.1).
+font_root = 'https://raw.githubusercontent.com/google/fonts/main/ofl/manjari/'
+os.makedirs('public/assets/fonts', exist_ok=True)
+for source, target in [('Manjari-Regular.ttf', 'Manjari-Regular.ttf'), ('OFL.txt', 'Manjari-OFL.txt')]:
+    with open('public/assets/fonts/' + target, 'wb') as asset:
+        asset.write(g(font_root + source))

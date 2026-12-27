@@ -1,0 +1,261 @@
+import {
+  CanvasTexture, Color, DoubleSide, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
+} from "three/webgpu";
+import {
+  abs, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalWorldGeometry,
+  positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
+  vec3, vec4,
+} from "three/tsl";
+import type { SurfaceName } from "../core/types.ts";
+import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
+
+// TSL's published types reject many valid node combinations, so shader graphs are built untyped.
+type Node = any;
+
+interface Spec {
+  tex?: string;
+  /** Metres covered by one repeat of the texture. */
+  size?: number;
+  /** Measured dry colour. The texture only supplies the variation around it. */
+  color: string;
+  /** How much of the texture's own variation to keep. */
+  contrast?: number;
+  bump?: number;
+  /** Roughness when dry. */
+  rough: number;
+  metal?: number;
+  /** 0 = sheds water (metal, glass), 1 = soaks and darkens (asphalt, soil, laterite). */
+  porous: number;
+  /** Large soft patches of lighter and darker colour. */
+  patch?: number;
+  /** Black algae running down from the top and green dirt rising from the ground. */
+  grime?: number;
+  /** Use the mesh's own coordinates, already in metres. Needed on round things. */
+  ownUv?: boolean;
+  puddles?: boolean;
+  /** Laterite blocks: width and height in metres. */
+  blocks?: [number, number];
+}
+
+const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
+  asphalt: { tex: "asphalt_02", size: 3, color: "#625e60", rough: 0.88, porous: 1, patch: 0.32, bump: 0.8, puddles: true },
+  marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
+  kerb: { tex: "painted_concrete_02", size: 2, color: "#b3aca0", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
+  kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
+  footpath: { tex: "red_brick_pavers", size: 1.8, color: "#7a5648", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
+  soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
+  grass: { tex: "concrete_moss", size: 2.5, color: "#4c5630", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
+  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#4d352b", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
+  wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
+  wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
+  concrete: { tex: "painted_concrete_02", size: 3, color: "#6a655f", rough: 0.9, porous: 0.7, patch: 0.45, grime: 0.9 },
+  trimRed: { tex: "painted_concrete_02", size: 3, color: "#8a3734", rough: 0.6, porous: 0.3, patch: 0.3, grime: 0.4 },
+  roofTile: { tex: "clay_roof_tiles_02", size: 2.5, color: "#6d4536", rough: 0.9, porous: 0.8, patch: 0.5 },
+  shutter: { tex: "painted_metal_shutter", size: 2, color: "#4e4743", rough: 0.55, metal: 0.25, porous: 0.1, patch: 0.35, grime: 0.6 },
+  metalYellow: { tex: "painted_concrete_02", size: 2, color: "#b88a2c", rough: 0.5, porous: 0.1, patch: 0.3 },
+  metalDark: { tex: "painted_concrete_02", size: 2, color: "#35322f", rough: 0.55, metal: 0.4, porous: 0.1, patch: 0.4 },
+  metalBlue: { tex: "painted_concrete_02", size: 2, color: "#3f6b9a", rough: 0.55, porous: 0.1, patch: 0.3 },
+  tarpBlue: { tex: "plastered_wall_04", size: 1, color: "#2c5f97", rough: 0.45, porous: 0.05, patch: 0.3 },
+  wood: { tex: "bark_willow_02", size: 1.5, color: "#5c4433", rough: 0.8, porous: 0.6, patch: 0.3, bump: 0.3, contrast: 0.5 },
+  bark: { tex: "bark_willow_02", size: 1.8, color: "#544a40", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
+  statue: { tex: "painted_concrete_02", size: 1, color: "#3a3833", rough: 0.5, metal: 0.3, porous: 0.1, patch: 0.4 },
+  wire: { color: "#1b1a19", rough: 0.6, porous: 0 },
+  rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
+};
+
+export interface Weather {
+  /** 0 dry, 1 soaked. */
+  wet: Node;
+  /** 0 no rain falling, 1 raining. */
+  rain: Node;
+  sunDirection: Vector3;
+  sunColor: Color;
+}
+
+export interface Library {
+  surface(name: SurfaceName): Material;
+  sign(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number): Material;
+  /** Lies on the road plane. Must be in the scene for the wet road to mirror things. */
+  mirror: Node | null;
+}
+
+export async function createMaterials(weather: Weather, withMirror: boolean): Promise<Library> {
+  const names = [...new Set(Object.values(SPECS).flatMap((spec) => spec.tex ?? []))];
+  const maps = new Map<string, SurfaceMaps>();
+  await Promise.all(names.map(async (name) => maps.set(name, await loadMaps(name))));
+  const noise = noiseTexture();
+  const mirror: Node | null = withMirror ? reflector({ resolutionScale: 0.35, generateMipmaps: true, bounces: false }) : null;
+  const cache = new Map<SurfaceName, Material>();
+
+  /** Flat axes for this face, so walls at any angle are textured in true metres without coordinates. */
+  function frame(ownUv: boolean) {
+    const n: Node = normalize(normalWorldGeometry);
+    const flat: Node = step(0.7, abs(n.y));
+    const along: Node = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-5, 0, 0)));
+    const t: Node = mix(along, vec3(1, 0, 0), flat);
+    const b: Node = mix(vec3(0, 1, 0), vec3(0, 0, -1), flat);
+    const metres: Node = ownUv ? uv() : vec2(dot(positionWorld, t), dot(positionWorld, b));
+    return { n, t, b, metres };
+  }
+
+  function ripples(metres: Node): Node {
+    // Rings from rain drops: each 0.5 m cell drops at its own moment. Returns a slope to tilt the water with.
+    const cell: Node = floor(metres.mul(2));
+    const spot: Node = texture(noise, cell.mul(0.137)).xy.mul(0.6).add(0.2);
+    const toDrop: Node = fract(metres.mul(2)).sub(spot);
+    const age: Node = fract(time.mul(1.1).add(texture(noise, cell.mul(0.271)).z.mul(7)));
+    const distance: Node = toDrop.length();
+    const ring: Node = sin(distance.sub(age.mul(0.5)).mul(60)).mul(exp(abs(distance.sub(age.mul(0.5))).mul(-28)));
+    return toDrop.div(distance.add(0.01)).mul(ring).mul(age.oneMinus()).mul(weather.rain).mul(0.5);
+  }
+
+  function build(spec: Spec): Material {
+    const material = new MeshStandardNodeMaterial();
+    material.vertexColors = true;
+    const { n, t, b, metres } = frame(spec.ownUv === true);
+    const target = new Color(spec.color);
+    const wide: Node = texture(noise, metres.mul(1 / 11));
+    const close: Node = texture(noise, metres.mul(1 / 2.3));
+
+    let color: Node = vec3(target.r, target.g, target.b);
+    let rough: Node = float(spec.rough);
+    let slope: Node = vec2(0);
+    let occlusion: Node = float(1);
+    if (spec.tex) {
+      const map = maps.get(spec.tex)!;
+      const at: Node = metres.div(spec.size!);
+      const relative: Node = texture(map.col, at).rgb.div(vec3(map.mean.r, map.mean.g, map.mean.b));
+      color = color.mul(mix(vec3(1), relative, spec.contrast ?? 1));
+      const arm: Node = texture(map.arm, at);
+      occlusion = arm.r;
+      rough = clamp(arm.g.sub(0.6).mul(0.5).add(spec.rough), 0.08, 1);
+      slope = texture(map.nor, at).xy.mul(2).sub(1).mul(spec.bump ?? 0.7);
+    }
+    color = color.mul(wide.x.sub(0.5).mul(2 * (spec.patch ?? 0.2)).add(1)).mul(close.y.sub(0.5).mul(0.25).add(1));
+
+    if (spec.blocks) {
+      const [bw, bh] = spec.blocks;
+      const row: Node = floor(metres.y.div(bh));
+      const shifted: Node = vec2(metres.x.div(bw).add(row.mul(0.5)), metres.y.div(bh));
+      const inside: Node = fract(shifted);
+      const edge: Node = vec2(0.5).sub(abs(inside.sub(0.5))).mul(vec2(bw, bh));
+      const joint: Node = smoothstep(0.004, 0.018, edge.x.min(edge.y).add(close.z.sub(0.5).mul(0.012)));
+      const own: Node = texture(noise, floor(shifted).mul(vec2(0.173, 0.291))).w;
+      color = color.mul(own.sub(0.5).mul(0.9).add(1)).mul(mix(float(0.45), float(1), joint));
+      occlusion = occlusion.mul(mix(float(0.6), float(1), joint));
+    }
+
+    if (spec.grime) {
+      const wall: Node = smoothstep(0.7, 0.3, abs(n.y));
+      const streak: Node = texture(noise, vec2(metres.x.mul(0.55), metres.y.mul(0.045))).x;
+      const algae: Node = smoothstep(0.52, 0.85, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.62 * spec.grime);
+      const foot: Node = smoothstep(0.7, 0, positionWorld.y.sub(close.z.mul(0.45))).mul(0.6 * spec.grime);
+      color = mix(color, color.mul(vec3(0.34, 0.35, 0.31)), algae.mul(wall));
+      color = mix(color, color.mul(vec3(0.42, 0.42, 0.28)), foot.mul(wall));
+    }
+
+    const upward: Node = smoothstep(0.6, 0.95, n.y);
+    const exposure: Node = mix(float(0.45), float(1), upward);
+    const wet: Node = weather.wet.mul(exposure);
+    color = color.mul(mix(float(1), float(1 - 0.5 * spec.porous), wet));
+    rough = mix(rough, rough.mul(mix(0.72, 0.5, close.w)), wet.mul(mix(0.5, 1, spec.porous)));
+
+    if (spec.puddles) {
+      const low: Node = wide.y.mul(0.72).add(close.z.mul(0.28));
+      const puddle: Node = smoothstep(0.6, 0.7, low).mul(upward).mul(weather.wet);
+      color = color.mul(mix(1, 0.62, puddle));
+      rough = mix(rough, 0.04, puddle);
+      slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
+      if (mirror) {
+        const node: Node = mirror.sample(mirror.uvNode.add(slope.mul(0.05)).add(close.xy.sub(0.5).mul(0.012)));
+        const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
+        const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
+        // Damp road mirrors weakly and unevenly. Standing water mirrors fully.
+        const amount: Node = fresnel.mul(mix(wide.z.mul(0.35).mul(weather.wet), 1, puddle)).mul(upward);
+        material.emissiveNode = node.rgb.mul(amount);
+        color = color.mul(amount.oneMinus());
+        (material as Node).envMapIntensity = 1;
+      }
+    }
+
+    const world: Node = normalize(n.add(t.mul(slope.x)).add(b.mul(slope.y)));
+    material.normalNode = normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
+    material.colorNode = vec4(clamp(color, vec3(0), vec3(1)), 1);
+    material.roughnessNode = rough;
+    material.metalnessNode = float(spec.metal ?? 0);
+    material.aoNode = occlusion;
+    return material;
+  }
+
+  function leaves(): Material {
+    const material = new MeshStandardNodeMaterial();
+    material.side = DoubleSide;
+    material.vertexColors = true;
+    material.alphaTest = 0.45;
+    const map: Node = texture(leafTexture(), uv());
+    const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
+    const color: Node = map.rgb.mul(tone.x.mul(0.7).add(0.6));
+    material.colorNode = vec4(color, map.a);
+    material.roughnessNode = mix(float(0.7), float(0.42), weather.wet);
+    material.metalnessNode = float(0);
+    // Sun shining through thin leaves when looking towards it.
+    const sun: Node = cameraViewMatrix.mul(vec4(uniform(weather.sunDirection), 0)).xyz;
+    const through: Node = pow(clamp(dot(positionViewDirection.negate(), sun), 0, 1), 3);
+    material.emissiveNode = color.mul(vec3(1.1, 1.15, 0.45)).mul(uniform(weather.sunColor)).mul(through.mul(0.5).add(0.02)).mul(tone.y);
+    const sway: Node = sin(time.mul(1.3).add(positionLocal.x.mul(0.8)).add(positionLocal.z.mul(0.6)).add(instanceIndex.toFloat()));
+    material.positionNode = positionLocal.add(vec3(sway.mul(0.025), sway.mul(0.012), sway.mul(0.018)).mul(uv().y));
+    return material;
+  }
+
+  function glass(): Material {
+    const material = new MeshStandardNodeMaterial();
+    material.vertexColors = true;
+    const { metres } = frame(false);
+    const dust: Node = texture(noise, metres.mul(0.4)).x;
+    material.colorNode = vec4(mix(vec3(0.012, 0.016, 0.018), vec3(0.09, 0.085, 0.075), dust.mul(0.5)), 1);
+    material.roughnessNode = dust.mul(0.22).add(0.06);
+    material.metalnessNode = float(0);
+    return material;
+  }
+
+  function lamp(): Material {
+    const material = new MeshStandardNodeMaterial();
+    material.colorNode = vec4(1, 0.8, 0.5, 1);
+    material.emissiveNode = vec3(9, 4.6, 1.5);
+    return material;
+  }
+
+  function surface(name: SurfaceName): Material {
+    let material = cache.get(name);
+    if (!material) {
+      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : build(SPECS[name]);
+      material.name = name;
+      cache.set(name, material);
+    }
+    return material;
+  }
+
+  function sign(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number): Material {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    draw(canvas.getContext("2d")!, w, h);
+    const picture: Texture = new CanvasTexture(canvas);
+    picture.colorSpace = SRGBColorSpace;
+    picture.anisotropy = 8;
+    const material = new MeshStandardNodeMaterial();
+    material.vertexColors = true;
+    const { metres } = frame(false);
+    const streak: Node = texture(noise, vec2(metres.x.mul(0.5), metres.y.mul(0.05))).x;
+    const patch: Node = texture(noise, metres.mul(0.21)).y;
+    const print: Node = texture(picture, uv()).rgb;
+    // Sun-faded print: less colour, a little lighter, with rain streaks.
+    const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.35).add(0.12));
+    material.colorNode = vec4(faded.mul(mix(float(1), float(0.6), smoothstep(0.5, 0.9, streak))).mul(0.85), 1);
+    material.roughnessNode = mix(float(0.55), float(0.35), weather.wet);
+    material.metalnessNode = float(0);
+    return material;
+  }
+
+  return { surface, sign, mirror };
+}

@@ -1,0 +1,51 @@
+import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3 } from "three/webgpu";
+import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
+import { fxaa } from "three/addons/tsl/display/FXAANode.js";
+import type { Context, Look } from "../core/types.ts";
+import { createLight } from "./light.ts";
+import { createMaterials } from "./materials.ts";
+import { createRain } from "./rain.ts";
+
+type Node = any;
+
+/** One warm, humid grade for the whole game: cool soft shade, warm lights, gentle corners. */
+function grade(input: Node): Node {
+  const luma: Node = dot(input, vec3(0.2126, 0.7152, 0.0722));
+  const tinted: Node = input.mul(mix(vec3(0.95, 0.99, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.08, 0.7, luma)));
+  const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 0.28);
+  const saturated: Node = mix(vec3(dot(contrast, vec3(0.2126, 0.7152, 0.0722))), contrast, 1.12);
+  const corner: Node = screenUV.sub(0.5).length();
+  return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
+}
+
+export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
+  const { scene, camera, renderer, params } = ctx;
+  const query = new URLSearchParams(location.search);
+  const light = await createLight(scene, renderer, params.time);
+  const materials = await createMaterials(
+    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color },
+    query.get("mirror") !== "0",
+  );
+  if (materials.mirror) {
+    materials.mirror.target.rotateX(-Math.PI / 2);
+    scene.add(materials.mirror.target);
+  }
+  if (params.rain) scene.add(createRain());
+
+  renderer.toneMapping = NoToneMapping;
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputColorTransform = false;
+  const view: Node = pass(scene, camera);
+  const shown: Node = renderOutput(view.getTextureNode(), AgXToneMapping, renderer.outputColorSpace);
+  const smooth: Node = fxaa(shown);
+  const grain: Node = mx_noise_float(screenCoordinate.xy.mul(0.9)).mul(0.008);
+  pipeline.outputNode = vec4(grade(smooth.rgb).add(grain), 1);
+
+  return {
+    surface: materials.surface,
+    sign: materials.sign,
+    update: (_dt: number, focus: Vector3) => light.update(focus),
+    render: () => pipeline.render(),
+    resize: () => {},
+  };
+}

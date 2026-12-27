@@ -1,4 +1,4 @@
-import { Group } from "three/webgpu";
+import { Group, Mesh } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { addCornerShop } from "../street/cornerBuilding.ts";
 import { Batch, random } from "../street/kit.ts";
@@ -14,6 +14,7 @@ import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
 import type { Shell, Wall } from "./shells.ts";
 import { dressTerminal } from "./terminal.ts";
 import { TERMINAL } from "./terminalLayout.ts";
+import { walkIns } from "./shells.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -39,6 +40,13 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     },
   });
   const atlas = makeSignAtlas();
+  // Append the old picture to the sign batch last. Shorten its draw range up close.
+  const last: (() => void)[] = [];
+  let vertices = 0;
+  const backdrop: GeometryBatch = { add(key, g, tint, place) {
+    vertices += g.index?.count ?? g.attributes.position.count;
+    last.push(() => shared.add(key, g, tint, place));
+  }};
   const namedShells = new Set(SHOP_NAMES.map(sign => sign.wall[0]));
   const nearFronts: Wall[] = [], outerFronts: Wall[] = [];
   for (const shell of shells) {
@@ -82,6 +90,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const signs = invented === undefined ? real : [{ art: invented, point: undefined }];
       if (exterior && dressPlaceFront(batch, wall, index, pitched ? eaves : shell.height, signs, atlas)) continue;
       dressWall(batch, wall, {
+        backdrop: walkIns.get(shell.buildingId) === index ? backdrop : undefined,
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
         detail: near && exterior && (wall.facesRoad || mapped && distance < 42) && (mapped || distance <= 52),
         civil: civil && exterior,
@@ -102,6 +111,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   });
   if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) addCornerShop(shared, atlas);
   atlas.finish();
+  for (const append of last) append();
   shared.build(ctx.look, object);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];
   quarters.forEach((batch, index) => {
@@ -112,6 +122,10 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   for (const mesh of object.children) {
     if ("material" in mesh && mesh.material === atlas.material && "castShadow" in mesh) {
       mesh.castShadow = mesh.receiveShadow = false;
+      if (vertices && mesh instanceof Mesh) {
+        const g = mesh.geometry;
+        object.userData.showBackdrop = (show: boolean) => g.setDrawRange(0, g.attributes.position.count - (show ? 0 : vertices));
+      }
     }
     if (mesh.name === "contact" || mesh.name === "spill") mesh.castShadow = false;
   }

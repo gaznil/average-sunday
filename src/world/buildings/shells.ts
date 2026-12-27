@@ -7,6 +7,9 @@ import { TERMINAL, terminalCollision } from './terminalLayout.ts';
 
 const frontLevels = new Map([[801580975, 4], [796363236, 3]]);
 
+/** A feature can supply the ground floor collision for one signed shop before worldFor runs. */
+export const walkIns = new Map<number, number>();
+
 export interface Wall {
   buildingId: number;
   a: Point;
@@ -66,7 +69,7 @@ export function buildShells(data: MapData): Shell[] {
           distanceToRoad = edgeDistance;
           facesRoad = ring === rings[0] && dx * outwardNormal.x + dz * outwardNormal.z > centerDistance * 0.25;
         }
-        mesh.wall(a, b, 0, height);
+        if (walkIns.get(building.id) !== walls.length) mesh.wall(a, b, 0, height);
         walls.push({ buildingId: building.id, a, b, height, outwardNormal, facesRoad, distanceToRoad });
       }
     }

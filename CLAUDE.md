@@ -3,7 +3,7 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: realism batch 1, [brief 17](docs/briefs/17-realism-1.md), scooter first. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: realism batch 1, [brief 17](docs/briefs/17-realism-1.md), scooter first. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Now running: the night build of 28 December. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).

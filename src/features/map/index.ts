@@ -6,38 +6,42 @@ import { drawStaticMap, MAP_CSS, MAP_EXTENT, PX_PER_M, worldToCanvasX, worldToCa
 import { createView } from './view.ts'
 
 const STYLE = `
-#map-hud{position:fixed;left:18px;bottom:18px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;font:500 13px/1.25 system-ui}
+#map-hud{position:fixed;left:22px;bottom:22px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  pointer-events:none;font:500 13px/1.25 system-ui;--mini-size:clamp(150px,12vw,232px)}
 #map-hud[hidden]{display:none}
-#map-banner{max-width:250px;padding:7px 12px;border-radius:16px;background:#14110ee0;border:1px solid #ffb02e38;color:#fff;
-  box-shadow:0 6px 18px #0007;opacity:1;transition:opacity .28s ease}
+#map-banner{max-width:calc(var(--mini-size) + 48px);padding:0 4px;display:flex;flex-direction:column;gap:2px;color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.92),0 0 12px rgba(0,0,0,.62);opacity:1;transition:opacity .28s ease}
 #map-banner.fade{animation:mapBannerIn .38s ease}
 @keyframes mapBannerIn{from{opacity:.15;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-#map-road{color:#ffb02e;font:700 12px/1.25 system-ui;letter-spacing:.01em}
+#map-road{color:#ffb02e;font:700 13px/1.22 system-ui;letter-spacing:.015em}
 #map-road:empty,#map-place:empty{display:none}
-#map-place{color:#fffffff0;font:600 13px/1.25 system-ui}
-#minimap{position:relative;width:192px;height:178px;pointer-events:auto;cursor:pointer;user-select:none;border-radius:28px;
-  background:#14110e;box-shadow:0 12px 30px #000a}
-#minimap:focus-visible{outline:3px solid #ffb02e;outline-offset:3px}
-#minimap-tilt{position:absolute;inset:0;border-radius:28px;overflow:hidden;border:2px solid #ffb02e55;box-sizing:border-box;
-  background:#14110e;perspective:540px}
-#minimap-plane{position:absolute;inset:-14px;transform:rotateX(16deg);transform-origin:50% 50%;overflow:hidden}
-#minimap-vignette{position:absolute;inset:0;border-radius:26px;pointer-events:none;
-  background:radial-gradient(circle at 50% 52%,transparent 58%,#14110ea8 100%),linear-gradient(180deg,#14110e80 0%,transparent 22%,transparent 82%,#14110e70 100%)}
-#map-me-mini{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;
-  filter:drop-shadow(0 2px 5px #000b)}
-#map-north{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#14110ef2;border:1.5px solid #ffb02e;
-  color:#ffb02e;font:800 11px/1 system-ui;display:grid;place-items:center;pointer-events:none;z-index:6;
-  box-shadow:0 2px 6px #0009}
-#map-expand{position:absolute;top:8px;right:8px;z-index:7;min-width:30px;height:30px;border:0;border-radius:15px;padding:0 8px;
-  background:#14110ee8;color:#fff;font:700 12px/1 system-ui;display:flex;align-items:center;gap:4px;cursor:pointer;
-  border:1px solid #ffb02e66;transition:background .18s}
-#map-expand:hover{background:#2a2219}
+#map-place{color:#ffffffeb;font:500 12px/1.22 system-ui}
+#minimap{position:relative;width:var(--mini-size);height:var(--mini-size);pointer-events:auto;cursor:pointer;user-select:none;
+  border-radius:50%;background:#131c15;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.32),0 0 0 3.5px rgba(20,17,14,.78),0 16px 38px rgba(0,0,0,.62),0 4px 12px rgba(0,0,0,.42)}
+#minimap:focus-visible{outline:3px solid #ffb02e;outline-offset:4px}
+#minimap-tilt{position:absolute;inset:0;border-radius:50%;clip-path:circle(50% at 50% 50%);overflow:hidden;
+  background:#131c15;perspective:640px}
+#minimap-plane{position:absolute;inset:-24px;transform:rotateX(14deg);transform-origin:50% 50%;overflow:hidden}
+#minimap-vignette{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;
+  background:radial-gradient(circle at 50% 50%,transparent 74%,rgba(10,16,12,.52) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 14px rgba(0,0,0,.32)}
+#map-me-mini{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.78))}
+#map-north{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#14110ef5;border:1.5px solid #ffb02e;
+  color:#ffb02e;font:800 10.5px/1 system-ui;display:grid;place-items:center;pointer-events:none;z-index:6;
+  box-shadow:0 2px 8px rgba(0,0,0,.65)}
+#map-expand{position:absolute;top:-2px;right:-2px;z-index:7;width:30px;height:30px;border:1.5px solid rgba(255,176,46,.72);
+  border-radius:50%;padding:0;background:#14110ef0;color:#fff;font:700 12px/1 system-ui;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.55);transition:background .18s,transform .15s}
+#map-expand:hover{background:#2a2219;transform:scale(1.06)}
 #map-expand:focus-visible{outline:3px solid #ffb02e;outline-offset:2px}
 #map-expand kbd{color:#ffb02e;font:700 12px/1 system-ui}
 
 #map-world{position:absolute;left:0;top:0;width:${MAP_CSS}px;height:${MAP_CSS}px;transform-origin:0 0;will-change:transform;
   --unrot:0rad;--inv-zoom:1}
-#map-canvas{display:block;position:absolute;left:0;top:0;pointer-events:none}
+#map-canvas{display:block;position:absolute;left:0;top:0;width:${MAP_CSS}px;height:${MAP_CSS}px;pointer-events:none}
+#map-me-point,#map-circle-point{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 .map-poi,.map-scooter,.map-other,#map-me-big{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .map-poi{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #14110e;
   box-shadow:0 1px 4px #000a;transform:translate(-50%,-50%) rotate(var(--unrot)) scale(var(--inv-zoom))}
@@ -47,7 +51,7 @@ const STYLE = `
 .map-poi.bus{background:#4db8e8;color:#0a1c26}
 .map-poi.bank{background:#4ec98b;color:#0a2216}
 .map-scooter{width:10px;height:10px;border-radius:50%;background:#ffb02e;border:2px solid #14110e;
-  box-shadow:0 0 0 2px #ffb02e44,0 1px 4px #000b;z-index:2}
+  box-shadow:0 0 0 2px #ffb02e55,0 1px 4px #000b;z-index:2}
 .map-other{width:11px;height:11px;border-radius:50%;background:#7ce4ff;border:2px solid #14110e;
   box-shadow:0 0 0 2px #7ce4ff44,0 1px 4px #000b;z-index:3}
 .map-other.speaking{box-shadow:0 0 0 4px #ffb02e99,0 1px 4px #000b}
@@ -66,11 +70,11 @@ const STYLE = `
   transform:translate(-50%,-50%) scale(var(--inv-zoom));transform-origin:50% 50%}
 
 #map-big{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;box-sizing:border-box;
-  background:#14110ee0;font:500 14px/1.3 system-ui;color:#fff;animation:mapOpen .2s ease}
+  background:rgba(12,11,10,.56);backdrop-filter:blur(4px);font:500 14px/1.3 system-ui;color:#fff;animation:mapOpen .2s ease}
 #map-big[hidden]{display:none}
 @keyframes mapOpen{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
-#map-big-card{width:min(94vw,780px);height:min(90dvh,760px);display:flex;flex-direction:column;border-radius:26px;
-  background:#14110e;border:1px solid #ffb02e48;box-shadow:0 24px 64px #000c;overflow:hidden}
+#map-big-card{width:min(92vw,86vh);height:min(86vh,92vw);display:flex;flex-direction:column;border-radius:26px;
+  background:#14110ef5;border:1px solid #ffb02e48;box-shadow:0 24px 64px rgba(0,0,0,.78);overflow:hidden}
 #map-big-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #ffffff18;flex-wrap:wrap}
 #map-big-head h2{margin:0;font:700 17px/1.2 system-ui;color:#fff}
 #map-big-loc{font:600 13px/1.2 system-ui;color:#ffb02e;margin-right:auto}
@@ -81,7 +85,7 @@ const STYLE = `
 #map-big-controls button:focus-visible{outline:3px solid #ffb02e;outline-offset:2px}
 #map-big-controls .close{background:#ffb02e;color:#1d1303;font-weight:700}
 #map-big-controls .close:hover{background:#ffc157}
-#map-big-frame{position:relative;flex:1;overflow:hidden;background:#120f0c;cursor:grab;touch-action:none}
+#map-big-frame{position:relative;flex:1;overflow:hidden;background:#0f1711;cursor:grab;touch-action:none}
 #map-big-frame:active{cursor:grabbing}
 #map-big-compass{position:absolute;top:14px;right:14px;z-index:8;width:42px;height:42px;border-radius:50%;
   background:#14110ee8;border:1.5px solid #ffb02e88;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -94,10 +98,8 @@ const STYLE = `
 #map-big-foot .credit{margin-left:auto;color:#ffffff80;font-size:11px}
 
 @media (max-width:620px){
-  #map-hud{left:12px;bottom:12px;gap:6px}
-  #minimap{width:138px;height:128px;border-radius:22px}
-  #minimap-tilt{border-radius:22px}
-  #map-banner{max-width:190px;padding:5px 10px}
+  #map-hud{left:12px;bottom:12px;gap:6px;--mini-size:150px}
+  #map-banner{max-width:196px}
 }
 @media (prefers-reduced-motion:reduce){
   #map-banner,#map-banner.fade,#map-big,#map-expand{animation:none;transition:none}
@@ -110,8 +112,8 @@ const POI_SVG: Record<PoiKind, string> = {
   bank: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2 2 5.2V6.5h12V5.2L8 2ZM3.2 7.5V12H2v1.5h12V12h-1.2V7.5h-1.5V12H9.6V7.5H8.2V12H6.4V7.5H4.7V12H3.2V7.5Z"/></svg>',
 }
 
-const ARROW_MINI = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 22 10 4a20 20 0 0 1 24 0Z" fill="#ffb02e" fill-opacity=".22"/><path d="M22 12 29.5 29 22 25.4 14.5 29Z" fill="#ffb02e" stroke="#14110e" stroke-width="2" stroke-linejoin="round"/></svg>'
-const ARROW_BIG = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3 23 23 14 18.8 5 23Z" fill="#ffb02e" stroke="#14110e" stroke-width="2" stroke-linejoin="round"/></svg>'
+const ARROW_MINI = '<svg viewBox="0 0 68 68" aria-hidden="true"><defs><radialGradient id="map-cone-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="65%" stop-color="#fff" stop-opacity=".14"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M34 34 15 6a34 34 0 0 1 38 0Z" fill="url(#map-cone-grad)"/><path d="M34 22 42 40 34 36.2 26 40Z" fill="#ffffff" stroke="#14110e" stroke-width="2.1" stroke-linejoin="round"/></svg>'
+const ARROW_BIG = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 25 26 16 21.4 7 26Z" fill="#ffffff" stroke="#14110e" stroke-width="2.4" stroke-linejoin="round"/></svg>'
 
 const MAX_OTHERS = 8
 
@@ -194,11 +196,16 @@ function createMapFeature(game: Game): Live {
     return { el, x: NaN, z: NaN, hidden: true, speaking: false, name: '' }
   })
 
-  // Player arrow on the big map
+  // Player arrow on the big map + lightweight point markers for real DOM position verification
   const meBig = document.createElement('span')
   meBig.id = 'map-me-big'
   meBig.innerHTML = ARROW_BIG
-  worldEl.append(meBig)
+  const mePoint = document.createElement('span')
+  mePoint.id = 'map-me-point'
+  const circlePoint = document.createElement('span')
+  circlePoint.id = 'map-circle-point'
+  circlePoint.style.transform = `translate(${(worldToCanvasX(0) - 1).toFixed(2)}px,${(worldToCanvasY(0) - 1).toFixed(2)}px)`
+  worldEl.append(meBig, mePoint, circlePoint)
 
   // Big map label layer (all OSM road names + place names, hidden in minimap)
   const labelsLayer = document.createElement('div')
@@ -302,7 +309,8 @@ function createMapFeature(game: Game): Live {
         </div>
       </div>
       <div id="map-big-foot">
-        <span class="item"><span class="dot" style="background:#ffb02e"></span>You / Scooter</span>
+        <span class="item"><span class="dot" style="background:#ffffff;border:1px solid #14110e"></span>You</span>
+        <span class="item"><span class="dot" style="background:#ffb02e"></span>Scooter</span>
         <span class="item"><span class="dot" style="background:#ff8c2e"></span>Fuel</span>
         <span class="item"><span class="dot" style="background:#ffb02e"></span>Food</span>
         <span class="item"><span class="dot" style="background:#4db8e8"></span>Bus</span>
@@ -318,10 +326,11 @@ function createMapFeature(game: Game): Live {
 
   // ---- State (no allocations per frame) ----
   let open = false
-  let miniZoom = 1.06
+  let miniZoom = 1.16
   let bigZoom = 1.0
   let bigPanX = 0 // world x at center of big map
   let bigPanZ = 0 // world z at center of big map
+  let miniDirty = true
   let lastMiniX = NaN, lastMiniZ = NaN, lastHeading = NaN, lastZoom = NaN
   let lastBigKey = ''
   let locClock = 1
@@ -329,13 +338,38 @@ function createMapFeature(game: Game): Live {
   let shownRoad = ''
   let shownPlace = ''
   const locBuf = { road: '', place: '' }
-  let miniW = 220, miniH = 206
+  let miniW = 0, miniH = 0
 
   function measureMini(): void {
     if (plane.clientWidth > 0 && plane.clientHeight > 0) {
       miniW = plane.clientWidth
       miniH = plane.clientHeight
+      miniDirty = true
     }
+  }
+
+  function applyMiniTransform(px: number, pz: number, heading: number, zoom: number): void {
+    if (miniW <= 0 || miniH <= 0) measureMini()
+    const w = miniW > 0 ? miniW : 278
+    const h = miniH > 0 ? miniH : 278
+    const cx = worldToCanvasX(px), cy = worldToCanvasY(pz)
+    // screen = centre + R(-heading) * zoom * (canvasPoint - playerPoint), as one CSS matrix() with transform-origin 0 0.
+    const cos = Math.cos(heading), sin = Math.sin(heading)
+    const a = zoom * cos
+    const b = -zoom * sin
+    const c = zoom * sin
+    const d = zoom * cos
+    const tx = w * 0.5 - (a * cx + c * cy)
+    const ty = h * 0.5 - (b * cx + d * cy)
+    worldEl.style.transform = `matrix(${a.toFixed(6)},${b.toFixed(6)},${c.toFixed(6)},${d.toFixed(6)},${tx.toFixed(2)},${ty.toFixed(2)})`
+    worldEl.style.setProperty('--unrot', `${heading.toFixed(4)}rad`)
+    worldEl.style.setProperty('--inv-zoom', (1 / zoom).toFixed(4))
+    mePoint.style.transform = `translate(${(cx - 1).toFixed(2)}px,${(cy - 1).toFixed(2)}px)`
+
+    // North mark rides directly on the circular ring.
+    const ringR = (mini.clientWidth > 0 ? mini.clientWidth : 230) * 0.5
+    const ux = -sin, uy = -cos
+    northEl.style.transform = `translate(-50%,-50%) translate(${(ux * ringR).toFixed(1)}px,${(uy * ringR).toFixed(1)}px)`
   }
 
   function applyBigTransform(force = false): void {
@@ -345,10 +379,12 @@ function createMapFeature(game: Game): Live {
     const z = fit * bigZoom
     const cx = worldToCanvasX(bigPanX)
     const cy = worldToCanvasY(bigPanZ)
-    const key = `${fw}|${fh}|${z.toFixed(4)}|${cx.toFixed(2)}|${cy.toFixed(2)}`
+    const tx = fw * 0.5 - z * cx
+    const ty = fh * 0.5 - z * cy
+    const key = `${fw}|${fh}|${z.toFixed(5)}|${tx.toFixed(2)}|${ty.toFixed(2)}`
     if (!force && key === lastBigKey) return
     lastBigKey = key
-    worldEl.style.transform = `translate(${(fw * 0.5).toFixed(1)}px,${(fh * 0.5).toFixed(1)}px) scale(${z.toFixed(4)}) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`
+    worldEl.style.transform = `matrix(${z.toFixed(6)},0,0,${z.toFixed(6)},${tx.toFixed(2)},${ty.toFixed(2)})`
     worldEl.style.setProperty('--unrot', '0rad')
     worldEl.style.setProperty('--inv-zoom', (1 / z).toFixed(4))
   }
@@ -370,7 +406,8 @@ function createMapFeature(game: Game): Live {
       game.input.holds.delete('map')
       plane.append(worldEl)
       measureMini()
-      lastMiniX = NaN // force fresh minimap transform
+      applyMiniTransform(game.player.p.x, game.player.p.z, game.input.look.heading, miniZoom)
+      miniDirty = true
     }
   }
 
@@ -381,6 +418,7 @@ function createMapFeature(game: Game): Live {
     lastBigMeX = px; lastBigMeZ = pz; lastBigMeH = h
     const cx = worldToCanvasX(px), cy = worldToCanvasY(pz)
     meBig.style.transform = `translate(${cx.toFixed(2)}px,${cy.toFixed(2)}px) translate(-50%,-50%) rotate(${h.toFixed(4)}rad) scale(var(--inv-zoom))`
+    mePoint.style.transform = `translate(${(cx - 1).toFixed(2)}px,${(cy - 1).toFixed(2)}px)`
   }
 
   // ---- Interaction: minimap click, big map pan/zoom/buttons, M & Escape ----
@@ -445,10 +483,11 @@ function createMapFeature(game: Game): Live {
     ensureCanvas()
     measureMini()
     if (open) applyBigTransform(true)
-    else lastMiniX = NaN
+    else miniDirty = true
   })
 
   measureMini()
+  applyMiniTransform(game.player.p.x, game.player.p.z, game.input.look.heading, miniZoom)
 
   function updateLocation(x: number, z: number): void {
     locationAt(model, x, z, locBuf)
@@ -485,7 +524,7 @@ function createMapFeature(game: Game): Live {
         const s = game.ride.scooters[i], m = scooterEls[i]
         const hideBike = s === mine
         if (hideBike !== m.hidden) { m.el.hidden = hideBike; m.hidden = hideBike }
-        if (!hideBike && (Math.abs(s.x - m.x) > 0.04 || Math.abs(s.z - m.z) > 0.04)) {
+        if (!hideBike && (!(Math.abs(s.x - m.x) <= 0.04) || !(Math.abs(s.z - m.z) <= 0.04))) {
           m.x = s.x; m.z = s.z
           m.el.style.transform = `translate(${worldToCanvasX(s.x).toFixed(2)}px,${worldToCanvasY(s.z).toFixed(2)}px) translate(-50%,-50%) scale(var(--inv-zoom))`
         }
@@ -504,7 +543,7 @@ function createMapFeature(game: Game): Live {
         if (slot.hidden) { slot.el.hidden = false; slot.hidden = false }
         if (o.speaking !== slot.speaking) { slot.el.classList.toggle('speaking', o.speaking); slot.speaking = o.speaking }
         if (o.name !== slot.name) { slot.el.title = o.name; slot.name = o.name }
-        if (Math.abs(o.x - slot.x) > 0.04 || Math.abs(o.z - slot.z) > 0.04) {
+        if (!(Math.abs(o.x - slot.x) <= 0.04) || !(Math.abs(o.z - slot.z) <= 0.04)) {
           slot.x = o.x; slot.z = o.z
           slot.el.style.transform = `translate(${worldToCanvasX(o.x).toFixed(2)}px,${worldToCanvasY(o.z).toFixed(2)}px) translate(-50%,-50%) scale(var(--inv-zoom))`
         }
@@ -512,7 +551,7 @@ function createMapFeature(game: Game): Live {
 
       // Road & place name readout (throttled to every 0.2 s or 1.5 m of travel)
       locClock += dt
-      if (locClock >= 0.2 || Math.hypot(px - lastLocX, pz - lastLocZ) > 1.5) {
+      if (locClock >= 0.2 || !(Math.hypot(px - lastLocX, pz - lastLocZ) <= 1.5)) {
         locClock = 0
         lastLocX = px; lastLocZ = pz
         updateLocation(px, pz)
@@ -525,24 +564,14 @@ function createMapFeature(game: Game): Live {
 
       // Speed-based zoom: close on foot, smoothly zooms out at riding speeds
       const fast = MathUtils.clamp((speed - 3.5) / 16, 0, 1)
-      const walkZoom = MathUtils.lerp(1.08, 0.96, MathUtils.clamp(speed / 4.2, 0, 1))
-      const targetZoom = MathUtils.lerp(walkZoom, 0.56, fast)
+      const walkZoom = MathUtils.lerp(1.16, 1.02, MathUtils.clamp(speed / 4.2, 0, 1))
+      const targetZoom = MathUtils.lerp(walkZoom, 0.62, fast)
       miniZoom = MathUtils.damp(miniZoom, targetZoom, 2.8, dt)
 
-      if (Math.abs(px - lastMiniX) > 1e-3 || Math.abs(pz - lastMiniZ) > 1e-3 || Math.abs(heading - lastHeading) > 5e-4 || Math.abs(miniZoom - lastZoom) > 5e-4) {
+      if (miniDirty || !(Math.abs(px - lastMiniX) <= 1e-3) || !(Math.abs(pz - lastMiniZ) <= 1e-3) || !(Math.abs(heading - lastHeading) <= 5e-4) || !(Math.abs(miniZoom - lastZoom) <= 5e-4)) {
+        miniDirty = false
         lastMiniX = px; lastMiniZ = pz; lastHeading = heading; lastZoom = miniZoom
-        const cx = worldToCanvasX(px), cy = worldToCanvasY(pz)
-        const hStr = heading.toFixed(4)
-        worldEl.style.transform = `translate(${(miniW * 0.5).toFixed(1)}px,${(miniH * 0.5).toFixed(1)}px) scale(${miniZoom.toFixed(4)}) rotate(${(-heading).toFixed(4)}rad) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`
-        worldEl.style.setProperty('--unrot', `${hStr}rad`)
-        worldEl.style.setProperty('--inv-zoom', (1 / miniZoom).toFixed(4))
-
-        // North mark gliding along the rounded minimap perimeter (superellipse p = 5)
-        const ux = -Math.sin(heading), uy = -Math.cos(heading)
-        const rx = mini.clientWidth * 0.5 - 12 || 84
-        const ry = mini.clientHeight * 0.5 - 12 || 77
-        const s = (Math.abs(ux / rx) ** 5 + Math.abs(uy / ry) ** 5) ** -0.2
-        northEl.style.transform = `translate(-50%,-50%) translate(${(ux * s).toFixed(1)}px,${(uy * s).toFixed(1)}px)`
+        applyMiniTransform(px, pz, heading, miniZoom)
       }
     },
     read() {

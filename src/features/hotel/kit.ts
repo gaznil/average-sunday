@@ -40,6 +40,11 @@ function bake(g:T.BufferGeometry,hex:string,kind:Paint,moving:boolean){
     const window=.59/(1+sq(x+1.6)+sq(z+2.81)*1.47+sq(y-1.65))
     let shade=.76+.31*up+.19*front-.17*n.getX(i)
     if(kind==='metal')shade*=.70
+    if(kind==='plain'&&z< -5.24&&y>1){
+      // Contact shadows at the foot of the jars, and under the snack trays.
+      if(z< -6.43)shade*=.98-.44*Math.exp(-sq((y-1.405)*17))-.47*Math.exp(-sq((y-1.91)*17))
+      if(x>.55&&z> -5.83)shade*=.86-.27*Math.cos((y-1.13)*33.6)
+    }
     if(kind==='wall'&&z< -6.82&&x<-.068){
       shade*=.83-.54*Math.exp(-sq((y-1.79)*7))-.49*Math.exp(-sq((y-1.26)*8))
     }
@@ -60,7 +65,15 @@ function bake(g:T.BufferGeometry,hex:string,kind:Paint,moving:boolean){
     let green=(base+day*.91+window*.74+warm*.76)*shade
     let blue=(base+day+window+warm*.33)*shade
     if(moving){red=.74+.32*up;green=.68+.29*up;blue=.54+.26*up}
-    if(kind==='lit')red=green=blue=3
+    if(kind==='lit'){
+      red=green=blue=3
+      if(x< -1.64){
+        const leaf=Math.sin(z*30+y*14)*.31+Math.cos(z*13-y*16)*.56
+        red=.82+.89*(y-1)+leaf
+        green=1.65+1.57*(y-1)+leaf
+        blue=1.79+2.11*(y-1)+leaf
+      }
+    }
     rgb[i*3]=red*c.r;rgb[i*3+1]=green*c.g;rgb[i*3+2]=blue*c.b
   }
   g.setAttribute('color',new T.BufferAttribute(rgb,3))

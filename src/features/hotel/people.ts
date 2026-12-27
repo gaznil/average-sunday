@@ -29,14 +29,15 @@ function actor(entries:Crowd,standing:boolean){
   const cloth=(a.mesh.material as T.MeshStandardNodeMaterial).clone()
   const local=positionGeometry,role=attribute('role','vec3')
   // Weight by the forearm bones in the bind pose, so sleeves end at the elbow even while pouring.
-  const {skinIndex,skinWeight}=body.attributes
+  const {skinIndex,skinWeight,position}=body.attributes
   for(let i=0;i<skinIndex.count;i++){
     let arm=0
     for(let j=0;j<4;j++){
       const joint=bones[skinIndex.getComponent(i,j)]
       if(/Forearm|Hand|Finger/.test(joint.name))arm+=skinWeight.getComponent(i,j)
     }
-    if(arm>.35)body.attributes.role.setX(i,1+arm)
+    const bare=standing||Math.abs(position.getX(i))>.595
+    if(arm>.35&&bare)body.attributes.role.setX(i,1+arm)
   }
   const exposed=role.x.smoothstep(1.4,1.78)
   const fabric=role.z.mul(local.y.smoothstep(.86,.94)).mul(exposed.oneMinus())
@@ -49,7 +50,7 @@ function actor(entries:Crowd,standing:boolean){
     .mul(mix(vec3(.18,.21,.26),vec3(1),local.y.smoothstep(.14,.2)))
     .mul(mix(vec3(.18,.21,.28),vec3(1),local.y.smoothstep(.87,.93).max(exposed).max(attribute('sewn','float').min(1))))
   // Keep the maker's short hair dark even where his original scalp texture catches the sun.
-  const hairline=role.y.mul(local.y.smoothstep(1.673,1.708)).mul(standing?.91:0)
+  const hairline=role.y.mul(local.y.smoothstep(1.723,1.759)).mul(standing?.85:0)
   const tinted=base.mul(hairline.oneMinus())
   cloth.colorNode=tinted.mul(shirt).mul(standing?vec3(.59,.53,.46):vec3(.71,.76,.79))
   const skin=new T.SkinnedMesh(body,cloth)
@@ -162,7 +163,7 @@ export function people(entries:Crowd,group:T.Group,make:()=>Kit){
       .009,i%5===1?'#fff0be':'#98352a','plain',14)
   }
   group.add(guest.skin,maker.skin,cup,high,low,stream,towel.build())
-  const stats={feet:[...guest.feet,...maker.feet],bench:guest.bench,guest:0,pour:0,catch:0,sip:0,pull:0,glassBase:0,gaze:0}
+  const stats={feet:[...guest.feet,...maker.feet],bench:guest.bench,guest:0,pour:0,catch:0,sip:0,tilt:0,pull:0,glassBase:0,gaze:0}
   let gaze=0
   const update=(t:number,dt:number,visitor:T.Vector3)=>{
     const phase=t%9,drinkAt=smoothstep(phase,1,2.53)*(1-smoothstep(phase,3.55,5.14))
@@ -177,14 +178,14 @@ export function people(entries:Crowd,group:T.Group,make:()=>Kit){
     cup.position.z+=.093*Math.sin(drinkAt*Math.PI)
     cup.position.y+=.044*Math.sin(drinkAt*Math.PI)
     stats.guest=drink()
-    stats.gaze=gaze;stats.sip=drinkAt;stats.glassBase=cup.position.y-.058-top
+    stats.gaze=gaze;stats.sip=drinkAt;stats.tilt=tilt;stats.glassBase=cup.position.y-.058-top
     const p=t%7.4,lift=smoothstep(p,.4,1.65)*(1-smoothstep(p,3.05,4.27))
     const tip=smoothstep(p,1.34,1.82)*(1-smoothstep(p,2.85,3.5))
-    maker.look(.14*Math.sin(t*1.35)-.18*lift,.29-.18*lift+.06*Math.sin(t*2),t)
+    maker.look(.14*Math.sin(t*1.35)-.18*lift,.26-.09*lift+.06*Math.sin(t*2),t)
     low.position.set(makerX+.156-.164*lift,1.031+.035*lift,makerZ+.362)
     high.position.set(makerX-.197+.047*lift,1.061+.565*lift,makerZ+.36)
-    high.rotation.set(0,-.11,-1.31*tip,'ZXY')
-    low.rotation.y=.1
+    high.rotation.set(0,.56,-1.31*tip,'ZXY')
+    low.rotation.y=-.61
     stats.pour=pour();stats.catch=catchTea();stats.pull=tip
     lip.set(.045,.053,0).applyQuaternion(high.quaternion).add(high.position)
     end.copy(low.position);end.y+=.035

@@ -17,7 +17,7 @@ const id=1130886743
 const sign=SHOP_NAMES.find(s=>s.wall[0]===id)!
 const wall=map.buildings.find(b=>b.buildingId===id)!.walls[sign.wall[1]]
 const hotel=new T.Group()
-const vapour=steam()
+let vapour:ReturnType<typeof steam>
 let materials:ReturnType<typeof palette>,fan:T.Group
 
 export default {
@@ -28,6 +28,7 @@ export default {
     hotel.rotation.y=Math.atan2(wall.outwardNormal.x,wall.outwardNormal.z)
     hotel.position.set((wall.a.x+wall.b.x)/2,.17,(wall.a.z+wall.b.z)/2)
     materials=palette()
+    vapour=steam()
     const fixed=kit(look,materials),blade=kit(look,materials,true)
     const colliders=room(fixed,blade)
     props(fixed)
@@ -48,7 +49,7 @@ export default {
       o.layers.set(NOT_MIRRORED)
       draws++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
     })
-    const bounds=new T.Box3(new T.Vector3(-1.85,0,-7.1),new T.Vector3(1.85,2.7,0)).applyMatrix4(hotel.matrixWorld)
+    const opening=new T.Box3(new T.Vector3(-1.63,0,-.12),new T.Vector3(1.63,2.16,.02)).applyMatrix4(hotel.matrixWorld)
     const view=new T.Frustum(),projection=new T.Matrix4()
     return {
       update(dt,time){
@@ -62,7 +63,7 @@ export default {
         }
         eye.updateMatrixWorld()
         view.setFromProjectionMatrix(projection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse),eye.coordinateSystem,eye.reversedDepth)
-        hotel.visible=view.intersectsBox(bounds)&&camera.z>=-7.1&&(camera.z>0||Math.abs(camera.x)<1.84)
+        hotel.visible=camera.z>0?view.intersectsBox(opening):camera.z>=-7.1&&Math.abs(camera.x)<1.84
         showBackdrop(!hotel.visible)
         if(!hotel.visible)return
         visitor.copy(game.player.p).applyMatrix4(inverse)

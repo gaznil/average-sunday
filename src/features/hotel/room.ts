@@ -8,6 +8,7 @@ export function room(k:Kit,rotor:Kit){
   const colliders:Collider[]=[]
   function solid(center:P,w:number,h:number,d:number){colliders.push({center,half:[w/2,h/2,d/2]})}
   solid([0,-.09,-3.55],3.65,.18,7.12)
+  box([0,-.087,-.033],3.59,.178,.124,'#756e65')
   const wall=1.67, height=2.58
   for(const s of [-1,1]){
     solid([s*1.75,1.3,-3.52],.16,2.6,7.04)
@@ -53,7 +54,8 @@ export function room(k:Kit,rotor:Kit){
   box([0,.883,-5.19],3.32,.026,.017,steel,'metal')
   // Old timber window, frosted panes with an iron grille and a deep sill.
   const wz=-2.85
-  box([-1.659,1.73,wz],.025,1.045,1.39,'#97c9c3','lit')
+  const pane=new T.PlaneGeometry(1.39,1.045,32,16)
+  add(move(pane,[-1.646,1.73,wz],Math.PI/2),'#b9d1c6','lit')
   for(const z of [wz-.71,wz,wz+.71])box([-1.612,1.73,z],.106,1.12,.062,wood,'wood')
   for(const y of [1.19,2.27])box([-1.60,y,wz],.14,.065,1.48,wood,'wood')
   for(let j=-4;j<=4;j++)box([-1.603,1.72,wz+j*.15],.018,1,.018,iron)
@@ -82,8 +84,8 @@ export function room(k:Kit,rotor:Kit){
   oval([1.617,1.782,-2.748],.008,.07,.07,'#ffde7a')
   for(let j=0;j<5;j++)for(let i=0;i<7;i++)
     box([1.628,1.56-j*.052,-2.844+i*.054],.02,.022,.021,i?'#7f6756':'#cf5034')
-  box([1.01,1.68,-6.842],.948,1.036,.073,'#ad865c','wood')
-  add(new T.PlaneGeometry(.871,.955,7,8).translate(1.01,1.68,-6.795),'#fffde8','board')
+  box([1.01,1.982,-6.842],.948,.891,.073,'#ad865c','wood')
+  add(new T.PlaneGeometry(.871,.817,7,8).translate(1.01,1.982,-6.795),'#fffde8','board')
   // Tube, pendant lamp, and fan.
   box([.95,2.51,-2.47],.109,.061,1.28,iron)
   pipe([[.95,2.46,-3.07],[.95,2.46,-1.87]],.026,'#e8fff9','lit',2)

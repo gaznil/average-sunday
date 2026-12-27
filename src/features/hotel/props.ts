@@ -48,7 +48,8 @@ export function props(k:Kit){
     add(move(food,at,angle),vada?'#b45115':rand()<.65?'#f59314':'#ffa51a')
     const c=food.attributes.color
     for(let i=0;i<c.count;i++){
-      const brown=(.94+.13*Math.sin(p.getX(g.index!.getX(i))*363+p.getY(g.index!.getX(i))*232))*rand(.83,1.04)
+      const j=g.index!.getX(i)
+      const brown=(.94+.13*Math.sin(p.getX(j)*363+p.getY(j)*232))*rand(.83,1.04)
       c.setXYZ(i,c.getX(i)*brown,c.getY(i)*brown*brown,c.getZ(i)*brown)
     }
   }
@@ -107,11 +108,11 @@ export function props(k:Kit){
   box([1.073,1.001,-5.526],1.094,.18,.512,'#986947','wood')
   box([1.073,1,-5.264],.94,.124,.027,'#cb925b','wood')
   pipe([[.993,1,-5.25],[1,1,-5.209],[1.145,1,-5.209],[1.153,1,-5.25]],.008,brass)
-  for(const x of [.556,1.59])for(const z of [-5.76,-5.296])box([x,1.382,z],.021,.63,.021,brass,'metal')
-  box([1.074,1.391,-5.288],1.01,.6,.004,steel,'glass')
-  for(const x of [.558,1.589])box([x,1.391,-5.53],.004,.6,.44,steel,'glass')
+  for(const x of [.556,1.59])for(const z of [-5.76,-5.296])box([x,1.358,z],.021,.574,.021,brass,'metal')
+  box([1.074,1.367,-5.288],1.01,.544,.004,steel,'glass')
+  for(const x of [.558,1.589])box([x,1.367,-5.53],.004,.544,.44,steel,'glass')
   for(let j=0;j<3;j++){
-    const y=1.11+j*.187
+    const y=1.108+j*.179
     box([1.073,y,-5.525],1.071,.017,.49,steel,'metal')
     for(let i=0;i<5;i++){
       const x=.672+i*.197
@@ -124,8 +125,8 @@ export function props(k:Kit){
         fritter([x+rand(-.022,.022),y+.025+.002*l,-5.608+l*.096],rand(-.48,.48),j===1)
     }
   }
-  box([1.074,1.696,-5.527],1.105,.036,.518,steel,'metal')
-  box([1.074,1.665,-5.307],1.018,.012,.02,'#ffcf7d','lit')
+  box([1.074,1.644,-5.527],1.105,.036,.518,steel,'metal')
+  box([1.074,1.614,-5.307],1.018,.012,.02,'#ffcf7d','lit')
   // Biscuit jars with coloured lids, tea tins and a changing fill line.
   const lids=['#b83420','#d4ac4d','#27776e','#a03d22']
   for(const y of [1.371,1.884]){

@@ -70,7 +70,19 @@ await run(async page=>{
   const route=await walk(page)
   console.log('Walk in local metres (right, out, floor)',route)
   assert.ok(route.turn>.35&&route.path.at(-1)[1]>.55&&route.path.slice(0,3).every(p=>Math.abs(p[2]-.17)<.012))
-  const views=await page.evaluate(async()=> (await import('/src/core/cameras.ts')).spots)
+  const views=await page.evaluate(async()=>{
+    const s=window.__SUNDAY__,room=s.game.person.root.parent.getObjectByName('Hotel')
+    // Count actual submissions as well as total scene cost. Moving street traffic varies between loads.
+    window.hotelPass={calls:0,triangles:0}
+    room.traverse(o=>{
+      if(!o.isMesh)return
+      o.onBeforeRender=()=>{
+        window.hotelPass.calls++
+        window.hotelPass.triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
+      }
+    })
+    return (await import('/src/core/cameras.ts')).spots
+  })
   const result={}
   const view=async (name,on)=>{
     await page.evaluate(({name,on,spot})=>{
@@ -93,7 +105,20 @@ await run(async page=>{
     }else if(name!=='far')await shot(name)
     if(name==='far')assert.equal(await page.evaluate(()=>window.__SUNDAY__.features.hotel.draws),0)
     const {calls,tris}=await sample(page,680)
-    result[name]={calls:paired(calls),triangles:paired(tris)}
+    const peak=await page.evaluate(async()=>{
+      let calls=0,triangles=0
+      for(let i=0;i<8;i++){
+        window.hotelPass.calls=window.hotelPass.triangles=0
+        await new Promise(requestAnimationFrame)
+        calls=Math.max(calls,window.hotelPass.calls)
+        triangles=Math.max(triangles,window.hotelPass.triangles)
+      }
+      return {hotelCalls:calls,hotelTriangles:triangles}
+    })
+    assert.ok(peak.hotelCalls<=25&&peak.hotelTriangles<=80000)
+    if(name==='far')assert.equal(peak.hotelCalls,0)
+    else assert.ok(peak.hotelCalls>0)
+    result[name]={calls:paired(calls),triangles:paired(tris),...peak}
   }
   await view('table',true)
   const {frames,maxGrip,maxFoot,maxSeat,sip,pull,rest}=await sample(page,15000)

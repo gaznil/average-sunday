@@ -50,3 +50,88 @@ export const crows: Placement[] = [
   byBuilding(0.1, -2.74, 0.9, 20.76), byBuilding(4.34, -5.39, -1.2, 20.76),
   { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -3, z: 7.25, y: 0.76, yaw: -0.6 }, byBuilding(-2.4, 3.3, 0.4),
 ];
+
+// ---- The rest of the junction (brief 09). ----
+
+export type Line = [number, number][];
+/** Painted office walls, about 2 m, along the west and north-west side. A break in a list is a gate. */
+export const officeWalls: Line[] = [
+  [[-41.8, 37], [-36.4, 30], [-35, 19], [-35.4, 9]],
+  [[-36.4, 4.6], [-38.8, 0], [-45.4, -7], [-52, -12.6]],
+  [[-55, -14.5], [-66, -23.6], [-90, -42.5]],
+  [[16.6, -53], [9, -44], [1.5, -34], [-5, -29.5]],
+  [[-10, -27], [-18.5, -23.8], [-29, -25.3], [-42.2, -30], [-60, -44], [-90, -68]],
+];
+/** Low laterite walls with a pierced top, east of the circle and along the east road. */
+export const lateriteWalls: Line[] = [
+  [[24.6, -13], [24.5, -3], [24.5, 8], [24.9, 12.5]],
+  [[26.6, 20], [28.2, 26], [31.5, 33], [35.5, 41]],
+  [[24.4, -16.5], [34, -18.6]],
+  [[39, -19.2], [58, -20.6], [76, -21.4]],
+];
+
+/** Along the roads: [x, z, size, turn]. */
+export const roadTrees: [number, number, number, number][] = [
+  [-35.6, 13.5, 0.7, 2.1], [-44.5, -9.5, 0.8, 4.4], [-65, -18.5, 0.72, 1.1], [-22, -27, 0.62, 3.4], [-50, -38.5, 0.75, 5.6],
+  [1, -37, 0.66, 0.4], [34, -17, 0.6, 2.9], [62, -19, 0.74, 5], [33.5, 43, 0.72, 1.8], [56, -35.5, 0.6, 4],
+];
+/** Coconut palms behind walls and buildings: [x, z, height]. */
+export const palms: [number, number, number][] = [
+  [-43, 4, 9], [-48, 12, 11], [-41, -18, 8.5], [-15, -34, 10], [-36, -38, 9], [-5, -38, 11.5], [43, -65, 10],
+  [32, 9, 9.5], [36, 23, 11], [48, 5, 8], [72, -10, 10.5], [39.5, 55, 9], [42, 38, 11.5], [-72, -24, 10],
+];
+/** Lines of bushes, inside the walls: from, to. */
+export const bushRows: [number, number, number, number][] = [
+  [-38, 29, -36.6, 11], [-38.5, 4, -51, -11], [-57, -14, -84, -36], [-11, -29, -40, -31.5], [-44, -34, -80, -63],
+  [1, -37, 11, -49], [25.6, -11, 25.6, 8], [29.5, 26, 36, 40], [41, -17.8, 70, -19.6],
+];
+
+export const bus: Placement = { x: 46, z: -29.3, yaw: 89 * DEG };
+export const busStop: Placement = { x: 47, z: -35.6, yaw: 0 };
+export type Car = Placement & { shape: "hatch" | "sedan"; colour: "white" | "silver" | "red" };
+export const cars: Car[] = [
+  { x: 17.2, z: 36.5, yaw: -162 * DEG, shape: "hatch", colour: "white" },
+  { x: 24, z: 55, yaw: -163 * DEG, shape: "sedan", colour: "silver" },
+  { x: 16, z: -46, yaw: 152 * DEG, shape: "sedan", colour: "white" },
+  { x: 58, z: -29, yaw: 88 * DEG, shape: "hatch", colour: "red" },
+  { x: 30.5, z: 2, yaw: 4 * DEG, shape: "hatch", colour: "silver" },
+  { x: -44, z: -12.5, yaw: -127 * DEG, shape: "hatch", colour: "red" },
+];
+export const autoStand: Placement[] = [{ x: 27.5, z: -22.9, yaw: -94 * DEG }, { x: 31, z: -23.2, yaw: -92 * DEG }, { x: 34.6, z: -23.5, yaw: -95 * DEG }];
+export const carrier: Placement = { x: 47, z: -23.8, yaw: -92 * DEG };
+/** Rows of parked scooters: first, step, count, facing. */
+export const scooterRows: { x: number; z: number; dx: number; dz: number; count: number; yaw: number }[] = [
+  { x: 36.4, z: -12.6, dx: 0, dz: 0.9, count: 4, yaw: 90 * DEG },
+  { x: 52, z: -37.3, dx: 0.9, dz: -0.04, count: 4, yaw: 180 * DEG },
+];
+
+export const roadPoles: (Placement & { lean: number })[] = [
+  // Each run follows one road outwards.
+  { x: 28, z: -33.2, yaw: 0, lean: 0.035 }, { x: 57, z: -35, yaw: 0.05, lean: -0.025 }, { x: 80, z: -35.6, yaw: 0, lean: 0.04 },
+  { x: 34.2, z: -52, yaw: 116 * DEG, lean: -0.03 }, { x: 43.5, z: -73, yaw: 116 * DEG, lean: 0.045 }, { x: 55.5, z: -97, yaw: 116 * DEG, lean: -0.02 },
+  { x: -23, z: -24.3, yaw: 2 * DEG, lean: -0.04 }, { x: -46, z: -33, yaw: 38 * DEG, lean: 0.03 }, { x: -68, z: -50, yaw: 38 * DEG, lean: -0.025 },
+  { x: 33, z: 46, yaw: 72 * DEG, lean: 0.03 }, { x: 50.5, z: 74, yaw: 64 * DEG, lean: -0.035 },
+];
+/** Which road poles are strung together. */
+export const poleRuns = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10]];
+/** Signal posts with arms over the east and north-west roads. */
+export const signals: Placement[] = [{ x: 22.4, z: -20.6, y: 0.17, yaw: 90 * DEG }, { x: -19.8, z: -22.8, y: 0.17, yaw: -90 * DEG }];
+/** Street lamps: the arm reaches towards +Z of its own space. */
+export const lamps: Placement[] = [
+  { x: 25.8, z: -5, yaw: -90 * DEG }, { x: 41, z: -33.4, yaw: 0 }, { x: -37, z: -28.4, yaw: 40 * DEG },
+  { x: -34.6, z: 24, yaw: 90 * DEG }, { x: 30, z: 37.5, yaw: -108 * DEG }, { x: 68, z: -22.4, yaw: 180 * DEG },
+];
+/** The lit advertising box on the north island, as in photo c24, and a green direction board on the west one. */
+export const adBoard: Placement = { x: 9.6, z: -28.5, yaw: -30 * DEG };
+export const roadBoard: Placement = { x: -27.5, z: 7, yaw: 75 * DEG };
+export const railings: Line[] = [
+  [[24, -20.9], [37, -22]],
+  [[30, -32.3], [44, -32.9]],
+  [[23.4, 24], [27.8, 34], [31.2, 40]],
+];
+/** Concrete blocks down the middle of the east and north roads. */
+export const dividers: Line[] = [[[37, -27.1], [62, -28.2]], [[21, -50], [33, -76]]];
+export const stalls: (Placement & { tint: "blue" | "tin" })[] = [
+  { x: 28, z: -37, yaw: 8 * DEG, tint: "blue" },
+  { x: 27.4, z: 16.2, yaw: -92 * DEG, tint: "tin" },
+];

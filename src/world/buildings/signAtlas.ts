@@ -1,0 +1,203 @@
+import { CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three/webgpu";
+import type { BufferGeometry } from "three/webgpu";
+import { random } from "../street/kit.ts";
+import { INTERIOR_TYPES, paintInterior } from "./interiorArt.ts";
+import type { Interior } from "./interiorArt.ts";
+import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
+
+if (typeof document !== "undefined") {
+  const fonts = [
+    new FontFace("Baloo Chettan 2", "url(/assets/fonts/BalooChettan2.ttf)", { weight: "400 800" }),
+    new FontFace("Barlow Condensed", "url(/assets/fonts/BarlowCondensed.ttf)", { weight: "700" }),
+  ];
+  await Promise.all(fonts.map(async font => document.fonts.add(await font.load())));
+}
+
+const prefixes = ["Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
+  "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher"];
+const trades = ["Textiles", "Stores", "Hardware", "Bakery", "Optics", "Tailors", "Stationery",
+  "Bookshop", "Provisions", "Footwear", "Cycles", "Florist"];
+export const INVENTED_NAMES = prefixes.flatMap((prefix, i) => trades.map((_, row) => ({
+  name: prefix + " " + trades[(i + row) % trades.length],
+  category: trades[(i + row) % trades.length],
+  malayalam: undefined,
+}))).slice(0, 50);
+
+const signs = [...SHOP_NAMES, CORNER_SHOP, ...INVENTED_NAMES];
+export const CORNER_SIGN = SHOP_NAMES.length;
+export const ATLAS_SIZE = 2048;
+const bleed = 4;
+type Cell = { x: number; y: number; w: number; h: number };
+
+function cell(index: number, columns: number, w: number, h: number, top = 0): Cell {
+  return { x: index % columns * w, y: top + Math.floor(index / columns) * h, w, h };
+}
+const interiorCell = (index: number) => cell(index, 3, 520, 328);
+const signCell = (index: number) => index <= CORNER_SIGN
+  ? cell(index, 3, 520, 152, 656)
+  : cell(index - CORNER_SIGN - 1, 10, 200, 64, 1720);
+const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
+
+export function signAtlasSlot(u: number, v: number) {
+  const x = u * ATLAS_SIZE, y = (1 - v) * ATLAS_SIZE;
+  return signs.findIndex((_, index) => {
+    const c = signCell(index);
+    return x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+  });
+}
+
+type Finish = "shadow" | "outline" | "band" | "rule";
+type Treatment = readonly [ground: string, ink: string, accent: string, finish: Finish, condensed?: boolean];
+
+/** In SHOP_NAMES order, with the bakery last. Each board has its own paint and lettering. */
+const treatments: readonly Treatment[] = [
+  ["#793d32", "#f2d8a3", "#482d29", "shadow"],
+  ["#264e42", "#f1e3be", "#9f9d6b", "rule", true],
+  ["#b58b4d", "#292e31", "#e4bf78", "outline", true],
+  ["#c3a154", "#2d4841", "#e0bd6e", "band"],
+  ["#344a62", "#f4deae", "#202d40", "shadow", true],
+  ["#ded3b2", "#58382f", "#b59a71", "band", true],
+  ["#62413b", "#ede1bc", "#8f6660", "band", true],
+  ["#e1cfaf", "#395447", "#849074", "rule", true],
+  ["#ae8a45", "#333c34", "#f3d69a", "shadow"],
+  ["#31534c", "#f2dcb4", "#9aa487", "outline"],
+  ["#4b5766", "#f4dfab", "#969487", "rule", true],
+  ["#d5c085", "#3e4837", "#a58a5c", "band", true],
+  ["#89553c", "#f7e4bd", "#49362b", "shadow", true],
+  ["#dac8ac", "#513f39", "#c19e83", "outline", true],
+  ["#36545b", "#f0d8a2", "#809183", "rule", true],
+  ["#646343", "#f4dfb2", "#aba37b", "band"],
+  ["#687e53", "#efe1bc", "#394833", "shadow", true],
+  ["#87463c", "#f4dfb3", "#b67755", "band", true],
+  ["#dcc28a", "#354d47", "#a78655", "rule"],
+  ["#344e60", "#f1d696", "#202c36", "shadow"],
+];
+
+function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ratio: number) {
+  const sign = signs[index];
+  const real = index <= CORNER_SIGN;
+  const [ground, ink, accent, finish, condensed] = treatments[index % treatments.length];
+  const rand = random(index * 907 + 103);
+  g.fillStyle = ground;
+  g.fillRect(0, 0, w, h);
+  if (finish === "band") {
+    g.fillStyle = accent;
+    g.fillRect(0, h * 0.79, w, h * 0.21);
+  }
+  g.strokeStyle = finish === "rule" ? accent : ink + "75";
+  g.lineWidth = real ? 1.9 : 1;
+  g.strokeRect(8, 8, w - 16, h - 16);
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  const baloo = '750 100px "Baloo Chettan 2", sans-serif';
+  const barlow = '700 100px "Barlow Condensed", sans-serif';
+  const horizontal = (w - 2 * bleed) / (h - 2 * bleed) / ratio;
+  const write = (label: string, height: number, y: number, font: string, decorated: boolean) => {
+    g.font = font;
+    const { width, actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = g.measureText(label);
+    const scale = height / (ascent + descent);
+    const textWidth = Math.min(scale * horizontal, (w - 32) / width);
+    g.save();
+    g.translate(w / 2 + rand(-0.7, 0.7), y);
+    g.scale(textWidth, scale);
+    const baseline = (ascent - descent) / 2;
+    if (decorated && finish === "shadow") {
+      g.fillStyle = accent;
+      g.fillText(label, 3.1, baseline + 3.6);
+    }
+    if (decorated && finish === "outline") {
+      g.strokeStyle = accent;
+      g.lineJoin = "round";
+      g.lineWidth = 4.4;
+      g.strokeText(label, 0, baseline);
+    }
+    g.fillStyle = ink;
+    g.fillText(label, 0, baseline);
+    g.restore();
+  };
+  const words = sign.name.toLowerCase().split(/[^a-z]+/);
+  const hasCategory = !sign.malayalam && !["Building", "Booth"].includes(sign.category)
+    && !sign.category.toLowerCase().split(" ").some(word => words.includes(word));
+  if (sign.malayalam) {
+    write(sign.name, 47, 44, condensed ? barlow : baloo, true);
+    write(sign.malayalam, 39, 104, baloo, true);
+  } else {
+    const main = real ? (h - 2 * bleed) * 0.59 : h * 0.45;
+    write(sign.name, main, hasCategory ? h * 0.423 : h * 0.49, condensed ? barlow : baloo, true);
+    if (hasCategory) write(sign.category, real ? 16 : 7, h * 0.823, barlow, false);
+  }
+  for (let i = 0; i < (real ? 95 : 22); i++) {
+    g.fillStyle = i % 2 ? "#e8dbc127" : "#392a2020";
+    g.fillRect(rand(10, w - 10), rand(9, h - 9), rand(0.5, 1.8), rand(1, 6));
+  }
+}
+
+export function makeSignAtlas() {
+  const proportions = new Map<number, number>();
+  const material = new MeshBasicMaterial({ vertexColors: true });
+
+  function putUV(geometry: BufferGeometry, { x, y, w, h }: Cell) {
+    const uv = geometry.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (x + bleed + uv.getX(i) * (w - 2 * bleed)) / ATLAS_SIZE,
+        1 - (y + bleed + (1 - uv.getY(i)) * (h - 2 * bleed)) / ATLAS_SIZE);
+    }
+    return geometry;
+  }
+
+  return {
+    material,
+    finish() {
+      if (typeof document === "undefined") return;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = ATLAS_SIZE;
+      const g = canvas.getContext("2d")!;
+      for (const [kindIndex, kind] of INTERIOR_TYPES.entries()) {
+        const { x, y, w, h } = interiorCell(kindIndex);
+        g.save();
+        g.translate(x, y);
+        g.scale(w / 512, h / 320);
+        paintInterior(g, kind);
+        g.restore();
+      }
+      for (const [index, ratio] of proportions) {
+        const cell = signCell(index);
+        g.save();
+        g.translate(cell.x, cell.y);
+        boardArt(g, index, cell, ratio);
+        g.restore();
+      }
+      g.fillStyle = "#ffffff";
+      g.fillRect(paintChips.x, paintChips.y, paintChips.w, paintChips.h);
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = 8;
+      material.map = texture;
+      material.needsUpdate = true;
+    },
+    board(index: number, w: number, h: number) {
+      proportions.set(index, w / h);
+      return putUV(new PlaneGeometry(w, h), signCell(index));
+    },
+    room(kind: Interior, w: number, h: number) {
+      return putUV(new PlaneGeometry(w, h), interiorCell(INTERIOR_TYPES.indexOf(kind)));
+    },
+    solid(geometry: BufferGeometry, colour: string) {
+      const u = (paintChips.x + paintChips.w / 2) / ATLAS_SIZE;
+      const v = 1 - (paintChips.y + paintChips.h / 2) / ATLAS_SIZE;
+      if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+      const normal = geometry.getAttribute("normal");
+      const uv = new Float32BufferAttribute(new Float32Array(normal.count * 2), 2);
+      geometry.setAttribute("uv", uv);
+      const ink = new Color(colour);
+      const colours = new Float32BufferAttribute(new Float32Array(normal.count * 3), 3);
+      geometry.setAttribute("color", colours);
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, u, v);
+        const light = normal.getY(i) > 0.5 ? 1 : normal.getZ(i) > 0.5 ? 0.82 : 0.66;
+        colours.setXYZ(i, ink.r * light, ink.g * light, ink.b * light);
+      }
+      return geometry;
+    },
+  };
+}

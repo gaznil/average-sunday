@@ -3,7 +3,11 @@ import type { BufferGeometry, Material, Matrix4 } from "three/webgpu";
 import type { Context, Part, SurfaceName } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, paint, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
-import { PAVEMENT } from "./placements.ts";
+import { building, PAVEMENT } from "./placements.ts";
+import { CORNER_SHOP } from "../buildings/names.ts";
+import { CORNER_SIGN } from "../buildings/signAtlas.ts";
+import type { makeSignAtlas } from "../buildings/signAtlas.ts";
+import { addShopInterior } from "../buildings/storefront.ts";
 import { hoarding } from "./signs.ts";
 
 const SHUTTER_TOP = 2.85;
@@ -17,6 +21,8 @@ const HALF = 6.5;
 const CURVE = 3.5;
 const CURVE_X = HALF - CURVE;
 const DETAIL_DEPTH = 15;
+const SIDE_BAYS = 4;
+const BAKERY_BAY = 2;
 const DEPTH = 48;
 
 type Rand = ReturnType<typeof random>;
@@ -73,6 +79,7 @@ interface Face {
   curved?: boolean;
   /** Which bay has no shutter, because the tea stall stands in it. */
   open?: number;
+  shop?: number;
 }
 
 /** One street face, `length` long and centred on x = 0, front towards +Z. */
@@ -88,7 +95,9 @@ function facade(batch: Batch, place: Matrix4, length: number, bays: number, wind
   for (let i = 0; i < bays; i++) {
     const x = -half + 0.2 + (i + 0.5) * bay, w = bay - 0.4;
     if (i === face.open) continue;
-    for (const g of shutter(w, SHUTTER_TOP - 0.25 - PAVEMENT, rand)) add("shutter", move(g, [x, PAVEMENT + 0.04, -0.32]));
+    const slats = shutter(w, SHUTTER_TOP - 0.25 - PAVEMENT, rand);
+    if (i === face.shop) continue;
+    for (const g of slats) add("shutter", move(g, [x, PAVEMENT + 0.04, -0.32]));
     add("metalDark", bevelBox(w, 0.25, 0.12, [x, SHUTTER_TOP - 0.11, -0.28]), 0.8);
     add("metalDark", box(w, 0.07, 0.07, [x, PAVEMENT + 0.04, -0.29]), 0.6);
     for (const sx of [-1, 1]) add("metalDark", box(0.07, SHUTTER_TOP - PAVEMENT, 0.09, [x + sx * (w / 2 - 0.02), (SHUTTER_TOP + PAVEMENT) / 2, -0.27]), 0.7);
@@ -315,6 +324,17 @@ function services(batch: Batch, rand: Rand): void {
   batch.add("wallWhite", paint(bevelBox(4, 2.3, 3.4, [-3, LEDGE + 1.15, -22], 0.05), 0.75));
 }
 
+/** Batched in world space with the other storefronts. The next bay remains open by the tea stall. */
+export function addCornerShop(batch: Batch, atlas: ReturnType<typeof makeSignAtlas>) {
+  const world = matrix([building.x, 0, building.z], building.yaw);
+  const [x, y, z] = CORNER_SHOP.local;
+  const board = matrix([x, y, z], -Math.PI / 2).premultiply(world);
+  batch.add(atlas.material, atlas.board(CORNER_SIGN, 3.05, 0.66), 1, board);
+  const bay = matrix([-HALF, 0, z], -Math.PI / 2).premultiply(world);
+  addShopInterior(batch, atlas, bay, "bakery", 0, (DETAIL_DEPTH - 0.4) / SIDE_BAYS - 0.4,
+    PAVEMENT + 0.04, SHUTTER_TOP - 0.025, 1.65);
+}
+
 export function createCornerBuilding(ctx: Context): Part {
   const rand = random(23);
   const batch = new Batch();
@@ -328,20 +348,9 @@ export function createCornerBuilding(ctx: Context): Part {
     facade(batch, matrix([CURVE_X + Math.sin(a) * reach, 0, -CURVE + Math.cos(a) * reach], a), chord, 1, 1, rand, { curved: true });
   }
   curvedTrim(batch);
-  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, 4, 5, rand);
+  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, SIDE_BAYS, 5, rand, { open: 3, shop: BAKERY_BAY });
   facade(batch, matrix([HALF, 0, -CURVE - westLength / 2], Math.PI / 2), westLength, 4, 4, rand);
   signBox(batch, matrix([-3.9, 0, -0.05]));
-
-  const sign = ctx.look.sign((g, w, h) => {
-    g.fillStyle = "#9d3034";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "#f2e9da";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.font = `bold ${h * 0.6}px sans-serif`;
-    g.fillText("SUNDAY STORES", w / 2, h * 0.52, w * 0.92);
-  }, 1024, 128);
-  batch.add(sign, new PlaneGeometry(5, 0.62), 1, matrix([-0.1, 3.32, 0.135]));
 
   // The long rear wing, in four bays built and kept up by different people.
   const rear = DEPTH - DETAIL_DEPTH, wide = rear / BAYS.length;

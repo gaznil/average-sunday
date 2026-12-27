@@ -1,5 +1,4 @@
-import { BufferAttribute, BufferGeometry, PlaneGeometry } from "three/webgpu";
-import type { Material } from "three/webgpu";
+import { BufferAttribute, BufferGeometry } from "three/webgpu";
 import { closestPoint, insideRing } from "../map/parse.ts";
 import type { Point } from "../map/index.ts";
 import { bar, box, cylinder, matrix, random } from "../street/kit.ts";
@@ -24,7 +23,7 @@ export function distanceToShell(shell: Shell) {
     ? 0 : outlineDistance(shell, origin);
 }
 
-export function flatRoof(batch: GeometryBatch, shell: Shell, deck: number, finish: Finish, detail: boolean, signs: Material[], rand: ReturnType<typeof random>) {
+export function flatRoof(batch: GeometryBatch, shell: Shell, deck: number, finish: Finish, detail: boolean, rand: ReturnType<typeof random>) {
   batch.add("concrete", slab(shell.footprint, deck), 0.83);
   const spots = roofSpots(shell);
   const reserved: { p: Point; r: number }[] = [];
@@ -74,7 +73,8 @@ export function flatRoof(batch: GeometryBatch, shell: Shell, deck: number, finis
     if (rand() < 0.68) {
       const h = high - low - 0.02, y = (high + low) / 2;
       batch.add("metalDark", box(w, h, 0.04, [0, y, 0.15]), 0.9, at);
-      batch.add(signs[Math.floor(rand(0, signs.length))], new PlaneGeometry(w, h).translate(0, y, 0.177), rand(0.77, 1), at);
+      rand();
+      rand();
     }
   }
 }

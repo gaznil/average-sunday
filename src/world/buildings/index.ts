@@ -1,12 +1,15 @@
 import { Group } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
+import { addCornerShop } from "../street/cornerBuilding.ts";
 import { Batch, random } from "../street/kit.ts";
+import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
+import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
 import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
-import type { Shell } from "./shells.ts";
+import type { Shell, Wall } from "./shells.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -16,37 +19,6 @@ const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.76, 0.88, 0.96] }, // Pale blue
   { surface: "concrete", tint: [0.98, 0.99, 1.02] }, // Exposed concrete
 ];
-
-const SIGN_ART = [
-  ["Rainfern Textiles", "COTTON & LINEN", "#794948", "#d8b98a"],
-  ["West Quay Stores", "GROCERIES & PROVISIONS", "#3e5c51", "#e2cb91"],
-  ["Laterite Hardware", "TOOLS & FITTINGS", "#465b73", "#ddd4b6"],
-  ["Palm Court Bakery", "BREAD & SAVOURIES", "#8d6943", "#f0d59f"],
-  ["Tideglass Optics", "FRAMES & REPAIRS", "#50636c", "#cfdbd7"],
-  ["Forestlane Tailors", "ALTERATIONS & FABRICS", "#6a555e", "#e2c9b9"],
-];
-
-function makeSigns(look: Context["look"]) {
-  return SIGN_ART.map(([title, line, ground, ink], index) => look.sign((g, w, h) => {
-    const rand = random(index + 507);
-    g.fillStyle = ground;
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = ink;
-    g.lineWidth = 2;
-    g.strokeRect(8, 7, w - 16, h - 14);
-    g.fillStyle = ink;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.font = `bold ${h * 0.39}px ${index % 3 === 0 ? "Georgia" : "sans-serif"}`;
-    g.fillText(title, w / 2, h * 0.42, w * 0.87);
-    g.font = `bold ${h * 0.15}px sans-serif`;
-    g.fillText(line, w / 2, h * 0.76, w * 0.85);
-    for (let i = 0; i < 30; i++) {
-      g.fillStyle = i % 2 ? "#e4dcc616" : "#29201417";
-      g.fillRect(rand(1, w - 1), rand(2, h * 0.75), rand(1, 4), rand(6, 37));
-    }
-  }, 512, 148));
-}
 
 const REGIONAL = new Set(["wallWhite", "concrete", "glass", "metalDark"]);
 
@@ -62,7 +34,22 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       (typeof key === "string" && REGIONAL.has(key) ? local : shared).add(key, geometry, tint, transform);
     },
   });
-  const signs = makeSigns(ctx.look);
+  const atlas = makeSignAtlas();
+  const namedShells = new Set(SHOP_NAMES.map(sign => sign.wall[0]));
+  const nearFronts: Wall[] = [], outerFronts: Wall[] = [];
+  for (const shell of shells) {
+    if (shell.name || namedShells.has(shell.buildingId) || shell.buildingId === CORNER_SHOP.wall[0]) continue;
+    const distance = distanceToShell(shell);
+    if (distance > 100) continue;
+    const fronts = distance <= 75 ? nearFronts : outerFronts;
+    for (const wall of shell.walls.slice(0, shell.rings[0].length)) {
+      if (wall.facesRoad && wall.distanceToRoad < 16 && Math.hypot(wall.a.x - wall.b.x, wall.a.z - wall.b.z) > 2.5) {
+        fronts.push(wall);
+      }
+    }
+  }
+  const inventedSigns = new Map([...nearFronts, ...outerFronts].slice(0, INVENTED_NAMES.length)
+    .map((wall, index) => [wall, SHOP_NAMES.length + 1 + index]));
 
   for (const shell of shells) {
     const rand = random(shell.buildingId);
@@ -79,24 +66,28 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     const outer = shell.rings[0].length;
     const centre = shell.rings[0].reduce((p, q) => ({ x: p.x + q.x / outer, z: p.z + q.z / outer }), { x: 0, z: 0 });
     const batch = region(centre.x, centre.z);
-    const sign = signs[Math.floor(rand(0, signs.length))];
+    rand();
     for (const [index, wall] of shell.walls.entries()) {
       const exterior = index < outer;
-      const retail = exterior && wall.facesRoad && wall.distanceToRoad < 16;
+      const real = SHOP_NAMES.flatMap((sign, art) => sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
+      const invented = inventedSigns.get(wall);
+      const signs = invented === undefined ? real : [{ art: invented, point: undefined }];
       dressWall(batch, wall, {
         finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
-        detail: near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52)), civil: civil && exterior,
-        sign: near && retail && !civil ? sign : undefined,
+        detail: (near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52))), civil: civil && exterior,
+        atlas, signs,
       }, rand);
     }
     if (pitched) pitchedRoof(batch, shell, eaves, tiled, civil);
-    else flatRoof(batch, shell, roofDeck, finish, near, signs, rand);
+    else flatRoof(batch, shell, roofDeck, finish, near, rand);
   }
 
   const colliders = (Object.keys(LANDMARKS) as (keyof typeof LANDMARKS)[]).flatMap(name => {
     const { x, z } = LANDMARKS[name];
     return buildLandmark(region(x, z), name);
   });
+  if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) addCornerShop(shared, atlas);
+  atlas.finish();
   shared.build(ctx.look, object);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];
   quarters.forEach((batch, index) => {
@@ -105,6 +96,9 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     object.add(group);
   });
   for (const mesh of object.children) {
+    if ("material" in mesh && mesh.material === atlas.material && "castShadow" in mesh) {
+      mesh.castShadow = mesh.receiveShadow = false;
+    }
     if (mesh.name === "contact") mesh.castShadow = false;
   }
   return { object, colliders };

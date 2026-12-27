@@ -1,12 +1,12 @@
 // What speed does to the picture: things smear by how far they moved on the screen, and drops sit on the visor.
-import { CanvasTexture, Matrix4, NoColorSpace, RepeatWrapping, Vector3, type PerspectiveCamera } from "three/webgpu";
+import { CanvasTexture, Matrix4, NoColorSpace, Quaternion, RepeatWrapping, Vector3, type PerspectiveCamera } from "three/webgpu";
 import { Fn, If, Loop, abs, float, fract, interleavedGradientNoise, min, mix, screenCoordinate, select, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import type { Motion } from "../core/types.ts";
 
 type Node = any;
 
-/** Exposure time of the imagined film camera, in seconds, and the longest smear as a share of the picture. */
-const SHUTTER = 0.03, LONGEST = 0.075;
+/** Exposure time of the imagined film camera, in seconds, the longest smear as a share of the picture, and how much of it a turn of the head may cause: eyes follow a bend. */
+const SHUTTER = 0.03, LONGEST = 0.075, TURNING = 0.35;
 const TAPS = 5;
 
 /** Drops as little lenses: red and green bend the view, blue is the dark rim, alpha says when in its life each one is. */
@@ -89,6 +89,7 @@ export function createMotion(camera: PerspectiveCamera, picture: Node, depth: No
   })();
 
   const now = new Matrix4(), last = new Matrix4(), inverse = new Matrix4(), bike = new Matrix4(), place = new Vector3();
+  const view = new Matrix4(), one = new Vector3(1, 1, 1), before = new Quaternion(), half = new Quaternion();
   let fresh = true;
   return {
     node, state,
@@ -99,13 +100,14 @@ export function createMotion(camera: PerspectiveCamera, picture: Node, depth: No
       inverse.copy(now).invert();
       // A cut or a jump is not a movement.
       const jumped = fresh || place.distanceTo(camera.position) > 2.5;
+      last.multiplyMatrices(camera.projectionMatrix, view.compose(place, half.copy(camera.quaternion).slerp(before, TURNING), one).invert());
       back.value.multiplyMatrices(last, inverse);
       strength.value = jumped ? 0 : state.blur * Math.min(1.5, SHUTTER / Math.max(dt, 0.004));
       riding.value = state.bike ? 1 : 0;
       if (state.bike) toBike.value.multiplyMatrices(bike.copy(state.bike).invert(), inverse);
       visor.value = state.visor;
       shape.value = camera.aspect;
-      last.copy(now);
+      before.copy(camera.quaternion);
       place.copy(camera.position);
       fresh = false;
     },

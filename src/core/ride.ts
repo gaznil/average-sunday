@@ -13,7 +13,7 @@ import {scooterParts} from '../world/street/vehicles'
 import {freeScooters} from '../world/street/placements'
 import {AXLE,DIAL,fineScooter,GRIPS,LEAN_BACK,scooterPrint,swing} from '../world/street/scooterFine'
 import {NOT_MIRRORED,SHADOW_ONLY} from '../look/light'
-import {attribute,float,mix,positionGeometry,smoothstep,step as edge,texture,uv,vec3,vec4,vertexColor} from 'three/tsl'
+import {attribute,float,hash,mix,positionGeometry,smoothstep,step as edge,texture,uv,vec3,vec4,vertexColor} from 'three/tsl'
 import {rearView} from '../look/mirror'
 import type {createSpray} from '../look/spray'
 import type {SurfaceName} from './types'
@@ -75,7 +75,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   scooters.forEach(settle)
 
   // ---- Drawing: a body and a turning front, for all scooters at once.
-  const fine=fineScooter(),COLOUR=[.95,.42,.02]
+  const fine=fineScooter(),COLOUR=[.78,.27,.008]
   /** Paint, rubber and bright metal in one mesh. The second number of each corner says which: 1 takes the scooter's colour, 2 is metal. */
   const made=(parts:Map<SurfaceName,T.BufferGeometry>,metal:T.BufferGeometry,count:number)=>{
     const list=[...parts].map(([name,part])=>{
@@ -96,7 +96,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const base:any=vertexColor(),own:any=attribute('own','vec3'),kind:any=uv(),metal:any=edge(1.5,kind.y)
     const mud:any=smoothstep(.42,.12,(positionGeometry as any).y).mul(.22)
     coat.colorNode=vec4(mix(base.rgb.mul(mix(vec3(1),own,kind.y.min(1).sub(metal))),vec3(.06,.045,.032),mud),1)
-    coat.roughnessNode=mix(kind.x,float(.85),mud)
+    // Beads of rain on the paint, and fine scratches in the shine.
+    const cell:any=(positionGeometry as any).mul(95),bead:any=(hash as any)(cell.floor().dot(vec3(1,57,113)).add(9000)),spot:any=cell.fract().sub(.5).length()
+    const drop:any=edge(.86,bead).mul(smoothstep(.4,.25,spot)).mul(kind.y.min(1).sub(metal))
+    coat.roughnessNode=mix(mix(kind.x,float(.03),drop),float(.85),mud)
+    coat.emissiveNode=(vec3 as any)(.05,.055,.065).mul(drop).mul(smoothstep(.3,.05,spot))
     coat.metalnessNode=metal
   }
   const paper=new T.MeshStandardNodeMaterial(),print=scooterPrint()
@@ -128,7 +132,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const lamp=mesh(lights({...LAMPS.scooter,front:[[0,1,.58]],reach:0},.3),traffic.shine,false)
   // The pool of light lies on the road, also when the scooter leans.
   const beam=(w:number,l:number,z:number,k:number)=>{const card=prepare(new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,.05,z),[1.05*k,.82*k,.5*k]);card.deleteAttribute('normal');return card}
-  const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.13),beam(2,6,4.4,.09)]),traffic.shine,false)
+  const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.05),beam(2,6,4.4,.035)]),traffic.shine,false)
   // Brake light and indicators of the scooter somebody rides here.
   const signal=(at:[number,number,number][],r:number,g:number,b:number,size:number)=>{
     const one=(p:[number,number,number],back:boolean,w:number,k:number)=>{
@@ -493,7 +497,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const s=scooters[index]
       body.animate(dt,sit(s,dt,p.seat,body,Math.abs(p.v)<.7?1:0,0))
       helmet.visible=p.seat>.75
-      body.gloved=helmet.visible
+      body.gloved=T.MathUtils.smoothstep(p.seat,.45,.9)
       if(helmet.visible) fitHat(body,helmet,s)
     },
     /** Throttle and brake, 0 to 1, for the engine sound. */
@@ -584,7 +588,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       }else if(phase==='riding') actor.animate(dt,sit(s,dt,1))
       if(phase!=='foot') me.p.set(s.x,s.y,s.z)
       hat.visible=phase==='riding'||(phase==='on'&&t>.75)||(phase==='off'&&t<.2)
-      actor.gloved=hat.visible
+      actor.gloved=T.MathUtils.smoothstep(phase==='riding'?1:phase==='on'?t:1-t,.45,.9)
       if(hat.visible) fitHat(actor,hat,s)
       // The view comes round behind the rider, unless the mouse holds it.
       input.look.idle+=dt;seconds+=dt

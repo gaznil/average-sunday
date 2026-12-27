@@ -6,7 +6,7 @@ import type { Context, Look } from "../core/types.ts";
 import { createLight, NOT_MIRRORED, SHADOW_ONLY } from "./light.ts";
 import { createMaterials } from "./materials.ts";
 import { createMotion } from "./motion.ts";
-import { createRain } from "./rain.ts";
+import { createFlecks, createRain } from "./rain.ts";
 
 type Node = any;
 
@@ -14,7 +14,7 @@ type Node = any;
 function grade(input: Node): Node {
   const luma: Node = dot(input, vec3(0.2126, 0.7152, 0.0722));
   const tinted: Node = input.mul(mix(vec3(0.98, 1.0, 1.02), vec3(1.04, 1.0, 0.95), smoothstep(0.08, 0.7, luma)));
-  const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 0.88);
+  const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 1);
   const saturated: Node = mix(vec3(dot(contrast, vec3(0.2126, 0.7152, 0.0722))), contrast, 1.28);
   const corner: Node = screenUV.sub(0.5).length();
   return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
@@ -41,6 +41,8 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const small = new Set(["details"]);
   const rain = params.rain ? createRain() : null;
   if (rain) scene.add(rain.mesh);
+  const flecks = createFlecks();
+  scene.add(flecks.mesh);
 
   renderer.toneMapping = NoToneMapping;
   const pipeline = new RenderPipeline(renderer);
@@ -99,6 +101,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       scene.updateMatrixWorld();
       motion.update(elapsed);
       rain?.follow(motion.state.velocity);
+      flecks.follow(motion.state.velocity);
       pipeline.render();
     },
     resize: () => {},

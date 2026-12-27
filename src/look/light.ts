@@ -45,7 +45,7 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, shoulder: 1.1, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 1.92, skyPower: 0.38, fillPower: 0.6, fill: "#9a9da3",
+    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, shoulder: 1.1, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.05, skyPower: 0.34, fillPower: 0.5, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#c9a884", haze: 0.003, exposure: 1.3,
   },
   overcast: {

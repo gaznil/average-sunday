@@ -188,6 +188,13 @@ export function scooterPrint(): CanvasTexture {
   }
   g.fillStyle = "#b9b3a5"; g.font = "600 27px system-ui"; g.fillText("km/h", 0, 62);
   g.fillStyle = "#ffb02e"; g.font = "700 22px system-ui"; g.fillText("AVERAGE SUNDAY", 0, 178);
+  // The glass sits deep in its ring: the rim throws a shadow from above, and the glass shows a sliver of sky.
+  const rim = g.createRadialGradient(0, 26, 168, 0, 14, 268);
+  rim.addColorStop(0, "rgba(0,0,0,0)"); rim.addColorStop(1, "rgba(0,0,0,.88)");
+  g.fillStyle = rim; g.beginPath(); g.arc(0, 0, 256, 0, 7); g.fill();
+  const sky = g.createLinearGradient(-150, -210, -40, -20);
+  sky.addColorStop(0, "rgba(190,205,225,.30)"); sky.addColorStop(1, "rgba(190,205,225,0)");
+  g.fillStyle = sky; g.beginPath(); g.ellipse(-62, -120, 150, 84, -0.5, 0, 7); g.fill();
   // Fuel: always enough for a Sunday.
   g.strokeStyle = "#6f6a60"; g.lineWidth = 7;
   g.beginPath(); g.arc(0, 0, 100, Math.PI * 0.32, Math.PI * 0.68); g.stroke();

@@ -134,24 +134,28 @@ export function animateBody(root:T.Object3D,animations:T.AnimationClip[]){
   // Riding gloves: dark cloth, lighter fingers and a trim in the colour of the scooter at the wrist.
   const gloves=uniform(0),dressed=new Map<T.Material,T.Material>()
   for(const mesh of whole){
-    const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),n=g.getAttribute('position').count,part=new Float32Array(n*2)
+    const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),n=g.getAttribute('position').count,part=new Float32Array(n*3)
     const names=mesh.skeleton.bones.map(b=>b.name)
     for(let i=0;i<n;i++) for(let k=0;k<4;k++){
       const name=names[bones.getComponent(i,k)],w=weights.getComponent(i,k)
-      if(/Hand|Finger/.test(name)) part[i*2]+=w
-      if(/Finger/.test(name)) part[i*2+1]+=w
+      if(/Hand|Finger/.test(name)) part[i*3]+=w
+      if(/Finger/.test(name)) part[i*3+1]+=w
+      if(/Spine|Clavicle|UpperArm|Forearm/.test(name)) part[i*3+2]+=w
     }
-    g.setAttribute('glove',new T.BufferAttribute(part,2))
+    g.setAttribute('glove',new T.BufferAttribute(part,3))
     const old=mesh.material as T.MeshStandardMaterial
     if(!dressed.has(old)){
       const m=new T.MeshStandardNodeMaterial()
       // deno-lint-ignore no-explicit-any
       for(const key in old) if(!/^(uuid|id|type|version|is.*)$/.test(key)) try{(m as any)[key]=(old as any)[key]}catch{/* read only */}
-      const at:any=attribute('glove','vec2'),on:any=smoothstep(.5,.56,at.x).mul(gloves),trim:any=smoothstep(.5,.56,at.x).mul(smoothstep(.86,.8,at.x))
+      const at:any=attribute('glove','vec3'),on:any=smoothstep(.5,.56,at.x).mul(gloves),trim:any=smoothstep(.5,.56,at.x).mul(smoothstep(.86,.8,at.x))
       const weave:any=(uv() as any).mul(420).fract().sub(.5).abs(),cloth:any=weave.x.add(weave.y).mul(.5).add(.75),blend=mix as any
       const glove:any=blend((blend(vec3(.028,.03,.034),vec3(.075,.078,.084),smoothstep(.35,.8,at.y)) as any).mul(cloth),vec3(.8,.3,.012),trim)
-      m.colorNode=vec4(blend((materialColor as any).rgb,glove,on),1)
-      m.roughnessNode=mix(materialRoughness as any,float(.72),on)
+      // A dark rain jacket down to the gloves. The folds of the shirt below still show through.
+      const own:any=(materialColor as any).rgb,jacket:any=smoothstep(.45,.52,at.z).mul(on.oneMinus()).mul(gloves)
+      const slate:any=(vec3 as any)(.05,.062,.085).mul(own.g.mul(1.5).add(.35)).mul(cloth)
+      m.colorNode=vec4(blend(blend(own,slate,jacket),glove,on),1)
+      m.roughnessNode=mix(materialRoughness as any,float(.62),on.max(jacket))
       dressed.set(old,m)
     }
     mesh.material=dressed.get(old)!
@@ -174,7 +178,8 @@ export function animateBody(root:T.Object3D,animations:T.AnimationClip[]){
     }
   }
   return {root,hips,head,
-  set gloved(on:boolean){gloves.value=on?1:0},
+  /** Riding gloves and jacket, 0 to 1. */
+  set gloved(k:number){gloves.value=k},
   /** Seen through this person's own eyes. */
   eyes(on:boolean){
     if(on&&!limbs.length) makeLimbs()

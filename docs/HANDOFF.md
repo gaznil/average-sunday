@@ -3,9 +3,62 @@
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.
 
-**Now (evening of 27 December 2026):** the owner approved the ride ("yes its ok"). Next is [brief 17](briefs/17-realism-1.md), realism batch 1: scooter first, view toggle, map, the real junction with pump and signals.
-**It is a plan until the owner says yes to it.** What the real place looks like is in [CALTEX-TODAY.md](CALTEX-TODAY.md); the recording is fully read, do not watch it again.
-Before building, look at the laptop: on this evening a full disk (74 MB free) and full memory crashed the editor. Below 3 GB of free disk, free space first (with the owner's yes) and run one heavy thing at a time.
+## Night of 28 December 2026: the live state (whoever leads reads this first)
+
+**Goal, unchanged:** by the morning the owner opens a full Caltex junction on this laptop, at least as good as [the rival's game](RIVAL-GAME.md). Plan: [brief 18](briefs/18-night.md), [brief 19](briefs/19-hotel.md) (hotel), [brief 20](briefs/20-real-fronts.md) (building fronts).
+**Lead:** Claude joins and checks, Codex builds. If Claude's allowance is used up, Astra leads from this section alone. The owner is asleep: ask nothing, decide and note it here.
+**Going live needs the owner's own yes in the morning.** So do merging to `main`, force-push, deleting anything, and paid credits.
+
+### Done: joined on `realism-1` and pushed
+Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. Last full check after these joins: every check passed, riding 55.8 fps with 99% of frames in time.
+
+### Half done: each on its own branch, not joined
+| Job | Branch | Folder in `.worktrees/` | Conversation file | State |
+| --- | --- | --- | --- | --- |
+| Hotel room, part 1 | `n-hotel` | `core` | `hotel.id` | running since 00:10; its work so far is saved on the branch. If `log/hotel.done` is missing and no `codex` program runs, restart it by hand |
+| Online for everything | `n-online` | `sol` | `online.id` | paused in the middle, starts again by itself at 05:01 |
+| Vehicles and the better bus | `n-vehicles` | `look` | `vehicles.id` | paused in the middle, starts again at 05:01 |
+| Famous places and real fronts | `n-places` | `boards` | `places.id` | paused in the middle, starts again at 05:01 with brief 20 as its bar |
+
+### Restarting a paused job
+Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scripts, `log/`.
+- `later.sh` runs as its own program and starts the three jobs at 05:01, when the Codex allowance is new. Started ones have `log/<job>.started`.
+- By hand, in PowerShell from the main folder, only if the job is not running:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 online sol gpt-6.3-astra high resume.txt`
+  For the others: `vehicles look gpt-6.2-sol`, `places boards gpt-6.2-sol`, `hotel core gpt-6.3-astra`, each followed by `high resume.txt`.
+- A finished job writes `log/<job>.done` (its report) and saves and pushes its branch by itself. `save.sh <folder> <job>` does the same by hand.
+- Four jobs at once used about 5% of the 5-hour allowance a minute. Two at a time is safer; `usage.sh` shows it.
+- If the scripts are gone: open a new Codex conversation in the job's folder, give it its lane in brief 18, and this file.
+
+### Next steps, in order
+1. Hotel part 1: join, `node tools/hotel-check.mjs`, pictures beside `.worktrees/lanes/ref/`, a judge who did not build it. Passed: part 2 (ordering) in the same conversation. Failed twice: keep it off.
+2. Join online, vehicles, places as they finish, one at a time. `n-hotel` and `n-places` both change `src/world/buildings/{facades,index,shells}.ts`: keep both sides by hand.
+3. After the joins: all checks, speed, an outside judge. At most two fix rounds, then leave the weak feature out (do not join its branch, or take its folder out of `src/features/`), never show it half done.
+4. Make the buttons and panels on the screen one style. Update `CREDITS.md`, `CONVENTIONS.md`, the checklist in brief 18 and this file.
+5. One pull request from `realism-1` to `main`, not merged. Prepare the live version, do not deploy.
+6. Tell the owner in a few plain words: what works, how to open it, what is not done, and one question: go live, yes or no.
+
+### How to join
+In the main folder on `realism-1`: `git merge --no-ff n-<job> -m "Join: <job>"`, then `npx tsc --noEmit`, the job's own check, look at the pictures, `git push`.
+
+### Checks
+| When | Command |
+| --- | --- |
+| after every join | `npx tsc --noEmit`, `node tools/check-all.mjs offline` |
+| hotel | `node tools/hotel-check.mjs` |
+| online | `node tools/online/check.mjs`, `node tools/check-all.mjs online` |
+| vehicles | `node tools/traffic/vehicles.mjs`, `node tools/traffic/check.mjs` |
+| places | `node tools/buildings/check.mjs`, `node tools/look-at.mjs "x,y,z,tx,ty,tz"` |
+| map, Christmas, start screen, phone | `node tools/map-view-check.mjs`, `christmas-check.mjs`, `menu-check.mjs`, `touch-check.mjs` |
+| at the end | `node tools/check-all.mjs sound`, `play`, `speed` (alone, no builder running, charger in) |
+
+Limits: riding at least 98% of frames in time (34 ms). The browser tests wait for the graphics chip by themselves.
+
+### Rules that are easy to forget
+Public repo: no keys, private paths or personal details. Nothing copied or traced from Google. A real shop name with an invented room needs the shop's yes or an invented name before going live. Comedy only: no blood, weapons or insults. Update this section after every finished step and push.
+
+---
+Below: the older record. Where it differs, the section above counts.
 
 ## The place
 - Centre: 11.8761, 75.3735 (OpenStreetMap roundabout, way 26475380, on NH66)

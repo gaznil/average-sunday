@@ -34,7 +34,7 @@ const STORAGE_KEY = 'sunday-quality'
 const isStep = (value: string | null): value is QualityStep => value === 'high' || value === 'medium' || value === 'low'
 
 const STYLE = `
-#quality-wrap{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));z-index:11;font:600 13px/1 system-ui}
+#quality-wrap{position:fixed;top:max(14px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 128px);z-index:11;font:600 13px/1 system-ui}
 #quality-wrap[hidden]{display:none}
 #quality-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border:0;border-radius:20px;background:#14110ee0;color:#fff;font:600 13px/1 system-ui;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
 #quality-btn:hover{background:#2a221be8}

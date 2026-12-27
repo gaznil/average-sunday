@@ -689,20 +689,22 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
     }
     mesh.material = dressed.get(old)!
   }
-
   function makeLimbs(targets: T.SkinnedMesh[]) {
-    for (const mesh of targets) {
-      const g = mesh.geometry, bones = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight'), index = g.index
-      const kept = mesh.skeleton.bones.map(b => /Forearm|Hand|Finger|UpperArm|Clavicle|Thigh|Calf|Foot|Toe/.test(b.name))
-      const mine = (i: number) => {
-        let sum = 0
-        for (let k = 0; k < 4; k++) if (kept[bones.getComponent(i, k)]) sum += weights.getComponent(i, k)
-        return sum > .4
-      }
-      const n = index ? index.count : g.getAttribute('position').count, at = (i: number) => index ? index.getX(i) : i, list: number[] = []
-      for (let i = 0; i < n; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t.some(mine)) list.push(...t) }
-      const part = new T.BufferGeometry()
-      for (const [name, a] of Object.entries(g.attributes)) part.setAttribute(name, a)
+    // Exclude neck and head (plus all facial/eye/jaw descendants of head), never the clavicles or torso.
+    const excluded=new Set<T.Object3D>([neck])
+    head.traverse(o=>excluded.add(o))
+    const headMesh=/(?:^|_)(head|hair|eye|eyelash|lash|opacity|teeth|tongue|brow)/i
+    for(const mesh of targets){
+      const matName=(mesh.material as T.Material|undefined)?.name??''
+      if(headMesh.test(matName)||headMesh.test(mesh.name)) continue
+      const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),index=g.index
+      const cut=mesh.skeleton.bones.map(b=>excluded.has(b))
+      const drop=(i:number)=>{let sum=0;for(let k=0;k<4;k++) if(cut[bones.getComponent(i,k)]) sum+=weights.getComponent(i,k);return sum>.15}
+      const n=index?index.count:g.getAttribute('position').count,at=(i:number)=>index?index.getX(i):i,list:number[]=[]
+      for(let i=0;i<n;i+=3){const t=[at(i),at(i+1),at(i+2)];if(!t.some(drop)) list.push(...t)}
+      if(!list.length) continue
+      const part=new T.BufferGeometry()
+      for(const [name,a] of Object.entries(g.attributes)) part.setAttribute(name,a)
       part.setIndex(list)
       const limb = new T.SkinnedMesh(part, mesh.material)
       limb.bind(mesh.skeleton, mesh.bindMatrix)

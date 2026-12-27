@@ -172,10 +172,10 @@ export function walker(world:R.World,{root,animate,eyes,head}:Actor,input:Contro
         const bobRoll=Math.sin(stridePhase)*T.MathUtils.lerp(.007,.013,pace)*walkAmt*bobScale
         const fpPitch=T.MathUtils.clamp(look.pitch,-.95,1.32)
         head.getWorldPosition(headPos)
-        const eyeY=T.MathUtils.clamp(headPos.y+.06,p.y+1.54,p.y+1.66)+bobY
-        // Slightly forward of the neck so looking straight down shows legs and feet cleanly without clipping the shoulders.
-        const fwd=.11+.045*T.MathUtils.smoothstep(fpPitch,.45,1.2)
-        eye.set(p.x+Math.sin(yaw)*fwd+Math.cos(yaw)*bobX,eyeY,p.z-Math.cos(yaw)*fwd+Math.sin(yaw)*bobX)
+        const eyeY=T.MathUtils.clamp(headPos.y+.08,p.y+1.56,p.y+1.68)+bobY
+        // Eye height slightly forward of the neck so looking down shows chest, arms, legs and shoes without seeing an open collar.
+        const fwd=.12+.045*T.MathUtils.smoothstep(fpPitch,.4,1.2)
+        eye.set(headPos.x+Math.sin(yaw)*fwd+Math.cos(yaw)*bobX,eyeY,headPos.z-Math.cos(yaw)*fwd+Math.sin(yaw)*bobX)
         chest.set(p.x,p.y+1.35,p.z)
         facing.setFromEuler(euler.set(-fpPitch,-yaw,bobRoll,'YXZ'))
         view.onboard(chest,eye,facing,64+pace*6,part)

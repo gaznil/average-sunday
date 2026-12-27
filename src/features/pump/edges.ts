@@ -1,4 +1,4 @@
-﻿import {
+import {
   BufferGeometry, CanvasTexture, Float32BufferAttribute, Mesh, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace,
 } from "three/webgpu";
 import {
@@ -27,29 +27,30 @@ export function ringPavers() {
   const rand = random(611);
 
   // Packed dirt and grit in the joints.
-  g.fillStyle = "#34302b";
+  g.fillStyle = "#4b453d";
   g.fillRect(0, 0, W, H);
   for (let i = 0; i < 4000; i++) {
     g.fillStyle = i % 3 ? "#463d3455" : "#24201c66";
     g.fillRect(rand(0, W), rand(0, H), rand(1, 3), rand(1, 3));
   }
-  hg.fillStyle = "#1c1c1c";
+  hg.fillStyle = "#6a6a6a";
   hg.fillRect(0, 0, W, H);
 
   const traceBlock = (ctx: CanvasRenderingContext2D, ox: number, oy: number, jx: number, jy: number) => {
     ctx.beginPath();
-    ctx.moveTo(ox + 2.2 + jx, oy + 1.8 + jy);
-    ctx.lineTo(ox + 61.8 + jx, oy + 1.8 - jy);
-    ctx.lineTo(ox + 61.8 - jx, oy + 8.2);
-    ctx.lineTo(ox + 57.6 + jx, oy + 12.8);
-    ctx.lineTo(ox + 57.6 - jx, oy + 19.2);
-    ctx.lineTo(ox + 61.8 + jx, oy + 23.8);
-    ctx.lineTo(ox + 61.8 - jx, oy + 30.2 + jy);
-    ctx.lineTo(ox + 2.2 - jx, oy + 30.2 - jy);
-    ctx.lineTo(ox + 2.2 + jx, oy + 23.8);
-    ctx.lineTo(ox + 6.4 - jx, oy + 19.2);
-    ctx.lineTo(ox + 6.4 + jx, oy + 12.8);
-    ctx.lineTo(ox + 2.2 - jx, oy + 8.2);
+    // The left side bulges out where the neighbour's right side steps in: they lock, and no hole is left between them.
+    ctx.moveTo(ox + 1.1 + jx, oy + 1.1 + jy);
+    ctx.lineTo(ox + 62.9 + jx, oy + 1.1 - jy);
+    ctx.lineTo(ox + 62.9 - jx, oy + 8.2);
+    ctx.lineTo(ox + 58.7 + jx, oy + 12.8);
+    ctx.lineTo(ox + 58.7 - jx, oy + 19.2);
+    ctx.lineTo(ox + 62.9 + jx, oy + 23.8);
+    ctx.lineTo(ox + 62.9 - jx, oy + 30.9 + jy);
+    ctx.lineTo(ox + 1.1 - jx, oy + 30.9 - jy);
+    ctx.lineTo(ox + 1.1 + jx, oy + 23.8);
+    ctx.lineTo(ox - 3.1 - jx, oy + 19.2);
+    ctx.lineTo(ox - 3.1 + jx, oy + 12.8);
+    ctx.lineTo(ox + 1.1 - jx, oy + 8.2);
     ctx.closePath();
   };
 
@@ -62,12 +63,12 @@ export function ringPavers() {
     const jx = rand(-0.55, 0.55), jy = rand(-0.45, 0.45);
     for (const shift of [0, W]) {
       const bx = x + shift;
-      if (bx + cellW < 0 || bx > W) continue;
+      if (bx + cellW < 0 || bx - 4 > W) continue;
       traceBlock(g, bx, y, jx, jy);
       g.fillStyle = `rgb(${grey + warm},${grey},${grey + cool})`;
       g.fill();
-      g.strokeStyle = "rgba(24,21,18,0.48)";
-      g.lineWidth = 2;
+      g.strokeStyle = "rgba(34,30,26,0.34)";
+      g.lineWidth = 1.4;
       g.stroke();
       g.strokeStyle = "rgba(150,145,137,0.20)";
       g.lineWidth = 1;

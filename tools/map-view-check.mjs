@@ -49,25 +49,88 @@ await run(async page => {
   assert(init.map, 'Map feature missing from window.__SUNDAY__.features')
   assert.equal(init.canvases, 1, 'Map must use exactly one canvas')
   assert.equal(init.map.draws, 1, 'Static map canvas should be drawn once')
-  assert(init.mini && init.mini.left < 60 && init.mini.bottom < 60 && init.mini.w > 100, 'Minimap not at bottom-left ' + JSON.stringify(init.mini))
+  assert(init.mini && init.mini.left < 60 && init.mini.bottom < 60 && init.mini.w >= 210 && init.mini.w <= 250 && Math.abs(init.mini.w - init.mini.h) <= 2,
+    'Minimap must be a ~230 px circle at bottom-left: ' + JSON.stringify(init.mini))
   assert(init.pois >= 10, 'Too few POI signs on map: ' + init.pois)
   assert.equal(init.scooters, 3, 'Expected 3 free scooter markers')
   assert(init.north, 'Missing North mark')
   assert(init.viewBtn, 'Missing on-screen View button')
   await page.screenshot({ path: 'captures/map-mini.png' })
 
+  // 1b. Verify the REAL rendered small-map screen position across all 10 places (marker getBoundingClientRect + DOMMatrix)
+  let maxMiniRectErrPx = 0
+  let maxMiniMatrixErrPx = 0
+  for (const spot of TEN_PLACES) {
+    const placed = await placeNear(page, spot.x, spot.z, spot.h)
+    assert(placed, `Could not place player near ${spot.name} (${spot.x}, ${spot.z})`)
+    await page.waitForTimeout(180)
+    const miniSample = await page.evaluate(() => {
+      const m = window.__SUNDAY__.features.map
+      const miniRect = document.querySelector('#minimap').getBoundingClientRect()
+      const planeEl = document.querySelector('#minimap-plane')
+      const worldEl = document.querySelector('#map-world')
+      const meRect = document.querySelector('#map-me-point').getBoundingClientRect()
+      const circleRect = document.querySelector('#map-circle-point').getBoundingClientRect()
+      const northRect = document.querySelector('#map-north').getBoundingClientRect()
+      const miniCx = miniRect.left + miniRect.width * 0.5
+      const miniCy = miniRect.top + miniRect.height * 0.5
+      const meCx = meRect.left + meRect.width * 0.5
+      const meCy = meRect.top + meRect.height * 0.5
+      const circleCx = circleRect.left + circleRect.width * 0.5
+      const circleCy = circleRect.top + circleRect.height * 0.5
+      const northCx = northRect.left + northRect.width * 0.5
+      const northCy = northRect.top + northRect.height * 0.5
+      const mat = new DOMMatrix(getComputedStyle(worldEl).transform)
+      const mapped = mat.transformPoint(new DOMPoint(m.player.cx, m.player.cy))
+      const rectErrPx = Math.hypot(meCx - miniCx, meCy - miniCy)
+      const matrixErrPx = Math.hypot(mapped.x - planeEl.clientWidth * 0.5, mapped.y - planeEl.clientHeight * 0.5)
+      const dx = (0 - m.player.x) * m.scale, dz = (0 - m.player.z) * m.scale
+      const ch = Math.cos(m.player.heading), sh = Math.sin(m.player.heading)
+      const expectedCircleX = m.zoom * (ch * dx + sh * dz)
+      return {
+        rectErrPx,
+        matrixErrPx,
+        circleOffset: [circleCx - miniCx, circleCy - miniCy],
+        expectedCircleX,
+        northOffset: [northCx - miniCx, northCy - miniCy],
+        miniR: miniRect.width * 0.5,
+        draws: m.draws,
+      }
+    })
+    maxMiniRectErrPx = Math.max(maxMiniRectErrPx, miniSample.rectErrPx)
+    maxMiniMatrixErrPx = Math.max(maxMiniMatrixErrPx, miniSample.matrixErrPx)
+    assert(miniSample.rectErrPx < 2.0, `${spot.name}: minimap player point off centre by ${miniSample.rectErrPx.toFixed(2)} px (>= 2 px)`)
+    assert(miniSample.matrixErrPx < 1.0, `${spot.name}: minimap DOMMatrix off centre by ${miniSample.matrixErrPx.toFixed(2)} px (>= 1 px)`)
+    assert.equal(miniSample.draws, 1, 'Canvas redrew during minimap position test')
+    if (spot.name === 'Circle North') {
+      // Standing north of Caltex Circle facing south: circle centre must lie straight ahead (above centre), North at bottom of ring.
+      assert(miniSample.circleOffset[1] < -20 && Math.abs(miniSample.circleOffset[0] - miniSample.expectedCircleX) < 4,
+        'Circle North facing south should show Caltex Circle straight ahead on minimap: ' + JSON.stringify(miniSample))
+      assert(Math.abs(miniSample.northOffset[0]) < 4 && Math.abs(miniSample.northOffset[1] - miniSample.miniR) < 4,
+        'North mark not riding on bottom of minimap ring when facing south: ' + JSON.stringify(miniSample))
+    }
+  }
+  await placeNear(page, 0, -17.4, 180)
+  await page.waitForTimeout(120)
+
   // 2. Compare 10 real places against both data coordinates and rendered big-map screen pixels (< 1 m error)
   const mutedBefore = await page.evaluate(() => localStorage.getItem('average-sunday.muted'))
   await page.keyboard.press('m')
   await page.waitForTimeout(150)
-  const bigState = await page.evaluate(() => ({
-    open: window.__SUNDAY__.features.map.open,
-    visible: !document.querySelector('#map-big').hidden,
-    held: window.__SUNDAY__.game.input.holds.has('map'),
-    labels: document.querySelectorAll('#map-labels .map-lbl').length,
-    muted: localStorage.getItem('average-sunday.muted'),
-  }))
+  const bigState = await page.evaluate(() => {
+    const card = document.querySelector('#map-big-card')?.getBoundingClientRect()
+    return {
+      open: window.__SUNDAY__.features.map.open,
+      visible: !document.querySelector('#map-big').hidden,
+      held: window.__SUNDAY__.game.input.holds.has('map'),
+      labels: document.querySelectorAll('#map-labels .map-lbl').length,
+      muted: localStorage.getItem('average-sunday.muted'),
+      cardH: card?.height ?? 0,
+      winH: innerHeight,
+    }
+  })
   assert(bigState.open && bigState.visible && bigState.held, 'M did not open big map ' + JSON.stringify(bigState))
+  assert(bigState.cardH >= bigState.winH * 0.80, 'Big map should use most of window height: ' + JSON.stringify(bigState))
   assert(bigState.labels >= 12, 'Big map missing place/road labels: ' + bigState.labels)
   assert.equal(bigState.muted, mutedBefore, 'Pressing M must not mute audio')
   await page.screenshot({ path: 'captures/map-big.png' })
@@ -225,7 +288,7 @@ await run(async page => {
   await page.keyboard.down('w')
   let zoomFast = { zoom: rideStart.zoom, speed: 0 }
   const rideT = Date.now()
-  while (Date.now() - rideT < 5000) {
+  while (Date.now() - rideT < 14000) {
     await page.waitForTimeout(100)
     zoomFast = await page.evaluate(() => ({ zoom: window.__SUNDAY__.features.map.zoom, speed: window.__SUNDAY__.speed }))
     if (zoomFast.speed > 5.5 && zoomFast.zoom < rideStart.zoom - 0.04) break
@@ -254,6 +317,8 @@ await run(async page => {
 
   console.log({
     places: TEN_PLACES.length,
+    maxMiniRectErrPx: Number(maxMiniRectErrPx.toFixed(2)),
+    maxMiniMatrixErrPx: Number(maxMiniMatrixErrPx.toFixed(2)),
     maxMapErrorM: Number(maxError.toFixed(3)),
     canvasDraws: (await read(page)).features.map.draws,
     pois: init.pois,

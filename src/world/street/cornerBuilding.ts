@@ -156,6 +156,68 @@ function curvedTrim(batch: Batch): void {
   slab("concrete", PARAPET + 0.05, 0.12, 0.09, 0.6);
 }
 
+interface Bay {
+  /** Shop shutters below, or plain windows. */
+  shops: number;
+  windows: number;
+  /** Window width and height upstairs. */
+  size: [number, number];
+  tint: Tint;
+  /** Top of its parapet. */
+  top: number;
+  band?: SurfaceName;
+  /** A tin awning over the shops. */
+  awning?: boolean;
+}
+
+const BAYS: Bay[] = [
+  { shops: 2, windows: 3, size: [1.5, 1.35], tint: [0.9, 0.87, 0.78], top: 7.75, band: "trimRed", awning: true },
+  { shops: 3, windows: 2, size: [2.3, 1.2], tint: [0.7, 0.78, 0.76], top: 7.2 },
+  { shops: 0, windows: 4, size: [0.95, 1.5], tint: [0.88, 0.76, 0.58], top: 8.05, band: "concrete" },
+  { shops: 2, windows: 2, size: [1.7, 1.3], tint: [0.78, 0.77, 0.74], top: 7.4, awning: true },
+];
+
+/** One bay of the rear wing, front towards +Z. */
+function rearBay(batch: Batch, place: Matrix4, length: number, bay: Bay, rand: Rand): void {
+  const add = (name: SurfaceName, g: BufferGeometry, tint: Tint = 1) => batch.add(name, g, tint, place);
+  const half = length / 2, holes: [number, number, number, number][] = [];
+  const row = (count: number, w: number, low: number, high: number) => {
+    for (let i = 0; i < count; i++) {
+      const x = -half + ((i + 0.5) * length) / count;
+      holes.push([x - w / 2, x + w / 2, low, high]);
+    }
+  };
+  row(bay.windows, bay.size[0], 4.6, 4.6 + bay.size[1]);
+  const upstairs = holes.length;
+  if (bay.shops) row(bay.shops, length / bay.shops - 0.55, 0, 2.7);
+  else row(3, 1.1, 1.1, 2.3);
+  const [r, g, b] = bay.tint as [number, number, number];
+  for (const part of wall(-half, half, 0, bay.top, holes)) add("wallWhite", part, [r, g, b]);
+  holes.forEach(([a, c, low, high], i) => {
+    const x = (a + c) / 2, w = c - a;
+    if (bay.shops && i >= upstairs) {
+      // Wider than its opening, so no slanted look slips past the edge.
+      for (const part of shutter(w + 0.5, high - 0.06, rand)) add("shutter", move(part, [x, 0.1, -0.2]));
+      add("metalDark", box(w, 0.2, 0.1, [x, high - 0.08, -0.12]), 0.8);
+      return;
+    }
+    add("glass", quad([a - 0.2, low - 0.1, -0.2], [c + 0.2, low - 0.1, -0.2], [c + 0.2, high + 0.1, -0.13], [a - 0.2, high + 0.1, -0.13]), rand(0.3, 0.7));
+    for (const y of [low, high]) add("concrete", box(w + 0.1, 0.08, 0.26, [x, y, -0.1]), 0.6);
+    const bars = Math.max(2, Math.round(w / 0.45));
+    for (let k = 0; k <= bars; k++) add("metalDark", box(0.05, high - low, 0.05, [a + (k * w) / bars, (low + high) / 2, -0.07]), 0.8);
+    add("concrete", box(w + 0.4, 0.1, 0.45, [x, high + 0.18, 0.18]), 0.7);
+  });
+  // Pilasters where one bay ends, a floor band and a coping.
+  for (const sx of [-1, 1]) add("wallWhite", paint(box(0.28, bay.top, 0.14, [sx * (half - 0.14), bay.top / 2, 0.05]), grime), [r * 0.9, g * 0.9, b * 0.9]);
+  add(bay.band ?? "concrete", box(length - 0.3, bay.band === "trimRed" ? 0.6 : 0.22, 0.16, [0, 3.4, 0.05]), 0.85);
+  add("concrete", box(length, 0.12, 0.3, [0, bay.top + 0.05, -0.05]), 0.6);
+  if (bay.awning) {
+    add("shutter", quad([-half + 0.3, 2.82, 1.15], [half - 0.3, 2.82, 1.15], [half - 0.3, 3.2, 0.06], [-half + 0.3, 3.2, 0.06]), 1.2);
+    add("metalDark", quad([half - 0.3, 2.8, 1.15], [-half + 0.3, 2.8, 1.15], [-half + 0.3, 3.18, 0.06], [half - 0.3, 3.18, 0.06]), 0.6);
+    for (const x of [-half + 0.4, 0, half - 0.4]) add("metalDark", bar([x, 2.45, 0.05], [x, 2.84, 1.1], 0.04));
+  }
+}
+
 function board(batch: Batch, material: Material, w: number, h: number, place: Matrix4): void {
   batch.add(material, new PlaneGeometry(w, h), 1, place);
   batch.add("metalDark", box(w, h, 0.05, [0, 0, -0.05]), 0.8, place);
@@ -281,23 +343,12 @@ export function createCornerBuilding(ctx: Context): Part {
   }, 1024, 128);
   batch.add(sign, new PlaneGeometry(5, 0.62), 1, matrix([-0.1, 3.32, 0.135]));
 
-  // The long rear wing: plain, seen only at a glance.
-  const rear = DEPTH - DETAIL_DEPTH;
-  for (const side of [-1, 1]) {
-    const place = matrix([side * HALF, 0, -DETAIL_DEPTH - rear / 2], (side * Math.PI) / 2);
-    const openings: [number, number, number, number][] = [];
-    for (let i = 0; i < 10; i++) {
-      const x = -rear / 2 + 1.6 + i * 3.25;
-      for (const y of [1.6, 5.2]) openings.push([x - 0.7, x + 0.7, y - 0.6, y + 0.6]);
-    }
-    for (const g of wall(-rear / 2, rear / 2, 0, LEDGE, openings)) batch.add("wallWhite", g, rand(0.85, 0.9), place);
-    for (const [a, b, low, high] of openings) {
-      batch.add("glass", quad([a, low, -0.2], [b, low, -0.2], [b, high, -0.13], [a, high, -0.13]), rand(0.3, 0.7), place);
-      for (const x of [a + 0.03, (a + b) / 2, b - 0.03]) batch.add("metalDark", box(0.06, high - low, 0.05, [x, (low + high) / 2, -0.07]), 0.8, place);
-      for (const y of [low, high]) batch.add("concrete", box(b - a + 0.1, 0.08, 0.26, [(a + b) / 2, y, -0.1]), 0.6, place);
-    }
-    for (let i = 0; i < 10; i++) batch.add("concrete", box(1.7, 0.1, 0.4, [-rear / 2 + 1.6 + i * 3.25, 6, 0.15]), 0.7, place);
-    batch.add("concrete", box(rear, 0.16, 0.3, [0, LEDGE + 0.08, 0]), 0.6, place);
+  // The long rear wing, in four bays built and kept up by different people.
+  const rear = DEPTH - DETAIL_DEPTH, wide = rear / BAYS.length;
+  for (const side of [-1, 1]) for (const [i, bay] of BAYS.entries()) {
+    // The same end of the wing carries the same bay on both sides.
+    const place = matrix([side * HALF, 0, -DETAIL_DEPTH - (i + 0.5) * wide], (side * Math.PI) / 2);
+    rearBay(batch, place, wide, bay, rand);
   }
   for (const g of wall(-HALF, HALF, 0, LEDGE, [])) batch.add("wallWhite", g, 0.8, matrix([0, 0, -DEPTH], Math.PI));
 

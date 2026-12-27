@@ -44,9 +44,10 @@ export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment,
   const add = (u:number,t:number,inside:boolean) => {
     // Seam, woven checks, and hem are continuous around the wrapped cloth.
     const a = (u-.018)*2*Math.PI, sin = Math.sin(a), cos = Math.cos(a);
-    const fold = Math.cos(a*7+t*2.7)*(.006+.006*t) + Math.cos(a*13-t*3)*.004;
+    const soft = garment==="drape" ? 1 : .55;
+    const fold = (Math.cos(a*7+t*2.7)*(.006+.006*t) + Math.cos(a*13-t*3)*.004)*soft;
     const seam = Math.exp(-(((u-.015)/.025)**2))*.012;
-    let flare = t * (garment==="drape" ? .082 : height>.63 ? .045 : .057);
+    let flare = t * (garment==="drape" ? .082 : height>.63 ? .031 : .045);
     if (inside) flare -= .009;
     const y = fit.waist-height*t + Math.sin(a*2+.7)*.008*t;
     // Tied close at the waist, then falling to the width of the hips.

@@ -122,7 +122,7 @@ export function createFurniture(ctx: Context): Part {
   // Bus stop: four posts, a tin roof with a board above, a back rail and a steel bench.
   {
     const add = into(place(busStop));
-    add("concrete", box(5.6, 0.1, 1.9, [0, 0.05, 0]), 0.8);
+    add("concrete", box(5.6, 0.02, 1.9, [0, 0.01, 0]), 0.8);
     for (const x of [-2.6, -0.87, 0.87, 2.6]) add("metalBlue", box(0.09, 2.6, 0.09, [x, 1.3, -0.7]), 0.8);
     for (const x of [-2.6, 2.6]) add("metalBlue", bar([x, 2.0, -0.7], [x, 2.55, 0.75], 0.06), 0.8);
     add("shutter", bevelBox(5.7, 0.08, 2.1, [0, 2.65, 0.05], 0.02), 1.3);
@@ -131,8 +131,8 @@ export function createFurniture(ctx: Context): Part {
     for (const z of [-0.54, -0.4, -0.26]) add("metalYellow", box(4.6, 0.04, 0.11, [0, 0.54, z]), 0.7);
     add("metalDark", box(5.3, 1.0, 0.08, [0, 3.25, 0.3]), 1.4);
     batch.add(art, panel(1, 5.15, 0.9).translate(0, 3.25, 0.346), 1, place(busStop));
-    add("contact", contact(6, 2.3, [0, 0.1, 0]));
-    solid(busStop, [2.7, 0.3, 0.8]);
+    add("contact", contact(6, 2.3, [0, 0.03, 0]));
+    solid({ ...busStop, z: busStop.z - 0.45 }, [2.7, 0.3, 0.35]);
   }
 
   // The lit box on its post (c24), and a direction board on two posts.

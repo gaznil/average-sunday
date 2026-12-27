@@ -75,6 +75,9 @@ A builder that needs another owner's file asks for the change and does not make 
 - `python tools/look-colours.py <picture>`: colours of sky, wall, road and grass beside the approved picture.
 - `node tools/startup.mjs`: where the first visit's loading time goes.
 - Check the battery before a speed test: below about 20% Windows caps every page at 30 fps.
+- `node tools/profile.mjs`: which code takes the time in each frame. The measuring walk runs 12.4 m from the centre, beside the island, because traffic
+  blocks a walker on the road.
+- `?alternate=0` redraws shadows and the puddle mirror every frame; normally they take turns.
 - `node tools/playtest.mjs`: walks, climbs the kerb, meets the wall, does a full lap.
 
 ## Camera spots

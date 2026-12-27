@@ -1,7 +1,7 @@
 import { Group } from "three/webgpu";
 import type { BufferGeometry, Matrix4 } from "three/webgpu";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
-import { Batch, bar, bevelBox, box, contact, cylinder, extrudeSide, matrix, move, quad, random } from "./kit.ts";
+import { Batch, bar, bevelBox, box, contact, cylinder, extrudeSide, matrix, move, paint, quad, random } from "./kit.ts";
 import type { Tint } from "./kit.ts";
 import { autoStand, bus, carrier, cars, scooterRows } from "./placements.ts";
 import type { Placement } from "./placements.ts";
@@ -44,6 +44,8 @@ export function privateBus(add: Add) {
   add("metalDark", box(0.2, 0.06, 0.95, [half + 0.05, 0.5, 3.85]), 1.2);
   // Windscreen, destination board, grille, lamps, bumpers, mirrors, roof carrier.
   add("glass", quad([-1.12, 1.55, 5.232], [1.12, 1.55, 5.232], [1.1, 2.52, 5.08], [-1.1, 2.52, 5.08]), 1.3);
+  // The sky the leaning glass mirrors: pale along the top, gone by the middle.
+  add("glass", paint(quad([-1.12, 1.98, 5.17], [1.12, 1.98, 5.17], [1.1, 2.5, 5.09], [-1.1, 2.5, 5.09]), (_x, y) => 1.3 + 9 * Math.max(0, y - 1.98)));
   add("metalDark", bar([0, 1.55, 5.24], [0, 2.52, 5.09], 0.05), 1.5);
   add("wallWhite", bevelBox(1.7, 0.28, 0.08, [0, 2.74, 4.98], 0.02), 1.1);
   add("paint", box(2.3, 0.3, 0.05, [0, 1.3, 5.25]), white);

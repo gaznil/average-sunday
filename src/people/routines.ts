@@ -40,19 +40,20 @@ const zebra = (a: number, t: number): Point => [18 - .98013 * t + .19834 * a, 25
 const walk = ["idle_breathe", "idle_look_around"] as const;
 const queue = ["idle_look_around", "idle_breathe", "listen"] as const;
 
+const TALK = (() => { const [a,b] = [shop(7.55,-18.7),shop(7.8,-19.6)]; return {dx:b[0]-a[0], dz:b[1]-a[1]}; })();
 // Facing follows the road for the queue, and the other person's position for a conversation.
 const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activities"]})[] = [
   {id:"tea seller", body:0, height:1.70, spot:tea(0,.64), face:2.59, activities:["talk","listen"], garment:"white"},
   {id:"tea customer 1", body:3, height:1.63, spot:tea(.55,2.94), face:5.43, activities:["drink","listen"], garment:"blue", folded:true, prop:"tea"},
   {id:"tea customer 2", body:6, height:1.74, spot:tea(-.7,2.85), face:5.88, activities:["listen","drink"], garment:"cream", prop:"tea"},
   {id:"newspaper reader", body:5, height:1.67, spot:tea(-3.2,3.1), face:2.8, activities:["newspaper"], garment:"white", prop:"paper"},
-  {id:"rain tree conversation 1", body:5, height:1.72, spot:[-25,27], face:-.75, activities:["talk","listen"], garment:"green"},
-  {id:"rain tree conversation 2", body:8, height:1.58, spot:[-25.65,27.72], face:2.4, activities:["listen","talk"]},
-  {id:"bus queue 1", body:2, height:1.73, spot:[44,-34.2], face:1.2, activities:queue, garment:"white"},
-  {id:"bus queue 2", body:7, height:1.62, spot:[45.05,-34.11], face:1.46, activities:queue, garment:"kameez"},
-  {id:"bus queue 3", body:10, height:1.59, spot:[46.2,-34.0], face:1.04, activities:queue, garment:"drape"},
-  {id:"bus queue 4", body:4, height:1.76, spot:[47.63,-34.2], face:1.52, activities:queue, garment:"maroon", folded:true},
-  {id:"bus queue 5", body:0, height:1.65, spot:[48.97,-34.25], face:1.3, activities:queue, garment:"cream"},
+  {id:"awning conversation 1", body:5, height:1.72, spot:shop(7.55,-18.7), face:Math.atan2(TALK.dx,TALK.dz), activities:["talk","listen"], garment:"green"},
+  {id:"awning conversation 2", body:8, height:1.58, spot:shop(7.8,-19.6), face:Math.atan2(-TALK.dx,-TALK.dz), activities:["listen","talk"]},
+  {id:"bus queue 1", body:2, height:1.73, spot:[44.4,-34.98], face:1.2, activities:queue, garment:"white"},
+  {id:"bus queue 2", body:7, height:1.62, spot:[45.3,-34.85], face:1.46, activities:queue, garment:"kameez"},
+  {id:"bus queue 3", body:10, height:1.59, spot:[46.35,-35.0], face:1.04, activities:queue, garment:"drape"},
+  {id:"bus queue 4", body:4, height:1.76, spot:[47.6,-34.9], face:1.52, activities:queue, garment:"maroon", folded:true},
+  {id:"bus queue 5", body:0, height:1.65, spot:[48.9,-35.0], face:1.3, activities:queue, garment:"cream"},
   {id:"phone call", body:9, height:1.60, spot:[51,-34.05], face:.79, activities:["phone_talk"], garment:"kameez", prop:"phone"},
   {id:"office guard", body:1, height:1.78, spot:[-34.25,6.5], face:1.35, activities:["idle_look_around","idle"]},
   {id:"shop browser 1", body:10, height:1.57, spot:shop(6,3.3), face:5.3, activities:["idle_look_around","idle_breathe"], garment:"drape"},

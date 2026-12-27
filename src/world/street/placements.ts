@@ -23,7 +23,8 @@ export const drum = { x: -3.5, z: -1 };
 export const statueYaw = 75 * DEG;
 /** Against the wall in the first bay of the corner building. */
 export const teaStall: Placement = byBuilding(-4.75, 0);
-export const rainTree: Placement = { x: -22, z: 26, y: 0.1, yaw: 0.6 };
+/** Behind the office wall, reaching over the road: from the circle it must not hide the unfinished tower. */
+export const rainTree: Placement = { x: -38.2, z: 21.5, y: 0.1, yaw: 0.6 };
 
 export const signalPole: Placement = byBuilding(9.6, 6.5, -20 * DEG);
 export const electricPoles: (Placement & { lean: number })[] = [
@@ -72,7 +73,7 @@ export const lateriteWalls: Line[] = [
 
 /** Along the roads: [x, z, size, turn]. */
 export const roadTrees: [number, number, number, number][] = [
-  [-35.6, 13.5, 0.7, 2.1], [-44.5, -9.5, 0.8, 4.4], [-65, -18.5, 0.72, 1.1], [-22, -27, 0.62, 3.4], [-50, -38.5, 0.75, 5.6],
+  [-42.5, 3, 0.7, 2.1], [-44.5, -9.5, 0.8, 4.4], [-65, -18.5, 0.72, 1.1], [-22, -27, 0.62, 3.4], [-50, -38.5, 0.75, 5.6],
   [1, -37, 0.66, 0.4], [34, -17, 0.6, 2.9], [62, -19, 0.74, 5], [33.5, 43, 0.72, 1.8], [56, -35.5, 0.6, 4],
 ];
 /** Coconut palms behind walls and buildings: [x, z, height]. */

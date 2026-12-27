@@ -56,8 +56,8 @@ function lights({ front, rear, reach }: Lamps): BufferGeometry {
     parts.push(ready);
   };
   for (const [x, y, z] of front) {
-    card(new PlaneGeometry(0.75, 0.75).translate(x, y, z), 1.5, 1.15, 0.7);
-    card(new PlaneGeometry(0.2, 0.2).translate(x, y, z + 0.01), 9, 7.5, 5.2);
+    card(new PlaneGeometry(0.46, 0.46).translate(x, y, z), 1.1, 0.85, 0.52);
+    card(new PlaneGeometry(0.17, 0.17).translate(x, y, z + 0.01), 7, 5.8, 4);
     card(new PlaneGeometry(1.5 + reach * 0.16, reach).rotateX(-Math.PI / 2).translate(x * 1.3, 0.035, z + reach * 0.52), 0.17, 0.125, 0.07);
   }
   for (const [x, y, z] of rear) {

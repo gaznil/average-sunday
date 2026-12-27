@@ -22,12 +22,12 @@ export function createRain(): InstancedMesh {
   const along: Node = normalize(fall);
   const side: Node = normalize(cross(along, centre.sub(cameraPosition)));
   material.positionNode = centre
-    .add(side.mul(positionLocal.x.mul(0.006)))
-    .add(along.mul(positionLocal.y.mul(seed.y.mul(0.25).add(0.3))));
+    .add(side.mul(positionLocal.x.mul(0.004)))
+    .add(along.mul(positionLocal.y.mul(seed.y.mul(0.1).add(0.13))));
   const distance: Node = centre.sub(cameraPosition).length();
   const ends: Node = uv().y.mul(uv().y.oneMinus()).mul(4);
   material.colorNode = vec4(0.72, 0.75, 0.8, 1);
-  material.opacityNode = ends.mul(0.28).mul(smoothstep(0.6, 2, distance)).mul(smoothstep(13, 8, distance));
+  material.opacityNode = ends.mul(0.16).mul(smoothstep(2, 4, distance)).mul(smoothstep(13, 8, distance));
   material.fog = false;
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1), material, COUNT);
   mesh.frustumCulled = false;

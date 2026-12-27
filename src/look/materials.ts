@@ -2,7 +2,7 @@ import {
   CanvasTexture, Color, DoubleSide, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
 } from "three/webgpu";
 import {
-  abs, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalWorldGeometry,
+  abs, cameraPosition, cameraViewMatrix, clamp, cross, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
   vec3, vec4,
 } from "three/tsl";
@@ -38,14 +38,14 @@ interface Spec {
 }
 
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#4d4c4a", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#424241", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
   footpath: { tex: "red_brick_pavers", size: 1.8, color: "#75584c", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
   grass: { tex: "concrete_moss", size: 2.5, color: "#42521c", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
-  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#271c17", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
+  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#33261f", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
   concrete: { tex: "painted_concrete_02", size: 3, color: "#6a655f", rough: 0.9, porous: 0.7, patch: 0.45, grime: 0.9 },
@@ -161,10 +161,20 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     if (spec.grime) {
       const wall: Node = smoothstep(0.7, 0.3, abs(n.y));
       const streak: Node = texture(noise, vec2(metres.x.mul(0.55), metres.y.mul(0.045))).x;
-      const algae: Node = smoothstep(0.52, 0.85, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.62 * spec.grime);
-      const foot: Node = smoothstep(0.7, 0, positionWorld.y.sub(close.z.mul(0.45))).mul(0.6 * spec.grime);
+      const algae: Node = smoothstep(0.46, 0.8, streak.mul(0.7).add(close.x.mul(0.35))).mul(0.72 * spec.grime);
+      const foot: Node = smoothstep(1.1, 0, positionWorld.y.sub(close.z.mul(0.45))).mul(0.6 * spec.grime);
       color = mix(color, color.mul(vec3(0.34, 0.35, 0.31)), algae.mul(wall));
       color = mix(color, color.mul(vec3(0.42, 0.42, 0.28)), foot.mul(wall));
+      // Paint gone in ragged islands, showing the grey plaster below.
+      const ragged: Node = texture(noise, metres.mul(0.13)).w.mul(0.62).add(texture(noise, metres.mul(1.7)).x.mul(0.38));
+      const lost: Node = smoothstep(0.67, 0.7, ragged).mul(wall).mul(0.6 * spec.grime);
+      color = mix(color, vec3(0.27, 0.25, 0.22).mul(close.x.mul(0.6).add(0.7)), lost);
+    }
+
+    if (spec.blocks) {
+      const height: Node = positionWorld.y.sub(close.z.mul(0.9));
+      const moss: Node = smoothstep(1.3, 0.1, height).mul(smoothstep(0.35, 0.65, wide.x.mul(0.5).add(close.y.mul(0.5)))).mul(0.8);
+      color = mix(color, vec3(0.045, 0.06, 0.014).mul(close.x.add(0.5)), moss);
     }
 
     const upward: Node = smoothstep(0.6, 0.95, n.y);
@@ -177,7 +187,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       const low: Node = wide.y.mul(0.72).add(close.z.mul(0.28));
       // Paving drains better than the worn road, so it holds fewer puddles.
       const line = spec === SPECS.asphalt ? 0.6 : 0.68;
-      const puddle: Node = smoothstep(line, line + 0.1, low).mul(upward).mul(weather.wet);
+      const puddle: Node = smoothstep(line, line + 0.2, low).mul(upward).mul(weather.wet);
       color = color.mul(mix(1, 0.62, puddle));
       rough = mix(rough, 0.04, puddle);
       slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
@@ -186,7 +196,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
         // Damp road mirrors weakly and unevenly. Standing water mirrors fully.
-        const amount: Node = fresnel.mul(mix(wide.z.mul(0.35).mul(weather.wet), 1, puddle)).mul(upward);
+        const amount: Node = fresnel.mul(mix(wide.z.mul(0.3).add(0.12).mul(weather.wet), 0.72, puddle)).mul(upward);
         reflection = node.rgb.mul(amount);
         color = color.mul(amount.oneMinus());
         (material as Node).envMapIntensity = 1;
@@ -200,6 +210,8 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.roughnessNode = rough;
     material.metalnessNode = float(spec.metal ?? 0);
     material.aoNode = occlusion;
+    // Wires get thicker with distance so they never fall between pixels and turn into dots.
+    if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));
     return material;
   }
 

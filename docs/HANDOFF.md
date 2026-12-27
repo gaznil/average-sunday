@@ -27,7 +27,8 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 
 | Job | Who | Where | Brief |
 | --- | --- | --- | --- |
-| Speed test | Astra | `.worktrees/astra`, branch `speed-test` | [01](briefs/01-speed-test.md) |
+| Speed test, round 1 | Astra | **Done**, branch `speed-test`. All three arms held 60 fps on battery in a light street, 16 people passed, 32 failed. No engine advantage seen, because all hit the 60 fps cap | [01](briefs/01-speed-test.md) |
+| Speed test, round 2: game-weight scene, uncapped | Astra | Running in `.worktrees/astra`. It decides the engine | [04](briefs/04-speed-test-round-2.md) |
 | Real map into roads and buildings | Sol | **Done, merged.** Open points in [MAP-DATA.md](MAP-DATA.md) | [02](briefs/02-map-geometry.md) |
 | Target picture | Claude, drawn with Codex image generation | `refs/target/circle-evening.jpg`, **approved 27 December 2026**; update to today's look later | [03](briefs/03-target-picture.md) |
 

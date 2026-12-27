@@ -6,6 +6,7 @@ import * as THREE from "three/webgpu";
 import type { Params, SurfaceName } from "../core/types.ts";
 import { buildMap, toSurfaceGeometries } from "../world/map/index.ts";
 import mapUrl from "../../data/osm-caltex.json?url";
+import { createPeople } from "../people/index.ts";
 import { createBuildings } from "../world/buildings/index.ts";
 import { createStreet } from "../world/street/index.ts";
 import { createLook } from "./index.ts";
@@ -35,7 +36,10 @@ const ground = add(new PlaneGeometry(800, 800).rotateX(-Math.PI / 2), "soil", 0,
 ground.castShadow = false;
 const street = await createStreet({ scene, camera, renderer, params, look });
 const buildings = createBuildings({ scene, camera, renderer, params, look }, map.buildings.filter((b) => !street.replacesBuildings.includes(b.buildingId)));
-for (const part of [...street.parts, buildings]) {
+// Nobody walks in the preview: the player stands far away.
+const people = await createPeople({ scene, camera, renderer, params, look }, new Vector3(0, 0, -400));
+const parts = [...street.parts, buildings, people];
+for (const part of parts) {
   part.object.traverse((child) => {
     if ((child as Mesh).isMesh) child.castShadow = child.receiveShadow = true;
   });
@@ -54,6 +58,7 @@ const views: Record<string, [number[], number[], number?]> = {
   statue: [[-13, 1.6, -9], [-3.5, 6.9, -1], 22],
   west: [[-14, 1.6, 3], [-60, 4, 8]],
   north: [[-3, 1.6, -14], [2, 4, -60]],
+  people: [[-6, 1.6, 21], [2, 1.2, 36]],
   east: [[14, 1.6, 2], [60, 4, -4]],
 };
 const focus = new Vector3();
@@ -77,7 +82,7 @@ show(query.get("view") ?? "road");
 frames = -50;
 (window as any).show = show;
 renderer.setAnimationLoop(() => {
-  for (const part of street.parts) part.update?.(1 / 60, performance.now() / 1000);
+  for (const part of parts) part.update?.(1 / 60, performance.now() / 1000);
   look.update(1 / 60, focus);
   look.render();
   if (++frames === 12) (window as any).ready = true;

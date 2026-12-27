@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import R from '@dimforge/rapier3d-compat'
+import type {SurfaceName} from './types'
 
 export async function actor(){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setPath('/assets/people/')
@@ -22,7 +23,7 @@ export async function actor(){
   }}
 }
 
-export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeof actor>>,camera:T.Camera,canvas:HTMLCanvasElement){
+export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeof actor>>,camera:T.Camera,canvas:HTMLCanvasElement,grounds:Map<number,SurfaceName>){
   const keys=new Set<string>()
   let heading=Math.PI,pitch=.13
   window.addEventListener('keydown',e=>keys.add(e.code))
@@ -43,6 +44,7 @@ export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeo
   world.step()
   const lag=p.clone()
   const focus=new T.Vector3()
+  let moved=0,ground:SurfaceName='asphalt'
   function update(dt:number,override?:number){
     const forward=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')
     const right=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
@@ -60,6 +62,7 @@ export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeo
         const ray=new R.Ray({x,y:p.y+.215,z},{x:0,y:-1,z:0})
         const hit=world.castRay(ray,1,true,undefined,undefined,body)
         if(!hit) break
+        ground=grounds.get(hit.collider.handle)??'soil'
         p.set(x,ray.pointAt(hit.timeOfImpact).y,z)
         body.setTranslation({x,y:p.y+.94,z})
         distance+=Math.hypot(delta.x,delta.z)
@@ -67,6 +70,7 @@ export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeo
       const turn=Math.PI-angle-root.rotation.y
       root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-15*dt))
     }
+    moved=distance
     animate(dt,distance)
     lag.lerp(p,1-Math.exp(-12*dt))
     const yaw=override??heading
@@ -83,5 +87,5 @@ export function controller(world:R.World,{root,animate}:Awaited<ReturnType<typeo
     root.visible=reach>.48
     return focus
   }
-  return {p,update,get heading(){return heading}}
+  return {p,update,get heading(){return heading},get moved(){return moved},get ground(){return ground}}
 }

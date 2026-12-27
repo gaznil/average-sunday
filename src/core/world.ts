@@ -8,6 +8,7 @@ import type { Context,Part,SurfaceName } from './types'
 export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
   const {scene,look}=ctx
   const world=new R.World({x:0,y:0,z:0})
+  const grounds=new Map<number,SurfaceName>()
   const map=buildMap(data as OsmData)
   const cells=new Map<string,{material:T.Material,p:number[],uv:number[]}>()
   function add(name:SurfaceName,{positions:p,uvs}:MeshData){
@@ -22,7 +23,7 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
     }
     if(name!=='marking'&&p.length){
       const indices=Uint32Array.from({length:p.length/3},(_,i)=>i)
-      world.createCollider(R.ColliderDesc.trimesh(p,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES))
+      grounds.set(world.createCollider(R.ColliderDesc.trimesh(p,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)).handle,name)
     }
   }
   for(const [key,mesh] of Object.entries(map.surfaces)) add(key as SurfaceName,mesh)
@@ -53,5 +54,5 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
       world.createCollider(R.ColliderDesc.cuboid(...half.toArray()).setRotation(q).setTranslation(...p.toArray()))
     }
   }
-  return world
+  return {world,grounds}
 }

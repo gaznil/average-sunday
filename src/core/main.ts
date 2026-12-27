@@ -3,6 +3,8 @@ import R from '@dimforge/rapier3d-compat'
 import type {Context,Look,Part,Params} from './types'
 import {worldFor} from './world'
 import {actor,controller} from './player'
+import {createPeople} from '../people'
+import {createAudio} from '../audio'
 import {spots} from './cameras'
 
 const query=new URLSearchParams(location.search)
@@ -44,11 +46,14 @@ async function start(){
   const look=await createLook({scene,camera,renderer,params})
   const ctx={scene,camera,renderer,params,look}
   const {parts,replacesBuildings}=await createStreet(ctx)
-  const world=worldFor(ctx,parts,replacesBuildings)
+  const people=await createPeople(ctx,person.root.position)
+  parts.push(people)
+  const {world,grounds}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
   person.root.add(patch)
   scene.add(person.root)
-  const player=controller(world,person,camera,canvas)
+  const player=controller(world,person,camera,canvas,grounds)
+  const audio=createAudio(camera,params)
   function fit(){resize();look.resize(canvas.width,canvas.height)}
   window.addEventListener('resize',fit)
   fit()
@@ -89,6 +94,7 @@ async function start(){
     state.heading=T.MathUtils.radToDeg(player.heading)
     state.position=player.p.toArray()
     for(const part of parts) part.update?.(dt,time)
+    audio.update(dt,{position:player.p,moved:params.cam?0:player.moved,ground:player.ground})
     look.update(dt,focus)
     renderer.info.reset()
     look.render()

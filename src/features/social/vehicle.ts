@@ -28,7 +28,7 @@ export function vehicles(game:Game){
     })
     if(!body||!trip.take(player.p,v)) return false
     const home={x:v.x,z:v.z,y:0,yaw:v.yaw}
-    car={...home,home,body,lean:0,steer:0,pitch:0,spin:0,left:0,boxed:false,v:0}
+    car={...home,home,body,lean:0,steer:0,pitch:0,spin:0,rearSpin:0,left:0,boxed:false,v:0}
     start.copy(player.p)
     input.look.heading=Math.PI-v.yaw
     player.place(start.x,start.y,start.z)

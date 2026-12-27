@@ -128,7 +128,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
     if (name === "car") car(add, false, OWN);
     if (name === "bus") privateBus(add);
     if (name === "carrier") goods(add);
-    if (name === "scooter") for (const [surface, g] of scooterParts(true)) add(surface, g, surface === "paint" ? OWN : 1);
+    if (name === "scooter") for (const [surface, g] of scooterParts()) add(surface, g, surface === "paint" ? OWN : 1);
     // autoBody only calls add() on its batch.
     if (name === "auto") autoBody({ add: (surface: SurfaceName, g: BufferGeometry, tint: Tint) => add(surface, g, tint) } as unknown as Batch, new Matrix4(), 9);
     const rider = riders[name];

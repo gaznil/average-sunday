@@ -6,7 +6,7 @@ import type { Tint } from "./kit.ts";
 import { autoStand, bus, carrier, cars, scooterRows } from "./placements.ts";
 import type { Placement } from "./placements.ts";
 import { car } from "./car.ts";
-import { autoBody, scooterParts } from "./vehicles.ts";
+import { autoBody } from "./vehicles.ts";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
 
@@ -82,6 +82,9 @@ export function goods(add: Add) {
   add("paint", box(1.52, 0.42, 0.05, [0, 1.05, -1.75]), yellow);
 }
 
+/** Scooters parked in rows, filled by createFleet. */
+export const rows: { at: Matrix4; colour: Tint }[] = [];
+
 export function createFleet(ctx: Context): Part {
   const rand = random(107);
   const object = new Group();
@@ -116,15 +119,15 @@ export function createFleet(ctx: Context): Part {
   goods(into(loadAt));
   tyres(loadAt, [-0.66, 0.66], [-1.05, 1.2], 0.32);
 
-  // More scooters in rows: a lighter copy of the corner's scooter, merged with the other vehicles.
-  const scooter = scooterParts(true);
+  // More scooters in rows. features/scooters draws them: detailed when near, cheap when far.
   const paints: Tint[] = [0.025, 0.9, 0.13, [0.3, 0.025, 0.04], 0.03, [0.07, 0.14, 0.3]];
   let parked = 0;
+  rows.length = 0;
   for (const row of scooterRows) {
     for (let i = 0; i < row.count; i++) {
       const x = row.x + row.dx * i + rand(-0.06, 0.06), z = row.z + row.dz * i + rand(-0.06, 0.06), yaw = row.yaw + rand(-0.13, 0.13);
       const at = matrix([x, 0.015, z], yaw, 0, rand(0.07, 0.13), rand(0.94, 1.03)), colour = paints[parked++ % paints.length];
-      for (const [name, g] of scooter) batch.add(name, g.clone(), name === "paint" ? colour : 1, at);
+      rows.push({ at, colour });
       batch.add("contact", contact(0.95, 2.2), 1, matrix([x, 0.015, z], yaw));
       colliders.push({ center: [x, 0.7, z], half: [0.25, 0.55, 0.9], yaw });
     }

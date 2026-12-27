@@ -19,7 +19,12 @@ interface Mood {
   elevation: number;
   sun: string;
   sunPower: number;
+  /** Brightness of the sky you see. */
   skyPower: number;
+  /** Brightness of the light the sky gives, kept lower so the sun can throw visible shadows. */
+  fillPower: number;
+  /** Cool light from above in the shade. */
+  fill: string;
   bounce: string;
   bouncePower: number;
   hazeFar: string;
@@ -32,11 +37,11 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [1, 1.09, 0.88], skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffb56b", sunPower: 6.5, skyPower: 0.62,
-    bounce: "#8c6a4e", bouncePower: 0.35, hazeFar: "#8d9092", hazeSun: "#e8b584", haze: 0.0042, exposure: 1.35,
+    sky: "belfast_sunset_puresky", skyTint: [1, 1.09, 0.88], skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffbe80", sunPower: 11, skyPower: 0.62, fillPower: 0.36, fill: "#8ea6cc",
+    bounce: "#8c6a4e", bouncePower: 0.35, hazeFar: "#8d9092", hazeSun: "#e8b584", haze: 0.003, exposure: 1.3,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95,
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
@@ -69,7 +74,8 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   scene.background = sky;
   scene.environment = sky;
   scene.backgroundRotation.y = scene.environmentRotation.y = turn;
-  scene.backgroundIntensity = scene.environmentIntensity = mood.skyPower;
+  scene.backgroundIntensity = mood.skyPower;
+  scene.environmentIntensity = mood.fillPower;
 
   const color = new Color(mood.sun);
   const sun = new DirectionalLight(color, mood.sunPower);
@@ -87,7 +93,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   scene.add(sun, sun.target);
 
   // Warm light coming back up from the ground, which keeps shaded shop fronts from going grey.
-  scene.add(new HemisphereLight("#000000", mood.bounce, mood.bouncePower * 3));
+  scene.add(new HemisphereLight(mood.fill, mood.bounce, mood.bouncePower * 3));
 
   const far = new Color(mood.hazeFar), near = new Color(mood.hazeSun);
   const ray: Node = positionWorld.sub(cameraPosition);

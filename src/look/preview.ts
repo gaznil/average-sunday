@@ -48,14 +48,22 @@ const views: Record<string, [number[], number[]]> = {
   tree: [[-14, 1.6, 14], [-21, 5, 26]],
   top: [[-45, 38, -45], [0, 0, 10]],
 };
-const [from, to] = views[query.get("view") ?? "road"];
-camera.position.fromArray(from);
-camera.lookAt(new Vector3().fromArray(to));
-const focus = new Vector3(from[0], 0, from[2]).lerp(new Vector3(to[0], 0, to[2]), 0.5);
+const focus = new Vector3();
 let frames = 0;
+/** Moves to a view without loading the scene again. */
+function show(name: string): void {
+  const [from, to] = views[name];
+  camera.position.fromArray(from);
+  camera.lookAt(new Vector3().fromArray(to));
+  focus.set(from[0], 0, from[2]).lerp(new Vector3(to[0], 0, to[2]), 0.5);
+  (window as any).ready = false;
+  frames = 0;
+}
+show(query.get("view") ?? "road");
+(window as any).show = show;
 renderer.setAnimationLoop(() => {
   for (const part of street.parts) part.update?.(1 / 60, performance.now() / 1000);
   look.update(1 / 60, focus);
   look.render();
-  if (++frames === 40) (window as any).ready = true;
+  if (++frames === 12) (window as any).ready = true;
 });

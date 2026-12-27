@@ -38,14 +38,14 @@ interface Spec {
 }
 
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 3, color: "#625e60", rough: 0.88, porous: 1, patch: 0.32, bump: 0.8, puddles: true },
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#5f5d5a", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
-  footpath: { tex: "red_brick_pavers", size: 1.8, color: "#7a5648", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
+  footpath: { tex: "red_brick_pavers", size: 1.8, color: "#75584c", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
   grass: { tex: "concrete_moss", size: 2.5, color: "#4c5630", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
-  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#35261f", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
+  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#271c17", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.4, 0.25] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
   concrete: { tex: "painted_concrete_02", size: 3, color: "#6a655f", rough: 0.9, porous: 0.7, patch: 0.45, grime: 0.9 },
@@ -163,7 +163,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
 
     if (spec.puddles) {
       const low: Node = wide.y.mul(0.72).add(close.z.mul(0.28));
-      const puddle: Node = smoothstep(0.6, 0.7, low).mul(upward).mul(weather.wet);
+      // Paving drains better than the worn road, so it holds fewer puddles.
+      const line = spec === SPECS.asphalt ? 0.6 : 0.68;
+      const puddle: Node = smoothstep(line, line + 0.1, low).mul(upward).mul(weather.wet);
       color = color.mul(mix(1, 0.62, puddle));
       rough = mix(rough, 0.04, puddle);
       slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
@@ -192,11 +194,12 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const material = new MeshStandardNodeMaterial();
     material.side = DoubleSide;
     material.vertexColors = true;
-    material.alphaTest = 0.45;
     const map: Node = texture(leafTexture(), uv());
+    // A mask, not alphaTest: only the mask also cuts the leaves out of the shadow.
+    material.maskNode = map.a.greaterThan(0.45);
     const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
     const color: Node = map.rgb.mul(tone.x.mul(0.7).add(0.6));
-    material.colorNode = vec4(color, map.a);
+    material.colorNode = vec4(color, 1);
     material.roughnessNode = mix(float(0.7), float(0.42), weather.wet);
     material.metalnessNode = float(0);
     // Sun shining through thin leaves when looking towards it.

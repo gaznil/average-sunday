@@ -17,6 +17,9 @@ as close to the exact real place as we can get. Target: playable by the morning 
 ## Who builds
 Astra and Claude are equal leads; Sol, Sonnet, Luna, Haiku and Gemini help. Follow [WORKFLOW.md](WORKFLOW.md) and
 [LOOK.md](LOOK.md). Nothing is built yet: the next step is Gate 0.
+The owner said yes on 27 December 2026 to starting the look and the speed test. Do not wait for the owner's photos: start from
+[refs/COMMONS.md](../refs/COMMONS.md) and OpenStreetMap, then correct details when newer photos arrive.
+Codex is updated to 0.180.0. The new version has not run Astra from the installed copy yet, only through npx.
 
 ## Do next, in order
 1. Look: gather own and openly licensed photos in `refs/`, write an observations file, make one target picture. The owner approves it.

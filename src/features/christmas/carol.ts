@@ -2,8 +2,8 @@
 // Reuses the already-loaded Rocketbox people models & shared crowd material from game.people without changing src/people/.
 // Props are baked directly into each caroler's cloned skinned geometry so all 5 carolers cost at most 5 draw calls total.
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Frustum, Group,
-  Matrix4, Skeleton, SkinnedMesh, Sphere, SphereGeometry, Uint16BufferAttribute, Vector3,
+  BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Frustum, Group, LatheGeometry,
+  Matrix4, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector2, Vector3,
   type Bone, type Object3D, type PerspectiveCamera,
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -185,6 +185,44 @@ function buildSantaHat(
   return parts;
 }
 
+/** Christmas Appooppan: long red coat with a belly, white trim, big beard and a sack over the shoulder. */
+function buildSantaClothes(
+  headIdx: number,
+  crown: { x: number; topY: number; z: number; radius: number },
+  spine: { idx: number; pos: Vector3 },
+  pelvis: { idx: number; pos: Vector3 },
+  whiteUV: readonly [number, number],
+): BufferGeometry[] {
+  const red = hexRGB("#b9161d");
+  const white = hexRGB("#f3efe6");
+  const parts: BufferGeometry[] = [];
+  const round = (r: number, y0: number, y1: number, points: readonly (readonly [number, number])[], depth: number) =>
+    new LatheGeometry(points.map(([t, k]) => new Vector2(r * k, y0 + (y1 - y0) * t)), 18).scale(1, 1, depth);
+  const px = pelvis.pos.x, pz = pelvis.pos.z + 0.015, py = pelvis.pos.y;
+  // Skirt of the coat hangs from the hips; the chest and belly move with the spine.
+  parts.push(skinProp(round(0.25, py - 0.56, py + 0.10, [[0, 1.42], [0.45, 1.24], [1, 0.88]], 1.0).translate(px, 0, pz), pelvis.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.352, 0.034, 6, 22).rotateX(Math.PI / 2).translate(px, py - 0.55, pz), pelvis.idx, white, whiteUV));
+  parts.push(skinProp(new SphereGeometry(0.225, 16, 10).scale(0.98, 1.05, 0.92).translate(px, py + 0.17, pz + 0.05), spine.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.222, 0.026, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.94).translate(px, py + 0.12, pz + 0.05), spine.idx, hexRGB("#17130f"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.283), spine.idx, hexRGB("#d3a63a"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.05, 0.40, 0.02).rotateX(-0.2).translate(px, py - 0.16, pz + 0.285), pelvis.idx, white, whiteUV));
+  // Cotton beard and moustache: overlapping tufts, wide at the cheeks and narrow at the chest.
+  const chin = crown.topY - 0.205, front = crown.z + crown.radius * 0.72;
+  const tufts: readonly (readonly [number, number, number, number])[] = [
+    [-0.062, 0.030, -0.025, 0.036], [0.062, 0.030, -0.025, 0.036], [-0.045, -0.012, 0.004, 0.044], [0.045, -0.012, 0.004, 0.044],
+    [0, -0.022, 0.018, 0.046], [-0.026, -0.066, 0.014, 0.043], [0.026, -0.066, 0.014, 0.043], [0, -0.112, 0.016, 0.038], [0, -0.150, 0.014, 0.024],
+  ];
+  for (const [x, y, z, r] of tufts) {
+    parts.push(skinProp(new SphereGeometry(r, 8, 6).scale(1, 1.15, 0.8).translate(crown.x + x, chin + y, front + z), headIdx, white, whiteUV));
+  }
+  for (const side of [-1, 1]) {
+    parts.push(skinProp(new SphereGeometry(0.026, 8, 6).scale(1.35, 0.55, 0.7).rotateZ(-side * 0.35).translate(crown.x + side * 0.026, chin + 0.048, front + 0.036), headIdx, white, whiteUV));
+  }
+  // Sack of sweets on the back.
+  parts.push(skinProp(new SphereGeometry(0.19, 12, 9).scale(1, 1.2, 0.85).translate(spine.pos.x + 0.05, spine.pos.y + 0.03, spine.pos.z - 0.30), spine.idx, hexRGB("#8a6a42"), whiteUV));
+  return parts;
+}
+
 function buildRoleProps(
   role: CarolRole,
   bones: { spineIdx: number; spinePos: Vector3; rHandIdx: number; rHandPos: Vector3; lHandIdx: number; lHandPos: Vector3 },
@@ -314,6 +352,7 @@ export function createCarolGroup(game: Game) {
   }
   if (chosen.length < 5) return null;
 
+  const santa = 3; // the singer in the middle
   const group = new Group();
   group.name = "ChristmasCarolGroup";
 
@@ -375,6 +414,7 @@ export function createCarolGroup(game: Game) {
     };
     const headIdx = findBoneIdx("Bip01_Head");
     const spineIdx = findBoneIdx("Bip01_Spine1");
+    const pelvisIdx = findBoneIdx("Bip01_Pelvis");
     const rHandIdx = findBoneIdx("Bip01_R_Hand");
     const lHandIdx = findBoneIdx("Bip01_L_Hand");
 
@@ -387,6 +427,7 @@ export function createCarolGroup(game: Game) {
     const whiteUV = findWhiteUV(srcActor.geometries.mid);
     const props = [
       ...buildSantaHat(headIdx, crown, whiteUV),
+      ...(i === santa ? buildSantaClothes(headIdx, crown, { idx: spineIdx, pos: spinePos }, { idx: pelvisIdx, pos: bindPosition(inverses, pelvisIdx) }, whiteUV) : []),
       ...buildRoleProps(role, { spineIdx, spinePos, rHandIdx, rHandPos, lHandIdx, lHandPos }, whiteUV),
     ];
 
@@ -404,7 +445,7 @@ export function createCarolGroup(game: Game) {
     mesh.layers.set(NOT_MIRRORED);
     mesh.userData = {
       skin: (srcActor.mesh.userData.skin as Color).clone(),
-      shirt: new Color(FESTIVE_SHIRTS[i]),
+      shirt: new Color(i === santa ? "#b9161d" : FESTIVE_SHIRTS[i]),
       hair: (srcActor.mesh.userData.hair as Color).clone(),
       detail: new Color(1, 1, 1),
     };

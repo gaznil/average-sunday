@@ -144,8 +144,10 @@ function bodyPieces(scene:T.Object3D,target:T.Skeleton,atlas:ReturnType<typeof m
         if (bone.includes("Hand")||bone.includes("Finger")) hands+=weights.getComponent(i,j);
       }
       // Preserve the facial texture and free hands. The rest is classified as fabric in the shader.
-      const neck=T.MathUtils.smoothstep(y,1.30,1.47) * Number(x<.17);
-      roles.push(head?1:alpha?0:Math.max(hands,neck),head||alpha?1:0,head||alpha?0:1-Math.max(hands,neck)*.9);
+      const neck=T.MathUtils.smoothstep(y,1.36,1.47) * Number(x<.115);
+      // Shoulders and chest keep the shirt's colour; only the throat itself is left out of the dye.
+      const throat=T.MathUtils.smoothstep(y,1.44,1.51) * Number(x<.075);
+      roles.push(head?1:alpha?0:Math.max(hands,neck),head||alpha?1:0,head||alpha?0:1-Math.max(hands,throat)*.9);
       texcoords.push(...atlas.uv(mat.map,sourceUV.getX(i),sourceUV.getY(i)));
     }
     const cutoff=fit ? fit.waist-.024 : 0;

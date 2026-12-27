@@ -92,20 +92,17 @@ export function createDetails(ctx: Context): Part {
     if (rand() < 0.35) batch.add("concrete", bevelBox(0.55, 0.04, 0.3, [0, 0.015, 0], 0.01), rand(0.6, 0.9), at(p));
   }
 
-  // Lifted and broken pavers round the tree and along the edges.
-  const pavers = [], shades: number[] = [];
-  for (let i = 0; i < 150; i++) {
-    let x: number, z: number, y = PAVEMENT, tilt = 0.015;
-    if (i < 45) {
-      const a = rand(0, 6.3), r = rand(0.9, 2.6);
-      [x, z, y, tilt] = [rainTree.x + Math.sin(a) * r, rainTree.z + Math.cos(a) * r, 0.12, 0.28];
-    } else {
-      const p = byBuilding(rand(-7, 9), rand(0.8, 5.5));
-      [x, z] = [p.x, p.z];
-      if (i % 9 === 0) tilt = 0.1;
-    }
-    pavers.push(matrix([x, y, z], rand(0, 6.3), rand(-tilt, tilt), rand(-tilt, tilt), rand(0.6, 1.15)));
-    shades.push(rand(0.65, 1.15));
+  // A few broken pieces of paving, lying flat a centimetre proud.
+  for (const [x, z] of [[-1.7, 4.4], [-1.2, 4.9], [1.9, 3.5], [3.8, 5.2], [4.3, 4.8], [7.9, 3.1], [-6.9, 4.4], [6.2, 2.9]]) {
+    const corners = Math.round(rand(4, 6)), size = rand(0.1, 0.2), turn = rand(0, 6.3);
+    const shape = new Shape(Array.from({ length: corners }, (_, i) => {
+      const a = turn + (i / corners) * Math.PI * 2 + rand(-0.3, 0.3), r = size * rand(0.6, 1.3);
+      return new Vector2(Math.cos(a) * r, Math.sin(a) * r);
+    }));
+    const piece = new ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, PAVEMENT + 0.01, 0);
+    piece.deleteAttribute("uv");
+    const p = byBuilding(x, z);
+    batch.add("footpath", piece, rand(0.6, 1.15), matrix([p.x, 0, p.z]));
   }
 
   // Leaf litter: at the island kerb, under the tree, along the gutter.
@@ -149,7 +146,7 @@ export function createDetails(ctx: Context): Part {
     for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + cell) / 4);
     return g;
   };
-  for (const x of [-3.3, -0.1, 3.1, 6.3]) {
+  for (const x of [-6.3, -3.27, -0.24, 2.8]) {
     for (let y = 1.95; y > 0.9 && rand() < 0.8; y -= 0.48) {
       batch.add(posters, poster(0.3, 0.42), rand(0.75, 1), matrix([rand(-0.03, 0.03), y, 0.012], 0, 0, rand(-0.06, 0.06)).premultiply(at(byBuilding(x, 0, 0, 0))));
     }
@@ -168,7 +165,6 @@ export function createDetails(ctx: Context): Part {
   batch.add("rubber", tube([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [Math.sin(i * 1.55) * (0.3 - i * 0.012), 0.03 + i * 0.006, Math.cos(i * 1.55) * (0.3 - i * 0.012)]), 0.02, 40, 4), 1, at(hose));
 
   const object = batch.build(ctx.look);
-  object.add(instances(bevelBox(0.3, 0.06, 0.22, [0, 0, 0], 0.012), ctx.look.surface("footpath"), pavers, shades));
   object.add(instances(deadLeaf(), ctx.look.surface("soil"), leaves, browns));
   return { object, colliders };
 }

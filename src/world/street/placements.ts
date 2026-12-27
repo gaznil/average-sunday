@@ -21,7 +21,8 @@ export const island = { wall: 8, wallTop: 0.75, kerbIn: 9.9, kerbOut: 10.3, soil
 /** The drum and statue stand off the island's centre. */
 export const drum = { x: -3.5, z: -1 };
 export const statueYaw = 75 * DEG;
-export const teaStall: Placement = byBuilding(-6.4, 1.15, -12 * DEG);
+/** Against the wall in the first bay of the corner building. */
+export const teaStall: Placement = byBuilding(-4.75, 0);
 export const rainTree: Placement = { x: -22, z: 26, y: 0.1, yaw: 0.6 };
 
 export const signalPole: Placement = byBuilding(9.6, 6.5, -20 * DEG);
@@ -43,9 +44,9 @@ export const apron: [number, number][] = [
 ];
 
 export const dustbin: Placement = byBuilding(7.3, 0.6);
-export const plants: Placement[] = [byBuilding(6.8, 1.9), byBuilding(7.1, -0.6), byBuilding(7.0, -2.4), byBuilding(-6.9, -5.5), byBuilding(-7, -6.6)];
+export const plants: Placement[] = [byBuilding(6.6, 1.4), byBuilding(7.1, -2), byBuilding(7.0, -3.2), byBuilding(-6.9, -5.5), byBuilding(-7, -6.6)];
 /** Crows: two on the hoarding frame, one on the road, one on the island wall, one by the stall. */
 export const crows: Placement[] = [
-  byBuilding(-1.6, -0.45, 0.9, 17.62), byBuilding(3.4, -0.45, -1.2, 17.62),
-  { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -3, z: 7.25, y: 0.76, yaw: -0.6 }, byBuilding(-5.2, 2.4, 0.4),
+  byBuilding(0.1, -2.74, 0.9, 20.76), byBuilding(4.34, -5.39, -1.2, 20.76),
+  { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -3, z: 7.25, y: 0.76, yaw: -0.6 }, byBuilding(-2.4, 3.3, 0.4),
 ];

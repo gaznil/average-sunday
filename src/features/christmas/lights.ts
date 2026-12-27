@@ -7,7 +7,7 @@ import {
   InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SphereGeometry, Vector3,
 } from "three/webgpu";
 import {
-  attribute, float, mix, sin, uniform, vec3, vec4, vertexColor,
+  attribute, float, mix, sin, uniform, vec4, vertexColor,
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider } from "../../core/types.ts";

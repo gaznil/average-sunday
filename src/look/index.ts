@@ -1,4 +1,4 @@
-import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh } from "three/webgpu";
+import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
 import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import type { Context, Look } from "../core/types.ts";
@@ -33,7 +33,6 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   }
   camera.layers.enable(NOT_MIRRORED);
   const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass"]);
-  let sorted = false;
   if (params.rain) scene.add(createRain());
 
   renderer.toneMapping = NoToneMapping;
@@ -49,14 +48,25 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     surface: materials.surface,
     sign: materials.sign,
     glow: materials.glow,
-    update(_dt: number, focus: Vector3) {
-      if (!sorted) {
-        sorted = true;
-        scene.traverse((object) => {
-          const material = (object as Mesh).material as Material | undefined;
-          if (material && (flat.has(material.name) || object.name === "rain")) object.layers.set(NOT_MIRRORED);
-        });
+    async prepare() {
+      const hidden: Object3D[] = [];
+      scene.traverse((object) => {
+        const material = (object as Mesh).material as Material | undefined;
+        if (material && (flat.has(material.name) || object.name === "rain")) object.layers.set(NOT_MIRRORED);
+        // Things behind the camera must be prepared too, or the game stutters when the player turns round.
+        if (object.frustumCulled) hidden.push(object);
+        object.frustumCulled = false;
+      });
+      if (materials.mirror) {
+        const base = materials.mirror.reflector, seen = base.getVirtualCamera(camera);
+        renderer.setRenderTarget(base.getRenderTarget(seen));
+        await renderer.compileAsync(scene, seen);
+        renderer.setRenderTarget(null);
       }
+      await view.compileAsync(renderer);
+      for (const object of hidden) object.frustumCulled = true;
+    },
+    update(_dt: number, focus: Vector3) {
       light.update(focus);
     },
     render: () => pipeline.render(),

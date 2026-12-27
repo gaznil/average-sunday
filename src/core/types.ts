@@ -23,6 +23,8 @@ export interface Look {
   sign(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number): Material;
   /** One warm lamp pool on the surfaces around `at`. Much cheaper than a real light, casts no shadow. */
   glow(at: Vector3, color: string, strength: number, reach: number): void;
+  /** Prepares every material side by side. Call once, when the scene is complete and before the first frame. */
+  prepare(): Promise<void>;
   /** Called once per frame before drawing. `focus` is where the shadows should be sharp. */
   update(dt: number, focus: Vector3): void;
   /** Draws the frame, including the full-screen pass. */

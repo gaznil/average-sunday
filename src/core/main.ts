@@ -58,6 +58,7 @@ async function start(){
     remaining=0
   }
   setCamera(params.cam)
+  await look.prepare()
   Object.assign(state,{setCamera,spots:Object.keys(spots),stubLook:!Object.keys(looks).length,stubStreet:!Object.keys(streets).length,
     walk(seconds:number,heading:number){
       setCamera(null)

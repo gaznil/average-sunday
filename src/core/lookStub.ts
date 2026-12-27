@@ -20,6 +20,7 @@ export async function createLook({scene,camera,renderer,params}:Omit<Context,'lo
       return materials.get(name)!
     },
     glow(){},
+    async prepare(){},
     sign(draw,w,h){
       const c=document.createElement('canvas')
       c.width=w; c.height=h

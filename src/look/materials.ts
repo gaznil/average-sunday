@@ -12,6 +12,16 @@ import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./texture
 // TSL's published types reject many valid node combinations, so shader graphs are built untyped.
 type Node = any;
 
+/**
+ * Colour for a solid surface. The shadow pass reads only `.a`, but would work out the whole colour to get it.
+ * A fixed `.a` lets every solid thing share one tiny shadow program.
+ */
+function solid(color: Node): Node {
+  const node: Node = vec4(color, 1);
+  Object.defineProperty(node, "a", { value: float(1) });
+  return node;
+}
+
 interface Spec {
   tex?: string;
   /** Metres covered by one repeat of the texture. */
@@ -207,7 +217,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const world: Node = normalize(n.add(t.mul(slope.x)).add(b.mul(slope.y)));
     material.normalNode = normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
     material.emissiveNode = reflection.add(lampPool(color, world));
-    material.colorNode = vec4(clamp(color, vec3(0), vec3(1)), 1);
+    material.colorNode = solid(clamp(color, vec3(0), vec3(1)));
     material.roughnessNode = rough;
     material.metalnessNode = float(spec.metal ?? 0);
     material.aoNode = occlusion;
@@ -228,7 +238,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     // Pulled towards a dusty olive: the picture grade makes pure green glare.
     const olive: Node = mix(map.rgb, vec3(dot(map.rgb, vec3(0.3, 0.59, 0.11))).mul(vec3(1.12, 1.05, 0.62)), 0.5);
     const color: Node = olive.mul(tone.x.mul(0.7).add(0.6));
-    material.colorNode = vec4(color, 1);
+    material.colorNode = solid(color);
     // Leaves shade each other: the tops see the sky, the undersides mostly see other leaves.
     const open: Node = normalize(normalWorldGeometry).y.mul(0.5).add(0.5).mul(tone.y.mul(0.5).add(0.6));
     const sky: Node = color.mul(uniform(weather.shade)).mul(open.mul(0.9).add(0.12));
@@ -246,7 +256,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.vertexColors = true;
     const { metres } = frame(false);
     const dust: Node = texture(noise, metres.mul(0.4)).x;
-    material.colorNode = vec4(mix(vec3(0.012, 0.016, 0.018), vec3(0.09, 0.085, 0.075), dust.mul(0.5)), 1);
+    material.colorNode = solid(mix(vec3(0.012, 0.016, 0.018), vec3(0.09, 0.085, 0.075), dust.mul(0.5)));
     material.roughnessNode = dust.mul(0.22).add(0.06);
     material.aoNode = float(0.45);
     material.metalnessNode = float(0);
@@ -255,7 +265,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
 
   function lamp(): Material {
     const material = new MeshStandardNodeMaterial();
-    material.colorNode = vec4(1, 0.8, 0.5, 1);
+    material.colorNode = solid(vec3(1, 0.8, 0.5));
     material.emissiveNode = vec3(9, 4.6, 1.5);
     return material;
   }
@@ -286,7 +296,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const print: Node = texture(picture, uv()).rgb;
     // Sun-faded print: less colour, a little lighter, with rain streaks.
     const faded: Node = mix(print, vec3(dot(print, vec3(0.3, 0.59, 0.11))).mul(0.9).add(0.04), patch.mul(0.35).add(0.12));
-    material.colorNode = vec4(faded.mul(mix(float(1), float(0.6), smoothstep(0.5, 0.9, streak))).mul(0.85), 1);
+    material.colorNode = solid(faded.mul(mix(float(1), float(0.6), smoothstep(0.5, 0.9, streak))).mul(0.85));
     material.roughnessNode = mix(float(0.55), float(0.35), weather.wet);
     material.metalnessNode = float(0);
     return material;

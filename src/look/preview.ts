@@ -54,6 +54,7 @@ const views: Record<string, [number[], number[], number?]> = {
 };
 const focus = new Vector3();
 let frames = 0;
+await look.prepare();
 /** Moves to a view without loading the scene again. */
 function show(name: string): void {
   const [from, to, lens = 50] = views[name];

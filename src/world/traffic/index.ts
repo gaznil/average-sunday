@@ -228,8 +228,8 @@ function glazing(object: Group, capacity: number) {
   const normal = new BufferAttribute(new Float32Array(capacity*3),3).setUsage(DynamicDrawUsage);
   geometry.setAttribute("position",position);
   geometry.setAttribute("normal",normal);
-  const material = new MeshBasicNodeMaterial({color:new Color("#a6bfcc"),transparent:true,depthWrite:false});
-  material.opacityNode = pow(float(1).sub(normalView.dot(positionViewDirection).abs()),2).mul(.45).add(.205);
+  const material = new MeshBasicNodeMaterial({color:new Color("#657d86"),transparent:true,depthWrite:false});
+  material.opacityNode = pow(float(1).sub(normalView.dot(positionViewDirection).abs()),2).mul(.38).add(.125);
   const mesh = new Mesh(geometry,material);
   mesh.name = "Cabin glazing";
   mesh.frustumCulled = false;
@@ -319,7 +319,6 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           const m=entry.transform.elements;
           // The menu lowers the original moving instance matrix to clear its portrait corridor.
           if(m[13] < -100) continue;
-          if(shape==="bus" && busSigns) busSigns.setMatrixAt(signCount++,entry.transform);
           const dx=m[12]-camera.position.x, dz=m[14]-camera.position.z;
           const threshold=RANGE[shape]+(entry.close?1:0);
           sphere.radius=shape==="bus"?5.58:2.38;
@@ -330,6 +329,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           batch.put(entry.transform,entry.tint);
           stats.hullTriangles+=batch.mesh.geometry.getAttribute("position").count/3;
           if(!entry.close){stats.far++;continue;}
+          if(shape==="bus" && busSigns) busSigns.setMatrixAt(signCount++,entry.transform);
           stats.near++;
           glass.put(variant.glass,entry.transform);
           for(const seat of entry.seats){
@@ -376,7 +376,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   for(const p of autoStand) addParked("auto",p,1,false);
   addParked("bus",bus,1,true);
   addParked("carrier",carrier,1,false);
-  for(const [i,p] of cars.entries()) addParked(i===0?"sedan":"hatch",p,p.colour==="silver"?SILVER:WHITE,false);
+  for(const [i,p] of cars.entries()) addParked(i===0?"sedan":"hatch",p,p.colour==="silver"?SILVER:WHITE,i===1);
 
   const groups = [...new Set(CROWD)].map(name => {
     const list=all.filter(v=>v.kind===name);

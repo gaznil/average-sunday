@@ -440,10 +440,10 @@ function busCornerPillars(add: Add, far: boolean, blue: Tint): void {
 
 /** 10.5 m Kerala private town bus with rounded corners, sliding barred windows, interior & livery. */
 export function privateBus(add: Add, far = false, glaze = darkGlass(add), blue: Tint = BUS_BLUE): void {
-  // 1. High-segment tyres (28 segs near, 8 lug nuts), dark wheel arches and rubber mudflaps.
+  // 1. Round near tyres, stamped steel hubs, dark arches and rubber mudflaps.
   for (const [z, w] of [[-3.1, 0.37], [3.2, 0.32]] as const) {
     for (const x of [-1.061, 1.061]) {
-      roadWheel(add, x, z, 0.488, w, far, false, far ? 8 : 28, far ? 0 : 8);
+      roadWheel(add, x, z, 0.488, w, far, false, far ? 8 : 20, far ? 0 : 6);
       if (!far) {
         wheelArchTub(add, x, z, 0.488, 0.575, false);
         add("rubber", box(0.42, 0.46, 0.036, [x, 0.46, z - 0.57]), 0.52);
@@ -810,13 +810,15 @@ export function goods(add: Add, far = false, glaze = darkGlass(add)) {
     [.216,.685,.359,1.064],[.291,.731,.357,1.065],[.488,.748,.349,1.08],
     [.892,.75,.356,1.087],[1.405,.743,.358,1.095],[1.69,.724,.375,1.099],
     [1.86,.677,.405,1.073],[1.895,.609,.487,.985],
-  ], [axles[1]], far, YELLOW);
+  ], [axles[1]], far, YELLOW, [], [.34,1.76]);
   cabin(add,glaze,[1.081,.715,1.818,.303],[1.748,.632,1.434,.37],1.845,YELLOW,[.933,.805,.77,.13]);
-  add("rubber", bevelBox(1.284,.154,.238,[0,1.051,1.648],.037), 1.1);
-  add("metalDark", lathe([[.157,-.019],[.169,.003],[.154,.014],[.137,0],[.157,-.019]],far?9:13)
-    .rotateX(1.35).translate(-.352,1.135,1.396), 1.22);
+  if (!far) {
+    add("rubber", bevelBox(1.284,.154,.238,[0,1.051,1.648],.037), 1.1);
+    add("rubber", box(1.315,.055,1.286,[0,.64,1.03]), 1.15);
+    add("metalDark", lathe([[.157,-.019],[.169,.003],[.154,.014],[.137,0],[.157,-.019]],13)
+      .rotateX(1.35).translate(-.352,1.135,1.396), 1.22);
+  }
   for (const s of [-1,1]) {
-    add("rubber", bevelBox(.371,.318,.107,[s*.357,1.176,.53],.042), 1.49);
     add("wallWhite", bevelBox(.235,.135,.085,[s*.512,.797,1.864],.022), 1.52);
     add("metalYellow", box(.088,.111,.016,[s*.646,.795,1.848]), [1.32,.96,.29]);
     add("metalDark", bar([s*.641,1.211,1.612],[s*.809,1.373,1.648],.026), 1.38);
@@ -824,8 +826,9 @@ export function goods(add: Add, far = false, glaze = darkGlass(add)) {
     add("wallGrey", box(.076,.152,.015,[s*.812,1.424,1.61]), .95);
     add("trimRed", box(.149,.076,.037,[s*.567,.56,-1.884]), [2.1,.75,.55]);
     if (!far) {
-      add("rubber", line([[s*.735,.532,.59],[s*.748,.758,.52],[s*.733,1.05,.516]],.013,false), .58);
-      add("rubber", line([[s*.734,.602,1.538],[s*.742,.867,1.577],[s*.721,1.069,1.665]],.013,false), .58);
+      add("rubber", bevelBox(.371,.318,.107,[s*.357,1.176,.53],.042), 1.49);
+      add("metalDark", line([[s*.735,.532,.59],[s*.748,.758,.52],[s*.733,1.05,.516]],.009,false), 1.23);
+      add("metalDark", line([[s*.734,.602,1.538],[s*.742,.867,1.577],[s*.721,1.069,1.665]],.009,false), 1.23);
       add("metalDark", box(.021,.05,.139,[s*.748,.984,.655]), .91);
       add("rubber", bar([s*.136,1.094,1.822],[s*.335,1.238,1.746],.016), .63);
     }

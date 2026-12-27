@@ -45,10 +45,12 @@ function profile(stations: Station[], z: number): Station {
 export function lowerBody(
   add: Add, stations: Station[], axles: Axle[], far: boolean, tint: Tint,
   bands: { y: number; width: number; tint: Tint }[] = [],
+  opening?: [number, number],
 ): void {
   const last = stations.length - 1;
   const rows = stations.filter((_, i) => !far || i % 2 === 0 || i === last).map(([z]) => z);
   const profileRows = far ? rows.map(z => profile(stations, z)) : stations;
+  if (opening && !far) rows.push(...opening);
   const arches = far ? 4 : 8;
   for (const [z, , w] of axles) for (let i = 0; i <= arches; i++)
     rows.push(z - w * Math.cos(i / arches * Math.PI));
@@ -77,7 +79,11 @@ export function lowerBody(
     const c = Math.min(i, columns - 1 - i);
     return c >= 3 && c < 3 + bands.length * 2 && c % 2 === 1 ? (c - 3) / 2 : -1;
   };
-  const colour = panels(form, false, (_r, c) => colourBand(c) < 0);
+  const colour = panels(form, false, (r, c) => {
+    const roof = c < 2 || c >= columns - 2;
+    const cabin = opening && !far && form[r][0][2] >= opening[0] && form[r + 1][0][2] <= opening[1];
+    return colourBand(c) < 0 && !(roof && cabin);
+  });
   add("paint", bands.length ? paint(colour, dirt) : colour, tint);
   for (const [i, band] of bands.entries()) add("paint", panels(form, false, (_r, c) => colourBand(c) === i), band.tint);
   const cap = (ring: Point3[], front: boolean) => {
@@ -176,35 +182,57 @@ export function line(points: Point3[], width: number, far: boolean): BufferGeome
 // (3.995 × 1.735 × 1.525, wheelbase 2.450 m). Brand-free styling on the production envelope.
 export function car(add: Add, sedan: boolean, tint: Tint, far = false, glaze = darkGlass(add)): void {
   const tail = sedan ? -1.9975 : -1.8275, nose = -tail, w = sedan ? .8675 : .81;
+  const back = sedan ? -1.49 : -1.70, front = sedan ? .94 : 1.02;
   const axles: Axle[] = [[sedan ? -1.21 : -1.19, .303, .35], [sedan ? 1.24 : 1.245, .303, .35]];
-  lowerBody(add, [
+  const stations: Station[] = [
     [tail, w * .81, .33, sedan ? .9 : .87], [tail + .055, w * .91, .27, .99],
     [-1.5, w * .97, .21, 1.02], [-1.02, w, .22, 1.008],
     [-.4, w * .99, .21, .984], [.36, w * .997, .2, .962],
     [.88, w, .21, .939], [1.37, w * .982, .23, .856],
     [nose - .07, w * .88, .28, .749], [nose, w * .78, .35, .68],
-  ], axles, far, tint);
-  const back = sedan ? -1.49 : -1.70, front = sedan ? .94 : 1.02;
+  ];
+  lowerBody(add, stations, axles, far, tint, [], [back + .025, front - .04]);
   cabin(add, glaze, [.971, w * .94, front, back], [
     sedan ? 1.436 : 1.59, w * .784, sedan ? .19 : .39, sedan ? -.94 : -1.43,
   ], sedan ? 1.525 : 1.675, tint, [.945, .528, .494, .153]);
-  add("rubber", bevelBox(w * 1.77, .15, .25, [0, .897, front - .075], .035), 1.42);
-  add("rubber", bevelBox(w * 1.66, .24, .28, [0, .86, back + .16], .035), 1.15);
+  if (!far) {
+    add("rubber", bevelBox(w * 1.81, .145, .337, [0, .9, front - .123], .035), 1.35);
+    add("rubber", box(w * 1.85, .063, front - back, [0, .385, (front + back) / 2]), .89);
+    add("rubber", bevelBox(w * 1.67, .146, .407, [0, .74, back + .378], .039), 1.28);
+    add("rubber", bevelBox(w * 1.68, .32, .108, [0, .867, back + .177], .036), 1.29);
+  }
   for (const s of [-1, 1]) {
     for (const [z, r] of axles) roadWheel(add, s * (w - .101), z, r, .192, far, true);
     add("rubber", bevelBox(.171, .12, .144, [s * (w + .047), 1.05, front - .245], .034), 1.6);
     add("paint", bevelBox(.163, .083, .114, [s * (w + .05), 1.068, front - .216], .029), tint);
     add("wallGrey", box(.113, .054, .006, [s * (w + .053), 1.061, front - .32]), .68);
-    // Lenses wrap the fender tip. The darker surround distinguishes the clear lens from the paint.
-    add("rubber", bevelBox(.32, .139, .205, [s * w * .695, .69, nose - .105], .034), .67);
-    add("wallWhite", bevelBox(.272, .082, .045, [s * w * .715, .706, nose - .014], .016), 1.25);
-    add("wallWhite", box(.21, .018, .017, [s * w * .728, .668, nose + .013]), .85);
+    // The lens follows the fender to the outer tip and sits flush with the bumper at the grille.
+    const lens: Point3[][] = [
+      [[s*w*.394,.645,nose+.013],[s*w*.613,.643,nose+.013],[s*w*.805,.688,nose+.003],[s*w*.921,.745,nose-.135]],
+      [[s*w*.396,.711,nose+.013],[s*w*.619,.747,nose+.002],[s*w*.824,.789,nose-.067],[s*w*.936,.801,nose-.174]],
+    ];
+    add("wallWhite", panels(lens, s > 0), 1.45);
+    if (!far) {
+      for (let i = 1; i < lens[0].length; i++) {
+        const lo = lens[0], hi = lens[1];
+        add("metalDark", bar(lo[i-1],lo[i],.007), 1.35);
+        add("metalDark", bar(hi[i-1],hi[i],.006), 1.35);
+      }
+    }
     add("trimRed", bevelBox(.185, sedan ? .13 : .32, .078, [s * w * .788, sedan ? .855 : .957, tail + .027], .018), [2.1,.69,.52]);
     add("wallWhite", box(.13, .029, .012, [s * w * .792, .856, tail - .014]), .76);
     if (far) continue;
-    for (const [z, dx] of [[.76, .096], [-.3, 0], [-1.32, -.119]]) {
-      const x = s * w * (z < -1 ? .976 : 1);
-      add("rubber", line([[x * .95,.418,z + dx], [x,.55,z], [x,.78,z], [x * .954,.943,z - dx]], .012, false), .49);
+    for (const [z, low, slope] of [[.739,.261,.058],[-.346,.238,0],[-1.088,.62,-.081]]) {
+      const edge: Point3[] = [0,.23,.49,.75,1].map(k => {
+        const d = z + k * slope, [, width, sill, top] = profile(stations,d);
+        const y = low + k * (top - .058 - low);
+        const shoulder = top - .102;
+        const radius = y > shoulder
+          ? width * (1 - .05 * (y - shoulder) / .047)
+          : width * (.977 + .023 * (y - sill) / (shoulder - sill));
+        return [s*(radius+.005),y,d];
+      });
+      add("metalDark", line(edge,.009,false), 1.31);
     }
     for (const z of [-.116, -1.04]) {
       add("metalDark", box(.016, .031, .161, [s * w, .863, z]), 1.16);
@@ -218,9 +246,14 @@ export function car(add: Add, sedan: boolean, tint: Tint, far = false, glaze = d
   add("wallGrey", box(.49,.011,.017,[0,.696,nose + .028]), 1.28);
   add("wallWhite", box(.367,.093,.019,[0,.563,nose + .022]), 1.24);
   add("wallWhite", box(.367,.093,.019,[0,.64,tail - .016]), 1.21);
-  add("rubber", bevelBox(.44,.375,.107,[-.372,.963,-.30],.044), 1.22);
-  add("rubber", bevelBox(.44,.375,.107,[.372,.963,-.30],.044), 1.22);
-  add("metalDark", lathe([[.14,-.016],[.156,0],[.14,.015],[.127,.002],[.14,-.016]],12)
-    .rotateX(1.19).translate(-.366,1.029,.53), 1.02);
+  if (!far) {
+    for (const x of [-.372,.372]) {
+      add("rubber", bevelBox(.428,.096,.386,[x,.67,-.077],.029), 1.22);
+      add("rubber", bevelBox(.419,.512,.107,[x,.909,-.30],.044), 1.35);
+      add("rubber", bevelBox(.189,.15,.091,[x,1.212,-.325],.024), 1.29);
+    }
+    add("metalDark", lathe([[.14,-.016],[.156,0],[.14,.015],[.127,.002],[.14,-.016]],12)
+      .rotateX(1.19).translate(-.366,1.029,.53), 1.02);
+  }
 }
 

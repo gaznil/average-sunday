@@ -96,6 +96,9 @@ export function createAudio(camera:Camera,params:Params):Audio{
     if(document.hidden) void context?.suspend();else void context?.resume()
   })
 
+  // Every button on the page answers with a quiet click.
+  window.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('button,[role=button],summary')) cue('tap')},true)
+
   const show=muteButton(toggle)
   function toggle(){
     muted=!muted
@@ -110,9 +113,8 @@ export function createAudio(camera:Camera,params:Params):Audio{
     // Old cues must not all sound at once when the sound starts.
     if(!engine||context?.state!=='running'){cues.length=0;for(const f of feet) f.moved=0;return}
     const m=camera.matrixWorld.elements
-    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,
+    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
-    // The sound lane plays these; until then they are only cleared.
     cues.length=0
     for(const f of feet) f.moved=0
   }}

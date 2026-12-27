@@ -24,7 +24,7 @@ export function hoarding(title: string, lines: string[], ground: string, ink: st
     g.fillStyle = shade;
     g.fillRect(0, 0, w, h);
 
-    // The picture: an evening scene out of focus, two people in front of it.
+    // The picture: an evening scene out of focus.
     const left = w * rand(0.54, 0.6), wide = w - left;
     g.save();
     g.beginPath();
@@ -40,13 +40,9 @@ export function hoarding(title: string, lines: string[], ground: string, ink: st
     g.fillStyle = sky;
     g.fillRect(left, 0, wide, h);
     for (let i = 0; i < 26; i++) blob(left + rand(0, wide), h * rand(0.45, 0.85), h * rand(0.06, 0.18), h * rand(0.05, 0.14), i % 2 ? "#56684a" : "#77775c", 0.2);
-    for (const [at, size] of [[0.36, 1], [0.7, 0.82]]) {
-      const x = left + wide * at, head = h * 0.12 * size, y = h * (0.98 - 0.56 * size);
-      blob(x, h * 1.06, head * 2.5, head * 3.6, rand() < 0.5 ? "#e3ddd0" : "#6f8798", 0.85);
-      blob(x, y + head * 1.1, head * 0.42, head * 0.6, "#8c5c41", 0.8);
-      blob(x, y, head * 0.82, head, "#b07a58", 0.85);
-      blob(x, y - head * 0.55, head * 0.95, head * 0.62, "#221a17", 0.75);
-    }
+    // Big soft shapes: fruit, flowers, cloth. Whatever it was, the sun has taken the detail.
+    const colours = seed % 2 ? ["#d9a22e", "#c8632c", "#b9482f"] : ["#e2d5bd", "#cfa07e", "#a9b9bd"];
+    colours.forEach((colour, i) => blob(left + wide * (0.34 + i * 0.2), h * (0.42 + (i % 2) * 0.24), h * (0.27 - i * 0.04), h * (0.3 - i * 0.05), colour, 0.5));
     g.restore();
 
     g.textBaseline = "alphabetic";

@@ -1,6 +1,6 @@
 // Material and light preview on the real map: look.html?time=evening&rain=0&view=road|pillar|corner|stall|tree|top
 import {
-  Mesh, PerspectiveCamera, Scene, Vector3, WebGPURenderer, type BufferGeometry,
+  Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGPURenderer, type BufferGeometry,
 } from "three/webgpu";
 import * as THREE from "three/webgpu";
 import type { Params, SurfaceName } from "../core/types.ts";
@@ -32,17 +32,19 @@ for (const [name, geometry] of Object.entries(toSurfaceGeometries(map.surfaces, 
 const walls: SurfaceName[] = ["wallWhite", "wallGrey", "concrete"];
 map.buildings.forEach((building, i) => building.buildingId !== 532550301 && add(toBufferGeometry(building.geometry, THREE), walls[i % 3]));
 
+const ground = add(new PlaneGeometry(800, 800).rotateX(-Math.PI / 2), "soil", 0, -0.025);
+ground.castShadow = false;
 const street = await createStreet({ scene, camera, renderer, params, look });
 for (const part of street.parts) {
   part.object.traverse((child) => {
-    child.castShadow = child.receiveShadow = true;
+    if ((child as Mesh).isMesh) child.castShadow = child.receiveShadow = true;
   });
   scene.add(part.object);
 }
 
 const views: Record<string, [number[], number[], number?]> = {
   // Same place and lens as the 2022 photo and the approved picture.
-  photo: [[-7, 1.6, -15], [-17.4, 7, 34], 38.5],
+  photo: [[-7, 1.6, -15], [-17.4, 9.3, 34], 38.5],
   road: [[-14, 1.6, -13], [-9, 2.6, 30]],
   pillar: [[-13, 1.6, -11], [0, 3, 0]],
   corner: [[-9, 1.6, 17], [-3, 4.5, 40]],

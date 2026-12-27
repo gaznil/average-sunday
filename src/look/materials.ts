@@ -59,7 +59,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec>
   paint: { tex: "painted_concrete_02", size: 2, color: "#d0cdc8", rough: 0.32, porous: 0, patch: 0.12, contrast: 0.4, bump: 0.1 },
   wood: { tex: "bark_willow_02", size: 1.5, color: "#5c4433", rough: 0.8, porous: 0.6, patch: 0.3, bump: 0.3, contrast: 0.5 },
   bark: { tex: "bark_willow_02", size: 1.8, color: "#544a40", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
-  statue: { tex: "painted_concrete_02", size: 1, color: "#3a3833", rough: 0.5, metal: 0.3, porous: 0.1, patch: 0.4 },
+  statue: { tex: "painted_concrete_02", size: 1, color: "#24221f", rough: 0.55, metal: 0.2, porous: 0.1, patch: 0.4 },
   wire: { color: "#1b1a19", rough: 0.6, porous: 0 },
   rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
 };
@@ -200,7 +200,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
     const color: Node = map.rgb.mul(tone.x.mul(0.7).add(0.6));
     material.colorNode = vec4(color, 1);
-    material.roughnessNode = mix(float(0.7), float(0.42), weather.wet);
+    material.roughnessNode = mix(float(0.85), float(0.62), weather.wet);
+    // Leaves shade each other, so little sky reaches or reflects off any one of them.
+    material.aoNode = tone.y.mul(0.5).add(0.3);
     material.metalnessNode = float(0);
     // Sun shining through thin leaves when looking towards it.
     const sun: Node = cameraViewMatrix.mul(vec4(uniform(weather.sunDirection), 0)).xyz;
@@ -218,6 +220,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const dust: Node = texture(noise, metres.mul(0.4)).x;
     material.colorNode = vec4(mix(vec3(0.012, 0.016, 0.018), vec3(0.09, 0.085, 0.075), dust.mul(0.5)), 1);
     material.roughnessNode = dust.mul(0.22).add(0.06);
+    material.aoNode = float(0.45);
     material.metalnessNode = float(0);
     return material;
   }

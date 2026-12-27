@@ -72,13 +72,16 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   for (let i = 0; i < pixels.length / 2; i += 404, count++) sum += Math.log(DataUtils.fromHalfFloat(pixels[i + 1]) + 1e-4);
   const middle = Math.exp(sum / count);
   for (let i = 0; i < pixels.length; i += 4) {
+    // The picture has sky below the horizon too. Real ground is dark, or everything glows from underneath.
+    const row = Math.floor(i / 4 / sky.image.width) / sky.image.height;
+    const above = row < 0.5 ? 1 : 0.2;
     const [r, g, b] = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]));
     const relative = (0.2126 * r + 0.7152 * g + 0.0722 * b) / middle;
     // Clouds get the cool tint. The bright glow around the sun keeps its own warm colour.
     const glow = Math.min(1, Math.max(0, (relative - 1.6) / 3));
     const gain = Math.min(relative ** (mood.skyContrast - 1), 2.2);
     [r, g, b].forEach((value, c) => {
-      pixels[i + c] = DataUtils.toHalfFloat(Math.min(value * gain * (mood.skyTint[c] * (1 - glow) + glow), 65000));
+      pixels[i + c] = DataUtils.toHalfFloat(Math.min(value * gain * above * (mood.skyTint[c] * (1 - glow) + glow), 65000));
     });
   }
   sky.mapping = EquirectangularReflectionMapping;

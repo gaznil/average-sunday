@@ -1,4 +1,4 @@
-import { BufferAttribute, PlaneGeometry } from "three/webgpu";
+import { BufferAttribute, PlaneGeometry, PointLight } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { Batch, bar, bevelBox, box, cable, cylinder, lathe, matrix, move, random } from "./kit.ts";
 
@@ -59,7 +59,7 @@ export function createTeaStall(ctx: Context): Part {
   }
   batch.add("wood", box(2.4, 2.1, 0.05, [0, 1.05, -0.85]), 0.35);
 
-  for (const x of [-0.45, 0.4]) {
+  for (const x of [-0.95, -0.45, 0.1, 0.65]) {
     batch.add("wire", cable([x, 2.5, 0.2], [x, 1.98, 0.55], 0.02, 0.006));
     batch.add("wire", cylinder(0.028, 0.02, 0.05, 8, [x, 1.95, 0.55]));
     batch.add("lampWarm", move(lathe([[0, -0.07], [0.04, -0.055], [0.052, -0.02], [0.028, 0.025], [0.018, 0.04]], 10), [x, 1.92, 0.55]));
@@ -76,6 +76,11 @@ export function createTeaStall(ctx: Context): Part {
   }
 
   const object = batch.build(ctx.look);
+  if (ctx.params.time === "evening") {
+    const glow = new PointLight("#ff9d4d", 14, 9, 2);
+    glow.position.set(0, 1.85, 0.45);
+    object.add(glow);
+  }
   return {
     object,
     colliders: [

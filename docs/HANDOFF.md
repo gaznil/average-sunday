@@ -69,9 +69,10 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 1. **Quality batch, before anything goes live** (ordered by the owner on 27 December 2026, in a new chat). Goal in the owner's words: beat the game in the reference video "in the bike riding, motion movements, motion blurs, and everything".
    - The owner gave four videos (file names below, in the owner's Downloads folder; not in this repo). The first three show keywords that are said to make agents build better quality; the fourth shows a game somebody built, and that is the one to beat.
      `5456v1sdmqpl82ebrf6v.mp4`, `bwbuxcvdz7aznb7zyopj.mp4`, `AQPEeiJN6H9BqiH9FAeOE43TeQIY2_qxxYM_TBGTURtJ1wk8rT8EdI3L_VehyBuPXIee.mp4`, then the game: `AQOZCy49GVJBAzGuNGoBaeSNGtVXgTN3IPuogHD_SKBIMtOj4Q9_d5vzqTcp_hK.mp4`.
-     **Watched and compared on 27 December 2026: findings and proposed plan in [brief 16](briefs/16-quality-ride.md). It waits for the owner's yes; nothing is built.** Biggest gap: the reference is ridden from the rider's eyes, ours only from behind.
+     **Watched, compared, approved and built on 27 December 2026, on the branch `quality-ride` (not pushed, not merged): [brief 16](briefs/16-quality-ride.md).** The ride is now from the rider's eyes (V: from behind, B: speed effects off).
+     **Open: the owner has to ride it and say yes or no.** The outside judge still prefers the reference (ours about 5 of 10, theirs about 8); both fix rounds are used, do not start a third.
    - The keywords are only a start: use own knowledge and research. The owner is open to another engine or system, or to improving this one. Check what limits us first; the engine was chosen by the [speed test](SPEED-TEST.md).
-   - Known so far: riding and movement feel weak, no motion blur, rider sits too far forward, shops and signs got 2/10 from the outside judge (list above). Any plan already here that fits is fine to use.
+   - **After the owner's yes, next job:** every element as real as it can be, each from 2 or 3 real references, scooter first ([IDEAS.md](IDEAS.md), "Quality"). The owner's wish of 27 December 2026. It needs its own brief and a plan shown first.
    - Done when an independent judge, seeing both videos side by side, prefers ours for riding, movement and picture, at 30 frames a second or more on the owner's laptop, and the owner agrees.
 2. Not confirmed by the owner: the new sound. The verdict did not name it.
 3. Gate 6, live, only after 1. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:
@@ -92,7 +93,8 @@ run all checks once, show one result. Do not stop to fix or ask about each remar
 
 `npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`,
 `node tools/people/check.mjs` (these can run together), then `node tools/audio/check.mjs` (it hung once beside the others), then alone on the graphics chip:
-`node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60 --ride`. Builders working at the same time make the speed number wrong.
+`node tools/playtest.mjs` (or one part: `walk`, `view`, `ride1`, `ride2`, `ride3`, `stuck`, then a seed) and `node tools/measure.mjs --seconds 60 --ride`. A frame counts as in time up to 34 ms.
+To see the ride: `node tools/ride-look.mjs <folder> rain=1` saves pictures, `FILM=1` a film; `node tools/look-at.mjs "x,y,z,tx,ty,tz"` shows any corner. Builders working at the same time make the speed number wrong.
 
 Owner's notes: the owner told us to use the screen recording of Google's view on 27 December. It was looked at only, for the central island; nothing is copied from it
 (see MAP-DATA). A phone video from the junction may come and is still the better source.

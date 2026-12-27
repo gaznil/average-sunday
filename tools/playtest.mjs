@@ -68,7 +68,9 @@ async function walk(page){
   const out=Date.now()
   while((await position())[2]<24){
     assert(Date.now()-out<20000,'Never reached the shops '+await position())
-    await page.evaluate(()=>window.__SUNDAY__.walk(.4,180))
+    // An autorickshaw is parked at the kerb: round its nose first, then straight on.
+    const [x,,z]=await position(),aside=x<.3&&z<21
+    await page.evaluate(h=>window.__SUNDAY__.walk(.4,h),aside?90:180)
     await page.waitForTimeout(350)
   }
   await page.waitForTimeout(600)
@@ -79,7 +81,7 @@ async function walk(page){
 }
 
 /** From where each free scooter stands to the circle, as a person would ride. */
-const WAYS=[[[13.2,-18.6]],[[-9.6,28],[-11,20],[-11,13]],[[57,-33.6],[66,-31],[69,-26],[60,-25.6],[52,-26],[40,-25],[30,-24.5],[22,-20]]]
+const WAYS=[[[13.2,-18.6]],[[-9.6,28],[-11,20],[-11,13]],[[57,-33.6],[66,-31],[69,-26],[60,-25.6],[52,-26],[40,-25.2],[30,-25.6],[24.8,-25.2],[22,-20]]]
 async function ride(page,only=0){
   const key=page.keyboard,held=new Set()
   const hold=async wanted=>{

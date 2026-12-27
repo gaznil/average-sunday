@@ -44,10 +44,11 @@ function runClip(){
 export async function actor(){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setPath('/assets/people/')
   const [{scene:root},{animations}]=await Promise.all(['Male_Adult_08.mid','rocketbox-anims-male'].map(n=>loader.loadAsync(n+'.glb')))
-  return animateBody(root,animations)
+  return animateBody(root,animations,true)
 }
 
-export function animateBody(root:T.Object3D,animations:T.AnimationClip[]){
+/** `wear`: gloves and jacket for the ride. Only for the player: a new material for everybody who arrives online would stop the picture for half a second. */
+export function animateBody(root:T.Object3D,animations:T.AnimationClip[],wear=false){
   const find=(name:string)=>T.AnimationClip.findByName(animations,name)!
   const bone=(name:string)=>root.getObjectByName('Bip01_'+name) as T.Bone
   const mixer=new T.AnimationMixer(root)
@@ -133,7 +134,7 @@ export function animateBody(root:T.Object3D,animations:T.AnimationClip[]){
   root.traverse(o=>{if((o as T.SkinnedMesh).isSkinnedMesh) whole.push(o as T.SkinnedMesh)})
   // Riding gloves: dark cloth, lighter fingers and a trim in the colour of the scooter at the wrist.
   const gloves=uniform(0),dressed=new Map<T.Material,T.Material>()
-  for(const mesh of whole){
+  if(wear) for(const mesh of whole){
     const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),n=g.getAttribute('position').count,part=new Float32Array(n*3)
     const names=mesh.skeleton.bones.map(b=>b.name)
     for(let i=0;i<n;i++) for(let k=0;k<4;k++){

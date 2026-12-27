@@ -35,6 +35,10 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - **Planned on 27 December 2026:** [FESTIVALS.md](FESTIVALS.md), with sources and dates. Still open: what the Maidan looks like on a fair night.
 
 ## Quality
+- **Everything as real as it can be** (the owner, 27 December 2026; starts after the ride batch is approved, before new places or features). The scooter must look like a scooter
+  that exists in the world, and so must every other element: autos, cars, buses, people, clothes, trees, shops, signs, road, sky. For each element: collect 2 or 3 real references
+  (photos of the real thing, openly licensed if they enter the repo), list what makes it real, rebuild, and compare side by side in the same light. Shapes true to real models, but no brand names or logos.
+  One element at a time, most visible first: scooter, autorickshaw, building fronts, trees, people, then the rest. The speed on the owner's laptop is part of every one.
 - The standard is the best open-world games, such as GTA 6: learn from how they solve camera, crowds, driving, sound and small reactions. Never copy their content.
 - It must still run in a browser on the owner's laptop. Something that cannot be done at full quality waits.
 - No violence ([VISION.md](VISION.md)).

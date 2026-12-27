@@ -1,6 +1,6 @@
 # Brief 16: the quality batch
 
-**Status: approved by the owner on 27 December 2026, and built the same evening on the branch `quality-ride`. The owner still has to ride it.**
+**Status: approved by the owner on 27 December 2026, and built the same evening on the branch `quality-ride`. The outside judge still prefers the reference (see Verdict). The owner still has to ride it.**
 
 **Owner's additions when approving:** a little more speed for the vehicles, the bike and the meter must be shown, look for things the videos do not name, "make it more premium".
 
@@ -56,7 +56,23 @@ Look at it again only if part 0 fails.
 - **Street** (`look/rooms.ts`, `world/street/openShop.ts`): rooms behind every building window, with shelves, curtains and people, at no triangles; every second or third shop open, with light on the pavement; wet road neutral instead of blue.
 - **Traffic**: 41 km/h on straights, before 34. Bends stay as they were: with faster bends the check found contacts with riders.
 
+- **After the judge's rounds:** road with real grain, mended squares, cracks, sharp puddles and worn lane lines (`look/materials.ts`, `world/map/roads.ts`); clouds painted over the burnt-out sky round the sun (`look/light.ts`);
+  shivering bar, sway, deeper paint with rain beads, recessed dial, gloves and rain jacket (`core/ride.ts`, `core/body.ts`); less smear from turning than from moving (`look/motion.ts`); leaves in the wind (`look/rain.ts`).
+
+## Verdict of the outside judge (Gemini, two pictures of 8 frames, not told which is ours)
+
+| | Reference | Ours, first | After round 1 | After round 2 |
+| --- | --- | --- | --- | --- |
+| Riding | 8 to 8.5 | 5.5 | 5 | 5 |
+| Speed | 8 to 8.5 | 5.5 | 5.5 | 5 |
+| Picture | 7.5 to 8.5 | 5 | 4.5 | 4.5 |
+
+**The goal "a judge prefers ours" is not reached.** Both rounds are used. The marks hardly move although the picture changed a lot, so a mark alone says little; the complaints are more useful. It named the smudged road every time: the cause (soft noise in shine and
+puddles) was taken out after the last verdict and has **not** been judged. What is left is mostly shapes: a toy-like scooter and hands, box-like buildings, vehicles that do not sit on the ground. That is the next job, "Everything as real as it can be" in [IDEAS.md](../IDEAS.md).
+
 ## Learned
+- A new material for each person who joins online stopped the picture for up to 0.75 s. Clothes for the ride are only on the player's own body.
+- Soft noise on a road reads as smudges. Use fine grain, hard-edged repairs and puddles with an edge.
 - Compare speed with the old version in the same minutes. The laptop's own pace changed by 9 frames a second within one evening, and an old number made the new version look free. Side by side: old 52, new 49.
 - The cost is pixels, not triangles: at 60% picture size both reach 58. Blur costs about 2 frames a second, the road mirror about 4.
 - `measure.mjs` counted frames of 33.4 to 33.7 ms as late, although two screen refreshes are 33.3. The limit is now 34 ms.

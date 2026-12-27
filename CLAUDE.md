@@ -3,7 +3,7 @@
 Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved by the owner. Step 5 (online, premium sound, real shop names) works locally but was not approved: quality too weak, must not go live. Now: a quality batch against the owner's reference videos, see the handoff. First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved by the owner. Step 5 (online, premium sound, real shop names) works locally but was not approved: quality too weak, must not go live. The quality batch against the owner's reference videos ([brief 16](docs/briefs/16-quality-ride.md)) is built on the branch `quality-ride` and waits for the owner's ride and verdict. After that: every element as real as it can be, scooter first (docs/IDEAS.md). First place: the real Caltex junction, Kannur. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Quality batch, then live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+Owner's verdict on the ride, realism batch, then live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

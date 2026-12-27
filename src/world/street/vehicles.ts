@@ -25,6 +25,14 @@ export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
   const level = lite ? "far" : "parked";
   const parts = new Map<SurfaceName, BufferGeometry[]>();
   const add: Add = (name, g, tint = 1) => {
+    // Bake the light trim into one instanced surface.
+    if (name === "wallGrey") {
+      name = "wallWhite";
+      tint = Number(tint) * .46;
+    } else if (name === "metalYellow") {
+      name = "wallWhite";
+      tint = [1.5,.37,.016];
+    }
     const list = parts.get(name) ?? [];
     list.push(prepare(g, tint));
     parts.set(name, list);

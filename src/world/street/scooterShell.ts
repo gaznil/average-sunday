@@ -91,6 +91,15 @@ export function shell(level: Level, body: Add, front: Add) {
   ]));
   body("metalDark",form([[-736,185,301,75,245,61],[-641,166,349,96,244,87],[-399,188,341,74,263,68],[-249,223,305,54,259,49]]).translate(.087,0,0));
   body("rubber",box(.155,.26,.019).rotateX(.38).translate(0,.424,-.859)); 
+  if (!far) {
+    body("rubber",box(.233,.065,.014).rotateX(-.43).translate(0,.831,.608));
+    if (level === "parked") body("wallWhite",box(.225,.056,.006).rotateX(-.43).translate(0,.836,.618));
+    // Dark perimeter gasket separates the knee shield from the colour panel.
+    for (const s of [-1,1]) {
+      body("rubber",tube([[s*.179,.253,.345],[s*.199,.365,.414],[s*.214,.479,.46],
+        [s*.223,.566,.491],[s*.221,.648,.509],[s*.207,.739,.495],[s*.186,.831,.473],[s*.147,.902,.445]],.006,18,5));
+    }
+  }
   if (far) {
     front("wallWhite",box(.236,.109,.047,[0,1.033,.553]),1.4);
     body("trimRed",box(.241,.087,.063,[0,.6,-.91]));
@@ -114,20 +123,20 @@ export function shell(level: Level, body: Add, front: Add) {
   }
   for (const s of [-1,1]) {
     if (!far) {
-      body("metalYellow",form([[-905,586,627,15,611,12],[-875,562,653,28,617,23],[-823,568,641,28,621,22]]).translate(.136*s,0,0),[1.8,.78,.32]);
+      body("metalYellow",form([[-919,580,634,17,615,14],[-875,562,653,28,617,23],[-823,568,641,28,621,22]]).translate(.139*s,0,0),[1.8,.78,.32]);
       // Swept turn signals follow the apron as it narrows towards the bar.
       const lens = form([[615,-653,-611,12,-637,6],[683,-655,-603,34,-628,26],[745,-631,-571,38,-607,31],[810,-594,-546,24,-572,18],[838,-574,-551,6,-564,4]]);
-      body("wallWhite",lens.rotateX(-Math.PI/2).translate(s*.143,0,0),.95);
-      body("metalYellow",tube([[s*.138,.653,.652],[s*.143,.708,.639],[s*.143,.768,.609]],.012,6,6),[2,.78,.24]);
+      body("wallWhite",lens.rotateX(-Math.PI/2).translate(s*.143,0,.025),.85);
+      body("metalYellow",tube([[s*.138,.653,.679],[s*.143,.708,.669],[s*.143,.768,.643]],.012,6,6),[2,.78,.24]);
       front("wallGrey",tube([[s*.073,.37,.593],[s*.073,.516,.554]],.021,1,10),1.7);
-      front("metalDark",tube([[s*.18,1.025,.315],[s*.226,1.02,.304],[s*.325,.994,.239]],.006,7,6),3);
-      front("rubber",box(.056,.056,.061).rotateY(.54*s).translate(.195*s,1.026,.258));
+      front("metalDark",tube([[s*.18,1.025,.315],[s*.226,1.02,.304],[s*.325,.994,.216]],.006,7,6),3);
+      front("rubber",box(.056,.056,.061).rotateY(.54*s).translate(.195*s,1.026,.232));
     }
     const rod = (a: Point3,b: Point3,r: number) => far ? bar(a,b,2*r) : tube([a,b],r,1,10);
     front("metalDark",rod([s*.073,AXLE.frontRadius,AXLE.front],[s*.073,.585,.536],.019),2);
     const [,y,z] = GRIPS[0];
-    front("rubber",rod([s*.155,y+.012,z+.075],[s*.331,y-.005,z-.032],.018));
-    front("metalDark",rod([s*.155,1.06,.334],[s*.278,1.25,.336],.006));
+    front("rubber",rod([s*.148,y+.012,z+.115],[s*.331,y-.005,z-.032],.018));
+    front("metalDark",rod([s*.155,1.06,.334],[s*.278,1.25,.352],.006));
     if (level !== "fine") front("rubber",far ? box(.132,.078,.033,[s*.313,1.254,.336]) :
       form([[319,1211,1298,66,1254,56],[333,1207,1302,72,1254,60],[351,1218,1294,61,1254,52],[363,1244,1270,26,1256,22]]).translate(s*.313,0,0));
   }

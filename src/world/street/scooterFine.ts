@@ -70,13 +70,20 @@ export function fineScooter(): FineScooter {
     for (const d of [-.055,-.047,.047,.055]) {
       shine(move(new TorusGeometry(.018,.0018,4,12),[x+s*d,y-d*.095,z-d*.6],s*2.11),.52);
     }
-    add(s>0?"metalYellow":"trimRed",box(.021,.014,.012).rotateY(s*.54).translate(s*.18,1.036,.229),1.5);
-    add("wallWhite",box(.022,.007,.009).rotateY(s*.54).translate(s*.18,1.017,.229));
+    add(s>0?"metalYellow":"trimRed",box(.021,.014,.012).rotateY(s*.54).translate(s*.18,1.036,.203),1.5);
+    add("wallWhite",box(.022,.007,.009).rotateY(s*.54).translate(s*.18,1.017,.203));
     const turn = (g: BufferGeometry) => move(g,[s*.313,1.258,.336],s*.16,.12,s*.26);
     const lens = lathe([[.05,0],[.034,.003],[.017,.005],[0,.006]],22);
     glasses.push(prepare(turn(lens.scale(1.46,1,.85).rotateX(-Math.PI/2))));
     const back = lathe([[.05,-.002],[.054,0],[.053,.01],[.04,.026],[0,.036]],22);
     add("rubber",turn(back.scale(1.46,1,.85).rotateX(Math.PI/2)),.82);
+  }
+  // Reflector facets and two shallow flutes inside the headlight surround.
+  for (const s of [-1,1]) {
+    shine(tube([[s*.125,1.058,.554],[s*.091,1.085,.574],[0,1.096,.565]],.004,8,5));
+    for (const y of [1.009,1.027]) {
+      add("wallGrey",tube([[0,y,.581],[s*.055,y,.58],[s*.105,y+.011,.571]],.0025,6,4),1.65);
+    }
   }
   half = "wheel";
   const radius = AXLE.frontRadius;
@@ -96,11 +103,12 @@ export function fineScooter(): FineScooter {
     for (let i = 0; i < at.count; i++) at.setXY(i, u0 + at.getX(i) * (u1 - u0), v0 + at.getY(i) * (v1 - v0));
     return prepare(g);
   };
+  const registration = new PlaneGeometry(.225,.056).rotateX(-.43).translate(0,.836,.618);
   const needle = mergeGeometries([prepare(box(0.0028, DIAL.radius * 0.94, 0.0012, [0, DIAL.radius * 0.31, 0.003])), prepare(cylinder(0.0075, 0.0065, 0.005, 16).rotateX(Math.PI / 2))]);
   return {
     body: join(lists.body), front: join(lists.front), wheel: join(lists.wheel),
     chrome: { body: mergeGeometries(metal.body), front: mergeGeometries(metal.front), wheel: mergeGeometries(metal.wheel) },
-    print: { body: window(plate, 0.5, 0.75, 1, 1), front: window(dial, 0, 0, 0.5, 1) },
+    print: { body: mergeGeometries([window(plate,.5,.75,1,1),window(registration,.5,.75,1,1)]), front: window(dial, 0, 0, 0.5, 1) },
     mirrors: mergeGeometries(glasses),
     needle: paint(needle, [1, 0.12, 0.04]),
   };

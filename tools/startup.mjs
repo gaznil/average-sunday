@@ -1,6 +1,8 @@
 // node tools/startup.mjs ["mirror=0" ...]  Where the first visit's loading time goes. Each setting gets a fresh browser with empty caches.
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import {chip} from './chip.mjs'
+await chip() // our turn, until this process ends
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 5185, strictPort: true }, logLevel: "error" });
 await server.listen();

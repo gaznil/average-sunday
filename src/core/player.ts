@@ -13,7 +13,12 @@ const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 export function controls(canvas:HTMLCanvasElement){
   const keys=new Set<string>()
   const look={heading:Math.PI,pitch:.13,/** Seconds since the mouse last turned the view. */idle:99}
+  /** Thumb stick of a phone, -1 to 1. */
+  const stick={right:0,forward:0,run:false}
+  /** Who holds the player still at the moment: the start screen, a talk, the big map. */
+  const holds=new Set<string>()
   window.addEventListener('keydown',e=>{
+    if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement) return
     if(e.target instanceof HTMLButtonElement){
       if(e.code==='Space') return
       if(/^Key[WASDE]$|^Arrow/.test(e.code)) e.target.blur()
@@ -30,11 +35,12 @@ export function controls(canvas:HTMLCanvasElement){
     look.pitch=T.MathUtils.clamp(look.pitch+e.movementY*.004,-.45,.44)
     look.idle=0
   }
-  const down=(...codes:string[])=>Number(codes.some(c=>keys.has(c)))
-  return {look,down,
-    get forward(){return down('KeyW','ArrowUp')-down('KeyS','ArrowDown')},
-    get right(){return down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')},
-    get shift(){return down('ShiftLeft','ShiftRight')}}
+  const down=(...codes:string[])=>Number(!holds.size&&codes.some(c=>keys.has(c)))
+  const push=(n:number)=>holds.size?0:T.MathUtils.clamp(n,-1,1)
+  return {look,down,stick,holds,
+    get forward(){return push(down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.forward)},
+    get right(){return push(down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.right)},
+    get shift(){return down('ShiftLeft','ShiftRight')||Number(stick.run)}}
 }
 export type Controls=ReturnType<typeof controls>
 

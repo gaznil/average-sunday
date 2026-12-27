@@ -5,6 +5,8 @@ import {mkdirSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {setTimeout as wait} from 'node:timers/promises'
 import {chromium} from 'playwright-core'
+import {chip} from '../chip.mjs'
+await chip() // our turn, until this process ends
 
 const origin='http://127.0.0.1:5195'
 mkdirSync('captures/online',{recursive:true})

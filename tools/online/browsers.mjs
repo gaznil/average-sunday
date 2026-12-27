@@ -2,6 +2,8 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 import {socket} from './protocol.mjs'
+import {chip} from '../chip.mjs'
+await chip() // our turn, until this process ends
 
 const read=page=>page.evaluate(()=>{const {position,phase,speed,online,offer}=window.__SUNDAY__;return {position,phase,speed,online,offer}})
 const distance=([x,,z],[u,,v])=>Math.hypot(x-u,z-v)

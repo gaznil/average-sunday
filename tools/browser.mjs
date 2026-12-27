@@ -1,8 +1,10 @@
 import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 import {mkdir} from 'node:fs/promises'
+import {chip} from './chip.mjs'
 
 export async function run(test,options={}){
+  const free=await chip()
   const server=await createServer({// No reloading while a builder saves a file.
     server:{host:'127.0.0.1',port:5182,strictPort:true,hmr:false,watch:null},logLevel:'error'})
   let browser
@@ -24,6 +26,6 @@ export async function run(test,options={}){
     await mkdir('captures',{recursive:true})
     await test(page)
     check()
-  }finally{await browser?.close();await server.close()}
+  }finally{await browser?.close();await server.close();free()}
 }
 export const read=page=>page.evaluate(()=>JSON.parse(JSON.stringify(window.__SUNDAY__)))

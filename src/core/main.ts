@@ -15,6 +15,7 @@ import {spots} from './cameras'
 import {online} from '../online'
 import {createSpray} from '../look/spray'
 import {createMeter} from './meter'
+import {features,type Game,type Live} from './feature'
 
 const query=new URLSearchParams(location.search)
 const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',rain:query.get('rain')==='1',cam:query.get('cam')}
@@ -70,6 +71,7 @@ async function start(){
   let ride:ReturnType<typeof createRide>|null=null
   const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[]),...(network?.obstacles()??[])],zebra)
   parts.push(people,traffic)
+  await Promise.all(features.map(f=>f.feature.build?.(ctx,parts)))
   const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
   person.root.add(patch)
@@ -100,7 +102,6 @@ async function start(){
     remaining=0
   }
   setCamera(params.cam)
-  await look.prepare()
   /** For arriving and for the tests: stand somewhere at once. False if there is no ground or no room. */
   function place(x:number,z:number,heading=180){
     const under=floor(x,1,z)
@@ -121,13 +122,19 @@ async function start(){
     place,
     /** For pictures of one corner: eye and target. */
     spotAt(view:(typeof spots)[string]){spots.custom=view;setCamera('custom')}})
+  const game:Game={...ctx,world,floor,loose,player,person,input,view,ride:riding,traffic,people,audio,place,events:new EventTarget(),
+    get network(){return network},state:state as unknown as Game['state']}
+  const live:(Live&{name:string})[]=[]
+  for(const {name,feature} of features){const made=await feature.start?.(game);if(made) live.push(Object.assign(made,{name}))}
+  Object.defineProperty(state,'features',{enumerable:true,get:()=>Object.fromEntries(live.map(l=>[l.name,l.read?.()??true]))})
+  await look.prepare()
   // Online everybody arrives here: spread them out, so that nobody stands inside somebody else.
   if(!import.meta.env.DEV) for(let i=0;i<6;i++){
     const a=Math.random()*Math.PI*2,r=.8+Math.random()*2.2
     if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
   }
   // Kept out of the state, which the tests read as plain data.
-  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd,motion:look.motion}})
+  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd,motion:look.motion,events:game.events}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
@@ -180,6 +187,7 @@ async function start(){
     m.visor=riding.through>.5&&!meter.calm?(params.rain?.75:.3*quick):0
     if(dt) m.velocity.subVectors(camera.position,was).divideScalar(dt).clampLength(0,TOP)
     was.copy(camera.position)
+    for(const l of live) l.update?.(dt,time)
     look.update(dt,focus)
     renderer.info.reset()
     look.render()

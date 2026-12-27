@@ -47,4 +47,4 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
   One element at a time, most visible first: scooter, autorickshaw, building fronts, trees, people, then the rest. The speed on the owner's laptop is part of every one.
 - The standard is the best open-world games, such as GTA 6: learn from how they solve camera, crowds, driving, sound and small reactions. Never copy their content.
 - It must still run in a browser on the owner's laptop. Something that cannot be done at full quality waits.
-- No violence ([VISION.md](VISION.md)).
+- No blood, weapons or cruelty; comic pushing is allowed ([VISION.md](VISION.md)).

@@ -49,8 +49,15 @@ console.table([...rows, total]);
 console.log("replaces", replacesBuildings.join(", "));
 
 if (total.NaN) failures.push("NaN values");
-if (total.triangles > 170_000) failures.push("over 170,000 triangles");
-if (total.draws > 64) failures.push("over 64 draw calls");
+// The corner (brief 06) and the rest of the street (brief 09) each have their own allowance.
+const ADDED = ["ground", "walls", "greenery", "fleet", "furniture"];
+const added = rows.filter((r) => ADDED.includes(r.piece));
+const sum = (list, key) => list.reduce((n, r) => n + r[key], 0);
+console.log("street additions:", sum(added, "triangles"), "triangles,", sum(added, "draws"), "draw calls");
+if (sum(added, "triangles") > 130_000) failures.push("additions over 130,000 triangles");
+if (sum(added, "draws") > 45) failures.push("additions over 45 draw calls");
+if (total.triangles > 170_000 + 130_000) failures.push("over 300,000 triangles");
+if (total.draws > 64 + 45) failures.push("over 109 draw calls");
 const tree = rows.find((r) => r.piece === "tree");
 if (tree.triangles > 14_000) failures.push("tree over 14,000 triangles");
 
@@ -72,6 +79,39 @@ for (let i = 0; i < road.length; i += 9) {
   if (hit) covered++;
 }
 if (covered) failures.push(`paving covers ${covered} road triangles`);
+
+// Solid additions stay off the ring lane, out of buildings, off the road unless they belong there,
+// and only low things stand in the south-west wedge that the landmark buildings will fill.
+const geo = await import("../../src/world/street/geo.ts");
+const bad = { ring: 0, building: 0, road: 0 };
+for (const part of parts.filter((p) => ADDED.includes(p.object.name))) {
+  for (const { center: [x, y, z], half } of part.colliders ?? []) {
+    if (Math.hypot(x, z) < 24) bad.ring++;
+    if (geo.inBuilding(x, z)) bad.building++;
+    if (["walls", "greenery"].includes(part.object.name) && geo.surfaceAt(x, z) === "asphalt") bad.road++;
+    if (y + half[1] > 3 && geo.inViewWedge(x, z)) failures.push(`tall ${part.object.name} at ${x.toFixed(0)}, ${z.toFixed(0)} blocks the south-west view`);
+  }
+}
+if (bad.ring) failures.push(`${bad.ring} solids in the ring lane`);
+if (bad.building) failures.push(`${bad.building} solids inside buildings`);
+if (bad.road) failures.push(`${bad.road} walls or trunks on asphalt`);
+
+// The new paving, soil and grass never lie on the road or kerb (grass may sit on the soil islands).
+for (const mesh of parts.find((p) => p.object.name === "ground").object.children) {
+  if (!mesh.name.startsWith("ground-")) continue;
+  const p = mesh.geometry.getAttribute("position").array;
+  let on = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    for (const [a, b] of [[1 / 3, 1 / 3], [0.9, 0.05], [0.05, 0.9], [0.05, 0.05], [0.47, 0.47]]) {
+      const x = p[i] * a + p[i + 3] * b + p[i + 6] * (1 - a - b), z = p[i + 2] * a + p[i + 5] * b + p[i + 8] * (1 - a - b);
+      const s = geo.surfaceAt(x, z);
+      const deep = s && [[0.03, 0], [-0.03, 0], [0, 0.03], [0, -0.03]].every(([dx, dz]) => geo.surfaceAt(x + dx, z + dz));
+      if (deep && !(s === "soil" && p[i + 1] > 0.17)) { on++; if (process.env.WHERE) console.log(mesh.name, x.toFixed(2), z.toFixed(2), s); break; }
+    }
+  }
+  console.log(`${mesh.name}: ${p.length / 9} triangles, ${on} touching the road`);
+  if (on > 0) failures.push(`${mesh.name} covers the road in ${on} triangles`);
+}
 
 for (const f of failures) console.log("FAIL", f);
 console.log(failures.length ? "FAILED" : "PASS");

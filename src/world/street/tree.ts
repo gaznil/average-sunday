@@ -11,16 +11,16 @@ const CLUSTERS = [
 const DENSITY = 66;
 
 /** A rain tree: short thick trunk and heavy arms, each carrying its own flat cluster of leaves. */
-export function createRainTree(ctx: Context): Part {
+export function createRainTree(ctx: Context, lite = false): Part {
   const rand = random(41);
   const batch = new Batch();
   const bark = (g: BufferGeometry, tint = 1) => batch.add("bark", g, tint);
 
   // Trunk 1.1 m thick, forking at 2.5 m, with a buttressed foot and surface roots.
   bark(lathe([[0.98, -0.05], [0.72, 0.2], [0.58, 0.6], [0.53, 1.6], [0.6, 2.4], [0.45, 2.85], [0, 3]], 14), 0.9);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26 + rand(-0.3, 0.3), reach = rand(1.3, 2.1), s = Math.sin(a), c = Math.cos(a);
-    bark(tube([[s * 0.4, 0.6, c * 0.4], [s * 0.95, 0.15, c * 0.95], [s * reach, -0.04, c * reach]], 0.2, 7, 5, 0.25), rand(0.75, 1));
+  for (let i = 0; i < (lite ? 3 : 5); i++) {
+    const a = i * (lite ? 2.1 : 1.26) + rand(-0.3, 0.3), reach = rand(1.3, 2.1), s = Math.sin(a), c = Math.cos(a);
+    bark(tube([[s * 0.4, 0.6, c * 0.4], [s * 0.95, 0.15, c * 0.95], [s * reach, -0.04, c * reach]], 0.2, lite ? 3 : 7, lite ? 4 : 5, 0.25), rand(0.75, 1));
   }
 
   // Leaves lie in flat pads within each cluster.
@@ -43,23 +43,23 @@ export function createRainTree(ctx: Context): Part {
     // The arm: up from the fork at a steep angle, then levelling under its cluster.
     const fork = point(0.15, 2.3), elbow = point(reach * 0.35, 2.4 + (height - 3.4) * 0.6, rand(-0.2, 0.2));
     const end = point(reach, height - radius * 0.35, rand(-0.08, 0.08));
-    bark(tube([fork, elbow, end], 0.2 + radius * 0.06, 16, 8, 0.35), rand(0.8, 1.05));
+    bark(tube([fork, elbow, end], 0.2 + radius * 0.06, lite ? 6 : 16, lite ? 5 : 8, 0.35), rand(0.8, 1.05));
 
-    const pads = Math.round(radius * 3), cards = Math.round((radius * radius * DENSITY) / pads);
+    const pads = Math.round(radius * (lite ? 2 : 3)), cards = Math.round((radius * radius * (lite ? 16 : DENSITY)) / pads);
     for (let p = 0; p < pads; p++) {
       const a = p * 2.39996 + rand(-0.3, 0.3), r = radius * 0.85 * Math.sqrt((p + 0.4) / pads);
       const pad = new Vector3(...point(reach, height)).add(new Vector3(
         Math.sin(a) * r, rand(-0.25, 0.25) + radius * 0.3 * (1 - (r / radius) ** 2) - (p % 2) * 0.45, Math.cos(a) * r,
       ));
       const from = p % 2 ? end : elbow.map((v, k) => v + (end[k] - v) * 0.65) as Point3;
-      bark(tube([from, [(from[0] + pad.x) / 2, (from[1] + pad.y) / 2 + 0.2, (from[2] + pad.z) / 2], [pad.x, pad.y - 0.1, pad.z]], 0.085, 5, 4, 0.3), 0.8);
+      bark(tube([from, [(from[0] + pad.x) / 2, (from[1] + pad.y) / 2 + 0.2, (from[2] + pad.z) / 2], [pad.x, pad.y - 0.1, pad.z]], 0.085, lite ? 2 : 5, lite ? 3 : 4, 0.3), 0.8);
       const size = rand(1.05, 1.5), shade = rand(0.7, 1.15) * (0.75 + (height - 6) * 0.08);
       for (let k = 0; k < cards; k++) {
         const ca = rand(0, Math.PI * 2), cr = size * Math.sqrt(rand(0, 1));
         const centre = new Vector3(Math.cos(ca) * cr, rand(-0.28, 0.28) - 0.3 * (cr / size) ** 2, Math.sin(ca) * cr).add(pad);
         // Most lie near level; a few stand steeper so the pad still reads from the street.
         const tilt = rand() < 0.7 ? rand(-0.35, 0.35) : rand(0.7, 1.25) * (rand() < 0.5 ? -1 : 1);
-        card(centre, rand(0.85, 1.2), rand(0, Math.PI * 2), tilt, shade);
+        card(centre, rand(0.85, 1.2) * (lite ? 1.65 : 1), rand(0, Math.PI * 2), tilt, shade);
       }
     }
   }

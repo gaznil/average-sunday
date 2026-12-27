@@ -8,7 +8,7 @@ type Rand = ReturnType<typeof random>;
 const at = (p: Placement) => matrix([p.x, p.y ?? 0, p.z], p.yaw);
 
 /** A curled dead leaf, pointed at both ends, four triangles. */
-function deadLeaf(): BufferGeometry {
+export function deadLeaf(): BufferGeometry {
   const g = new BufferGeometry();
   const tip = [0, 0.012, 0.075], tail = [0, 0.004, -0.07], left = [-0.035, 0.018, 0], right = [0.033, 0.009, 0.005], mid = [0, 0.001, 0];
   g.setAttribute("position", new BufferAttribute(new Float32Array([tip, left, mid, mid, left, tail, tip, mid, right, mid, tail, right].flat()), 3));

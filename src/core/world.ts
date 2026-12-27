@@ -2,18 +2,20 @@ import * as T from 'three/webgpu'
 import R from '@dimforge/rapier3d-compat'
 import { buildMap, type OsmData, type MeshData } from '../world/map'
 import data from '../../data/osm-caltex.json'
+import { createBuildings } from '../world/buildings'
 import type { Context,Part,SurfaceName } from './types'
 
-export function worldFor({scene,look}:Context,parts:Part[],replaced:number[]){
+export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
+  const {scene,look}=ctx
   const world=new R.World({x:0,y:0,z:0})
   const map=buildMap(data as OsmData)
-  const cells=new Map<string,{material:T.Material,p:number[],uv:number[],cast:boolean}>()
-  function add(name:SurfaceName,{positions:p,uvs}:MeshData,cast=false){
+  const cells=new Map<string,{material:T.Material,p:number[],uv:number[]}>()
+  function add(name:SurfaceName,{positions:p,uvs}:MeshData){
     const material=look.surface(name)
     // Map exports triangle soup. Keep whole triangles together across cell boundaries.
     for(let i=0;i<p.length;i+=9){
       const key=[material.id,Math.floor(p[i]/50),Math.floor(p[i+2]/50)].join('/')
-      if(!cells.has(key)) cells.set(key,{material,p:[],uv:[],cast})
+      if(!cells.has(key)) cells.set(key,{material,p:[],uv:[]})
       const cell=cells.get(key)!
       for(let j=i;j<i+9;j++) cell.p.push(p[j])
       for(let j=i*2/3;j<i*2/3+6;j++) cell.uv.push(uvs[j])
@@ -24,15 +26,17 @@ export function worldFor({scene,look}:Context,parts:Part[],replaced:number[]){
     }
   }
   for(const [key,mesh] of Object.entries(map.surfaces)) add(key as SurfaceName,mesh)
-  const walls=['wallWhite','wallGrey','concrete'] as const
-  for(const b of map.buildings) if(!replaced.includes(b.buildingId)) add(walls[Math.abs(b.buildingId)%3],b.geometry,true)
+  const shells=map.buildings.filter(b=>!replaced.includes(b.buildingId))
+  for(const {geometry:{positions:p}} of shells)
+    world.createCollider(R.ColliderDesc.trimesh(p,Uint32Array.from({length:p.length/3},(_,i)=>i),R.TriMeshFlags.FIX_INTERNAL_EDGES))
+  parts.push(createBuildings(ctx,shells))
   for(const cell of cells.values()){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(cell.p,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(cell.uv,2))
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,cell.material)
-    mesh.receiveShadow=true; mesh.castShadow=cell.cast
+    mesh.receiveShadow=true
     scene.add(mesh)
   }
   const ground=new T.Mesh(new T.PlaneGeometry(800,800).rotateX(-Math.PI/2),look.surface('soil'))

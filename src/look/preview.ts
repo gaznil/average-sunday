@@ -4,8 +4,9 @@ import {
 } from "three/webgpu";
 import * as THREE from "three/webgpu";
 import type { Params, SurfaceName } from "../core/types.ts";
-import { buildMap, toBufferGeometry, toSurfaceGeometries } from "../world/map/index.ts";
+import { buildMap, toSurfaceGeometries } from "../world/map/index.ts";
 import mapUrl from "../../data/osm-caltex.json?url";
+import { createBuildings } from "../world/buildings/index.ts";
 import { createStreet } from "../world/street/index.ts";
 import { createLook } from "./index.ts";
 
@@ -29,13 +30,12 @@ const add = (geometry: BufferGeometry, name: SurfaceName, x = 0, y = 0, z = 0) =
 };
 const map = buildMap(await (await fetch(mapUrl)).json());
 for (const [name, geometry] of Object.entries(toSurfaceGeometries(map.surfaces, THREE))) add(geometry, name as SurfaceName);
-const walls: SurfaceName[] = ["wallWhite", "wallGrey", "concrete"];
-map.buildings.forEach((building, i) => building.buildingId !== 532550301 && add(toBufferGeometry(building.geometry, THREE), walls[i % 3]));
 
 const ground = add(new PlaneGeometry(800, 800).rotateX(-Math.PI / 2), "soil", 0, -0.025);
 ground.castShadow = false;
 const street = await createStreet({ scene, camera, renderer, params, look });
-for (const part of street.parts) {
+const buildings = createBuildings({ scene, camera, renderer, params, look }, map.buildings.filter((b) => !street.replacesBuildings.includes(b.buildingId)));
+for (const part of [...street.parts, buildings]) {
   part.object.traverse((child) => {
     if ((child as Mesh).isMesh) child.castShadow = child.receiveShadow = true;
   });
@@ -51,13 +51,19 @@ const views: Record<string, [number[], number[], number?]> = {
   stall: [[-1, 1.6, 30], [4, 1.3, 40]],
   tree: [[-14, 1.6, 14], [-21, 5, 26]],
   top: [[-45, 38, -45], [0, 0, 10]],
+  statue: [[-13, 1.6, -9], [-3.5, 6.9, -1], 22],
+  west: [[-14, 1.6, 3], [-60, 4, 8]],
+  north: [[-3, 1.6, -14], [2, 4, -60]],
+  east: [[14, 1.6, 2], [60, 4, -4]],
 };
 const focus = new Vector3();
 let frames = 0;
 await look.prepare();
 /** Moves to a view without loading the scene again. */
 function show(name: string): void {
-  const [from, to, lens = 50] = views[name];
+  // Also takes a free view: eyeX_eyeY_eyeZ_targetX_targetY_targetZ[_lens]
+  const n = name.split("_").map(Number);
+  const [from, to, lens = 50] = views[name] ?? [n.slice(0, 3), n.slice(3, 6), n[6]];
   camera.fov = lens;
   camera.updateProjectionMatrix();
   camera.position.fromArray(from);

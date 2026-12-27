@@ -2,10 +2,14 @@
 import data from "../../../data/osm-caltex.json" with { type: "json" };
 import { parseMap } from "../map/parse.ts";
 import type { OsmData } from "../map/index.ts";
+import { approaches, type Approach } from "./signals.ts";
+import { stripes } from "./zebra.ts";
 
 export interface Route {
-  from: string;
-  to: string;
+  from: Approach;
+  to: Approach;
+  stop: number;
+  exitClear: number;
   /** One point per metre: x, z. */
   x: Float32Array;
   z: Float32Array;
@@ -36,13 +40,13 @@ function shift(points: P[], left: number): P[] {
 }
 
 /** The way in, up to the ring, with the metres it keeps to the left of the mapped line. */
-const IN: Record<string, P[]> = {
+const IN: Record<Approach, P[]> = {
   south: shift(line(1041238655), 1),
   west: shift(line(1041210439, 26475642, 1041210443), 0.4),
   northwest: line(1041349667, 1041349665),
   north: line(1041386903, 1041210450),
 };
-const OUT: Record<string, P[]> = {
+const OUT: Record<Approach, P[]> = {
   west: line(1041210444, 1041366736, 1041366733),
   northwest: line(1041210448, 26331433),
   north: shift(line(1041210446, 1041210452, 1041386902), 0.2),
@@ -63,7 +67,7 @@ function resample(points: P[]): P[] {
 const angle = ([x, z]: P) => Math.atan2(z, x);
 const turn = (from: number, to: number) => ((((to - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
 
-function build(from: string, to: string): Route {
+function build(from: Approach, to: Approach): Route {
   const inside = IN[from].filter((p) => Math.hypot(...p) > 21 && Math.hypot(...p) < EDGE + 40);
   const outside = OUT[to].filter((p) => Math.hypot(...p) > 21 && Math.hypot(...p) < EDGE + 40);
   // Slide into the ring a little after the entry's end and out of it a little before the exit's start.
@@ -82,13 +86,19 @@ function build(from: string, to: string): Route {
   // Brake before the bend, not in it.
   for (let i = speed.length - 2; i >= 0; i--) speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] ** 2 + 2 * 1.6));
   const joins = p.findIndex((q) => Math.hypot(...q) < RING + 1.6);
+  const x = Float32Array.from(p, (q) => q[0]), z = Float32Array.from(p, (q) => q[1]);
+  const leaves = p.findLastIndex((q) => Math.hypot(...q) < RING + 1.6);
+  const giveWay = p.findIndex((q) => Math.hypot(...q) < RING + 8.5);
+  const entry = stripes(x.subarray(0, joins), z.subarray(0, joins), from);
+  const exit = stripes(x.subarray(leaves), z.subarray(leaves), to);
   return {
-    from, to, x: Float32Array.from(p, (q) => q[0]), z: Float32Array.from(p, (q) => q[1]), speed: Float32Array.from(speed),
-    length: p.length - 1, giveWay: p.findIndex((q) => Math.hypot(...q) < RING + 8.5), joins, leaves: p.findLastIndex((q) => Math.hypot(...q) < RING + 1.6),
+    from, to, x, z, speed: Float32Array.from(speed), joins, leaves, giveWay, length: p.length - 1,
+    stop: entry ? entry.from - 1 : giveWay - 2,
+    exitClear: leaves + (exit?.to ?? 5),
   };
 }
 
-export const routes: Route[] = Object.keys(IN).flatMap((from) => Object.keys(OUT).filter((to) => to !== from).map((to) => build(from, to)));
+export const routes = approaches.flatMap((from) => approaches.filter((to) => to !== from).map((to) => build(from, to)));
 
 export function at(r: Route, s: number, out: { x: number; z: number }): { x: number; z: number } {
   const c = Math.max(0, Math.min(r.length - 0.001, s)), i = Math.floor(c), k = c - i;

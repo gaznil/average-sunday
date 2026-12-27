@@ -1,7 +1,105 @@
-import {Group,type Vector3} from 'three/webgpu'
-import type {Context,Part} from '../core/types'
+import * as T from "three/webgpu";
+import type {Context, Part} from "../core/types.ts";
+import {contact} from "../world/street/kit.ts";
+import {createModels,makeLoader} from "./models.ts";
+import {createPose} from "./pose.ts";
+import {advance,createRoutines} from "./routines.ts";
 
-/** Everybody on the street except the player. `player` is the live position of the player's feet. */
-export async function createPeople(_ctx:Context,_player:Vector3):Promise<Part>{
-  return {object:new Group()}
+export const drawLimit=26;
+export const triangleLimit=90_000;
+export const nearLOD=12;
+let assets: ReturnType<typeof createModels> | undefined;
+const loader=makeLoader().setPath("/assets/people/");
+
+export async function createPeople(ctx:Context,player:T.Vector3):Promise<Part> {
+  // The game and look preview use the same model acquisition and the same simulation.
+  assets??=createModels(name=>loader.loadAsync(name+".glb"),ctx.params.rain);
+  return assemblePeople(ctx,player,await assets);
+}
+
+export function assemblePeople(ctx:Context,player:T.Vector3,models:Awaited<ReturnType<typeof createModels>>) {
+  const object=new T.Group();
+  object.name="Junction people";
+  const people=createRoutines();
+  const entries=people.map(person=>{
+    const actor=models.make(person);
+    const pose=createPose(actor,person);
+    actor.root.name=person.routine.id+" rig";
+    actor.root.visible=false;
+    object.add(actor.root);
+    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false};
+  });
+  const patches=new T.InstancedMesh(contact(.91,.83),ctx.look.surface("contact"),people.length);
+  patches.name="Pedestrian contacts";
+  patches.count=0;
+  patches.frustumCulled=false;
+  object.add(patches);
+  const matrix=new T.Matrix4(), projection=new T.Matrix4(), frustum=new T.Frustum();
+  const bounds=new T.Sphere(new T.Vector3(),1.28);
+  const focus=ctx.camera;
+  const candidates=entries.slice();
+  const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
+  let frame=0;
+  function update(dt:number) {
+    frame++;
+    // Split the movement at low frame rates so a large delta cannot cross a neighbour's space.
+    const steps=Math.max(1,Math.ceil(dt/.0334));
+    for(const e of entries) e.distance=0;
+    for(let i=0;i<steps;i++) {
+      advance(people,dt/steps,player);
+      for(const e of entries) e.distance+=e.person.distance;
+    }
+    focus.updateMatrixWorld();
+    projection.multiplyMatrices(focus.projectionMatrix,focus.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projection,focus.coordinateSystem,focus.reversedDepth);
+    for(const entry of entries) {
+      const {actor,person}=entry;
+      actor.root.position.set(person.x,person.y-actor.sole,person.z);
+      actor.root.rotation.y=person.yaw;
+      entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
+      entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
+      actor.root.visible=false;
+    }
+    candidates.sort((a,b)=>a.range-b.range);
+    patches.count=0;
+    let triangles=0;
+    for(const entry of candidates) {
+      const {person,actor,pose,range}=entry;
+      if(range>=80) {pose.skip(dt,entry.distance);entry.pending=0;entry.travel=0;continue;}
+      entry.pending+=dt;
+      entry.travel+=entry.distance;
+      if(!entry.on) {
+        // Maintain gait phase while off screen without posing a skeleton that will not draw.
+        if(range<=45 || (frame+person.index)%3===0) {
+          pose.skip(entry.pending,entry.travel);
+          entry.pending=0;
+          entry.travel=0;
+        }
+        continue;
+      }
+      const lod=range<nearLOD?"mid":"low";
+      const cost=actor.triangles[lod]+contactTriangles;
+      if(patches.count>=drawLimit-1 || triangles+cost>triangleLimit) {
+        pose.skip(entry.pending,entry.travel);
+        entry.pending=0;
+        entry.travel=0;
+        continue;
+      }
+      actor.root.visible=true;
+      actor.mesh.geometry=actor.geometries[lod];
+      actor.mesh.castShadow=!!person.length && range<25;
+      if(range<=45 || (frame+person.index)%3===0) {
+        pose.update(entry.pending,entry.travel,player);
+        entry.pending=0;
+        entry.travel=0;
+      }
+      // Accumulate distance over skipped animation frames as well as their elapsed time.
+      matrix.makeTranslation(person.x,person.y+.012,person.z);
+      patches.setMatrixAt(patches.count++,matrix);
+      triangles+=cost;
+    }
+    patches.visible=patches.count>0;
+    patches.instanceMatrix.needsUpdate=true;
+  }
+  return {object,update,entries};
 }

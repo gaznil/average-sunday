@@ -46,7 +46,7 @@ const visible=(a:Session,b:Session)=>a!==b&&!a.hidden.includes(b.id)&&!b.hidden.
 function send(ws:Socket,msg:Reply){
   if(ws.readyState===1) ws.send(JSON.stringify(msg))
 }
-const bounds={x:146,y:1,z:146,yaw:6.29,v:12,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
+const bounds={x:146,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
 function valid(p:Pose){
   return p&&['foot','on','off','riding'].includes(p.phase)&&p.seat>=0&&
     Object.keys(p).length===Object.keys(bounds).length+1&&

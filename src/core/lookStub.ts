@@ -19,6 +19,7 @@ export async function createLook({scene,camera,renderer,params}:Omit<Context,'lo
       if(!materials.has(name)) materials.set(name,new T.MeshStandardMaterial({color:colors[name]??0x888888}))
       return materials.get(name)!
     },
+    motion:{bike:null,blur:0,visor:0,velocity:new T.Vector3()},
     glow(){},
     async prepare(){},
     sign(draw,w,h){

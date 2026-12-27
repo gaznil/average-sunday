@@ -77,7 +77,7 @@ function build(from: string, to: string): Route {
   const speed = p.map((_, i) => {
     const a = p[Math.max(0, i - 4)], b = p[i], c = p[Math.min(p.length - 1, i + 4)];
     const bend = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))) / 4;
-    return Math.min(9.5, Math.sqrt(1.9 / (bend + 0.001)));
+    return Math.min(11.5, Math.sqrt(2.3 / (bend + 0.001)));
   });
   // Brake before the bend, not in it.
   for (let i = speed.length - 2; i >= 0; i--) speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] ** 2 + 2 * 1.6));

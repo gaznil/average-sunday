@@ -5,7 +5,7 @@ import {worldFor} from './world'
 import {actor} from './body'
 import {chase} from './chase'
 import {controls,walker} from './player'
-import {createRide} from './ride'
+import {createRide,TOP} from './ride'
 import {createPrompt} from './prompt'
 import {createTraffic} from '../world/traffic'
 import {createZebra} from '../world/traffic/zebra'
@@ -13,6 +13,8 @@ import {createPeople} from '../people'
 import {createAudio,moving} from '../audio'
 import {spots} from './cameras'
 import {online} from '../online'
+import {createSpray} from '../look/spray'
+import {createMeter} from './meter'
 
 const query=new URLSearchParams(location.search)
 const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',rain:query.get('rain')==='1',cam:query.get('cam')}
@@ -78,9 +80,12 @@ async function start(){
   const player=walker(world,person,input,view,floor)
   loose.add(player.body.handle)
   const crowd=people.entries.map(e=>e.person)
-  ride=createRide(ctx,world,floor,loose,player,person,input,view,traffic,crowd)
+  const spray=createSpray()
+  scene.add(spray.mesh)
+  ride=createRide(ctx,world,floor,loose,player,person,input,view,traffic,crowd,spray)
   const riding=ride
   const prompt=createPrompt(camera,()=>riding.use())
+  const meter=createMeter(),was=camera.position.clone()
   const motor=moving('scooter')
   const audio=createAudio(camera,params)
   const engines=traffic.vehicles.map(v=>moving(v.kind==='carrier'?'auto':v.kind)), at=new T.Vector3()
@@ -143,7 +148,7 @@ async function start(){
     }else{
       focus=riding.update(dt)??(remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
       remaining-=dt
-      person.root.visible=view.reach>.55
+      person.root.visible=riding.through>.5||view.reach>.55
     }
     state.heading=T.MathUtils.radToDeg(input.look.heading)
     state.position=player.p.toArray()
@@ -159,6 +164,20 @@ async function start(){
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam||riding.phase!=='foot'?0:player.moved,ground:player.ground})
+    // What the wheels of the others throw up, near enough to be seen.
+    for(const v of traffic.vehicles) if(v.v>3&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<26){
+      const wide=v.kind==='bus'?1.05:v.kind==='scooter'?0:.6,rear=v.kind==='bus'?-3:v.kind==='scooter'?-.6:-1.2
+      for(const k of wide?[-1,1]:[1]) spray.wheel(10+v.id*2+k,v.x+Math.sin(v.yaw)*rear+Math.cos(v.yaw)*wide*k,v.z+Math.cos(v.yaw)*rear-Math.sin(v.yaw)*wide*k,v.yaw,v.v,dt,v.kind==='bus'?1.6:.7)
+    }
+    spray.update(dt)
+    const m=look.motion,quick=s?Math.min(1,Math.abs(s.v)/12):0
+    riding.calm=meter.calm
+    meter.update(riding.phase==='riding',riding.through<.5,s?.v??0)
+    m.bike=riding.matrix??person.root.matrixWorld
+    m.blur=meter.calm||params.cam?0:s?1:.45
+    m.visor=riding.through>.5&&!meter.calm?(params.rain?.75:.3*quick):0
+    if(dt) m.velocity.subVectors(camera.position,was).divideScalar(dt).clampLength(0,TOP)
+    was.copy(camera.position)
     look.update(dt,focus)
     renderer.info.reset()
     look.render()

@@ -90,7 +90,7 @@ async function ride(){
       cue(.1,'helmet');cue(.1,'stand-up');cue(.1,'start');cue(11,'horn');cue(13,'bump',.8);cue(25,'stop');cue(25,'stand-down')
       last=t+1e-6
       const gas=t>5&&t<15?1:0,brake=t>20&&v>.3?1:0
-      v=Math.max(0,Math.min(11.5,v+(gas?3.1*(1-(v/11.5)**2)+.15:brake?-6.5:t>15?-1:0)*STEP))
+      v=Math.max(0,Math.min(19.5,v+(gas?5.2*(1-(v/19.5)**2)+.15:brake?-6.5:t>15?-1:0)*STEP))
       smooth+=(v+gas*1.5-smooth)*(1-Math.exp(-5*STEP))
       z+=v*STEP
       const ear={x:-6,y:1.9,z:z-4}

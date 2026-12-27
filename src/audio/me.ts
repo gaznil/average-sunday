@@ -2,7 +2,7 @@
 import type {Made} from './synth'
 import type {Vehicle} from './engine'
 
-const TOP=11.5
+const TOP=19.5
 const clamp=(v:number)=>Math.min(1,Math.max(0,v))
 
 export function createRider(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,made:Made,to:AudioNode,

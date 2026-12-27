@@ -58,7 +58,7 @@ export function lights({ front, rear, reach }: Lamps, halo = 0.46): BufferGeomet
   for (const [x, y, z] of front) {
     card(new PlaneGeometry(halo, halo).translate(x, y, z), 1.1, 0.85, 0.52);
     card(new PlaneGeometry(0.17, 0.17).translate(x, y, z + 0.01), 7, 5.8, 4);
-    card(new PlaneGeometry(1.5 + reach * 0.16, reach).rotateX(-Math.PI / 2).translate(x * 1.3, 0.035, z + reach * 0.52), 0.17, 0.125, 0.07);
+    if (reach) card(new PlaneGeometry(1.5 + reach * 0.16, reach).rotateX(-Math.PI / 2).translate(x * 1.3, 0.035, z + reach * 0.52), 0.17, 0.125, 0.07);
   }
   for (const [x, y, z] of rear) {
     card(new PlaneGeometry(0.36, 0.36).rotateY(Math.PI).translate(x, y, z), 0.5, 0.028, 0.016);

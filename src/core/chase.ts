@@ -18,6 +18,7 @@ export interface View {
 export function chase(world:R.World,camera:T.PerspectiveCamera,skip:(c:R.Collider)=>boolean){
   const trail=new T.Vector3(NaN),focus=new T.Vector3(),dir=new T.Vector3(),ball=new R.Ball(.2)
   let reach=NaN,distance=NaN,height=NaN,fov=50
+  const place=new T.Vector3(),turn=new T.Quaternion()
   return {
     get reach(){return reach},
     /** Nothing solid at the lens. For the tests. */
@@ -49,6 +50,13 @@ export function chase(world:R.World,camera:T.PerspectiveCamera,skip:(c:R.Collide
       camera.position.copy(focus).addScaledVector(dir,reach)
       camera.lookAt(focus)
       return focus
+    },
+    /** Into the rider's eyes: `part` 0 is the view from behind, 1 is all the way. Call after `update`. */
+    onboard(dt:number,eye:T.Vector3,facing:T.Quaternion,wide:number,part:number){
+      camera.position.copy(place.copy(camera.position).lerp(eye,part))
+      camera.quaternion.copy(turn.copy(camera.quaternion).slerp(facing,part))
+      const want=T.MathUtils.lerp(fov,wide,part)
+      if(Math.abs(camera.fov-want)>.005){camera.fov=want;camera.updateProjectionMatrix()}
     },
   }
 }

@@ -18,7 +18,7 @@ const STYLE=`
 
 const list=(items:[string,string][])=>items.map(([k,what])=>`<span><kbd>${k}</kbd>${what}</span>`).join('')
 const FOOT=list([['W A S D','Walk'],['Shift','Run'],['Drag','Look round']])
-const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['H','Horn'],['E','Get off']])
+const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['H','Horn'],['V','View'],['E','Get off']])
 
 export function createPrompt(camera:Camera,use:()=>void){
   const style=document.createElement('style')

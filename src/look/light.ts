@@ -54,6 +54,8 @@ export const MOODS: Record<TimeOfDay, Mood> = {
 
 /** Layer for things the puddle mirror leaves out: flat ground, which it sees edge-on, and rain. */
 export const NOT_MIRRORED = 1;
+/** Layer for things that only throw a shadow: the rider's own head and back, when looking through the rider's eyes. */
+export const SHADOW_ONLY = 2;
 
 /** Colour of the haze at the horizon: a soft grey with a hint of blue. */
 const HUMID = [0.95, 1, 1.1];
@@ -159,6 +161,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   // The puddle mirror is a second camera, and shadows redraw per camera. Redraw once per frame instead.
   sun.shadow.autoUpdate = false;
   sun.shadow.camera.layers.enable(NOT_MIRRORED);
+  sun.shadow.camera.layers.enable(SHADOW_ONLY);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   scene.add(sun, sun.target);

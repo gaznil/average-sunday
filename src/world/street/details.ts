@@ -3,6 +3,7 @@ import type { Collider, Context, Part } from "../../core/types.ts";
 import { contact, Batch, bar, bevelBox, box, cylinder, instances, lathe, matrix, move, quad, random, tube } from "./kit.ts";
 import { apron, byBuilding, crows, drum, dustbin, electricPoles, island, PAVEMENT, plants, rainTree } from "./placements.ts";
 import type { Placement } from "./placements.ts";
+import { addToday } from "./today.ts";
 
 type Rand = ReturnType<typeof random>;
 const at = (p: Placement) => matrix([p.x, p.y ?? 0, p.z], p.yaw);
@@ -169,6 +170,7 @@ export function createDetails(ctx: Context): Part {
   const hose = byBuilding(7.2, -1.4);
   batch.add("rubber", tube([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [Math.sin(i * 1.55) * (0.3 - i * 0.012), 0.03 + i * 0.006, Math.cos(i * 1.55) * (0.3 - i * 0.012)]), 0.02, 40, 4), 1, at(hose));
 
+  colliders.push(...addToday(batch, ctx));
   const object = batch.build(ctx.look);
   object.add(instances(deadLeaf(), ctx.look.surface("soil"), leaves, browns));
   return { object, colliders };

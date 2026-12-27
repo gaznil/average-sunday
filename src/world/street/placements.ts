@@ -136,3 +136,9 @@ export const stalls: (Placement & { tint: "blue" | "tin" })[] = [
   { x: 28, z: -37, yaw: 8 * DEG, tint: "blue" },
   { x: 27.4, z: 16.2, yaw: -92 * DEG, tint: "tin" },
 ];
+
+// Fixtures on the central island in 2026.
+export const islandBollards = { start: -45 * DEG, spacing: 0.95, missing: [4, 12, 20] };
+export const islandColumn = { x: 2.2, z: -2.6 };
+export const islandMasts = [{ x: 3.6, z: 0.8 }, { x: 0.6, z: 3.4 }];
+export const islandFrangipani = { x: 4.6, z: -4 };

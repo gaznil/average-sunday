@@ -64,7 +64,9 @@ for (let t = 0; t < seconds; t += dt) {
     moved += a.v * dt;
     if (Math.hypot(a.x, a.z) < 40) near += dt;
     if (![a.x, a.z, a.yaw, a.v].every(Number.isFinite)) fail("a vehicle has no place");
-    if (on && a.v > 1 && a.spots.some((s) => Math.hypot(s.x - walker.x, s.z - walker.z) < SIZE[a.kind].half + 0.2)) hits++;
+    if (on && a.v > 1 && a.spots.some((s) => Math.hypot(s.x - walker.x, s.z - walker.z) < SIZE[a.kind].half + 0.2)
+      // Somebody who walks into the side of a passing vehicle was not run over.
+      && (walker.x - a.x) * Math.sin(a.yaw) + (walker.z - a.z) * Math.cos(a.yaw) > SIZE[a.kind].length * 0.25) hits++;
     for (const b of all) if (b.id > a.id && a.spots.some((s) => b.spots.some((o) => Math.hypot(s.x - o.x, s.z - o.z) < SIZE[a.kind].half + SIZE[b.kind].half - 0.12))) touches++;
   }
 }

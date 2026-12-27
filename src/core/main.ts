@@ -6,7 +6,7 @@ import {actor,controller} from './player'
 import {createTraffic} from '../world/traffic'
 import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
-import {createAudio} from '../audio'
+import {createAudio,moving} from '../audio'
 import {spots} from './cameras'
 
 const query=new URLSearchParams(location.search)
@@ -58,6 +58,7 @@ async function start(){
   scene.add(person.root)
   const player=controller(world,person,camera,canvas,grounds)
   const audio=createAudio(camera,params)
+  const engines=traffic.vehicles.map(v=>moving(v.kind==='carrier'?'auto':v.kind)), at=new T.Vector3()
   function fit(){resize();look.resize(canvas.width,canvas.height)}
   window.addEventListener('resize',fit)
   fit()
@@ -99,6 +100,7 @@ async function start(){
     state.position=player.p.toArray()
     for(const part of parts) part.update?.(dt,time)
     follow(traffic.solids)
+    traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam?0:player.moved,ground:player.ground})
     look.update(dt,focus)
     renderer.info.reset()

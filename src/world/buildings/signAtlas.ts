@@ -16,15 +16,40 @@ if (typeof document !== "undefined") {
   await Promise.allSettled(fonts.map(async font => document.fonts.add(await font.load())));
 }
 
-const prefixes = ["Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
-  "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher"];
-const trades = ["Textiles", "Stores", "Hardware", "Bakery", "Optics", "Tailors", "Stationery",
-  "Bookshop", "Provisions", "Footwear", "Cycles", "Florist"];
-export const INVENTED_NAMES = prefixes.flatMap((prefix, i) => trades.map((_, row) => ({
-  name: prefix + " " + trades[(i + row) % trades.length],
-  category: trades[(i + row) % trades.length],
-  malayalam: undefined,
-}))).slice(0, 50);
+const prefixes = [
+  "Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
+  "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher",
+  "Redclay", "Bluebay", "Silverfin", "Coralshade",
+];
+const trades: readonly { label: string; category: string; ml: string }[] = [
+  { label: "Textiles", category: "Textiles", ml: "ടെക്സ്റ്റൈൽസ്" },
+  { label: "Provisions", category: "Provisions", ml: "പ്രൊവിഷൻസ്" },
+  { label: "Fruits", category: "Fruit shop", ml: "ഫ്രൂട്ട്സ്" },
+  { label: "Bakery", category: "Bakery", ml: "ബേക്കറി" },
+  { label: "Medicals", category: "Pharmacy", ml: "മെഡിക്കൽസ്" },
+  { label: "Mobiles", category: "Mobiles", ml: "മൊബൈൽസ്" },
+  { label: "Tailors", category: "Tailors", ml: "ടെയിലേഴ്സ്" },
+  { label: "Hardware", category: "Hardware", ml: "ഹാർഡ്‌വെയർ" },
+  { label: "Saloon", category: "Barber", ml: "സലൂൺ" },
+  { label: "Tea Shop", category: "Tea shop", ml: "ടീ ഷോപ്പ്" },
+  { label: "Jewellery", category: "Jewellery", ml: "ജ്വല്ലറി" },
+  { label: "Stores", category: "Stores", ml: "സ്റ്റോഴ്സ്" },
+  { label: "Optics", category: "Optics", ml: "ഒപ്റ്റിക്കൽസ്" },
+  { label: "Footwear", category: "Footwear", ml: "ഫുട്ട്‌വെയർ" },
+  { label: "Bookstall", category: "Bookshop", ml: "ബുക്ക്സ്റ്റാൾ" },
+  { label: "Cycles", category: "Hardware", ml: "സൈക്കിൾസ്" },
+];
+export const INVENTED_NAMES: readonly { name: string; category: string; malayalam?: string }[] = prefixes.flatMap((prefix, i) =>
+  [0, 1, 2, 3].map((row) => {
+    const trade = trades[(i * 3 + row * 4) % trades.length];
+    return {
+      name: `${prefix} ${trade.label}`,
+      category: trade.category,
+      // Give ~75% of invented Kerala shop boards authentic Malayalam subtitles.
+      malayalam: (i + row) % 4 === 3 ? undefined : trade.ml,
+    };
+  }),
+);
 
 const signs = [...SHOP_NAMES, CORNER_SHOP, ...INVENTED_NAMES];
 export const CORNER_SIGN = SHOP_NAMES.length;
@@ -36,9 +61,13 @@ function cell(index: number, columns: number, w: number, h: number, top = 0): Ce
   return { x: index % columns * w, y: top + Math.floor(index / columns) * h, w, h };
 }
 const interiorCell = (index: number) => cell(index, 3, 520, 328);
-const signCell = (index: number) => index <= CORNER_SIGN
-  ? cell(index, 4, 500, 148, 656)
-  : cell(index - CORNER_SIGN - 1, 10, 200, 64, 1720);
+const signCell = (index: number): Cell => {
+  if (index <= CORNER_SIGN) return cell(index, 4, 500, 148, 656);
+  const k = index - CORNER_SIGN - 1;
+  if (k < 50) return cell(k, 10, 200, 64, 1720);
+  const extra = k - 50;
+  return { x: 520 + (extra % 7) * 200, y: 1552 + Math.floor(extra / 7) * 64, w: 200, h: 64 };
+};
 const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
 const placeCells: Record<PlaceArt, Cell> = {
   ferry: { x: 1568, y: 104, w: 148, h: 224 }, sunday: { x: 1720, y: 104, w: 148, h: 224 },
@@ -97,11 +126,20 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   g.fillRect(0, 0, w, h);
   if (finish === "band") {
     g.fillStyle = accent;
-    g.fillRect(0, h * 0.79, w, h * 0.21);
+    g.fillRect(0, h * 0.78, w, h * 0.22);
+  } else if (finish === "outline") {
+    // Illuminated acrylic look: subtle vertical glow gradient across the board face.
+    const glow = g.createLinearGradient(0, 0, 0, h);
+    glow.addColorStop(0, "#ffffff1a");
+    glow.addColorStop(0.5, "#ffffff00");
+    glow.addColorStop(1, "#00000024");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
   }
-  g.strokeStyle = finish === "rule" ? accent : ink + "75";
-  g.lineWidth = real ? 1.9 : 1;
-  g.strokeRect(8, 8, w - 16, h - 16);
+  const inset = real ? 8 : 5;
+  g.strokeStyle = finish === "rule" ? accent : ink + "85";
+  g.lineWidth = real ? 2.0 : 1.2;
+  g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   const baloo = '750 100px "Baloo Chettan 2", sans-serif';
@@ -110,8 +148,10 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   const write = (label: string, height: number, y: number, font: string, decorated: boolean) => {
     g.font = font;
     const { width, actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = g.measureText(label);
-    const scale = height / (ascent + descent);
-    const textWidth = Math.min(scale * horizontal, (w - 32) / width);
+    const boxH = Math.max(1, ascent + descent);
+    const scale = height / boxH;
+    const padX = real ? 32 : 18;
+    const textWidth = Math.min(scale * horizontal, (w - padX) / Math.max(1, width));
     g.save();
     g.translate(w / 2 + rand(-0.7, 0.7), y);
     g.scale(textWidth, scale);
@@ -134,12 +174,17 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   const hasCategory = !sign.malayalam && !["Building", "Booth"].includes(sign.category)
     && !sign.category.toLowerCase().split(" ").some(word => words.includes(word));
   if (sign.malayalam) {
-    write(sign.name, 47, 44, condensed ? barlow : baloo, true);
-    write(sign.malayalam, 39, 104, baloo, true);
+    if (real) {
+      write(sign.name, 47, 44, condensed ? barlow : baloo, true);
+      write(sign.malayalam, 39, 104, baloo, true);
+    } else {
+      write(sign.name, h * 0.35, h * 0.33, condensed ? barlow : baloo, true);
+      write(sign.malayalam, h * 0.29, h * 0.73, baloo, true);
+    }
   } else {
     const main = real ? (h - 2 * bleed) * 0.59 : h * 0.45;
     write(sign.name, main, hasCategory ? h * 0.423 : h * 0.49, condensed ? barlow : baloo, true);
-    if (hasCategory) write(sign.category, real ? 16 : 7, h * 0.823, barlow, false);
+    if (hasCategory) write(sign.category, real ? 16 : 8, h * 0.823, barlow, false);
   }
   for (let i = 0; i < (real ? 325 : 68); i++) {
     g.fillStyle = i % 2 ? "#e8dbc134" : "#392a202b";

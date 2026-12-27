@@ -12,7 +12,7 @@ export function createMix(ctx:BaseAudioContext,made:Made){
   ceiling.curve=curve;ceiling.connect(ctx.destination)
   // The output level: fade in and mute. Other players' voices come in here, past the compressor.
   const output=gain(1,ceiling)
-  const master=gain(1.25,output)
+  const master=gain(1.1,output)
   const compressor=ctx.createDynamicsCompressor()
   compressor.threshold.value=-18;compressor.knee.value=12;compressor.ratio.value=2.5
   compressor.attack.value=.008;compressor.release.value=.3

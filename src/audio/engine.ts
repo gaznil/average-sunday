@@ -238,7 +238,10 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
 
   const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 
-  function traffic(dt:number,ear:Point){
+  /** Distance on the ground. */
+  const level2=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
+
+  function traffic(dt:number,ear:Point,at?:Point){
     for(let i=passing.length-1;i>=0;i--){
       const p=passing[i]
       p.angle+=p.turn*dt;p.left-=dt
@@ -252,8 +255,8 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       v.fresh=false
     }
     const live=[...vehicles].filter(v=>v.age<.3&&distance(v,ear)<70)
-    // Mine is the ridden scooter at the camera; others that report pedals belong to other riders.
-    const mine=live.filter(v=>v.gas!==undefined&&distance(v,ear)<9).sort((a,b)=>distance(a,ear)-distance(b,ear))[0]??null
+    // Mine is the ridden scooter I am sitting on; others that report pedals belong to other riders.
+    const mine=live.find(v=>v.gas!==undefined&&(at?level2(v,at)<1:distance(v,ear)<9))??null
     const audible=new Set(live.filter(v=>v!==mine).sort((a,b)=>distance(a,ear)-distance(b,ear)).slice(0,4))
     if(audible.size) vehiclesHeard=clock
     for(const [vehicle,voice] of voices){
@@ -329,7 +332,7 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
   }
 
   let variant=0
-  function play({name,at,strength}:CueEvent,ear:Point){
+  function play({name,at,strength}:CueEvent,ear:Point,player?:Point){
     variant++
     const rate=between(.96,1.04)
     /** Yours at the ear; somebody else's where it happens. */
@@ -337,13 +340,14 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       if(at&&distance(at,ear)>9){if(!delay) shotAt(what,at,4,gain*1.5,buses.me,speed)}
       else shot(what,buses.me,gain,speed,delay)
     }
-    const near=!at||distance(at,ear)<=9
+    // Only my own key turns my engine.
+    const mine=!at||!player||level2(at,player)<1.5
     // Getting on happens in one frame; the sounds follow one another as the body does.
     if(name==='helmet') sound('helmet',.45)
     else if(name==='stand-up') sound('kick-up',.4,.3)
     else if(name==='stand-down') sound('kick-down',.4,.55)
-    else if(name==='start'){sound('start',.6,.5);if(near) rider.start(1.35)}
-    else if(name==='stop'){sound('stop',.55);if(near) rider.stop()}
+    else if(name==='start'){sound('start',.6,.5);if(mine) rider.start(1.35)}
+    else if(name==='stop'){sound('stop',.55);if(mine) rider.stop()}
     else if(name==='bump') sound(made.bump[variant%3],.25+.55*Math.max(0,Math.min(1,strength)))
     else if(name==='horn') sound(variant%3===2?'hornme2':'hornme1',.6,0,between(.98,1.02))
     else if(name==='tap') shot(made.tap[variant%2],buses.me,.45)
@@ -372,8 +376,8 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       listen(frame)
       pieces()
       events()
-      for(const cue of frame.cues??[]) play(cue,frame.ear)
-      const mine=traffic(dt,frame.ear)
+      for(const cue of frame.cues??[]) play(cue,frame.ear,frame.at)
+      const mine=traffic(dt,frame.ear,frame.at)
       rider.update(dt,mine,()=>shot('brake',buses.me,.16,between(.95,1.08)))
       glide(duck.gain,1-.38*rider.amount,.25)
       const at=frame.at??frame.ear,roof=roofs.some(r=>Math.hypot(r.x-at.x,r.z-at.z)<2.6)

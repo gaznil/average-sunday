@@ -28,7 +28,7 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Bali night dog insects geckos frogs2 | plymrphx | [freesound.org/s/244765](https://freesound.org/s/244765/) | CC0 | Cut and levelled: insects |
 | Rice Patty Frogs 20 s. | john9 | [freesound.org/s/215174](https://freesound.org/s/215174/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: frogs |
 | Medium Crowd Walla | IENBA | [freesound.org/s/867051](https://freesound.org/s/867051/) | CC0 | Cut and levelled: murmur (low-passed in the game) |
-| IND_RICKSHAW_TAILPIPE_ENGINE_RUN | StephenSaldanha | [freesound.org/s/121886](https://freesound.org/s/121886/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: auto-idle (also pitched for car, bus and scooter engines) |
+| IND_RICKSHAW_TAILPIPE_ENGINE_RUN | StephenSaldanha | [freesound.org/s/121886](https://freesound.org/s/121886/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: auto-idle (the parked autorickshaw and passing ones) |
 | Auto Rickshaw - Fumble, Start, Drive Away | kalhan | [freesound.org/s/261067](https://freesound.org/s/261067/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: auto-pass |
 | Bus passing by | Ryding | [freesound.org/s/110130](https://freesound.org/s/110130/) | CC0 | Cut and levelled: bus-pass |
 | BEEP BEEP | Anzbot | [freesound.org/s/563346](https://freesound.org/s/563346/) | CC0 | Cut and levelled: horn1 |
@@ -41,6 +41,20 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Footsteps on concrete | florianreichelt | [freesound.org/s/459964](https://freesound.org/s/459964/) | CC0 | Cut and levelled: step-paving1-4 |
 | Soil Steps | Phil25 | [freesound.org/s/208102](https://freesound.org/s/208102/) | CC0 | Cut and levelled: step-soil1-4 |
 | Isolated footstep sounds on extremely wet grass | serøutōnin--deprivəd | [freesound.org/s/854489](https://freesound.org/s/854489/) | CC0 | Cut and levelled: step-grass1-4 |
+| Aprilla SR-50 ( scooter sound ) | dif1891 | [freesound.org/s/591372](https://freesound.org/s/591372/) | CC0 | Cut and levelled: me-idle (evened out), start |
+| Vespa Driving | derjuli | [freesound.org/s/448130](https://freesound.org/s/448130/) | CC0 | Cut, levelled and evened out: me-pull |
+| moped-start-go-return-stop.WAV | ahnoj | [freesound.org/s/127592](https://freesound.org/s/127592/) | CC0 | Cut and levelled: scooter-eng (evened out), stop |
+| car idle 1 blyth 21 6 12.flac | TRP | [freesound.org/s/577503](https://freesound.org/s/577503/) | CC0 | Cut, levelled and evened out: car-eng |
+| bus coach ext diesel truck engine idle throaty.flac | kyles | [freesound.org/s/453415](https://freesound.org/s/453415/) | CC0 | Cut, levelled and evened out: bus-eng |
+| 13FMikovaA_simson klakson.wav | 13FPanska_Mikova_Adela | [freesound.org/s/378351](https://freesound.org/s/378351/) | CC0 | Cut and levelled: hornme1 |
+| 13FMikovaA_jawa klakson.wav | 13FPanska_Mikova_Adela | [freesound.org/s/378336](https://freesound.org/s/378336/) | CC0 | Cut and levelled: hornme2 |
+| 11_Scooter braking-1.wav | 16HPanskaResatko_Matej | [freesound.org/s/497971](https://freesound.org/s/497971/) | CC0 | Cut and levelled: brake |
+| helmet motorbike put on a head | cupido-1 | [freesound.org/s/614199](https://freesound.org/s/614199/) | CC0 | Cut and levelled: helmet |
+| Kickstand Open Close | carlychristensen | [freesound.org/s/244953](https://freesound.org/s/244953/) | CC0 | Cut and levelled: kick-up, kick-down |
+| FOLEY_Pouring tea into glass.wav | WilliamJMeyer | [freesound.org/s/439587](https://freesound.org/s/439587/) | CC0 | Cut and levelled: pour |
+
+Made in code, no recording (`src/audio/synth.ts`, `me.ts`, `mix.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave
+notes, bumps and the echo of the street.
 
 ## Movement recordings
 The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,

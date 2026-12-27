@@ -4,6 +4,11 @@ import { buildMap, type OsmData, type MeshData } from '../world/map'
 import data from '../../data/osm-caltex.json'
 import { createBuildings } from '../world/buildings'
 import type { Collider,Context,Part,SurfaceName } from './types'
+import { inRing } from '../world/street/geo'
+import { apron,PAVEMENT } from '../world/street/placements'
+
+/** What is under a point, looking down from `from`. Null over nothing. */
+export type Floor=(x:number,from:number,z:number)=>{y:number,name:SurfaceName}|null
 
 export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
   const {scene,look}=ctx
@@ -55,14 +60,27 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
     }
   }
   const moving:R.Collider[]=[]
+  /** Scooters and the player: things that stand on the ground and are not ground. */
+  const loose=new Set<number>()
+  const isGround=(c:R.Collider)=>!loose.has(c.handle)
+  const ray=new R.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0})
+  const floor:Floor=(x,from,z)=>{
+    ray.origin={x,y:from,z}
+    const hit=world.castRay(ray,2,true,undefined,undefined,undefined,undefined,isGround)
+    if(!hit) return null
+    const y=from-hit.timeOfImpact,name=grounds.get(hit.collider.handle)
+    // The shop paving is drawn by the street, not the map, so it has no ground of its own to stand on.
+    if(!name&&inRing(x,z,apron)) return {y:Math.max(y,PAVEMENT),name:'footpath'}
+    return {y,name:name??'soil'}
+  }
   /** Keeps solid boxes on things that drive. Same list, same order, every frame. */
   function follow(solids:readonly Collider[]){
     solids.forEach(({center:[x,y,z],half,yaw=0},i)=>{
-      moving[i]??=world.createCollider(R.ColliderDesc.cuboid(...half))
+      if(!moving[i]) loose.add((moving[i]=world.createCollider(R.ColliderDesc.cuboid(...half))).handle)
       moving[i].setTranslation({x,y,z})
       moving[i].setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
     })
     world.step()
   }
-  return {world,grounds,follow}
+  return {world,floor,loose,follow}
 }

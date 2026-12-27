@@ -28,7 +28,8 @@ export interface Vehicle {
   behind: number;
   spots: { x: number; z: number }[];
 }
-export interface Walker { x: number; z: number }
+/** Somebody to stop for. A rider also has a width of his own and a speed, and goes round the circle like the rest. */
+export interface Walker { x: number; z: number; r?: number; v?: number; vx?: number; vz?: number }
 
 const crossings = new Map(routes.map((r) => [r, stripes(r.x, r.z)]));
 
@@ -97,7 +98,13 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
       if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > look + 14 || !minds(a, b)) continue;
       for (const spot of b.spots) if ((spot.x - a.x) * fx + (spot.z - a.z) * fz > 0) near.push({ x: spot.x, z: spot.z, r: SIZE[b.kind].half + 0.25, id: b.id });
     }
-    for (const w of walkers) if (Math.hypot(w.x - a.x, w.z - a.z) < look + 8) near.push({ x: w.x, z: w.z, r: 1.2, id: -1 });
+    for (const w of walkers) if (Math.hypot(w.x - a.x, w.z - a.z) < look + 14) {
+      near.push({ x: w.x, z: w.z, r: w.r ?? 1.2, id: -1 });
+      const { vx = 0, vz = 0 } = w, pace = Math.hypot(vx, vz), dx = w.x - a.x, dz = w.z - a.z;
+      // Somebody who moves: also mind where he will be. Not for one who comes up from behind in the same direction, he keeps his own distance.
+      if (pace < 1 || (dx * fx + dz * fz < length * 0.35 && (vx * fx + vz * fz) / pace > 0.75)) continue;
+      for (const t of w.r ? [0.35, 0.7, 1.05, 1.4] : [0.4, 0.8]) near.push({ x: w.x + vx * t, z: w.z + vz * t, r: w.r ?? 1.2, id: -1 });
+    }
     if (!near.length) return clear;
     for (let d = 0; d < clear; d += 0.8) {
       at(a.route, nose + d, p);
@@ -113,8 +120,13 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
   }
 
   /** Is somebody on the ring about to pass the place where this one wants to join? */
-  function ringBusy(a: Vehicle): boolean {
+  function ringBusy(a: Vehicle, walkers: Iterable<Walker>): boolean {
     const j = a.route.joins, join = Math.atan2(a.route.z[j], a.route.x[j]);
+    // A rider who stands still does not hold up the entries, or everybody would wait for him for ever.
+    for (const w of walkers) if ((w.v ?? 0) > 1.5 && Math.hypot(w.x, w.z) < RING + 4.4) {
+      const gap = (((join - Math.atan2(w.z, w.x)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if (gap * RING < 4.5 + (SIZE[a.kind].length + 1.8) / 2 + w.v! * 1.5) return true;
+    }
     return all.some((b) => {
       const r = Math.hypot(b.x, b.z);
       if (b === a || r > RING + 3.4) return false;
@@ -135,7 +147,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
       const look = 5 + a.v * 0.7 + (a.v * a.v) / 4.4;
       let room = clearAhead(a, look, walkers) - 1.4;
       const toLine = a.route.giveWay - nose;
-      if (toLine > -0.5 && toLine < look && ringBusy(a)) room = Math.min(room, toLine);
+      if (toLine > -0.5 && toLine < look && ringBusy(a, walkers)) room = Math.min(room, toLine);
       const band = shut && crossings.get(a.route);
       // Stop at the line, unless it is too late for that.
       if (band && band.from - nose > -0.1 && band.from - nose >= (a.v * a.v) / 14) room = Math.min(room, band.from - nose - 0.3);

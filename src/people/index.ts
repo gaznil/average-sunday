@@ -1,9 +1,9 @@
 import * as T from "three/webgpu";
-import type {Context, Part} from "../core/types.ts";
+import type {Context} from "../core/types.ts";
 import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
-import {advance,createRoutines} from "./routines.ts";
+import {advance,createRoutines,type Mover} from "./routines.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
 export const drawLimit=26;
@@ -14,13 +14,13 @@ const loader=makeLoader().setPath("/assets/people/");
 
 type Models = Awaited<ReturnType<typeof createModels>>;
 
-export async function createPeople(ctx:Context,player:T.Vector3,zebra?:Zebra):Promise<Part> {
+export async function createPeople(ctx:Context,player:Mover,zebra?:Zebra) {
   // The game and look preview use the same model acquisition and the same simulation.
   assets??=createModels(name=>loader.loadAsync(name+".glb"),ctx.params.rain);
   return assemblePeople(ctx,player,await assets,zebra);
 }
 
-export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?:Zebra) {
+export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zebra) {
   const object=new T.Group();
   object.name="Junction people";
   const people=createRoutines();
@@ -46,7 +46,7 @@ export function assemblePeople(ctx:Context,player:T.Vector3,models:Models,zebra?
   const candidates=entries.slice();
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
-  function update(dt:number) {
+  function update(dt:number,_time?:number) {
     frame++;
     // Split the movement at low frame rates so a large delta cannot cross a neighbour's space.
     const steps=Math.max(1,Math.ceil(dt/.0334));

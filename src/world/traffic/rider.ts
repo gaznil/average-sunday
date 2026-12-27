@@ -25,7 +25,7 @@ function aim(bone: Object3D, child: Object3D, target: Vector3): void {
 }
 
 /** Bends an arm so the hand reaches its grip, elbow out and down. */
-function reach(root: Object3D, side: "L" | "R", grip: Vector3): void {
+export function reach(root: Object3D, side: "L" | "R", grip: Vector3): void {
   const bone = (name: string) => root.getObjectByName(`Bip01_${side}_${name}`)!;
   const [upper, fore, hand] = [bone("UpperArm"), bone("Forearm"), bone("Hand")];
   const shoulder = worldOf(upper), a = worldOf(fore).distanceTo(shoulder), b = worldOf(hand).distanceTo(worldOf(fore));

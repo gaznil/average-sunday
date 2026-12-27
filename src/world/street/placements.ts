@@ -34,7 +34,11 @@ export const electricPoles: (Placement & { lean: number })[] = [
   { x: -30, z: 27, yaw: 120 * DEG, lean: -0.04 },
 ];
 
-export const scooters: Placement[] = [0.2, 1.05, 1.85, 2.75, 3.55, 4.45, 5.3].map((x) => byBuilding(x, 1.55, Math.PI));
+export const scooters: Placement[] = [0.2, 1.05, 1.85, 2.75, 3.55, 4.45].map((x) => byBuilding(x, 1.55, Math.PI));
+/** The yellow scooters anybody may take: on the north island, at the end of the shop row, and by the bus stop. */
+export const freeScooters: Placement[] = [
+  { x: 11.5, z: -22.6, y: 0.17, yaw: 0.5 }, { x: -9.8, z: 33.2, y: PAVEMENT, yaw: 158 * DEG }, { x: 54.8, z: -37.42, y: 0.015, yaw: 180 * DEG },
+];
 export const autorickshaw: Placement = { x: -2, z: 19.1, y: 0, yaw: -100 * DEG };
 
 /** Paving from wall to road on both sides of the corner block, as [x, z]. Its edge lies under the road's footpath. */
@@ -99,7 +103,7 @@ export const carrier: Placement = { x: 47, z: -23.8, yaw: -92 * DEG };
 /** Rows of parked scooters: first, step, count, facing. */
 export const scooterRows: { x: number; z: number; dx: number; dz: number; count: number; yaw: number }[] = [
   { x: 36.4, z: -12.6, dx: 0, dz: 0.9, count: 4, yaw: 90 * DEG },
-  { x: 52, z: -37.3, dx: 0.9, dz: -0.04, count: 4, yaw: 180 * DEG },
+  { x: 52, z: -37.3, dx: 0.9, dz: -0.04, count: 3, yaw: 180 * DEG },
 ];
 
 export const roadPoles: (Placement & { lean: number })[] = [

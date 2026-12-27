@@ -24,9 +24,9 @@ const ON_WHEELS: Partial<Record<SurfaceName, [string, number]>> = {
   wallWhite: ["#c9c6be", 0.7], wallGrey: ["#8f8b84", 0.6], metalYellow: ["#b88a2c", 0.6],
 };
 /** Marks paint that takes the colour of the single vehicle. */
-const OWN: Tint = [9, 9, 9];
+export const OWN: Tint = [9, 9, 9];
 
-function dress(name: SurfaceName, g: BufferGeometry, tint: Tint): BufferGeometry {
+export function dress(name: SurfaceName, g: BufferGeometry, tint: Tint): BufferGeometry {
   const own = tint === OWN, ready = prepare(g, own ? 1 : tint), [hex, rough] = ON_WHEELS[name]!, base = new Color(hex);
   const color = ready.getAttribute("color"), coat = new Float32Array(color.count * 2);
   for (let i = 0; i < color.count; i++) {
@@ -39,7 +39,7 @@ function dress(name: SurfaceName, g: BufferGeometry, tint: Tint): BufferGeometry
 }
 
 type Lamps = { front: [number, number, number][]; rear: [number, number, number][]; reach: number };
-const LAMPS: Record<Kind, Lamps> = {
+export const LAMPS: Record<Kind, Lamps> = {
   auto: { front: [[0, 0.89, 1.33]], rear: [[-0.5, 0.55, -1.36], [0.5, 0.55, -1.36]], reach: 6 },
   car: { front: [[-0.52, 0.69, 1.96], [0.52, 0.69, 1.96]], rear: [[-0.61, 0.82, -1.8], [0.61, 0.82, -1.8]], reach: 9 },
   scooter: { front: [[0, 1.01, 0.6]], rear: [[0, 0.62, -0.98]], reach: 5.5 },
@@ -48,7 +48,7 @@ const LAMPS: Record<Kind, Lamps> = {
 };
 
 /** Flat glowing cards: a halo at every lamp and a pool of light on the road. */
-function lights({ front, rear, reach }: Lamps): BufferGeometry {
+export function lights({ front, rear, reach }: Lamps): BufferGeometry {
   const parts: BufferGeometry[] = [];
   const card = (g: BufferGeometry, r: number, gr: number, b: number) => {
     const ready = prepare(g, [r, gr, b]);
@@ -68,7 +68,10 @@ function lights({ front, rear, reach }: Lamps): BufferGeometry {
 }
 
 /** Half a ball with a rim: a scooter rider's helmet. */
-const helmet = ([x, y, z]: [number, number, number]) => lathe([[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]], 14).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
+export const helmet = ([x, y, z]: [number, number, number]) => lathe([[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]], 14).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
+
+/** Real heights, so that the camera stays out of a bus too. */
+const TALL: Record<Kind, number> = { auto: 1.7, car: 1.5, scooter: 1.6, bus: 3.1, carrier: 2 };
 
 const COLOURS: Record<Kind, Tint[]> = {
   auto: [1], bus: [1], carrier: [1],
@@ -77,18 +80,8 @@ const COLOURS: Record<Kind, Tint[]> = {
 };
 const CROWD: Kind[] = ["bus", "auto", "auto", "auto", "auto", "auto", "car", "car", "car", "car", "scooter", "scooter", "scooter", "scooter", "scooter", "carrier"];
 
-export interface Traffic extends Part {
-  vehicles: readonly Vehicle[];
-  /** Solid shapes to move with the vehicles, in the same order. */
-  solids: Collider[];
-}
-
-/** Everything that drives. `walkers` lists who must not be run over, the player first. */
-export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker>, zebra?: Zebra): Promise<Traffic> {
-  const object = new Group();
-  const { all, step } = createDrive(CROWD, random(5), zebra);
-  const evening = ctx.params.time === "evening";
-
+/** Paint for things on wheels, and the additive glow of their lamps. */
+export function paintwork(evening: boolean): { coat: MeshStandardNodeMaterial; shine: MeshBasicNodeMaterial } {
   const coat = new MeshStandardNodeMaterial();
   const base: Node = vertexColor(), own: Node = attribute("own", "vec3"), kind: Node = uv();
   const mud: Node = smoothstep(0.75, 0.15, (positionGeometry as Node).y).mul(0.45);
@@ -103,6 +96,23 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   shine.fog = false;
   const centre: Node = uv().sub(0.5).mul(2);
   shine.colorNode = vec4((vertexColor() as Node).rgb.mul(pow(centre.length().min(1).oneMinus(), 1.8)).mul(evening ? 1 : 0.25), 1);
+  return { coat, shine };
+}
+
+export interface Traffic extends Part {
+  /** For the scooters of the player. */
+  coat: Material;
+  shine: Material;
+  vehicles: readonly Vehicle[];
+  /** Solid shapes to move with the vehicles, in the same order. */
+  solids: Collider[];
+}
+
+/** Everything that drives. `walkers` lists who must not be run over, the player first. */
+export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker>, zebra?: Zebra): Promise<Traffic> {
+  const object = new Group();
+  const { all, step } = createDrive(CROWD, random(5), zebra);
+  const { coat, shine } = paintwork(ctx.params.time === "evening");
 
   const seats = {
     auto: loadRider("Business_Male_07", { hips: [0, 0.83, -0.02], left: [0.33, 0.98, 0.39], right: [-0.33, 0.98, 0.39], lean: 0.08 }, [0.62, 0.47, 0.38]),
@@ -159,7 +169,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
 
   const solids: Collider[] = all.map((v) => {
     const { length, half } = SIZE[v.kind];
-    return { center: [v.x, 0.85, v.z], half: [half, 0.85, length / 2], yaw: v.yaw };
+    return { center: [v.x, TALL[v.kind] / 2, v.z], half: [half, TALL[v.kind] / 2, length / 2], yaw: v.yaw };
   });
 
   const matrix = new Matrix4(), at = new Vector3(), turn = new Quaternion(), euler = new Euler(), one = new Vector3(1, 1, 1);
@@ -183,7 +193,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   }
   draw(0);
   return {
-    object, vehicles: all, solids,
+    object, vehicles: all, solids, coat, shine,
     update(dt, time) {
       // Two short steps when the frame was long, so nobody jumps through a queue.
       const steps = Math.ceil(dt / 0.034);

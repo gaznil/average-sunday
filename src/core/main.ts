@@ -2,7 +2,11 @@ import * as T from 'three/webgpu'
 import R from '@dimforge/rapier3d-compat'
 import type {Context,Look,Part,Params} from './types'
 import {worldFor} from './world'
-import {actor,controller} from './player'
+import {actor} from './body'
+import {chase} from './chase'
+import {controls,walker} from './player'
+import {createRide} from './ride'
+import {createPrompt} from './prompt'
 import {createTraffic} from '../world/traffic'
 import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
@@ -15,8 +19,12 @@ const canvas=document.querySelector('canvas')!
 const output=document.querySelector('output')!
 const state={ready:false,error:'',engine:'three',backend:'',renderer:'',mode:params.rain?'rain':'dry',time:params.time,
   cam:'walk',position:[0,0,0],frameMs:0,drawCalls:0,triangles:0,resolution:[0,0],heading:180,
-  scale:T.MathUtils.clamp(Number(query.get('scale'))||.8333,.65,1)}
+  /** Share of the screen's own pixels that is drawn. */
+  scale:T.MathUtils.clamp(Number(query.get('scale'))||1,.6,1),
+  phase:'foot',speed:0,ground:0,scooter:null as null|{x:number,z:number,yaw:number,v:number},offer:null as null|{x:number,z:number,range:number,ready:boolean}}
 Object.assign(window,{__SUNDAY__:state})
+/** Never more than a full HD picture, also on a 4K screen or a phone. */
+const PIXELS=1920*1080
 
 async function start(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,16/9,.05,420)
@@ -35,7 +43,9 @@ async function start(){
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
-    const w=Math.round(innerWidth*state.scale),h=Math.round(innerHeight*state.scale)
+    // Windows often enlarges everything by 125 or 150%. Without this the picture is drawn small and stretched, and looks soft.
+    const sharp=Math.min(devicePixelRatio||1,Math.max(1,Math.sqrt(PIXELS/(innerWidth*innerHeight))))
+    const w=Math.round(innerWidth*sharp*state.scale),h=Math.round(innerHeight*sharp*state.scale)
     renderer.setSize(w,h,false)
     state.resolution=[canvas.width,canvas.height]
   }
@@ -49,14 +59,26 @@ async function start(){
   const ctx={scene,camera,renderer,params,look}
   const {parts,replacesBuildings}=await createStreet(ctx)
   const zebra=createZebra()
-  const people=await createPeople(ctx,person.root.position,zebra)
-  const traffic=await createTraffic(ctx,()=>[person.root.position],zebra)
+  /** The player as the others see him: on foot, or as fast and as wide as a scooter. */
+  const me={x:0,z:-17.4,vx:0,vz:0}
+  const people=await createPeople(ctx,me,zebra)
+  let ride:ReturnType<typeof createRide>|null=null
+  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[])],zebra)
   parts.push(people,traffic)
-  const {world,grounds,follow}=worldFor(ctx,parts,replacesBuildings)
+  const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
   person.root.add(patch)
   scene.add(person.root)
-  const player=controller(world,person,camera,canvas,grounds)
+  const input=controls(canvas)
+  // The camera looks past the player and the scooter under him, but not past anything else.
+  const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
+  const player=walker(world,person,input,view,floor)
+  loose.add(player.body.handle)
+  const crowd=people.entries.map(e=>e.person)
+  ride=createRide(ctx,world,floor,loose,player,person,input,view,traffic,crowd)
+  const riding=ride
+  const prompt=createPrompt(camera,()=>riding.use())
+  const motor=moving('scooter')
   const audio=createAudio(camera,params)
   const engines=traffic.vehicles.map(v=>moving(v.kind==='carrier'?'auto':v.kind)), at=new T.Vector3()
   function fit(){resize();look.resize(canvas.width,canvas.height)}
@@ -76,7 +98,20 @@ async function start(){
       setCamera(null)
       angle=T.MathUtils.degToRad(heading)
       remaining=seconds
+    },
+    /** For the tests: stand somewhere at once. False if there is no ground or no room. */
+    place(x:number,z:number,heading=180){
+      const under=floor(x,1,z)
+      if(riding.phase!=='foot'||!under||under.y>.3) return false
+      const old=player.p.clone()
+      player.place(x,under.y,z,T.MathUtils.degToRad(heading))
+      const taken=world.intersectionWithShape({x,y:under.y+1,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.7,.35),undefined,undefined,player.body)
+      if(taken){player.place(old.x,old.y,old.z);return false}
+      input.look.heading=T.MathUtils.degToRad(heading)
+      return true
     }})
+  // Kept out of the state, which the tests read as plain data.
+  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd}})
   let last=0,time=0,total=0,count=0,smooth=0
   const begun=performance.now()
   function frame(now:number){
@@ -92,16 +127,26 @@ async function start(){
       camera.position.set(...eye);camera.lookAt(focus)
       person.root.visible=false
     }else{
-      if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix()}
-      focus=remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt)
+      focus=riding.update(dt)??(remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
       remaining-=dt
+      person.root.visible=view.reach>.55
     }
-    state.heading=T.MathUtils.radToDeg(player.heading)
+    state.heading=T.MathUtils.radToDeg(input.look.heading)
     state.position=player.p.toArray()
+    const s=riding.mine,offer=riding.offer
+    me.vx=dt?(player.p.x-me.x)/dt:0;me.vz=dt?(player.p.z-me.z)/dt:0
+    me.x=player.p.x;me.z=player.p.z
+    state.phase=riding.phase
+    state.speed=s?s.v:player.speed
+    state.scooter=s&&{x:s.x,z:s.z,yaw:s.yaw,v:s.v}
+    state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
+    patch.visible=riding.phase==='foot'
+    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note)
+    if(s) motor(at.set(s.x,.6,s.z),riding.engine)
     for(const part of parts) part.update?.(dt,time)
     follow(traffic.solids)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
-    audio.update(dt,{position:player.p,moved:params.cam?0:player.moved,ground:player.ground})
+    audio.update(dt,{position:player.p,moved:params.cam||riding.phase!=='foot'?0:player.moved,ground:player.ground})
     look.update(dt,focus)
     renderer.info.reset()
     look.render()
@@ -116,7 +161,7 @@ async function start(){
       total+=state.frameMs;count++
       if(total>=2500){
         const mean=total/count
-        const scale=T.MathUtils.clamp(state.scale+(mean>30?-.04:mean<21?.025:0),.65,1)
+        const scale=T.MathUtils.clamp(state.scale+(mean>30?-.04:mean<21?.025:0),.7,1)
         if(scale!==state.scale){state.scale=scale;fit()}
         total=count=0
       }

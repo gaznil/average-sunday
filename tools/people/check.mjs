@@ -6,7 +6,8 @@ import * as T from "three/webgpu";
 import { assemblePeople, drawLimit, triangleLimit, nearLOD } from "../../src/people/index.ts";
 import { createModels, makeLoader } from "../../src/people/models.ts";
 import { createPose, inPlace } from "../../src/people/pose.ts";
-import { createRoutines } from "../../src/people/routines.ts";
+import { groundAt, inBuilding } from "../../src/world/street/geo.ts";
+import { advance, createRoutines } from "../../src/people/routines.ts";
 import { clearLayout, pavementAt, crossingAt } from "./layout.mjs";
 
 const started = performance.now();
@@ -63,6 +64,67 @@ const bounds=[
   [25,2.1,25,12,1,26], [52,64,-50,2,0,-4], [4,2.3,45,-4,1,27], [74,2,-34,62,1,-34],
 ];
 const dt=1/30;
+let passes=0, steps=0;
+for(const speed of [6,1.5]) for(const {index,routine,length} of routes) {
+  const people=createRoutines(), p=people[index];
+  const check=(ok,rule)=>{if(!ok) fail(rule,routine.id+" at "+speed+" m/s");};
+  passes++;
+  if(length) {
+    // Meet head on, slightly to the right, away from a route joint.
+    p.s=length*.37;
+    p.direction=1;
+    p.pause=0;
+    p.going=true;
+    p.speed=routine.speed;
+    const [x,z]=p.at(p.s,0), [u,v]=p.at(p.s+.05,0);
+    p.x=x; p.z=z; p.yaw=Math.atan2(u-x,v-z);
+    const fx=Math.sin(p.yaw), fz=Math.cos(p.yaw);
+    for(let i=0;i<150;i++) {
+      const d=speed*(1-i*dt), before=p.speed, ox=p.x, oz=p.z;
+      advance([p],dt,{x:x+d*fx+.25*fz,z:z+d*fz-.25*fx,vx:-speed*fx,vz:-speed*fz});
+      check(Math.abs(p.side)<=(routine.margin??.22),"Route margin");
+      check(Math.hypot(p.x-ox,p.z-oz)<.08,"Walker jump");
+      if(i===0) check(p.speed>0 && p.speed<before,"Eased braking");
+      if(i===25) check(p.speed<.01 && p.side>0,"Wait and shift away");
+      if(i<30) check(p.side>=0,"Side reversal");
+      if(i===90) check(p.speed>.5,"Resume after pass");
+    }
+    if(routine.crossing) {
+      const [px,pz]=p.at(p.s+.4,0);
+      for(let i=0;i<600 && !p.turns;i++) advance([p],dt,{x:px,z:pz,vx:0,vz:0});
+      check(p.turns===1,"Finish crossing beside parked rider");
+    }
+    continue;
+  }
+  const standing=people.filter(q=>!q.length), [x,z]=routine.spot;
+  const limit=routine.stepLimit??.55;
+  check(clearLayout(x,z)>=limit+.35-1e-8,"Safe step radius");
+  let peak=0;
+  for(let i=0;i<180;i++) {
+    const rider={x:x+speed*(i*dt-1),z:z+.45,vx:speed,vz:0};
+    const ox=p.x, oz=p.z;
+    advance(standing,dt,rider);
+    const moved=Math.hypot(p.x-ox,p.z-oz), offset=Math.hypot(p.x-x,p.z-z);
+    check(moved<=1.1*dt+1e-8 && Math.abs(p.distance-moved)<1e-8,"Step speed and animation");
+    check(offset<=.55+1e-8 && groundAt(p.x,p.z)===p.y && !inBuilding(p.x,p.z,.3),"Step bounds");
+    if(moved) check(clearLayout(p.x,p.z)>=.35-1e-8,"Furniture");
+    check(standing.every(q=>q===p || Math.hypot(p.x-q.x,p.z-q.z)>=.57),"Standing separation");
+    if(!peak && moved) check((p.x-ox)*(ox-rider.x)+(p.z-oz)*(oz-rider.z)>0,"Step away");
+    if(Math.hypot(ox-rider.x,oz-rider.z)<=3) check(offset>=peak-1e-8,"Hold step");
+    peak=Math.max(peak,offset);
+  }
+  if(peak) steps++;
+  check(peak>0,"Standing response");
+  check(Math.hypot(p.x-x,p.z-z)<.001,"Return home");
+}
+// A scooter already approaching the kerb must not turn a stationary starter around.
+for(const p of createRoutines().filter(p=>p.routine.crossing)) {
+  p.pause=0;
+  const [x,z]=p.at(1,0);
+  advance([p],dt,{x,z,vx:6*(p.x-x),vz:6*(p.z-z)});
+  if(p.turns || p.s!==0 || !p.going) fail("Wait at zebra",p.routine.id);
+}
+console.log({passes,steps});
 for(let frame=0;frame<120/dt;frame++){
   const t=frame*dt;
   const [x,y,z,u,v,w]=bounds[Math.floor(t/3)%bounds.length];

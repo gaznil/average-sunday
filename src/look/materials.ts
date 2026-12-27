@@ -2,7 +2,7 @@ import {
   CanvasTexture, Color, DoubleSide, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, Vector3, type Material, type Texture,
 } from "three/webgpu";
 import {
-  abs, cameraPosition, cameraViewMatrix, clamp, cross, diffuseColor, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
+  abs, output, cameraPosition, cameraViewMatrix, clamp, cross, diffuseColor, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
   vec3, vec4, vertexColor,
 } from "three/tsl";
@@ -73,6 +73,9 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "cont
   wire: { color: "#1b1a19", rough: 0.6, porous: 0 },
   rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
 };
+
+/** Where the glare on wet ground starts to be held back, and how much brighter it may still get. */
+const GLARE = { from: 0.2, room: 0.26 };
 
 export interface Weather {
   /** 0 dry, 1 soaked. */
@@ -232,6 +235,12 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.roughnessNode = rough;
     material.metalnessNode = float(spec.metal ?? 0);
     material.aoNode = occlusion;
+    if (spec.puddles) {
+      // Towards the low sun, wet ground shines past white and loses its grain. Press the glare down softly, darker parts stay as they are.
+      const lit: Node = (output as Node).rgb, light: Node = dot(lit, vec3(0.2126, 0.7152, 0.0722)).max(1e-4);
+      const over: Node = light.sub(GLARE.from).max(0);
+      (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(-GLARE.room)).oneMinus().mul(GLARE.room)).div(light)), (output as Node).a);
+    }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
     if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));
     return material;

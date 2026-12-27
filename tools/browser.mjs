@@ -3,7 +3,8 @@ import {createServer} from 'vite'
 import {mkdir} from 'node:fs/promises'
 
 export async function run(test,options={}){
-  const server=await createServer({server:{host:'127.0.0.1',port:5182,strictPort:true},logLevel:'error'})
+  const server=await createServer({// No reloading while a builder saves a file.
+    server:{host:'127.0.0.1',port:5182,strictPort:true,hmr:false,watch:null},logLevel:'error'})
   let browser
   try{
     await server.listen()

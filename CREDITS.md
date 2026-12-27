@@ -42,6 +42,11 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Soil Steps | Phil25 | [freesound.org/s/208102](https://freesound.org/s/208102/) | CC0 | Cut and levelled: step-soil1-4 |
 | Isolated footstep sounds on extremely wet grass | serøutōnin--deprivəd | [freesound.org/s/854489](https://freesound.org/s/854489/) | CC0 | Cut and levelled: step-grass1-4 |
 
+## Movement recordings
+The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,
+recording 45, free to use in products. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
+funding from NSF EIA-0196217.
+
 ## Studied only, not in the game
 Wikimedia Commons photos in [refs/COMMONS.md](refs/COMMONS.md) by Anoopan, Sreejithk2000, Ks.mini (CC BY-SA 3.0), Aswanthep,
 Prof tpms, Vinayaraj (CC BY-SA 4.0) and Kidu (public domain).

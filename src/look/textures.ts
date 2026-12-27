@@ -80,44 +80,30 @@ export function noiseTexture(size = 256): Texture {
   return texture;
 }
 
-/** A spray of paired leaflets, like a rain tree, drawn once. */
+/** A dense cluster of small twigs with paired leaflets, like a rain tree, drawn once. */
 export function leafTexture(): Texture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const g = canvas.getContext("2d")!;
   let seed = 9;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const leaflet = (x: number, y: number, angle: number, length: number) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-    const light = 26 + random() * 14;
-    g.fillStyle = `hsl(${82 + random() * 22} ${28 + random() * 16}% ${light}%)`;
-    g.beginPath();
-    g.ellipse(length / 2, 0, length / 2, length * 0.24, 0, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = `hsl(80 25% ${light + 12}%)`;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(length, 0);
-    g.stroke();
-    g.restore();
-  };
-  for (let stem = 0; stem < 9; stem++) {
-    const angle = -Math.PI / 2 + (stem - 4) * 0.36 + (random() - 0.5) * 0.15;
-    const reach = 300 + random() * 170 - Math.abs(stem - 4) * 22;
-    g.strokeStyle = "#4a4a30";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(256, 508);
-    g.lineTo(256 + Math.cos(angle) * reach, 508 + Math.sin(angle) * reach);
-    g.stroke();
-    for (let d = 70; d < reach; d += 22) {
-      const x = 256 + Math.cos(angle) * d, y = 508 + Math.sin(angle) * d;
-      const length = 44 + random() * 16;
-      leaflet(x, y, angle - 0.95, length);
-      leaflet(x, y, angle + 0.95, length);
+  for (let twig = 0; twig < 46; twig++) {
+    // Twigs start near the middle and end inside the picture, so the card never shows its edge.
+    const turn = random() * Math.PI * 2, start = Math.sqrt(random()) * 150;
+    const x0 = 256 + Math.cos(turn) * start, y0 = 256 + Math.sin(turn) * start;
+    const angle = turn + (random() - 0.5) * 1.6, reach = 70 + random() * 40;
+    const depth = twig / 46;
+    for (let d = 6; d < reach; d += 9) {
+      for (const side of [-1, 1]) {
+        g.save();
+        g.translate(x0 + Math.cos(angle) * d, y0 + Math.sin(angle) * d);
+        g.rotate(angle + side * 1.05);
+        g.fillStyle = `hsl(${76 + random() * 26} ${26 + random() * 18}% ${10 + depth * 11 + random() * 7}%)`;
+        g.beginPath();
+        g.ellipse(9, 0, 10 + random() * 3, 4.6, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
     }
   }
   const texture = new CanvasTexture(canvas);

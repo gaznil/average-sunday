@@ -5,14 +5,13 @@ import { mergeBands, sweep } from './sweep.ts';
 import type { Band, Shape } from './sweep.ts';
 
 const Group = {
-  Bounds: 0, Asphalt: 1, KerbEnvelope: 2, WalkEnvelope: 3, Path: 4, Circle: 5, Bed: 6, Split: 7, Paint: 8, Building: 9,
+  Bounds: 0, Asphalt: 1, KerbEnvelope: 2, WalkEnvelope: 3, Path: 4, Circle: 5, Split: 6, Paint: 7, Building: 8,
 }
 const Material = {
-  Asphalt: 0, Kerb: 1, Footpath: 2, Soil: 3, Bed: 4, Marking: 5,
+  Asphalt: 0, Kerb: 1, Footpath: 2, Soil: 3, Marking: 4,
 }
 const KERB_HEIGHT = 0.17;
-const BED_HEIGHT = 0.65;
-const heights = [0, KERB_HEIGHT, KERB_HEIGHT, KERB_HEIGHT, BED_HEIGHT];
+const heights = [0, KERB_HEIGHT, KERB_HEIGHT, KERB_HEIGHT];
 
 function disk(center: Point, radius: number, sides: number): Point[] {
   return Array.from({ length: sides }, (_, i) => ({
@@ -82,11 +81,7 @@ function circleDetails(road: Road | undefined) {
     center.x += (a.x + b.x) * weight;
     center.z += (a.z + b.z) * weight;
   }
-  const innerRadius = Math.min(...ring.map((a, i) => {
-    const p = closestPoint(center, a, ring[(i + 1) % ring.length]);
-    return Math.hypot(p.x - center.x, p.z - center.z);
-  })) - road.width / 2;
-  return { center, ring, bedRadius: Math.max(0, innerRadius - 0.45) };
+  return { center, ring };
 }
 
 /** The shared throat or the circle closes each split. OSM gives lane centres, not kerb outlines. */
@@ -219,7 +214,6 @@ export function buildRoads(data: MapData) {
   ];
   if (circle) {
     shapes.push({ group: Group.Circle, rings: [circle.ring] });
-    if (circle.bedRadius > 0) shapes.push({ group: Group.Bed, rings: [disk(circle.center, circle.bedRadius, 72)] });
   }
 
   const rawConflict = new MeshBuilder();
@@ -231,9 +225,9 @@ export function buildRoads(data: MapData) {
   }
   const bands = sweep(shapes, counts => {
     if (!counts[Group.Bounds] || counts[Group.Building]) return -1;
-    if (counts[Group.Asphalt]) return Material.Asphalt;
-    if (counts[Group.Bed]) return Material.Bed;
-    if (counts[Group.Circle] || counts[Group.Split]) {
+    // The island itself is a street piece (src/world/street/pillar.ts). It stands on plain road.
+    if (counts[Group.Asphalt] || counts[Group.Circle]) return Material.Asphalt;
+    if (counts[Group.Split]) {
       return counts[Group.KerbEnvelope] ? Material.Kerb : Material.Soil;
     }
     if (counts[Group.KerbEnvelope]) return Material.Kerb;
@@ -242,7 +236,7 @@ export function buildRoads(data: MapData) {
   });
   const asphalt = new MeshBuilder(), kerb = new MeshBuilder(), footpath = new MeshBuilder();
   const soil = new MeshBuilder(), marking = new MeshBuilder();
-  const builders = [asphalt, kerb, footpath, soil, soil];
+  const builders = [asphalt, kerb, footpath, soil];
   for (const { material, corners: [a, b, c, d] } of mergeBands(bands)) {
     builders[material].flat(a, b, c, heights[material]);
     builders[material].flat(a, c, d, heights[material]);

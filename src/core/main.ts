@@ -72,11 +72,13 @@ async function start(){
     time+=dt
     let focus:T.Vector3
     if(params.cam){
-      const [eye,target]=spots[params.cam]
+      const [eye,target,lens=50]=spots[params.cam]
+      if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
       focus=new T.Vector3(...target)
       camera.position.set(...eye);camera.lookAt(focus)
       person.root.visible=false
     }else{
+      if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix()}
       focus=remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt)
       remaining-=dt
     }

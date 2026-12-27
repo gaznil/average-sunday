@@ -14,7 +14,7 @@ export type SurfaceName =
   | "asphalt" | "marking" | "kerb" | "kerbDark" | "footpath" | "soil" | "grass"
   | "laterite" | "wallWhite" | "wallGrey" | "concrete" | "trimRed" | "roofTile"
   | "shutter" | "glass" | "metalYellow" | "metalDark" | "metalBlue" | "tarpBlue"
-  | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm";
+  | "paint" | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm";
 
 export interface Look {
   /** Shared material. Never clone it or change it. */

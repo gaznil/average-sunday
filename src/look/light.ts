@@ -1,5 +1,5 @@
 import {
-  Color, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFSoftShadowMap, Vector3, type DataTexture, type Scene,
+  Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, Vector3, type DataTexture, type Scene,
   type WebGPURenderer,
 } from "three/webgpu";
 import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, uniform, vec3 } from "three/tsl";
@@ -10,6 +10,8 @@ type Node = any;
 
 interface Mood {
   sky: string;
+  /** Colour correction for the sky picture. */
+  skyTint: [number, number, number];
   /** Where the sun sits in the sky picture, as a fraction of its width. */
   skySunU: number;
   /** Compass direction and height of the sun in degrees. */
@@ -30,11 +32,11 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffb56b", sunPower: 5.2, skyPower: 0.62,
-    bounce: "#8c6a4e", bouncePower: 0.35, hazeFar: "#8f8f99", hazeSun: "#e8b584", haze: 0.0042, exposure: 0.95,
+    sky: "belfast_sunset_puresky", skyTint: [1, 1.09, 0.88], skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffb56b", sunPower: 6.5, skyPower: 0.62,
+    bounce: "#8c6a4e", bouncePower: 0.35, hazeFar: "#8d9092", hazeSun: "#e8b584", haze: 0.0042, exposure: 1.35,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95,
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95,
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
@@ -57,6 +59,11 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   );
 
   const sky: DataTexture = await new HDRLoader().loadAsync(`/assets/sky/${mood.sky}.hdr`);
+  const pixels = sky.image.data as unknown as Uint16Array;
+  for (let i = 0; i < pixels.length; i++) {
+    const tint = mood.skyTint[i % 4];
+    if (tint) pixels[i] = DataUtils.toHalfFloat(DataUtils.fromHalfFloat(pixels[i]) * tint);
+  }
   sky.mapping = EquirectangularReflectionMapping;
   const turn = (mood.skySunU - 0.5) * 2 * Math.PI - Math.atan2(direction.z, direction.x);
   scene.background = sky;
@@ -71,11 +78,12 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   Object.assign(sun.shadow.camera, {
     left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 190,
   });
+  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 3;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   scene.add(sun, sun.target);
 
   // Warm light coming back up from the ground, which keeps shaded shop fronts from going grey.

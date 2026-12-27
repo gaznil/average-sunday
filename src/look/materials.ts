@@ -40,12 +40,12 @@ interface Spec {
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
   asphalt: { tex: "asphalt_02", size: 3, color: "#625e60", rough: 0.88, porous: 1, patch: 0.32, bump: 0.8, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
-  kerb: { tex: "painted_concrete_02", size: 2, color: "#b3aca0", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
+  kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
   footpath: { tex: "red_brick_pavers", size: 1.8, color: "#7a5648", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
   grass: { tex: "concrete_moss", size: 2.5, color: "#4c5630", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
-  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#4d352b", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
+  laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#35261f", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.42, 0.21] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },
   concrete: { tex: "painted_concrete_02", size: 3, color: "#6a655f", rough: 0.9, porous: 0.7, patch: 0.45, grime: 0.9 },
@@ -56,6 +56,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec>
   metalDark: { tex: "painted_concrete_02", size: 2, color: "#35322f", rough: 0.55, metal: 0.4, porous: 0.1, patch: 0.4 },
   metalBlue: { tex: "painted_concrete_02", size: 2, color: "#3f6b9a", rough: 0.55, porous: 0.1, patch: 0.3 },
   tarpBlue: { tex: "plastered_wall_04", size: 1, color: "#2c5f97", rough: 0.45, porous: 0.05, patch: 0.3 },
+  paint: { tex: "painted_concrete_02", size: 2, color: "#d0cdc8", rough: 0.32, porous: 0, patch: 0.12, contrast: 0.4, bump: 0.1 },
   wood: { tex: "bark_willow_02", size: 1.5, color: "#5c4433", rough: 0.8, porous: 0.6, patch: 0.3, bump: 0.3, contrast: 0.5 },
   bark: { tex: "bark_willow_02", size: 1.8, color: "#544a40", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
   statue: { tex: "painted_concrete_02", size: 1, color: "#3a3833", rough: 0.5, metal: 0.3, porous: 0.1, patch: 0.4 },
@@ -141,7 +142,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       const edge: Node = vec2(0.5).sub(abs(inside.sub(0.5))).mul(vec2(bw, bh));
       const joint: Node = smoothstep(0.004, 0.018, edge.x.min(edge.y).add(close.z.sub(0.5).mul(0.012)));
       const own: Node = texture(noise, floor(shifted).mul(vec2(0.173, 0.291))).w;
-      color = color.mul(own.sub(0.5).mul(0.9).add(1)).mul(mix(float(0.45), float(1), joint));
+      color = color.mul(own.sub(0.5).mul(0.9).add(1)).mul(mix(float(0.66), float(1), joint));
       occlusion = occlusion.mul(mix(float(0.6), float(1), joint));
     }
 
@@ -166,7 +167,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       color = color.mul(mix(1, 0.62, puddle));
       rough = mix(rough, 0.04, puddle);
       slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
-      if (mirror) {
+      if (mirror && spec === SPECS.asphalt) {
         const node: Node = mirror.sample(mirror.uvNode.add(slope.mul(0.05)).add(close.xy.sub(0.5).mul(0.012)));
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);

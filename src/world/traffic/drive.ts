@@ -1,7 +1,7 @@
 // How vehicles move: each follows its lane, keeps its distance, gives way to the circle and stops for people. No drawing here.
 import { at, RING, routes } from "./routes.ts";
 import type { Route } from "./routes.ts";
-import { createZebra } from "./zebra.ts";
+import { createZebra, stripes } from "./zebra.ts";
 import { createSignals, type Approach } from "./signals.ts";
 
 export type Kind = "auto" | "car" | "scooter" | "bus" | "carrier";
@@ -31,6 +31,11 @@ export interface Vehicle {
 }
 /** Somebody to stop for. A rider also has a width of his own and a speed, and goes round the circle like the rest. */
 export interface Walker { x: number; z: number; r?: number; v?: number; vx?: number; vz?: number }
+
+const controllers = new WeakMap<Vehicle, ReturnType<typeof createSignals>>();
+export const signalsFor = (vehicles: readonly Vehicle[]) => controllers.get(vehicles[0]);
+
+const southCrossings = new Map(routes.map(r => [r, stripes(r.x, r.z)]));
 
 const p = { x: 0, z: 0 }, q = { x: 0, z: 0 };
 
@@ -71,6 +76,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
       if (free(a) && (a.s + length / 2 < a.route.stop - 10 || a.s - length / 2 > a.route.exitClear + 2)) break;
     }
     all.push(a);
+    controllers.set(a, signals);
   });
 
   /** 0 still outside the give-way line, 1 on the circle, 2 on the way out. */
@@ -173,7 +179,10 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     for (const a of all) {
       const half = SIZE[a.kind].length / 2, toStop = a.route.stop - a.s - half;
       if (toStop >= 0 && toStop < 30) demand[a.route.from] = Math.max(demand[a.route.from], a.waited + 1);
-      if (toStop < 0 && a.s - half <= a.route.exitClear) empty = false;
+      // The current pedestrian group uses the south crossing. Other traffic may
+      // finish clearing the ring while they cross, provided its path misses it.
+      const band = southCrossings.get(a.route);
+      if (band && toStop < 0 && a.s - half <= band.to) empty = false;
     }
     signals.step(dt, demand, zebra.wanted, zebra.walking, empty);
     zebra.clear = empty && signals.pedestrian === "green";

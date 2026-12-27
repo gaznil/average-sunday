@@ -1,3 +1,7 @@
+import { pumpForecourts } from "../street/placements.ts";
+import { approaches } from '../traffic/signals.ts';
+import { at, routes } from '../traffic/routes.ts';
+import { onZebra, zebras } from '../traffic/zebra.ts';
 import { CIRCLE_ID, RADIUS, closestPoint, isPath, samePoint } from './parse.ts';
 import type { MapData, Point, Road } from './parse.ts';
 import { MeshBuilder, cross, signedArea } from './mesh.ts';
@@ -105,10 +109,6 @@ function splitMasks(roads: Road[]): Shape[] {
 
 function paintShapes(data: MapData, roads: Road[], circle: ReturnType<typeof circleDetails>): Shape[] {
   const crossings = data.crossings.map(point => ({ point, width: undefined as number | undefined }));
-  if (circle && roads.some(road => road.id === 1041210451)) {
-    // c07 shows a crossing at a divided approach. The snapshot has no crossing node.
-    crossings.push({ point: { x: 18, z: 25 }, width: 14 });
-  }
   const result: Shape[] = [];
   for (const { point, width } of crossings) {
     let closest: { a: Point; b: Point; offset: number; width: number } | undefined;
@@ -133,6 +133,19 @@ function paintShapes(data: MapData, roads: Road[], circle: ReturnType<typeof cir
       result.push({ group: Group.Paint, rings: [strip({ x: x - dx * 1.35, z: z - dz * 1.35 },
         { x: x + dx * 1.35, z: z + dz * 1.35 }, 0.24)] });
     }
+  }
+  if (circle) for (const id of approaches) {
+    const { from, to } = zebras[id];
+    for (let t = from + 0.36; t < to - 0.26; t += 0.76) {
+      const wear = Math.sin(t * 74.3 + from) * 0.13;
+      const [ax, az] = onZebra(-1.35 + wear, t, id);
+      const [bx, bz] = onZebra(1.35 - wear, t, id);
+      result.push({ group: Group.Paint, rings: [strip({ x: ax, z: az }, { x: bx, z: bz }, 0.22 + wear * 0.23)] });
+    }
+    const lane = routes.find(route => route.from === id)!;
+    const a = at(lane, lane.stop - 0.08, { x: 0, z: 0 });
+    const b = at(lane, lane.stop + 0.08, { x: 0, z: 0 });
+    result.push({ group: Group.Paint, rings: [strip(a, b, 1.62)] });
   }
   return result;
 }
@@ -232,12 +245,15 @@ export function buildRoads(data: MapData) {
   const motor = data.roads.filter(road => !isPath(road));
   const walks = motor.filter(road => !road.roundabout && road.tags.sidewalk !== 'no' &&
     !['service', 'track'].includes(road.highway));
+  const unkerbed = new Set([1041210439, 26475642, 1041366733]);
+  const kerbed = walks.filter(road => !unkerbed.has(road.id));
   const circle = circleDetails(motor.find(road => road.id === CIRCLE_ID));
   const shapes: Shape[] = [
     { group: Group.Bounds, rings: [disk({ x: 0, z: 0 }, RADIUS, 128)] },
     ...buffers(motor, 0, Group.Asphalt),
-    ...buffers(walks, 0.24, Group.KerbEnvelope),
-    ...buffers(walks, 1.8, Group.WalkEnvelope),
+    ...(circle ? pumpForecourts.map(ring => ({ group: Group.Asphalt, rings: [ring.map(([x, z]) => ({ x, z }))] })) : []),
+    ...buffers(kerbed, 0.24, Group.KerbEnvelope),
+    ...buffers(kerbed, 1.8, Group.WalkEnvelope),
     ...buffers(data.roads.filter(isPath), 0, Group.Path),
     ...splitMasks(motor),
     ...paintShapes(data, motor, circle),

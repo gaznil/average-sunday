@@ -55,6 +55,7 @@ function simulate(seed) {
   const people = createRoutines(), family = people.filter((p) => p.routine.crossing);
   let struck = 0, longestAtKerb = 0;
   const still = new Map();
+  let illegalWalk = 0;
   const previous = all.map(a => a.s);
   const entries = all.map(() => 0), reds = all.map(() => 0);
   const committedWait = all.map(() => 0);
@@ -80,11 +81,13 @@ function simulate(seed) {
     const rider = phase < 55 ? [-.6,0,.6].map(d => ({
       x:14.6*c-d*s, z:14.6*s+d*c, r:.75, v, vx:-v*s, vz:v*c
     })) : [];
+    const firstStep = !zebra.walking;
     advance(people, dt, rider[1] ?? { x: 0, z: -400 }, zebra);
+    if (firstStep && zebra.walking && zebra.signals.pedestrian !== "green") illegalWalk++;
     walker.vx = on && cycle > 1.5 ? 1.4 : 0;
     step(dt, on ? [walker,...rider] : rider);
     for (const p of family) {
-      still.set(p, p.distance > 0 ? 0 : (still.get(p) ?? 0) + dt);
+      still.set(p, p.distance > 0 || p.pause > 0 ? 0 : (still.get(p) ?? 0) + dt);
       longestAtKerb = Math.max(longestAtKerb, still.get(p));
       for (const a of all) if (a.v > 0.4 && a.spots.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < SIZE[a.kind].half + 0.25)) struck++;
     }
@@ -120,6 +123,7 @@ function simulate(seed) {
   rows.push({ seed, riderHits, red: reds.reduce((a,b)=>a+b), entries: entries.reduce((a,b)=>a+b), "committed wait, s": +longestCommitted.toFixed(1), "mean km/h": +((moved / all.length / seconds) * 3.6).toFixed(1), "within 40 m, on average": +(near / seconds).toFixed(1), "longest wait, s": +longest.toFixed(1), "touching, frames": touches, "hits on the walker, frames": hits, "family crossings": family.reduce((n, p) => n + p.turns, 0), "family struck, frames": struck, "family longest wait, s": +longestAtKerb.toFixed(1) });
   if (longestCommitted > 45 || longest > 120 || entries.some(n => n < 3)) fail("somebody is stuck");
   if (reds.some(Boolean)) fail("a vehicle crossed a closed signal");
+  if (illegalWalk) fail("the family started without a walk signal");
   if (riderHits) fail("front contact with rider");
   if (touches > 90) fail("vehicles drive through each other");
   if (struck) fail("a vehicle hits the crossing family");

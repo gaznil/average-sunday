@@ -6,7 +6,9 @@ import { createServer } from "vite";
 const server = await createServer({ server: { host: "127.0.0.1", port: 5184, strictPort: true }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome", headless: !process.env.SHOW, args: ["--window-size=1920,1080",
-  "--enable-unsafe-webgpu", "--enable-gpu", "--use-angle=d3d11"] });
+  "--enable-unsafe-webgpu", "--enable-gpu", "--use-angle=d3d11",
+  // UNCAP=1 shows how much time is really left over instead of stopping at 60.
+  ...(process.env.UNCAP ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 for (const setting of process.argv.slice(2)) {
   const opened = Date.now();

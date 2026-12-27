@@ -3,6 +3,7 @@ import type { Material } from "three/webgpu";
 import { attribute, float, mix, positionGeometry, pow, smoothstep, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
+import { NOT_MIRRORED } from "../../look/light.ts";
 import { car } from "../street/car.ts";
 import { goods, privateBus } from "../street/fleet.ts";
 import { contact, lathe, prepare, random } from "../street/kit.ts";
@@ -144,7 +145,11 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
       list,
       meshes: [
         make(body, coat, true),
-        ...(rider?.meshes ?? []).map((m) => make(m.geometry, m.material, true)),
+        ...(rider?.meshes ?? []).map((m) => {
+          const mesh = make(m.geometry, m.material, true);
+          mesh.layers.set(NOT_MIRRORED);
+          return mesh;
+        }),
         make(prepare(contact(half * 2 + 0.5, length + 0.5)), ctx.look.surface("contact") as Material, false),
         make(lights(LAMPS[name]), shine, false),
       ],

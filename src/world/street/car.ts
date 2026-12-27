@@ -40,8 +40,8 @@ export function car(add: Add, sedan: boolean, colour: Tint): void {
     ...(sedan ? [[-1.3, 0.81, 0.24, 1.0], [-1.95, 0.76, 0.27, 0.99]] : [[-1.2, 0.81, 0.24, 1.0], [-1.6, 0.77, 0.27, 1.0]]), [tail + 0.06, 0.69, 0.3, 0.95], [tail, 0.6, 0.36, 0.84],
   ];
   const rings: Point3[][] = [];
-  for (let i = 0; i <= 26; i++) {
-    const z = nose + (tail - nose) * (0.5 - 0.5 * Math.cos((i / 26) * Math.PI)), [w, low, top] = between(plan, z);
+  for (let i = 0; i <= 19; i++) {
+    const z = nose + (tail - nose) * (0.5 - 0.5 * Math.cos((i / 19) * Math.PI)), [w, low, top] = between(plan, z);
     const h = top - low;
     const half: [number, number][] = [[0, low], [w * 0.82, low], [w * 0.95, low + h * 0.08], [w * 0.985, low + h * 0.25], [w, low + h * 0.5], [w * 0.99, low + h * 0.68], [w * 0.965, low + h * 0.86], [w * 0.9, low + h * 0.96], [w * 0.74, top], [0, top + 0.015]];
     rings.push([...half.map(([x, y]): Point3 => [-x, y, z]), ...half.slice(1, -1).reverse().map(([x, y]): Point3 => [x, y, z])]);
@@ -55,7 +55,7 @@ export function car(add: Add, sedan: boolean, colour: Tint): void {
   // Cabin: rounded outlines at rising heights. y, half width, front, back.
   const back = sedan ? -1.52 : tail + 0.05, roofBack = sedan ? -0.98 : tail + 0.32;
   const levels = [[0.95, 0.755, 0.98, back], [1.02, 0.735, 0.87, back + 0.03], [1.38, 0.615, 0.31, roofBack - 0.03], [1.44, 0.575, 0.19, roofBack + 0.03], [1.49, 0.48, 0.02, roofBack + 0.16], [1.505, 0.25, -0.25, roofBack + 0.4], [1.507, 0, -0.5, -0.5]];
-  const N = 40;
+  const N = 32;
   const cabin = levels.map(([y, w, front, rear]) => Array.from({ length: N }, (_, i): Point3 => {
     const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), n = 0.42;
     return [Math.sign(s) * Math.abs(s) ** n * w, y, (front + rear) / 2 + Math.sign(c) * Math.abs(c) ** n * ((front - rear) / 2)];
@@ -74,9 +74,9 @@ export function car(add: Add, sedan: boolean, colour: Tint): void {
     for (const z of axles) {
       // Dark arch, tyre and a steel wheel flush with the body.
       add("rubber", move(cylinder(0.355, 0.355, 0.03, 18, [0, -0.015, 0]), [side * 0.812, 0.32, z], 0, 0, Math.PI / 2), 0.35);
-      add("rubber", move(lathe([[0.19, -0.1], [0.285, -0.095], [0.3, -0.06], [0.3, 0.06], [0.285, 0.095], [0.19, 0.1]], 18), [side * 0.735, 0.3, z], 0, 0, Math.PI / 2), 0.9);
-      add("metalDark", move(lathe([[0.195, 0.095], [0.17, 0.07], [0.09, 0.055], [0.06, 0.08], [0, 0.085]], 14), [side * 0.748, 0.3, z], 0, 0, -side * Math.PI / 2), 4.5);
-      for (let i = 0; i < 6; i++) add("rubber", move(box(0.035, 0.012, 0.05, [0, 0.13, 0]), [side * 0.829, 0.3, z], 0, (i / 6) * Math.PI * 2), 0.4);
+      add("rubber", move(lathe([[0.27, -0.1], [0.3, -0.07], [0.3, 0.07], [0.285, 0.095], [0.19, 0.1]], 14), [side * 0.735, 0.3, z], 0, 0, Math.PI / 2), 0.9);
+      add("metalDark", move(lathe([[0.195, 0.095], [0.17, 0.07], [0.09, 0.055], [0.06, 0.08], [0, 0.085]], 10), [side * 0.748, 0.3, z], 0, 0, -side * Math.PI / 2), 4.5);
+      for (let i = 0; i < 5; i++) add("rubber", move(box(0.035, 0.012, 0.05, [0, 0.13, 0]), [side * 0.829, 0.3, z], 0, (i / 5) * Math.PI * 2), 0.4);
     }
     // Door gaps, handles, rubbing strip, sill.
     for (const z of [0.72, -0.28, -1.0]) add("rubber", box(0.006, 0.6, 0.012, [x, 0.62, z]), 0.4);

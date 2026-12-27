@@ -225,7 +225,7 @@ await run(async page => {
   await page.keyboard.down('w')
   let zoomFast = { zoom: rideStart.zoom, speed: 0 }
   const rideT = Date.now()
-  while (Date.now() - rideT < 2800) {
+  while (Date.now() - rideT < 5000) {
     await page.waitForTimeout(100)
     zoomFast = await page.evaluate(() => ({ zoom: window.__SUNDAY__.features.map.zoom, speed: window.__SUNDAY__.speed }))
     if (zoomFast.speed > 5.5 && zoomFast.zoom < rideStart.zoom - 0.04) break

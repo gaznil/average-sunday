@@ -95,7 +95,7 @@ export async function browsers(origin,stop,start){
     await Promise.all([together(a),together(b)])
     console.log('Both scenes connected')
     await Promise.all([walk(a,b),walk(b,a)])
-    await Promise.all([a.keyboard.press('v'),b.keyboard.press('v')])
+    await Promise.all([a.keyboard.press('t'),b.keyboard.press('t')])
     await Promise.all(pages.map(p=>p.waitForFunction(()=>window.__SUNDAY__.online.others[0]?.speaking)))
     const near=await Promise.all(pages.map(meter))
     assert(Math.min(...near)>.001,'silent voice '+near)

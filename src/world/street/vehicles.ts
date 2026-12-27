@@ -1,24 +1,16 @@
-import { Group, TorusGeometry } from "three/webgpu";
-import type { BufferGeometry, Matrix4 } from "three/webgpu";
+﻿import { Group } from "three/webgpu";
+import type { BufferGeometry } from "three/webgpu";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
-import { contact, Batch, bar, bevelBox, box, cylinder, extrudeSide, instances, lathe, matrix, move, prepare, quad, random, tube } from "./kit.ts";
+import { contact, Batch, bar, bevelBox, box, instances, lathe, matrix, paint, prepare, random } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { autorickshaw, scooters } from "./placements.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { AXLE } from "./scooterSpec.ts";
-import { shell, wheel as scooterWheel } from "./scooterShell.ts";
+import { shell, skin, wheel as scooterWheel } from "./scooterShell.ts";
 
-type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
-
-/** Tyre, rim, spokes and hub, axle along X. */
-function wheel(add: Add, at: Point3, radius: number, width: number, segments: number): void {
-  add("rubber", move(new TorusGeometry(radius - width / 2, width / 2, 7, segments), at, Math.PI / 2), 0.6);
-  const rim = radius - width;
-  add("metalDark", move(new TorusGeometry(rim, 0.016, 5, segments), at, Math.PI / 2), 3);
-  for (let i = 0; i < 3; i++) add("metalDark", move(box(width * 0.3, rim * 2, 0.035), at, 0, (i * Math.PI) / 3), 2.2);
-  add("metalDark", move(cylinder(radius * 0.2, radius * 0.2, width * 0.9, 10, [0, -width * 0.45, 0]), at, 0, 0, Math.PI / 2), 1.4);
-}
+import { darkGlass, line, lowerBody, panels, roadWheel } from "./car.ts";
+import type { Add } from "./car.ts";
 
 /** Parked scooters and the shadow/traffic version share the ride's sections. */
 export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
@@ -44,65 +36,140 @@ export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
   return new Map([...parts].map(([name, list]) => [name, mergeGeometries(list)]));
 }
 
-/** Black and yellow autorickshaw, 2.6 x 1.3 x 1.7 m, nose towards +Z. */
-export function autoBody(batch: Batch, place: Matrix4, segments = 16): void {
-  const add: Add = (name, g, tint = 1) => batch.add(name, g, tint, place);
-  const black = 0.05, yellow: Tint = [1, 0.6, 0.05];
-  wheel(add, [0, 0.23, 0.98], 0.23, 0.11, segments);
-  for (const x of [-0.56, 0.56]) wheel(add, [x, 0.23, -0.82], 0.23, 0.12, segments);
-  // Floor and rear tub with wheel arches.
-  add("metalDark", bevelBox(1.18, 0.09, 1.95, [0, 0.33, -0.22], 0.03), 0.6);
-  for (const x of [-0.6, 0.6]) {
-    add("paint", move(extrudeSide([[-1.28, 0.36], [-1.12, 0.36], [-1.06, 0.52], [-0.82, 0.6], [-0.58, 0.52], [-0.52, 0.34], [-0.16, 0.34], [-0.12, 0.8], [-0.5, 0.86], [-1.24, 0.86], [-1.3, 0.72]], 0.09, 0.025), [x, 0, 0]), black);
-    add("paint", bevelBox(0.02, 0.11, 1.1, [x * 1.085, 0.72, -0.71], 0.008), yellow);
-  }
-  add("paint", bevelBox(1.26, 0.52, 0.1, [0, 0.66, -1.24], 0.04), black);
-  add("paint", bevelBox(1.27, 0.11, 0.03, [0, 0.72, -1.295], 0.01), yellow);
-  for (let y = 0.48; y < 0.64; y += 0.05) add("metalDark", box(0.55, 0.018, 0.02, [0, y, -1.3]), 0.25);
-  for (const x of [-0.5, 0.5]) {
-    add("trimRed", bevelBox(0.1, 0.15, 0.05, [x, 0.55, -1.3], 0.02));
-    add("glass", bevelBox(0.07, 0.05, 0.03, [x, 0.66, -1.31], 0.01), 2);
-  }
-  add("wallGrey", box(0.3, 0.13, 0.012, [0, 0.4, -1.3]), 1.4);
-  // Nose: rounded front over the single wheel, apron behind it.
-  add("paint", extrudeSide([[0.62, 0.34], [0.86, 0.5], [1.14, 0.52], [1.3, 0.44], [1.3, 0.78], [1.14, 1.0], [0.84, 1.06], [0.66, 1.02]], 0.62, 0.13), black);
-  add("paint", bevelBox(0.5, 0.09, 0.06, [0, 0.72, 1.28], 0.02), yellow);
-  add("paint", extrudeSide([[0.58, 0.32], [0.72, 0.34], [0.72, 1.04], [0.6, 1.04]], 1.16, 0.05), black);
-  add("wallGrey", move(lathe([[0.1, 0], [0.075, 0.04], [0, 0.055]], 12), [0, 0.89, 1.24], 0, Math.PI / 2 - 0.25), 1.6);
-  add("paint", move(extrudeSide([[0.8, 0.44], [0.98, 0.52], [1.14, 0.44], [1.2, 0.3], [1.14, 0.32], [1.0, 0.46], [0.84, 0.38]], 0.2), [0, 0, 0]), black);
-  // Windscreen: frame, glass, wiper.
-  for (const x of [-0.56, 0.56]) add("metalDark", bar([x, 1.02, 0.72], [x * 0.95, 1.58, 0.58], 0.055), 0.5);
-  add("metalDark", bar([-0.57, 1.04, 0.72], [0.57, 1.04, 0.72], 0.05), 0.5);
-  add("glass", quad([-0.53, 1.06, 0.715], [0.53, 1.06, 0.715], [0.51, 1.55, 0.59], [-0.51, 1.55, 0.59]), 1.2);
-  add("metalDark", bar([-0.05, 1.08, 0.73], [0.22, 1.33, 0.67], 0.015));
-  // Rounded canvas hood, open at the sides.
-  add("rubber", extrudeSide([[-1.3, 1.4], [-1.22, 1.62], [-0.98, 1.7], [0.3, 1.7], [0.62, 1.62], [0.66, 1.55], [0.3, 1.6], [-0.95, 1.6], [-1.18, 1.52], [-1.24, 1.38]], 1.3, 0.09), 1.2);
-  add("rubber", move(extrudeSide([[-1.27, 0.86], [-1.2, 0.86], [-1.18, 1.48], [-1.28, 1.44]], 1.24, 0.03), [0, 0, 0]), 1.1);
-  add("glass", box(0.5, 0.2, 0.01, [0, 1.22, -1.285]), 0.5);
-  for (const x of [-0.6, 0.6]) {
-    add("rubber", extrudeSide([[-1.24, 0.86], [-0.82, 0.86], [-0.9, 1.2], [-0.82, 1.6], [-1.18, 1.58]], 0.05, 0.015).translate(x, 0, 0), 1.1);
-    add("metalDark", bar([x, 0.82, -0.18], [x, 1.62, -0.14], 0.035));
-    add("paint", bevelBox(0.025, 0.035, 0.5, [x * 1.03, 1.46, -1.0], 0.008), yellow);
-    add("metalDark", tube([[x * 0.95, 1.04, 0.72], [x * 1.14, 1.16, 0.74], [x * 1.13, 1.26, 0.74]], 0.012, 6, 4));
-    add("glass", bevelBox(0.07, 0.11, 0.025, [x * 1.13, 1.3, 0.74], 0.012));
-  }
-  // Seats, driver's handlebar.
-  add("trimRed", bevelBox(1.05, 0.14, 0.45, [0, 0.66, -0.94], 0.06), 0.45);
-  add("trimRed", bevelBox(1.05, 0.48, 0.12, [0, 0.96, -1.13], 0.05), 0.45);
-  add("metalDark", bevelBox(1.05, 0.26, 0.4, [0, 0.49, -0.94], 0.03), 0.5);
-  add("rubber", bevelBox(0.44, 0.12, 0.36, [0, 0.68, 0.0], 0.05));
-  add("metalDark", bevelBox(0.3, 0.28, 0.24, [0, 0.49, 0.0], 0.02), 0.5);
-  add("metalDark", bar([0, 0.4, 0.62], [0, 0.98, 0.45], 0.06));
-  add("metalDark", tube([[-0.34, 0.98, 0.38], [0, 1.0, 0.47], [0.34, 0.98, 0.38]], 0.018, 8, 6));
-}
+/** Black and yellow three-wheeler. The axles are 2 m apart and the hood is 1.7 m high. */
+export function autoBody(add: Add, far = false, glaze = darkGlass(add)): void {
+  const black: Tint = [.035,.029,.023], yellow: Tint = [1.36,.71,.044];
+  const canvas: Tint = [.79,.72,.64];
+  const front = 1.084, rear = -.916;
+  roadWheel(add, 0, front, .231, .108, far);
+  for (const x of [-.574,.574]) roadWheel(add, x, rear, .231, .117, far);
 
+  lowerBody(add, [
+    [-1.305,.51,.34,.73],[-1.284,.59,.32,.82],[-1.18,.632,.30,.835],
+    [-.96,.65,.27,.826],[-.66,.64,.26,.813],[-.387,.593,.25,.766],
+    [-.32,.552,.25,.704],[-.27,.52,.25,.585],
+  ], [[rear,.231,.283]], far, black);
+  add("rubber", bevelBox(1.17,.104,1.12,[0,.304,.21],.034), .85);
+  add("metalDark", box(.96,.037,.575,[0,.363,.031]), .85);
+  add("metalDark", bevelBox(.97,.152,.182,[0,.38,-1.22],.032), 1.25);
+  add("wallGrey", box(.244,.099,.012,[0,.427,-1.31]), 1.15);
+  for (const x of [-.468,.468]) {
+    add("rubber", bevelBox(.177,.159,.06,[x,.606,-1.282],.028), .71);
+    add("trimRed", bevelBox(.145,.093,.042,[x,.579,-1.304],.018), [2,.7,.54]);
+    add("metalYellow", box(.128,.039,.013,[x,.649,-1.314]), [1.3,1,.6]);
+  }
+  for (let i = 0; i < (far ? 3 : 6); i++) add("rubber", box(.418,.014,.017,[0,.636+i*.027,-1.308]), .43);
+
+  const level = far ? "far" : "parked";
+  // The pressed front shield uses horizontal cross-sections turned upright.
+  const apron = skin(level, [
+    [345,-845,-619,342,-696,298],[423,-939,-702,391,-766,329],
+    [539,-1022,-701,445,-796,383],[672,-1064,-691,494,-811,430],
+    [759,-1042,-696,519,-814,471],[873,-954,-700,543,-800,495],
+    [958,-841,-681,540,-747,510],[977,-794,-663,522,-717,496],
+  ]).rotateX(-Math.PI / 2);
+  add("paint", paint(apron, (_x,y) => y > .685 ? [1,.96,.89] : [.03,.055,.3]), yellow);
+  add("paint", skin(level, [
+    [814,391,466,64,421,45],[899,419,500,105,458,88],[1020,425,514,127,468,106],
+    [1131,406,493,128,440,103],[1231,343,425,113,381,91],[1300,304,365,83,337,70],
+    [1315,311,347,58,330,50],
+  ]), black);
+  for (const x of [-.077,.077]) add("metalDark", line([[x,.251,front],[x,.53,.977]],.042,far), 2.25);
+
+  // Curvature is across the vehicle as well as from sill to the sloped header.
+  const bottom: Point3[] = [[-.544,.95,.727],[-.46,.967,.794],[-.26,.971,.827],[0,.974,.836],[.26,.971,.827],[.46,.967,.794],[.544,.95,.727]];
+  const top: Point3[] = [[-.477,1.504,.495],[-.41,1.554,.543],[-.24,1.568,.578],[0,1.571,.588],[.24,1.568,.578],[.41,1.554,.543],[.477,1.504,.495]];
+  const mid = bottom.map(([x,y,z],i): Point3 => [(x+top[i][0])*.502,(y+top[i][1])*.5,(z+top[i][2])*.5+.02]);
+  glaze(panels(far ? [bottom,top] : [bottom,mid,top], true));
+  for (const edge of [bottom, top]) {
+    const rim = far ? [edge[0],edge[3],edge[6]] : edge;
+    for (let i = 1; i < rim.length; i++) add("rubber", bar(rim[i-1],rim[i],.032), .75);
+  }
+  for (const s of [-1,1]) {
+    const post: Point3[] = [[s*.543,.948,.728],[s*.519,1.232,.637],[s*.477,1.516,.506]];
+    add("paint", line(post,.047,far), yellow);
+    add("rubber", line(post.map(([x,y,z]) => [x-s*.023,y,z+.007]),.025,far), .58);
+    const arm: Point3[] = [[s*.52,.967,.72],[s*.609,1.063,.735],[s*.623,1.191,.719]];
+    add("metalDark", line(arm,.021,far), 1.14);
+    add("rubber", bevelBox(.112,.148,.047,[s*.63,1.217,.723],.024), 1.2);
+    add("wallGrey", bevelBox(.09,.12,.012,[s*.63,1.217,.695],.008), 1.28);
+    add("rubber", box(.143,.076,.06,[s*.407,.79,.902]), .7);
+    add("metalYellow", bevelBox(.122,.061,.065,[s*.407,.79,.929],.011), [1.7,.84,.26]);
+  }
+  const lamp = (r: number,d: number) => lathe([[0,0],[r,0],[r*.93,d*.55],[r*.6,d],[0,d]],far ? 9 : 18)
+    .rotateX(Math.PI / 2).translate(0,.824,1.018);
+  add("rubber", lamp(.116,.034), .7);
+  add("wallGrey", lamp(.104,.055), 2.6);
+  add("wallWhite", lamp(.089,.064), 1.55);
+  add("rubber", bar([-.024,.976,.853],[.211,1.261,.733],.014), .52);
+  add("rubber", bar([.153,1.192,.765],[.277,1.338,.687],.018), .49);
+
+  // Stretched hood with a rounded brow and shallow low points between the steel bows.
+  const hood = skin(level, [
+    [-1292,1482,1542,479,1512,469],[-1241,1468,1631,573,1548,559],
+    [-1143,1465,1681,624,1559,617],[-935,1458,1684,631,1561,622],
+    [-714,1454,1697,626,1560,622],[-483,1450,1691,625,1551,615],
+    [-239,1444,1700,614,1559,612],[-27,1452,1689,598,1548,595],
+    [167,1467,1684,567,1541,560],[365,1492,1655,534,1545,523],
+    [508,1510,1610,489,1546,475],[580,1552,1587,244,1562,229],
+  ]);
+  add("rubber", paint(hood,(x,y,z) => .96 + .12*Math.sin(z*25+x*8)*Math.sin(z*10-y*4)), canvas);
+  const backLow: Point3[] = [[-.57,.809,-1.272],[-.389,.819,-1.309],[.389,.819,-1.309],[.57,.809,-1.272]];
+  const backTop: Point3[] = [[-.588,1.49,-1.183],[-.39,1.552,-1.249],[.39,1.552,-1.249],[.588,1.49,-1.183]];
+  const rearRow = (y: number) => backLow.map(([x,b,z],i): Point3 => [x+(backTop[i][0]-x)*y,b+(backTop[i][1]-b)*y,z+(backTop[i][2]-z)*y]);
+  const rearPanel = [backLow,rearRow(.45),rearRow(.825),backTop];
+  add("rubber", panels(rearPanel, false, (r,c) => r !== 1 || c !== 1), canvas);
+  glaze(panels(rearPanel, false, (r,c) => r === 1 && c === 1));
+  for (const s of [-1,1]) {
+    const side = [
+      [[s*.572,.82,-1.277],[s*.629,1.445,-1.166],[s*.622,1.514,-1.165]],
+      [[s*.64,.822,-.95],[s*.626,1.419,-.95],[s*.631,1.527,-.935]],
+      [[s*.639,.81,-.708],[s*.622,1.414,-.726],[s*.628,1.529,-.714]],
+      [[s*.61,.77,-.57],[s*.616,1.408,-.605],[s*.625,1.53,-.592]],
+    ] satisfies Point3[][];
+    add("rubber", panels(side,s>0), canvas);
+    add("paint", line([[s*.563,.787,-1.275],[s*.621,.798,-1.143],[s*.627,.793,-.916],[s*.623,.774,-.61],[s*.592,.728,-.362]],.045,far), yellow);
+    add("metalDark", bar([s*.615,.326,-.364],[s*.524,.335,.707],.052), 1.35);
+    add("metalDark", bar([s*.581,.354,-.304],[s*.583,1.465,-.381],.033), .95);
+    add("rubber", line([[s*.626,1.445,-.641],[s*.619,1.454,-.431],[s*.603,1.454,-.132],[s*.575,1.467,.13],[s*.548,1.491,.339]], .078, far), 1.04);
+    if (!far) {
+      add("wallGrey", line([[s*.626,1.469,-.657],[s*.621,1.47,-.432],[s*.608,1.472,-.132],[s*.58,1.484,.13],[s*.549,1.513,.348]],.009,false), .61);
+      for (const [x,z] of [[.617,-.492],[.591,.035],[.554,.277]]) {
+        add("rubber", box(.086,.015,.038,[s*x,1.495,z]), .62);
+        add("rubber", box(.016,.089,.038,[s*(x+.029),1.452,z]), .55);
+      }
+      const hem = side.map(([p]) => [p[0] + s*.01,p[1]+.02,p[2]] as Point3);
+      add("rubber", line(hem,.017,false), 1.4);
+    }
+    add("metalDark", bar([s*.43,.837,-.572],[s*.49,1.08,-.692],.023), 1.5);
+  }
+  if (!far) for (const z of [-.923,-.23,.319]) {
+    const w = z < 0 ? .614 : .53, y = z < 0 ? 1.689 : 1.662;
+    add("rubber", line([[-w,1.548,z],[-w*.82,y-.033,z],[-w*.45,y-.005,z],[0,y+.006,z],
+      [w*.45,y-.005,z],[w*.82,y-.033,z],[w,1.548,z]],.011,false),1.24);
+  }
+  add("rubber", bevelBox(1.084,.102,.43,[0,.664,-.904],.042), [1.26,.82,.56]);
+  add("rubber", bevelBox(1.044,.341,.115,[0,.863,-1.083],.044), [1.1,.74,.51]);
+  add("metalDark", box(.962,.263,.33,[0,.482,-.9]), 1.02);
+  add("rubber", bevelBox(.429,.089,.34,[0,.673,.108],.031), 1.21);
+  add("rubber", bevelBox(.447,.159,.083,[0,.738,-.056],.026), 1.15);
+  add("metalDark", bar([0,.371,.639],[0,.959,.508],.044), 1.24);
+  add("metalDark", line([[-.275,.953,.417],[0,.977,.534],[.275,.953,.417]],.031,far), 1.54);
+  add("rubber", bevelBox(.118,.104,.104,[-.312,1.038,.615],.012), .84);
+  add("trimRed", box(.074,.027,.012,[-.312,1.063,.554]), 2.8);
+  if (!far) {
+    add("wallWhite", box(.095,.037,.011,[-.312,1.017,.553]), .48);
+    for (const x of [-.376,-.283,-.19,.19,.283,.376]) {
+      add("rubber", box(.011,.014,.65,[x,.383,.145]), .55);
+    }
+  }
+}
 export function createVehicles(ctx: Context): Part {
   const rand = random(61);
   const object = new Group();
   const colliders: Collider[] = [];
 
   const batch = new Batch();
-  autoBody(batch, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   batch.add("contact", contact(2, 3.3), 1, matrix([autorickshaw.x, autorickshaw.y ?? 0, autorickshaw.z], autorickshaw.yaw));
   for (const s of scooters) batch.add("contact", contact(0.95, 2.3), 1, matrix([s.x, s.y ?? 0, s.z], s.yaw));
   // Tight and dark where each tyre meets the ground.
@@ -124,3 +191,6 @@ export function createVehicles(ctx: Context): Part {
   }
   return { object, colliders };
 }
+
+
+

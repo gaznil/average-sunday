@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Context} from './types'
 import type {Floor} from './world'
 import type {Chase} from './chase'
-import type {Actor} from './body'
+import type {Actor,Rig} from './body'
 import {EDGE,type Controls,type Walker} from './player'
 import {contact,prepare} from '../world/street/kit'
 import {surfaceAt} from '../world/street/geo'
@@ -419,7 +419,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()
     if(ev.code==='KeyH'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase==='riding'&&mine) cue('horn',mine)})
 
-  function fitHat(body:Actor,h:T.Mesh,s:Scooter){
+  function fitHat(body:Rig,h:T.Mesh,s:Scooter){
     body.root.updateMatrixWorld(true)
     h.quaternion.copy(body.root.quaternion).multiply(q.setFromEuler(e.set(0,0,-s.lean*LEVEL,'YXZ')))
     body.head.getWorldPosition(h.position).add(at.set(0,.058,.02).applyQuaternion(h.quaternion))
@@ -435,7 +435,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   })
   const grips=[new T.Matrix4(),new T.Matrix4()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
-  function sit(s:Scooter,dt:number,t:number,body=actor,rest=down,acceleration=push){
+  function sit(s:Scooter,dt:number,t:number,body:Rig=actor,rest=down,acceleration=push){
     relaxArms(body.root)
     if(body===actor) seat=t
     poseOf(s,seated)
@@ -498,7 +498,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       Object.assign(s,{x,y,z,yaw,steer,lean,pitch,v})
     },
     makeHat:()=>hat.clone(),
-    passenger(index:number,p:Pose,body:Actor,helmet:T.Mesh,dt:number){
+    passenger(index:number,p:Pose,body:Rig,helmet:T.Mesh,dt:number){
       const s=scooters[index]
       body.animate(dt,sit(s,dt,p.seat,body,Math.abs(p.v)<.7?1:0,0))
       helmet.visible=p.seat>.75

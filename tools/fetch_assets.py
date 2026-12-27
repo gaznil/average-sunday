@@ -33,7 +33,6 @@ font_dir = os.path.join(asset_root, 'fonts')
 os.makedirs(font_dir, exist_ok=True)
 
 for family, filename, local_name, target in [
-    ('manjari', 'Manjari-Regular.ttf', 'Manjari', 'Manjari-Regular.ttf'),
     ('baloochettan2', 'BalooChettan2%5Bwght%5D.ttf', 'BalooChettan2', 'BalooChettan2.ttf'),
     ('barlowcondensed', 'BarlowCondensed-Bold.ttf', 'BarlowCondensed', 'BarlowCondensed.ttf'),
 ]:

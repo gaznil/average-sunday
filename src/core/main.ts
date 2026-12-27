@@ -96,23 +96,29 @@ async function start(){
   }
   setCamera(params.cam)
   await look.prepare()
+  /** For arriving and for the tests: stand somewhere at once. False if there is no ground or no room. */
+  function place(x:number,z:number,heading=180){
+    const under=floor(x,1,z)
+    if(riding.phase!=='foot'||!under||under.y>.3) return false
+    const old=player.p.clone()
+    player.place(x,under.y,z,T.MathUtils.degToRad(heading))
+    const taken=world.intersectionWithShape({x,y:under.y+1,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.7,.35),undefined,undefined,player.body)
+    if(taken){player.place(old.x,old.y,old.z);return false}
+    input.look.heading=T.MathUtils.degToRad(heading)
+    return true
+  }
   Object.assign(state,{setCamera,spots:Object.keys(spots),stubLook:!Object.keys(looks).length,stubStreet:!Object.keys(streets).length,
     walk(seconds:number,heading:number){
       setCamera(null)
       angle=T.MathUtils.degToRad(heading)
       remaining=seconds
     },
-    /** For the tests: stand somewhere at once. False if there is no ground or no room. */
-    place(x:number,z:number,heading=180){
-      const under=floor(x,1,z)
-      if(riding.phase!=='foot'||!under||under.y>.3) return false
-      const old=player.p.clone()
-      player.place(x,under.y,z,T.MathUtils.degToRad(heading))
-      const taken=world.intersectionWithShape({x,y:under.y+1,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.7,.35),undefined,undefined,player.body)
-      if(taken){player.place(old.x,old.y,old.z);return false}
-      input.look.heading=T.MathUtils.degToRad(heading)
-      return true
-    }})
+    place})
+  // Online everybody arrives here: spread them out, so that nobody stands inside somebody else.
+  if(!import.meta.env.DEV) for(let i=0;i<6;i++){
+    const a=Math.random()*Math.PI*2,r=.8+Math.random()*2.2
+    if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
+  }
   // Kept out of the state, which the tests read as plain data.
   Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false

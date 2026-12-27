@@ -10,7 +10,8 @@ if (typeof document !== "undefined") {
     new FontFace("Baloo Chettan 2", "url(/assets/fonts/BalooChettan2.ttf)", { weight: "400 800" }),
     new FontFace("Barlow Condensed", "url(/assets/fonts/BarlowCondensed.ttf)", { weight: "700" }),
   ];
-  await Promise.all(fonts.map(async font => document.fonts.add(await font.load())));
+  // A font that fails to load must not stop the game: the plain fallback is drawn.
+  await Promise.allSettled(fonts.map(async font => document.fonts.add(await font.load())));
 }
 
 const prefixes = ["Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",

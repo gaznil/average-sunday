@@ -14,6 +14,8 @@ Add a row **before** committing any outside asset. No row, no merge.
 | Sky: belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest | [Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) | CC0 | 1K |
 | Sky: evening_road_01_puresky | Jarod Guest, Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/evening_road_01_puresky) | CC0 | 1K |
 | Sky: kloofendal_overcast_puresky | Greg Zaal | [Poly Haven](https://polyhaven.com/a/kloofendal_overcast_puresky) | CC0 | 1K |
+| Font: Baloo Chettan 2 (shop signs, English and Malayalam) | The Baloo 2 Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/baloochettan2) | SIL OFL 1.1 | None; licence text beside the file |
+| Font: Barlow Condensed Bold (shop signs) | The Barlow Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | SIL OFL 1.1 | None; licence text beside the file |
 
 ## Sounds
 Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut to a short part, mixed to mono, 60 Hz high-pass, levelled, saved as 56 kbps MP3.

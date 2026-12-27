@@ -15,6 +15,16 @@ One batch per gate: brief (one page per lane), shared hooks committed first, lan
 a plain review. pstack is the same loop as ours with more steps, made for code reviews. Pocock's version needs a ticket tracker. The Karpathy rules are already in how we work. Nothing was installed. Taken over: commit the shared hooks before the
 lanes start, so that no lane waits, and one command for all checks. Look again only if a gate takes clearly longer than it should.
 
+## GitHub
+Ordered by the owner on 27 December 2026: part of the work, never a brake on it.
+- One branch and one pull request per batch. `main` always holds the last version the owner approved.
+- Commit after every passing check and push at once. A crash or a full disk then costs minutes, not days.
+- [check.yml](../.github/workflows/check.yml) runs types, build, map, street, buildings and traffic on GitHub's machines, side by side, on every push to a pull request. Nobody waits for it: go on building and look before merging.
+- Checks that need the graphics chip or the downloaded people stay on the laptop: `node tools/check-all.mjs sound online play speed`, and `node tools/people/check.mjs`.
+- Merge when the owner has said yes to the batch and the checks are green. Then the next batch starts from `main`.
+- Lanes keep their local worktrees; only the joined batch branch is pushed. No issues, boards, or review rounds on top: the brief is the ticket and the judge is the review.
+- Before each push: no keys, private paths, names of clients, or pictures from Google in the difference.
+
 ## Who does what
 Astra and Claude are equal leads. Each decides in its own area. When they disagree, measure it in the game: the number wins.
 

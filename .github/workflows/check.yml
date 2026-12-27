@@ -1,0 +1,32 @@
+# The checks that need no graphics chip. The others (people, sound, online, play, speed) run on the owner's laptop: node tools/check-all.mjs
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: types, run: npx tsc --noEmit }
+          - { name: build, run: npx vite build }
+          - { name: map, run: node tools/map/check.mjs }
+          - { name: street, run: node tools/street/check.mjs }
+          - { name: buildings, run: node tools/buildings/check.mjs }
+          - { name: traffic, run: node tools/traffic/check.mjs }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: ${{ matrix.run }}

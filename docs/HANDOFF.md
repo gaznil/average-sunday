@@ -83,7 +83,7 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 
 **To show online play:** `npx vite build`, then `npx wrangler dev --local --ip 127.0.0.1 --port 5195`, and open http://127.0.0.1:5195 in two windows, one of them private (the same browser profile counts as one person). `vite` alone always plays solo.
 
-To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Pushed once on 27 December 2026 with the owner's yes; every later push needs a new yes.
+To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Pushing to GitHub is part of the work since the evening of 27 December 2026 (the owner's order): see "GitHub" in [WORKFLOW.md](WORKFLOW.md). Going live still needs its own yes.
 
 **How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
 run all checks once, show one result. Do not stop to fix or ask about each remark.

@@ -62,7 +62,8 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
 2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Two lanes run beside it,
    both ordered by the owner: premium sound and real shop names ([ROADMAP.md](ROADMAP.md)). Putting anything online needs the owner's yes.
-3. The owner's wishes are in [IDEAS.md](IDEAS.md), open points at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
+3. Write a one-page plan for the Christmas party and the festival calendar, with the research listed in [IDEAS.md](IDEAS.md). A plan only: it must not hold up Gate 5.
+4. The owner's wishes are in [IDEAS.md](IDEAS.md), open points at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
 
 To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Local commits are not pushed; pushing needs a yes.
 

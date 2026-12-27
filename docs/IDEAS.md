@@ -23,6 +23,17 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - Meet and party with other players, shop, buy things, go everywhere.
 - + Money from small jobs, food and tea that you really order, a home, clothes, a phone in the game, time of day, seasons, festivals such as Theyyam and Onam.
 
+## Festivals: celebrate every one, or most, of Kerala's
+- **Christmas first** (the owner, 27 December 2026, because it is the season). A party on the Police Maidan near the stadium, close to Caltex: a staged snowy place, DJ night,
+  people partying, and a rush on the roads around it because of the party. + Paper stars on shops and houses, a crib, carol singers, cake at the bakery, food stalls,
+  parking chaos, police guiding traffic, music that grows louder as you ride closer.
+  The map data has "Police Ground" about 300 m in a straight line from the circle, outside the 150 m we have built, so the road there has to be built too.
+- + Then through the year: New Year, Theyyam season, Vishu, Eid, Onam, temple festivals. The game follows the real calendar, and the town changes with it.
+- + One festival kit to reuse: lights, stage, crowd, stalls, music, traffic rush. Each festival then needs only its own dress.
+- Music: only with a clear licence, never a known song without one.
+- **Research to plan in a new chat, not done yet:** what really happens in Kannur at Christmas and through the year (local news, event pages), what the Police Maidan looks like
+  on such a night, and the dates. Learn from news, copy no photos or text. Verify each fact before it is built.
+
 ## Quality
 - The standard is the best open-world games, such as GTA 6: learn from how they solve camera, crowds, driving, sound and small reactions. Never copy their content.
 - It must still run in a browser on the owner's laptop. Something that cannot be done at full quality waits.

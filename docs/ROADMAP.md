@@ -25,6 +25,7 @@ Asked for by the owner on 27 December 2026. It must not delay the plan.
 ## After step 6
 1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.
 2. More to do there, from [IDEAS.md](IDEAS.md). Suggested first: people who react and talk with a closer camera, first-person view, then car and bus, then shops.
+   The first festival is the Christmas party on the Police Maidan. Plan it, with its research, right after the workflow check, as a brief only; building it waits for its turn.
 3. Then enlarge, one area at a time, at the same quality, towards full Kerala.
 
 ## Later

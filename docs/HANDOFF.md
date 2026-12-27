@@ -6,7 +6,8 @@ as close to the exact real place as we can get. Target: playable by the morning 
 ## Night of 28 December 2026: the live state (whoever leads reads this first)
 
 **Goal, unchanged:** by the morning the owner opens a full Caltex junction on this laptop, at least as good as [the rival's game](RIVAL-GAME.md). Plan: [brief 18](briefs/18-night.md), [brief 19](briefs/19-hotel.md) (hotel), [brief 20](briefs/20-real-fronts.md) (building fronts).
-**Lead:** Claude joins and checks, Codex builds. If Claude's allowance is used up, Astra leads from this section alone. The owner is asleep: ask nothing, decide and note it here.
+**Lead:** Claude joins and checks, Codex builds. If this chat stops, any agent can lead from this section alone: Claude on another account, Codex (Astra, Sol), Gemini in Antigravity, Cursor or another tool. Only one lead at a time: `git pull`, read the last commits and `log/*.started` first. The owner is asleep: ask nothing, decide and note it here.
+**Without Codex:** the unfinished work is in the branches, not in the conversations. Open the job's branch, read its lane in brief 18 (hotel 19, fronts 20) and `git diff realism-1...HEAD`, then go on. On another computer: clone, `npm i`, then the download scripts under "Fresh computer" below.
 **Going live needs the owner's own yes in the morning.** So do merging to `main`, force-push, deleting anything, and paid credits.
 
 ### Done: joined on `realism-1` and pushed

@@ -44,7 +44,7 @@ const STYLE = `
 #touch-actions button[data-action="horn"]{grid-column:2;grid-row:2}
 
 /* Keep existing HUD clear of the thumb stick and action buttons on phones. */
-body.sunday-touch #keys{top:68px;bottom:auto;font-size:13px;padding:7px 14px}
+body.sunday-touch :is(#keys,#calm,#social [data-key=KeyH]){display:none!important}
 body.sunday-touch #meter{top:66px;right:max(14px,env(safe-area-inset-right));bottom:auto;left:auto;width:88px;height:88px}
 body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px;opacity:.75}
 

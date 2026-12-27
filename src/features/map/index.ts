@@ -4,6 +4,9 @@ import type { Feature, Game, Live } from '../../core/feature.ts'
 import { loadMapModel, locationAt, type MapPlace, type PoiKind } from './data.ts'
 import { drawStaticMap, MAP_CSS, MAP_EXTENT, PX_PER_M, worldToCanvasX, worldToCanvasY } from './render.ts'
 import { createView } from './view.ts'
+import { walkIns } from '../../world/buildings/shells.ts'
+import { SHOP_NAMES } from '../../world/buildings/names.ts'
+import { map as streetMap } from '../../world/street/geo.ts'
 
 const STYLE = `
 #map-hud{position:fixed;left:22px;bottom:22px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:10px;
@@ -50,6 +53,7 @@ const STYLE = `
 .map-poi.food{background:#ffb02e;color:#14110e}
 .map-poi.bus{background:#4db8e8;color:#0a1c26}
 .map-poi.bank{background:#4ec98b;color:#0a2216}
+.map-poi.tea{background:#ffb02e;color:#14110e;border:1.5px solid #fff;box-shadow:0 0 0 2px #ffb02e7a,0 1px 5px #000c;z-index:4}
 .map-scooter{width:10px;height:10px;border-radius:50%;background:#ffb02e;border:2px solid #14110e;
   box-shadow:0 0 0 2px #ffb02e55,0 1px 4px #000b;z-index:2}
 .map-other{width:11px;height:11px;border-radius:50%;background:#7ce4ff;border:2px solid #14110e;
@@ -66,6 +70,7 @@ const STYLE = `
   color:#ffffffeb;font:600 11px/1.2 system-ui;border:1px solid #ffffff1c;
   transform:translate(-50%,-125%) scale(var(--inv-zoom));transform-origin:50% 100%;text-shadow:0 1px 2px #000}
 .map-lbl.major{background:#14110eed;color:#fff;font-weight:700;font-size:12px;border-color:#ffb02e44}
+.map-lbl.tea{background:#14110ef5;color:#ffb02e;font-weight:700;font-size:12px;border-color:#ffb02e88}
 .map-lbl.road{background:#14110ef0;color:#ffb02e;font:700 11px/1.2 system-ui;border:1px solid #ffb02e66;
   transform:translate(-50%,-50%) scale(var(--inv-zoom));transform-origin:50% 50%}
 
@@ -111,6 +116,7 @@ const POI_SVG: Record<PoiKind, string> = {
   bus: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h8a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 1-1 1.4V14h-1.6v-1H4.6v1H3v-1.1A1.5 1.5 0 0 1 2 11.5V4a2 2 0 0 1 2-2Zm0 2v4h8V4H4Zm1.5 6a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>',
   bank: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2 2 5.2V6.5h12V5.2L8 2ZM3.2 7.5V12H2v1.5h12V12h-1.2V7.5h-1.5V12H9.6V7.5H8.2V12H6.4V7.5H4.7V12H3.2V7.5Z"/></svg>',
 }
+const TEA_SVG = '<svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 6h7.5v3.8a3.2 3.2 0 0 1-3.2 3.2H6.2A3.2 3.2 0 0 1 3 9.8V6Zm7.5 1h1.3a1.7 1.7 0 0 1 0 3.4h-1.3V9.1h1.2a.5.5 0 0 0 0-1h-1.2V7Z"/><path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" d="M5.2 2.4c.5.7.5 1.4 0 2.1M8.2 2.4c.5.7.5 1.4 0 2.1"/></svg>'
 
 const ARROW_MINI = '<svg viewBox="0 0 68 68" aria-hidden="true"><defs><radialGradient id="map-cone-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="65%" stop-color="#fff" stop-opacity=".14"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M34 34 15 6a34 34 0 0 1 38 0Z" fill="url(#map-cone-grad)"/><path d="M34 22 42 40 34 36.2 26 40Z" fill="#ffffff" stroke="#14110e" stroke-width="2.1" stroke-linejoin="round"/></svg>'
 const ARROW_BIG = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 25 26 16 21.4 7 26Z" fill="#ffffff" stroke="#14110e" stroke-width="2.4" stroke-linejoin="round"/></svg>'
@@ -163,10 +169,26 @@ function createMapFeature(game: Game): Live {
   }
   ensureCanvas()
 
+  // Walk-in tea shop markers from registered walk-ins (zero per-frame work).
+  const walkInShops: { id: number; name: string; x: number; z: number }[] = []
+  for (const [buildingId, wallIdx] of walkIns) {
+    const shop = SHOP_NAMES.find(s => s.wall[0] === buildingId)
+    const bld = streetMap.buildings.find(b => b.buildingId === buildingId)
+    const w = bld?.walls[wallIdx]
+    if (!w) continue
+    walkInShops.push({
+      id: buildingId,
+      name: shop?.name ?? 'Tea Shop',
+      x: (w.a.x + w.b.x) * 0.5,
+      z: (w.a.z + w.b.z) * 0.5,
+    })
+  }
+
   // Static POI icons positioned in world canvas pixels (upright via CSS variable --unrot)
   const poisLayer = document.createElement('div')
   poisLayer.id = 'map-pois'
   for (const poi of model.pois) {
+    if (poi.kind === 'food' && walkInShops.some(s => Math.hypot(s.x - poi.x, s.z - poi.z) < 6)) continue
     const el = document.createElement('span')
     el.className = `map-poi ${poi.kind}`
     el.style.left = `${worldToCanvasX(poi.x).toFixed(2)}px`
@@ -176,6 +198,18 @@ function createMapFeature(game: Game): Live {
     el.setAttribute('aria-label', poi.name)
     poisLayer.append(el)
   }
+  walkInShops.forEach((shop, idx) => {
+    const el = document.createElement('span')
+    if (idx === 0) el.id = 'map-hotel'
+    el.className = 'map-poi tea'
+    el.dataset.walkin = String(shop.id)
+    el.style.left = `${worldToCanvasX(shop.x).toFixed(2)}px`
+    el.style.top = `${worldToCanvasY(shop.z).toFixed(2)}px`
+    el.innerHTML = TEA_SVG
+    el.title = `${shop.name} · Tea shop`
+    el.setAttribute('aria-label', `${shop.name} · Tea shop`)
+    poisLayer.append(el)
+  })
   worldEl.append(poisLayer)
 
   // Free scooter markers (created once, updated only when moved)
@@ -228,6 +262,16 @@ function createMapFeature(game: Game): Live {
     el.textContent = rl.text
     labelsLayer.append(el)
     reservedLabels.push({ x: rl.x, z: rl.z, text: rl.text })
+  }
+  for (const shop of walkInShops) {
+    const text = `${shop.name} · Tea`
+    const el = document.createElement('span')
+    el.className = 'map-lbl tea'
+    el.style.left = `${worldToCanvasX(shop.x).toFixed(2)}px`
+    el.style.top = `${worldToCanvasY(shop.z).toFixed(2)}px`
+    el.textContent = text
+    labelsLayer.append(el)
+    reservedLabels.push({ x: shop.x, z: shop.z, text })
   }
   const bigPlaceLabels = selectBigLabels(model.places, reservedLabels)
   for (const pl of bigPlaceLabels) {

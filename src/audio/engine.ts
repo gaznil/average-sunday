@@ -9,8 +9,13 @@ export const FILES:string[]=[...BEDS,'auto-pass','bus-pass','horn1','horn2','hor
 
 export interface Point { x:number, y:number, z:number }
 export type VehicleKind='auto'|'car'|'bus'|'scooter'
-/** One moving vehicle. `fresh` is set each frame it reports in. */
-export interface Vehicle { kind:VehicleKind, x:number, y:number, z:number, speed:number, fresh:boolean, age:number }
+/** One moving vehicle. `fresh` is set each frame it reports in. `gas` and `brake` (0 to 1) are known only for a scooter somebody rides. */
+export interface Vehicle { kind:VehicleKind, x:number, y:number, z:number, speed:number, gas?:number, brake?:number, fresh:boolean, age:number }
+/** Single sounds the game asks for. Without a place they sound right at the ear. */
+export type Cue='helmet'|'start'|'stop'|'stand-up'|'stand-down'|'bump'|'horn'|'tap'|'join'|'leave'
+export interface CueEvent { name:Cue, at?:Point, strength:number }
+/** Somebody else on foot, heard by their steps. */
+export interface Feet extends Point { moved:number, ground:SurfaceName }
 export interface Frame {
   /** Metres walked in this frame. */
   moved:number

@@ -12,6 +12,7 @@ import {surfaceAt} from '../world/street/geo'
 import {freeScooters} from '../world/street/placements'
 import {scooterParts} from '../world/street/vehicles'
 import {dress,helmet,LAMPS,lights,OWN,type Traffic} from '../world/traffic'
+import {cue} from '../audio'
 
 const TOP=11.5,GAS=3.1,BRAKE=6.5,BACK=1.2
 /** Distance between the axles, and from the middle to the rear one. */
@@ -111,7 +112,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   // ---- State.
   let phase:Phase='foot',mine:Scooter|null=null,clock=0,leaving=false,note='',noteFor=0
-  let engine=0,push=0,down=1,moved=0
+  let engine=0,push=0,down=1,moved=0,jolt=0
+  const pedals={gas:0,brake:0}
   /** The last place where the scooter stood free and there was room to get off. */
   let safe:{x:number,y:number,z:number,yaw:number,spot:{x:number,y:number,z:number}}|null=null,sure=0
   function back(s:Scooter){
@@ -187,6 +189,10 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function ground(s:Scooter,dt:number){
     const fx=Math.sin(s.yaw)*BASE/2,fz=Math.cos(s.yaw)*BASE/2
     const a=floor(s.x+fx,s.y+.4,s.z+fz)?.y??s.y,b=floor(s.x-fx,s.y+.4,s.z-fz)?.y??s.y
+    // A kerb under one of the wheels.
+    const step=Math.abs((a+b)/2-s.y)
+    jolt-=dt
+    if(step>.035&&jolt<=0&&Math.abs(s.v)>.4){cue('bump',s,Math.min(1,step*5+Math.abs(s.v)*.08));jolt=.22}
     s.y=T.MathUtils.damp(s.y,(a+b)/2,22,dt)
     s.pitch=T.MathUtils.damp(s.pitch,-Math.atan2(a-b,BASE)+T.MathUtils.clamp(-push*.006,-.03,.04),16,dt)
   }
@@ -194,6 +200,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function drive(s:Scooter,dt:number){
     const gas=leaving?0:Math.max(0,input.forward),back=leaving?0:Math.max(0,-input.forward)
     const brake=leaving||input.down('Space')
+    pedals.gas=gas;pedals.brake=Math.abs(s.v)>.3&&(brake||back&&s.v>0)?1:0
     unstick(s)
     const before=s.v,most=Math.min(.62,Math.atan(BASE*GRIP/Math.max(.01,s.v*s.v)))
     // The bar turns more slowly at speed. Right is a smaller yaw.
@@ -254,6 +261,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     mine=s;sure=0;
     safe={x:s.x,y:s.y,z:s.z,yaw:s.yaw,spot:{x:me.p.x,y:me.p.y,z:me.p.z}}
     phase='on';clock=0;leaving=false;push=0;down=1
+    cue('helmet');cue('stand-up',s);cue('start',s)
     s.v=0
     me.body.setEnabled(false)
     from.copy(actor.root.position)
@@ -266,6 +274,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     if(!spot){say('No room to get off here');leaving=false;return false}
     phase='off';clock=0;leaving=false
     s.v=0;s.left=0
+    pedals.gas=pedals.brake=0
+    cue('stop',s);cue('stand-down',s)
     s.boxed=[1,-1].every(way=>{
       const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:Math.sin(s.yaw)*way,y:0,z:Math.cos(s.yaw)*way},slim,0,1.5,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
       return !!hit
@@ -282,7 +292,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       if(scooter&&range<REACH) mount(scooter)
     }else if(phase==='riding') leaving=!leaving
   }
-  window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()})
+  window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()
+    if(ev.code==='KeyH'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase==='riding'&&mine) cue('horn',mine)})
 
   const grips=[new T.Vector3(),new T.Vector3()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
@@ -303,6 +314,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   return {
     scooters,use,
+    /** Throttle and brake, 0 to 1, for the engine sound. */
+    pedals,
     get phase(){return phase},get mine(){return mine},get moved(){return moved},get engine(){return engine},
     get note(){return noteFor>0?note:''},
     /** On foot: the free scooter in reach, and how far the nearest one is. */

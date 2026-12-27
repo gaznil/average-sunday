@@ -6,7 +6,7 @@ declare const WebSocketPair:typeof CF.WebSocketPair
 declare const WebSocketRequestResponsePair:typeof CF.WebSocketRequestResponsePair
 declare const Response:typeof CF.Response
 type Socket=CF.WebSocket
-type Env={ROOMS:CF.DurableObjectNamespace}
+type Env={ROOMS:CF.DurableObjectNamespace;/** For the tests: how long a left scooter stays, in ms. */LEFT_MS?:string}
 const day=86400000
 const local=(host:string)=>['localhost','127.0.0.1','[::1]'].includes(host)
 const registry=(env:Env)=>env.ROOMS.getByName('safety')
@@ -40,6 +40,7 @@ interface Session {
   hidden:string[];links:string[];time:number;credit:number;bad:number;at:number;metres:number;direct:boolean
 }
 const point=({x,y,z,yaw}:Point)=>({x,y,z,yaw})
+const home=freeScooters.map(p=>point({...p,y:p.y??0}))
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 const visible=(a:Session,b:Session)=>a!==b&&!a.hidden.includes(b.id)&&!b.hidden.includes(a.id)
 function send(ws:Socket,msg:Reply){
@@ -56,11 +57,15 @@ function valid(p:Pose){
 export class Room {
   private members=new Map<Socket,Session>()
   private parked:Point[]
+  private since:number[]
+  private tidying=false
   private pending=false
   constructor(private ctx:CF.DurableObjectState,private env:Env){
     for(const ws of ctx.getWebSockets()) this.members.set(ws,ws.deserializeAttachment())
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))
-    this.parked=ctx.storage.kv.get<Point[]>('parked')??freeScooters.map(p=>point({...p,y:p.y??0}))
+    this.parked=ctx.storage.kv.get<Point[]>('parked')??[...home]
+    this.since=home.map(()=>Date.now())
+    if(this.members.size) this.tidy()
     if(ctx.id.name==='safety'){
       ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS blocks(a TEXT,b TEXT,PRIMARY KEY(a,b));
         CREATE TABLE IF NOT EXISTS reports(a TEXT,b TEXT,reason TEXT,t INTEGER);
@@ -143,7 +148,27 @@ export class Room {
     if(m.bike<0) return
     if(m.pose&&m.pose.phase!=='foot') this.parked[m.bike]=point(m.pose)
     this.ctx.storage.kv.put('parked',this.parked)
+    this.since[m.bike]=Date.now()
     m.bike=-1
+    this.tidy()
+  }
+  /** A scooter left somewhere goes back to its stand once nobody is near: on the road it would hold up the traffic, and there are only three. */
+  private tidy(){
+    const away=(i:number)=>distance(this.parked[i],home[i])>1
+    if(this.tidying||!home.some((_,i)=>away(i))) return
+    const stay=Number(this.env.LEFT_MS)||45000
+    this.tidying=true
+    setTimeout(()=>{
+      this.tidying=false
+      const all=[...this.members.values()],near=(p:Point,r:number)=>all.some(m=>m.pose&&distance(m.pose,p)<r)
+      let moved=false
+      for(const i of home.keys()){
+        if(!away(i)||all.some(m=>m.bike===i)||(all.length&&(Date.now()-this.since[i]<stay||near(this.parked[i],12)||near(home[i],2)))) continue
+        this.parked[i]=home[i];moved=true
+      }
+      if(moved){this.ctx.storage.kv.put('parked',this.parked);this.schedule()}
+      this.tidy()
+    },stay/3)
   }
   private leave(ws:Socket,code:number){
     const m=this.members.get(ws)

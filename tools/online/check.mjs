@@ -17,7 +17,7 @@ function run(args){
 }
 async function start(){
   worker=run([program('wrangler','bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port','5195',
-    '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--show-interactive-dev-session=false'])
+    '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--var','LEFT_MS:3000','--show-interactive-dev-session=false'])
   for(let i=0;i<120&&worker.exitCode===null;i++){
     if(await fetch(origin,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)) return
     await wait(200)
@@ -27,7 +27,8 @@ async function start(){
 async function stop(){
   if(!worker||worker.exitCode!==null) return
   const done=once(worker,'exit')
-  if(win) execFileSync('taskkill',['/PID',String(worker.pid),'/T','/F'],{windowsHide:true})
+  // A child that has already ended makes taskkill complain; the exit below is what counts.
+  if(win) try{execFileSync('taskkill',['/PID',String(worker.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'})}catch{}
   else process.kill(-worker.pid,'SIGTERM')
   await done
   worker=null

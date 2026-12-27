@@ -277,6 +277,13 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const side=(me.p.x-s.x)*Math.cos(s.yaw)-(me.p.z-s.z)*Math.sin(s.yaw)<0?-1:1
     via.set(s.x+Math.cos(s.yaw)*side*.62,s.y+.12,s.z-Math.sin(s.yaw)*side*.62)
   }
+  /** Far enough away, or out of the picture, for a left scooter to go home. */
+  function gone(s:Scooter){
+    const d=Math.hypot(s.x-me.p.x,s.z-me.p.z)
+    if(d>30||d<10) return d>30
+    at.set(s.x,s.y+.6,s.z).project(ctx.camera)
+    return s.left>40||at.z>1||Math.abs(at.x)>1.15||Math.abs(at.y)>1.15
+  }
   function dismount(s:Scooter){
     const spot=footing(s)??(back(s)?footing(s)??safe!.spot:null)
     if(!spot){say('No room to get off here');leaving=false;return false}
@@ -398,10 +405,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     /** Runs instead of walking while somebody is on a scooter. */
     update(dt:number){
       noteFor-=dt
-      // A scooter left on the road, or in a corner with no way out, goes back to its place once nobody is near. Traffic would wait behind it for ever.
+      // A scooter left on the road, or in a corner with no way out, goes back to its place: unseen after 20 s, in sight from 10 m off after 40 s.
+      // Traffic would wait behind it for ever. Online the room does this.
       for(const s of scooters) if(!request&&s!==mine){
         s.left+=dt
-        if(s.left>20&&(s.boxed||surfaceAt(s.x,s.z)==='asphalt')&&Math.hypot(s.x-me.p.x,s.z-me.p.z)>30&&Math.hypot(s.home.x-me.p.x,s.home.z-me.p.z)>8){
+        if(s.left>20&&(s.boxed||surfaceAt(s.x,s.z)==='asphalt')&&gone(s)&&Math.hypot(s.home.x-me.p.x,s.home.z-me.p.z)>8){
           Object.assign(s,s.home,{lean:.08,steer:.25,pitch:0,v:0,boxed:false})
           settle(s)
         }

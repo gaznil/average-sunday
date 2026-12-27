@@ -14,7 +14,8 @@ Steps 1 to 4 are done and approved by the owner (step 4 on 27 December 2026). A 
 | 6 | Live | Opens from the public address on a computer and a phone. The phone needs touch controls, which do not exist yet |
 
 ## Now
-Step 5 is built and passes its checks on the owner's laptop (27 December 2026); the owner's verdict is open. What step 6 needs is in [HANDOFF.md](HANDOFF.md). The workflow check is done: we keep our own, see [WORKFLOW.md](WORKFLOW.md).
+Step 5 works and passes its checks on the owner's laptop, but the owner did not approve it (27 December 2026): the quality is too weak to go live. Now: a **quality batch** (riding, movement, motion blur, picture) against the owner's
+reference videos, described in [HANDOFF.md](HANDOFF.md). Step 6 waits for it. The workflow check is done: we keep our own, see [WORKFLOW.md](WORKFLOW.md).
 
 ## After step 6
 1. Compare the junction with the goal in [VISION.md](VISION.md), list what is not perfect yet, and fix it in batches, until the owner calls the place perfect.

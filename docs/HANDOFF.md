@@ -53,7 +53,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
     Getting on checks for walls at chest height only, so it works across a low barrier.
   - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. Kept by the owner's decision, see [MAP-DATA.md](MAP-DATA.md).
-- **Gate 5 built and joined on 27 December 2026, waiting for the owner's verdict.** Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks pass, only on this computer; nothing is online yet.
+- **Gate 5 built and joined on 27 December 2026. The owner's verdict: NOT approved, "this quality is weak", and it must not go live.** The functions stay; the quality comes first, see "Do next". Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks pass, only on this computer; nothing is online yet.
   - Online (`server/`, `src/online/`): two browsers see each other walk, ride and share the three scooters, and hear each other's voice by distance. Mute, block, report. If the server dies the game plays on alone and joins again later.
   - Scooters left behind go home (solo: unseen, or after 40 s from 10 m off; online: after 45 s with nobody within 12 m). One parked on the circle had jammed all traffic.
   - Sound: own engine that follows the throttle, traffic with separate engines, cues, tea stall, street echo. 11 new recordings, licence of each looked up at its source. **Nobody has listened yet**: measured only. The owner's ear decides.
@@ -66,12 +66,18 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. Get the owner's verdict on Gate 5 (sound above all, by ear). Collect it for the next batch, no single fixes.
-2. Gate 6, live. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:
+1. **Quality batch, before anything goes live** (ordered by the owner on 27 December 2026, in a new chat). Goal in the owner's words: beat the game in the reference video "in the bike riding, motion movements, motion blurs, and everything".
+   - The owner gave four videos (file names below, in the owner's Downloads folder; not in this repo). The first three show keywords that are said to make agents build better quality; the fourth shows a game somebody built, and that is the one to beat.
+     `5456v1sdmqpl82ebrf6v.mp4`, `bwbuxcvdz7aznb7zyopj.mp4`, `AQPEeiJN6H9BqiH9FAeOE43TeQIY2_qxxYM_TBGTURtJ1wk8rT8EdI3L_VehyBuPXIee.mp4`, then the game: `AQOZCy49GVJBAzGuNGoBaeSNGtVXgTN3IPuogHD_SKBIMtOj4Q9_d5vzqTcp_hK.mp4`.
+     **Nobody has watched them yet.** Start there: frame by frame, with numbers (camera, lean, blur, speed feeling, light), next to a recording of our own ride.
+   - The keywords are only a start: use own knowledge and research. The owner is open to another engine or system, or to improving this one. Check what limits us first; the engine was chosen by the [speed test](SPEED-TEST.md).
+   - Known so far: riding and movement feel weak, no motion blur, rider sits too far forward, shops and signs got 2/10 from the outside judge (list above). Any plan already here that fits is fine to use.
+   - Done when an independent judge, seeing both videos side by side, prefers ours for riding, movement and picture, at 30 frames a second or more on the owner's laptop, and the owner agrees.
+2. Not confirmed by the owner: the new sound. The verdict did not name it.
+3. Gate 6, live, only after 1. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:
    - Write the server part that fetches short-lived TURN passwords. It does not exist: a safety check stopped the builder, because it uses account credentials. Until then voice works on localhost only and the button says so elsewhere.
    - Make reports harder to abuse: one person with three browsers can have somebody removed for 24 hours, and a removed person can come back by clearing the browser.
    - Measure a full room (8 visible players) on the laptop. Touch controls for the phone.
-3. The look batch from the judge's list above, first item after going live ([ROADMAP.md](ROADMAP.md)).
 4. Festivals are planned in [FESTIVALS.md](FESTIVALS.md); not started. The owner's wishes are in [IDEAS.md](IDEAS.md). Do not start them unasked.
 
 **To show online play:** `npx vite build`, then `npx wrangler dev --local --ip 127.0.0.1 --port 5195`, and open http://127.0.0.1:5195 in two windows, one of them private (the same browser profile counts as one person). `vite` alone always plays solo.

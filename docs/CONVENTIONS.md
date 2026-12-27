@@ -68,6 +68,9 @@ A builder that needs another owner's file asks for the change and does not make 
 - `node tools/look-shot.mjs photo,corner "rain=1"`: pictures (needs `npx vite --port 5183`). `python tools/look-compare.py photo`:
   picture under the target.
 - `node tools/fps.mjs "" "mirror=0"`: quick start-up time and frame rate per setting. `node tools/measure.mjs --seconds 60`: the verdict.
+- `python tools/look-colours.py <picture>`: colours of sky, wall, road and grass beside the approved picture.
+- `node tools/startup.mjs`: where the first visit's loading time goes.
+- Check the battery before a speed test: below about 20% Windows caps every page at 30 fps.
 - `node tools/playtest.mjs`: walks, climbs the kerb, meets the wall, does a full lap.
 
 ## Camera spots

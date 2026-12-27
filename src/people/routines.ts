@@ -1,4 +1,5 @@
 import type {Zebra} from "../world/traffic/zebra.ts";
+import {gesture} from "./social.ts";
 import {groundAt,inBuilding} from "../world/street/geo.ts";
 import {byBuilding} from "../world/street/placements.ts";
 
@@ -13,6 +14,7 @@ export const bodies = [
 ] as const;
 
 interface Routine {
+  child?:boolean;
   id: string;
   body: number;
   height: number;
@@ -73,7 +75,7 @@ const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activ
   {id:"bus pavement walker 3", body:0, height:1.70, route:[[39,-34.17],[42.1,-34.7],[43.15,-34.8]], speed:.98, garment:"white"},
   {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.65)], speed:1.04, garment:"blue", crossing:true, phase:0, margin:.02},
   {id:"crossing family 2", body:8, height:1.62, route:[zebra(-.34,9),zebra(-.34,-4.1)], speed:1.04, crossing:true, phase:0, margin:.02},
-  {id:"crossing family 3", body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-4.45)], speed:1.04, garment:"kameez", crossing:true, phase:0, margin:.02},
+  {id:"crossing family 3", child:true, body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-4.45)], speed:1.04, garment:"kameez", crossing:true, phase:0, margin:.02},
 ];
 export const routines:readonly Routine[]=roster.map(r=>({ ...r, activities:r.activities??walk }));
 
@@ -105,7 +107,7 @@ export function createRoutines() {
     const direction=index%2 && !routine.crossing ? -1 : 1;
     const [u,v] = at(Math.max(0,Math.min(length,s+direction*.05)),0);
     const y = groundAt(x,z);
-    return {routine,index,length,at,s,x,z,y,side:0,direction,avoid:0,stepX:0,stepZ:0,
+    return {routine,index,length,at,s,x,z,y,gesture:gesture(),side:0,direction,avoid:0,stepX:0,stepZ:0,
       yaw:routine.face ?? Math.atan2(u-x,v-z), distance:0, pause:routine.crossing ? 2 : 0, going:false, turns:0, speed:0, clock:phase*YAW};
   });
 }
@@ -147,6 +149,7 @@ export function advance(people: Walker[], dt: number, player: Mover, zebra: Zebr
   for (const p of people) {
     p.clock += dt;
     p.distance = 0;
+    if(p.gesture.turn && !p.routine.crossing) continue;
     if (!p.length) {
       if (speed>.3 || p.stepX || p.stepZ || p.x!==p.routine.spot![0] || p.z!==p.routine.spot![1])
         stepAside(p,people,player,speed,dt);

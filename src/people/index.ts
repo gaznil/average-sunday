@@ -3,7 +3,7 @@ import type {Context} from "../core/types.ts";
 import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
-import {advance,createRoutines,type Mover} from "./routines.ts";
+import {advance,angleDelta,createRoutines,type Mover,type Walker} from "./routines.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
 export const drawLimit=26;
@@ -24,7 +24,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   const object=new T.Group();
   object.name="Junction people";
   const people=createRoutines();
-  const entries=people.map(person=>{
+  function makeEntry(person:Walker){
     const actor=models.make(person);
     const pose=createPose(actor,person);
     actor.root.name=person.routine.id+" rig";
@@ -33,8 +33,9 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     actor.mesh.matrixAutoUpdate=false;
     actor.mesh.visible=false;
     object.add(actor.mesh);
-    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false};
-  });
+    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false,turn:0,offset:0};
+  }
+  const entries=people.map(makeEntry);
   const patches=new T.InstancedMesh(contact(.91,.83),ctx.look.surface("contact"),people.length);
   patches.name="Pedestrian contacts";
   patches.count=0;
@@ -44,6 +45,15 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   const bounds=new T.Sphere(new T.Vector3(),1.28);
   const focus=ctx.camera;
   const candidates=entries.slice();
+  // A spare adult rig shares the crowd atlas, LOD budget and contact batch.
+  function makeDriver(){
+    const person=createRoutines()[12];
+    person.routine={...person.routine,id:"driver",body:3,garment:"blue"};
+    person.index=people.length;
+    const driver=makeEntry(person);
+    candidates.push(driver);
+    return driver;
+  }
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
   function update(dt:number,_time?:number) {
@@ -58,10 +68,22 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     focus.updateMatrixWorld();
     projection.multiplyMatrices(focus.projectionMatrix,focus.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection,focus.coordinateSystem,focus.reversedDepth);
-    for(const entry of entries) {
+    for(const entry of candidates) {
       const {actor,person}=entry;
-      actor.root.position.set(person.x,person.y-actor.sole,person.z);
-      actor.root.rotation.y=person.yaw;
+      const g=person.gesture;
+      if(person.index===people.length){
+        entry.distance=person.distance;
+        if(!g.turn){entry.on=false;entry.range=Infinity;actor.mesh.visible=false;continue;}
+      }
+      const dx=player.x-person.x,dz=player.z-person.z;
+      const face=g.turn?angleDelta(Math.atan2(dx,dz),person.yaw):0;
+      entry.turn+=angleDelta(face,entry.turn)*(1-Math.exp(-10*dt));
+      const yaw=person.yaw+entry.turn;
+      const old=entry.offset;
+      entry.offset=g.gather*Math.max(0,Math.min(3.1,Math.hypot(dx,dz)-.95))-g.back;
+      entry.distance+=Math.abs(entry.offset-old);
+      actor.root.position.set(person.x+Math.sin(yaw)*entry.offset,person.y-actor.sole+.16*g.fall,person.z+Math.cos(yaw)*entry.offset);
+      actor.root.rotation.set(-1.47*g.fall,yaw,.14*g.fall,"YXZ");
       entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
       entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
       actor.root.visible=actor.mesh.visible=false;
@@ -103,12 +125,12 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.mesh.matrix.copy(actor.root.matrixWorld);
       actor.mesh.matrixWorldNeedsUpdate=true;
       // Accumulate distance over skipped animation frames as well as their elapsed time.
-      matrix.makeTranslation(person.x,person.y+.012,person.z);
+      matrix.makeTranslation(actor.root.position.x,person.y+.012,actor.root.position.z);
       patches.setMatrixAt(patches.count++,matrix);
       triangles+=cost;
     }
     patches.visible=patches.count>0;
     patches.instanceMatrix.needsUpdate=true;
   }
-  return {object,update,entries};
+  return {object,update,entries,makeDriver};
 }

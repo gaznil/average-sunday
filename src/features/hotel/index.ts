@@ -6,9 +6,9 @@ import {map} from '../../world/street/geo'
 import {walkIns} from '../../world/buildings/shells'
 import {SHOP_NAMES} from '../../world/buildings/names'
 import {NOT_MIRRORED} from '../../look/light'
-import {move} from '../../world/street/kit'
+import {buildServed} from './served'
 import {textureBytes} from './art'
-import {kit,palette,steel,top} from './kit'
+import {kit,palette} from './kit'
 import {room} from './room'
 import {props,steam} from './props'
 import {people} from './people'
@@ -27,80 +27,7 @@ const hotel=new T.Group()
 let vapour:ReturnType<typeof steam>
 let materials:ReturnType<typeof palette>,fan:T.Group
 
-interface ServedProps {
-  group:T.Group
-  liquid:T.Mesh
-  liquidMat:T.MeshBasicMaterial
-  food:T.Mesh
-  pieceEnds:number[]
-  totalFoodVerts:number
-  setAppearance(color:string,hasFood:boolean):void
-  setProgress(level:number,bitesTaken:number,totalBites:number):void
-}
-
-let served:ServedProps
-
-// At most 4 draw calls total: clear glass (1), steel rims + plate (1), tea column (1), food bites (1).
-function buildServed(look:Parameters<typeof kit>[0],mats:ReturnType<typeof palette>):ServedProps{
-  const group=new T.Group()
-  group.name='Hotel served'
-  const gx=-.24,gz=-1.37,px=.02,pz=-1.37
-
-  const ware=kit(look,mats,true)
-  ware.turn([gx,top,gz],[[.026,0],[.03,.01],[.037,.115],[.034,.114],[.027,.011]],steel,'glass',16)
-  ware.rim([gx,top+.115,gz],.0357,.0013,'#daffff','metal',20)
-  ware.rim([gx,top+.005,gz],.028,.002,'#b6d7dd','metal',16)
-  ware.turn([px,top,pz],[[.001,0],[.078,.003],[.098,.018],[.099,.022],[.09,.021],[.075,.008],[0,.008]],steel,'metal',24)
-  ware.rim([px,top+.022,pz],.098,.0018,steel,'metal',24)
-  group.add(ware.build())
-
-  const liquidGeo=new T.CylinderGeometry(.0325,.0265,.084,18).translate(0,.042,0)
-  const liquidMat=new T.MeshBasicMaterial({color:'#b76330'})
-  const liquid=new T.Mesh(liquidGeo,liquidMat)
-  liquid.position.set(gx,top+.01,gz)
-  group.add(liquid)
-
-  const foodKit=kit(look,mats,true)
-  const pieceEnds:number[]=[]
-  let cum=0
-  const addPiece=(g:T.BufferGeometry,hex:string)=>{
-    cum+=g.index?g.index.count:g.attributes.position.count
-    foodKit.add(g,hex,'plain')
-    pieceEnds.push(cum)
-  }
-  addPiece(move(new T.SphereGeometry(1,12,7).scale(.052,.013,.021),[px-.032,top+.021,pz-.022],.35),'#f49a1e')
-  addPiece(move(new T.CylinderGeometry(.025,.027,.016,14).translate(0,.008,0),[px+.032,top+.01,pz-.015]),'#b85418')
-  addPiece(move(new T.SphereGeometry(1,12,7).scale(.048,.012,.02),[px-.018,top+.022,pz+.028],-.25),'#eba12b')
-  addPiece(move(new T.CylinderGeometry(.03,.032,.014,14).translate(0,.007,0),[px+.028,top+.01,pz+.026]),'#e6be78')
-  const foodGroup=foodKit.build()
-  const food=foodGroup.children[0] as T.Mesh
-  group.add(foodGroup)
-
-  const totalFoodVerts=food.geometry.attributes.position.count
-  return {
-    group,
-    liquid,
-    liquidMat,
-    food,
-    pieceEnds,
-    totalFoodVerts,
-    setAppearance(color:string,hasFood:boolean){
-      liquidMat.color.set(color)
-      food.visible=hasFood
-      food.geometry.setDrawRange(0,totalFoodVerts)
-      liquid.scale.set(1,1,1)
-    },
-    setProgress(level:number,bitesTaken:number,totalBites:number){
-      const clamped=T.MathUtils.clamp(level,.06,1)
-      const radial=.86+.14*clamped
-      liquid.scale.set(radial,clamped,radial)
-      if(!food.visible) return
-      const ratio=1-bitesTaken/Math.max(1,totalBites)
-      const left=Math.max(0,Math.ceil(ratio*pieceEnds.length))
-      food.geometry.setDrawRange(0,left>0?pieceEnds[left-1]:0)
-    },
-  }
-}
+let served:ReturnType<typeof buildServed>
 
 export default {
   build({look},parts){
@@ -115,7 +42,7 @@ export default {
     const colliders=room(fixed,blade)
     props(fixed)
     fan=blade.build();fan.position.set(0,2.3,-3.27)
-    served=buildServed(look,materials)
+    served=buildServed(()=>kit(look,materials,true))
     hotel.add(fixed.build(),fan,vapour.mesh,served.group)
     cameras(hotel)
     parts.push({object:hotel,colliders})
@@ -137,8 +64,7 @@ export default {
       if(servedMeshes.has(o)){servedDrawsAll++;servedTrianglesAll+=tris}
       else{baseDraws++;baseTriangles+=tris}
     })
-    served.group.visible=false
-
+    // Keep the meal batches visible through the initial shader preparation.
     const opening=new T.Box3(new T.Vector3(-1.63,0,-.12),new T.Vector3(1.63,2.16,.02)).applyMatrix4(hotel.matrixWorld)
     const view=new T.Frustum(),projection=new T.Matrix4()
 
@@ -193,6 +119,9 @@ export default {
     function openOrderMenu():void{
       if(!allowedIdle()||!nearCounter) return
       if(!machine.openMenu()) return
+      // Clear walking inertia even if E was pressed mid-stride.
+      const {x,y,z}=game.player.p
+      game.player.place(x,y,z)
       savedHeading=game.input.look.heading
       savedPitch=game.input.look.pitch
       game.input.holds.add('hotel')
@@ -217,7 +146,7 @@ export default {
       const res=machine.submit(purse)
       if(res.ok){
         visualGlassLevel=1
-        served.setAppearance(machine.drinkColor,machine.hasFood)
+        served.setAppearance(machine)
         served.group.visible=false
         cue('tap')
       }else if(res.reason==='short'){
@@ -229,7 +158,7 @@ export default {
     function doConsume():void{
       if(machine.stage!=='eating') return
       const res=machine.consume()
-      if(res.ok) cue('tap')
+      if(res.ok){served.sip();cue('tap')}
     }
 
     function doPay():void{
@@ -251,7 +180,7 @@ export default {
       machine.add(itemId,delta)
     }
 
-    const ui=createHotelUI({
+    const ui=createHotelUI(sign.name,{
       onPrompt(){
         if(activePrompt==='order') openOrderMenu()
         else if(activePrompt==='help') doHelp()
@@ -322,11 +251,6 @@ export default {
         const px=game.player.p.x-hotel.position.x,pz=game.player.p.z-hotel.position.z
         const pDistSq=px*px+pz*pz
 
-        // One-time 8 m hint when walking near the shop.
-        if(!hintShown&&!game.params.cam&&game.state.ready&&pDistSq<=64){
-          hintShown=true
-          hintTimer=5.5
-        }
         if(hintTimer>0) hintTimer=Math.max(0,hintTimer-dt)
         if(purseFlash>0) purseFlash=Math.max(0,purseFlash-dt)
         if(postSubTimer>0){
@@ -344,6 +268,13 @@ export default {
         }else{
           inShop=false;nearCounter=false;nearHelp=false
         }
+
+        // Only the pavement in front should trigger the invitation.
+        if(!hintShown&&pDistSq<=64&&visitor.z>.15&&allowedIdle()){
+          hintShown=true
+          hintTimer=4
+        }
+        if(inShop||!allowedIdle()||!playerClose)hintTimer=0
 
         // Safety guards: leaving the room, mounting a scooter, camera spot, or another modal never leaves the player stuck.
         if(machine.stage!=='idle'){
@@ -372,7 +303,8 @@ export default {
             const walkFov=game.camera.fov
             game.camera.position.lerp(seatPos,k)
             game.camera.quaternion.slerp(seatQuat,k)
-            const fov=T.MathUtils.lerp(walkFov,seatFov,k)
+            const tableFov=Math.min(70,seatFov*Math.max(1,1.22/game.camera.aspect))
+            const fov=T.MathUtils.lerp(walkFov,tableFov,k)
             if(Math.abs(game.camera.fov-fov)>.01){
               game.camera.fov=fov
               game.camera.updateProjectionMatrix()
@@ -384,11 +316,11 @@ export default {
         }
 
         // Served glass & plate visibility and liquid level drop.
-        const showServed=machine.served&&(machine.stage==='eating'||machine.stage==='paying')
+        const showServed=machine.served||(machine.stage==='waiting'&&machine.waitProgress>.74)
         if(served.group.visible!==showServed) served.group.visible=showServed
         if(showServed){
           visualGlassLevel=T.MathUtils.damp(visualGlassLevel,machine.glassLevel,10,dt)
-          served.setProgress(visualGlassLevel,machine.bitesTaken,machine.totalBites)
+          served.update(machine,visualGlassLevel,dt)
         }
 
         // Active prompt only when idle on foot in the room with no other holds.
@@ -437,10 +369,11 @@ export default {
         if(!playerClose) visitor.copy(game.player.p).applyMatrix4(inverse)
         fan.rotation.y=time*1.48
         vapour.update(time)
-        actors.update(time,dt,visitor)
+        if(seated)visitor.copy(camera)
+        actors.update(time,dt,visitor,machine.stage==='waiting'?machine.waitProgress:-1,activeOrder)
       },
       read:()=>{
-        const liveServedDraws=served.group.visible?(served.food.visible?servedDrawsAll:servedDrawsAll-1):0
+        const liveServedDraws=served.group.visible?servedDrawsAll-Number(!served.food.visible)-Number(!served.hand.visible):0
         const liveServedTris=served.group.visible?servedTrianglesAll:0
         const activeSub=machine.activeLine??postSub
         return {

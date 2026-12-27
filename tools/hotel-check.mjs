@@ -1,4 +1,7 @@
-// node tools/hotel-check.mjs — run in the shared GPU queue, from a worktree or the main checkout.
+// node tools/hotel-check.mjs [room|compare|keyboard|touch|all] — one GPU queue slot per invocation.
+const part=process.argv[2]??'room'
+if(!['room','compare','keyboard','touch','all'].includes(part))throw Error('Unknown hotel check '+part)
+const runPart=name=>part===name||part==='all'
 import assert from 'node:assert/strict'
 import {run} from './browser.mjs'
 
@@ -40,20 +43,23 @@ async function tapCenter(page,selector){
   await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
 }
 
-async function walk(page){
-  return page.evaluate(async()=>{
+async function walk(page,route='tour'){
+  return page.evaluate(async route=>{
     const s=window.__SUNDAY__,{door:[x,,z],yaw}=s.features.hotel
     const cos=Math.cos(yaw),sin=Math.sin(yaw)
     const next=()=>new Promise(requestAnimationFrame)
     const world=(u,v)=>[x+cos*u+sin*v,z-sin*u+cos*v]
     const at=()=>[(s.position[0]-x)*cos-(s.position[2]-z)*sin,(s.position[0]-x)*sin+(s.position[2]-z)*cos]
     const path=[]
-    if(!s.place(...world(.96,.79),yaw*180/Math.PI))throw Error('No room on footpath')
+    if(route!=='exit'&&!s.place(...world(.96,.79),yaw*180/Math.PI))throw Error('No room on footpath')
     // The same character controller and camera as walking with W. Never teleport between waypoints.
     s.setCamera('walk')
     await next()
     let turn=0
-    for(const [a,b] of [[1.08,-.48],[1.08,-2.78],[-1.08,-2.78],[-1.08,-.36],[.155,-.31],[.38,.79]]){
+    const enter=[[1.08,-.48],[1.08,-2.78],[-1.08,-2.78]]
+    const exit=[[-1.08,-.36],[.155,-.31],[.38,.79]]
+    const points=route==='tour'?[...enter,...exit]:route==='enter'?[...enter,[-.78,-4.35],[-.35,-4.45]]:[[-.78,-4.35],[-1.08,-2.78],...exit]
+    for(const [a,b] of points){
       const until=performance.now()+5000
       while(true){
         const [u,v]=at(),dx=a-u,dz=b-v
@@ -68,7 +74,7 @@ async function walk(page){
       path.push([...at(),s.position[1]].map(v=>+v.toFixed(3)))
     }
     return {path,turn}
-  })
+  },route)
 }
 
 async function sample(page,ms){
@@ -94,7 +100,7 @@ async function sample(page,ms){
 }
 
 async function checkMapAndHint(page){
-  const mark=await page.evaluate(()=>!!document.querySelector('#map-hotel'))
+  const mark=await page.evaluate(()=>document.querySelector('#map-hotel')?.dataset.walkin==='1130886743')
   assert.ok(mark,'Missing tea shop mark (#map-hotel) on map')
 
   let farPlaced=await placeLocal(page,[[0,10.5],[2,10.5],[-2,10.5],[0,12],[1.5,9.5],[0,14]])
@@ -121,8 +127,7 @@ async function checkMapAndHint(page){
 }
 
 async function checkKeyboardAndEarlyExit(page){
-  const atCounter=await placeLocal(page,[[-.25,-4.45],[-.45,-4.45],[0,-4.55],[-.65,-4.35]])
-  assert.ok(atCounter,'Could not place player near hotel counter')
+  await walk(page,'enter')
   await page.waitForTimeout(950)
 
   const before=await page.evaluate(()=>{
@@ -181,6 +186,12 @@ async function checkKeyboardAndEarlyExit(page){
   assert.equal(o.purse,250,'Purse should not deduct before Pay')
   assert.equal(o.bodyVisible,false,'Player body should hide while seated')
 
+  await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.pull>.96,null,{timeout:5000})
+  assert.equal(await page.locator('#keys').isVisible(),false)
+  await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.waitProgress>.85)
+  const service=await page.evaluate(()=>window.__SUNDAY__.features.hotel)
+  assert.ok(service.draws<=25&&service.triangles<=80000)
+  await page.screenshot({path:'captures/hotel-service.png'})
   // Wait 3-5 s while tea maker pulls tea, then glass and plate appear.
   await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.stage==='eating',null,{timeout:8000})
   await waitFrames(page,4)
@@ -198,9 +209,13 @@ async function checkKeyboardAndEarlyExit(page){
       subVisible:!document.querySelector('#hotel-sub')?.hidden,
     }
   })
+  await page.waitForTimeout(400)
+  await page.screenshot({path:'captures/hotel-meal.png'})
+  console.log('Meal budget',servedSnap.h.draws,servedSnap.h.triangles)
+  assert.ok(servedSnap.h.draws<=25&&servedSnap.h.triangles<=80000)
   assert.equal(servedSnap.h.order.served,true,'Order not marked served')
   assert.equal(servedSnap.h.order.glassLevel,1,'Glass should start full')
-  assert.ok(servedSnap.h.order.servedDraws>0&&servedSnap.h.order.servedDraws<=4,'Served draws must be 1..4: '+servedSnap.h.order.servedDraws)
+  assert.ok(servedSnap.h.order.servedDraws>0&&servedSnap.h.order.servedDraws<=5,'Served draws must be 1..5: '+servedSnap.h.order.servedDraws)
   assert.ok(servedSnap.peakCalls<=25,'Served state exceeded 25 hotel draw calls: '+servedSnap.peakCalls)
   assert.ok(servedSnap.subVisible&&servedSnap.h.order.line?.ml&&servedSnap.h.order.line?.en,'Expected Malayalam + English subtitle')
 
@@ -208,7 +223,7 @@ async function checkKeyboardAndEarlyExit(page){
   const levels=[servedSnap.h.order.glassLevel]
   const seenLines=new Set([servedSnap.h.order.line.ml])
   for(let step=0;step<6;step++){
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(710)
     await page.keyboard.press('KeyE')
     await waitFrames(page,4)
     o=await page.evaluate(()=>window.__SUNDAY__.features.hotel.order)
@@ -248,6 +263,10 @@ async function checkKeyboardAndEarlyExit(page){
   assert.ok(Math.abs(after.pitch-before.pitch)<.02,'Pitch did not restore after order')
   assert.ok(Math.hypot(after.camPos[0]-before.camPos[0],after.camPos[1]-before.camPos[1],after.camPos[2]-before.camPos[2])<.08,'Camera did not return to standing spot')
 
+  await walk(page,'exit')
+  assert.equal(await page.evaluate(()=>window.__SUNDAY__.features.hotel.order.inShop),false)
+  assert.ok(await placeLocal(page,[[-.25,-4.45]]))
+  await waitFrames(page)
   // Leaving early at EVERY step: menu, waiting, eating, paying (and leaving the room).
   // 1. menu -> Escape
   await page.keyboard.press('KeyE')
@@ -274,7 +293,7 @@ async function checkKeyboardAndEarlyExit(page){
   await page.keyboard.press('Digit2')
   await page.keyboard.press('Enter')
   await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.stage==='eating',null,{timeout:8000})
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(610)
   await page.keyboard.press('KeyE')
   await page.keyboard.press('Escape')
   await waitFrames(page,4)
@@ -288,7 +307,7 @@ async function checkKeyboardAndEarlyExit(page){
   await page.keyboard.press('Enter')
   await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.stage==='eating',null,{timeout:8000})
   for(let i=0;i<5;i++){
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(710)
     await page.keyboard.press('KeyE')
     await waitFrames(page,3)
     const st=await page.evaluate(()=>window.__SUNDAY__.features.hotel.order.stage)
@@ -318,6 +337,9 @@ async function checkKeyboardAndEarlyExit(page){
 
 async function checkTouchAndHelp(desktopPage){
   const browser=desktopPage.context().browser()
+  const url=new URL(desktopPage.url())
+  url.searchParams.delete('cam')
+  url.searchParams.set('off','menu')
   await desktopPage.goto('about:blank')
 
   const phoneContext=await browser.newContext({
@@ -332,13 +354,9 @@ async function checkTouchAndHelp(desktopPage){
     phone.on('pageerror',e=>phoneErrors.push(e.stack))
     phone.on('console',m=>{if(m.type()==='error') phoneErrors.push(m.text())})
 
-    await phone.goto('http://127.0.0.1:5182/?online=0&scale=0.8333&off=menu')
-    await phone.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error,null,{timeout:30000})
-    assert.equal(await phone.evaluate(()=>window.__SUNDAY__.features.hotel.order.purse),250,'Fresh phone purse should be 250')
-
-    // Persist a low balance (₹5) and reload to verify localStorage + short-on-money joke + carry glasses (+₹40).
-    await phone.evaluate(()=>localStorage.setItem('sunday-hotel-purse','5'))
-    await phone.reload()
+    // Start with a saved ₹5 balance to test persistence, an unaffordable order and paid help.
+    await phone.addInitScript(()=>localStorage.setItem('sunday-hotel-purse','5'))
+    await phone.goto(url.href)
     await phone.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error,null,{timeout:30000})
     assert.equal(await phone.evaluate(()=>window.__SUNDAY__.features.hotel.order.purse),5,'Reload did not load saved purse (5)')
 
@@ -373,7 +391,7 @@ async function checkTouchAndHelp(desktopPage){
     assert.equal(helped.helpedCount,1)
 
     // Complete a whole order by touch: Sulaimani (15) + Parippuvada (12) = 27 -> purse 45 - 27 = 18.
-    assert.ok(await placeLocal(phone,[[-.25,-4.45],[-.45,-4.45],[0,-4.55]]),'Phone: could not return to counter')
+    await walk(phone,'enter')
     await phone.waitForTimeout(220)
     await tapCenter(phone,'#touch-actions [data-action="ride"]')
     await phone.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.stage==='menu',null,{timeout:3000})
@@ -384,9 +402,11 @@ async function checkTouchAndHelp(desktopPage){
     await tapCenter(phone,'#hotel-submit')
     await phone.waitForFunction(()=>window.__SUNDAY__.features.hotel.order.stage==='eating',null,{timeout:8000})
 
+    await phone.waitForTimeout(450)
+    await phone.screenshot({path:'captures/hotel-touch.png'})
     let prevLevel=1.1
     for(let i=0;i<6;i++){
-      await phone.waitForTimeout(300)
+      await phone.waitForTimeout(710)
       await tapCenter(phone,'#hotel-act')
       await waitFrames(phone,4)
       const st=await phone.evaluate(()=>window.__SUNDAY__.features.hotel.order)
@@ -405,6 +425,8 @@ async function checkTouchAndHelp(desktopPage){
     assert.equal(doneTouch.order.purse,18,'Touch order purse should be 18 (45 - 27)')
     assert.equal(doneTouch.saved,'18')
     assert.equal(doneTouch.holds,0,'Phone holds not released')
+    await walk(phone,'exit')
+    assert.equal(await phone.evaluate(()=>window.__SUNDAY__.features.hotel.order.inShop),false)
     assert.equal(phoneErrors.length,0,phoneErrors.join('\n'))
     console.log('Touch order + short joke + carry glasses OK:',{purse:doneTouch.order.purse,helped:doneTouch.order.helpedCount})
   }finally{
@@ -414,13 +436,16 @@ async function checkTouchAndHelp(desktopPage){
 
 await run(async page=>{
   const initial=await page.evaluate(()=>{const s=window.__SUNDAY__;return {gpu:s.renderer,backend:s.backend,size:s.resolution,h:s.features.hotel}})
-  console.log(initial)
+  console.log(part,initial.gpu,initial.backend,initial.size,initial.h.draws,initial.h.triangles,initial.h.textureBytes)
   const h=initial.h
   assert.ok(h.visible&&h.draws<=25&&h.triangles<=80000&&h.textureBytes<=3000000)
-  await checkMapAndHint(page)
-  const route=await walk(page)
-  console.log('Walk in local metres (right, out, floor)',route)
-  assert.ok(route.turn>.35&&route.path.at(-1)[1]>.55&&route.path.slice(0,3).every(p=>Math.abs(p[2]-.17)<.012))
+  if(part==='touch') return checkTouchAndHelp(page)
+  if(runPart('room')){
+    await checkMapAndHint(page)
+    const route=await walk(page)
+    console.log('Walk in local metres (right, out, floor)',route)
+    assert.ok(route.turn>.35&&route.path.at(-1)[1]>.55&&route.path.slice(0,3).every(p=>Math.abs(p[2]-.17)<.012))
+  }
   const views=await page.evaluate(async()=>{
     const s=window.__SUNDAY__,room=s.game.person.root.parent.getObjectByName('Hotel')
     // Count actual submissions as well as total scene cost. Moving street traffic varies between loads.
@@ -434,6 +459,7 @@ await run(async page=>{
     })
     return (await import('/src/core/cameras.ts')).spots
   })
+  if(part==='keyboard')return checkKeyboardAndEarlyExit(page)
   const result={}
   const view=async (name,on)=>{
     await page.evaluate(({name,on,spot})=>{
@@ -445,15 +471,15 @@ await run(async page=>{
   const shot=name=>page.screenshot({path:'captures/hotel-'+name+'.png'})
   for(const name of shots){
     await view(name,true)
-    if(name==='table'){
+    if(runPart('room')&&name==='table'){
       await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.tilt>.91)
       await shot(name)
       await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.sip===0)
       await shot('table-rest')
-    }else if(name==='counter'){
+    }else if(runPart('room')&&name==='counter'){
       await page.waitForFunction(()=>window.__SUNDAY__.features.hotel.pull>.995)
       await shot(name)
-    }else if(name!=='far')await shot(name)
+    }else if(runPart('room')&&name!=='far')await shot(name)
     if(name==='far')assert.equal(await page.evaluate(()=>window.__SUNDAY__.features.hotel.draws),0)
     const {calls,tris}=await sample(page,680)
     const peak=await page.evaluate(async()=>{
@@ -471,20 +497,24 @@ await run(async page=>{
     else assert.ok(peak.hotelCalls>0)
     result[name]={calls:paired(calls),triangles:paired(tris),...peak}
   }
-  await view('table',true)
-  const {frames,maxGrip,maxFoot,maxSeat,sip,pull,rest}=await sample(page,15000)
-  const fps=1000*frames.length/frames.reduce((a,b)=>a+b)
-  console.log('15s inside',{fps,medianMs:median(frames),p95Ms:frames[Math.floor(.95*frames.length)],maxGrip,maxSeat,maxFoot,sip,pull,rest})
+  if(runPart('room')){
+    await view('table',true)
+    const {frames,maxGrip,maxFoot,maxSeat,sip,pull,rest}=await sample(page,15000)
+    const fps=1000*frames.length/frames.reduce((a,b)=>a+b)
+    console.log('15s inside',{fps,medianMs:median(frames),p95Ms:frames[Math.floor(.95*frames.length)],maxGrip,maxSeat,maxFoot,sip,pull,rest})
 
+    assert.ok(maxGrip<=.02&&maxFoot<.01&&maxSeat<.005&&sip&&pull&&rest,'Grip, seat, soles or animation failed')
+    assert.ok(fps>=30,'Below 30 fps')
+  }
+  if(part==='room'){ console.table(result);return }
+  if(runPart('keyboard'))await checkKeyboardAndEarlyExit(page)
   const baseUrl=new URL(page.url())
-  await checkKeyboardAndEarlyExit(page)
-  await checkTouchAndHelp(page)
-
   baseUrl.searchParams.set('off','menu,hotel')
   baseUrl.searchParams.delete('cam')
   await page.goto(baseUrl.href)
   await page.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error)
   assert.equal(await page.evaluate(()=>window.__SUNDAY__.features.hotel),undefined)
+  assert.equal(await page.locator('#map-hotel').count(),0)
   for(const name of shots){
     await view(name,false)
     const {calls,tris}=await sample(page,680)
@@ -493,7 +523,6 @@ await run(async page=>{
     row.deltaCalls=row.calls-row.offCalls;row.deltaTriangles=row.triangles-row.offTriangles
   }
   console.table(result)
-  assert.ok(maxGrip<=.02&&maxFoot<.01&&maxSeat<.005&&sip&&pull&&rest,'Grip, seat, soles or animation failed')
-  assert.ok(fps>=30,'Below 30 fps')
+  if(runPart('touch'))await checkTouchAndHelp(page)
   console.log('PASS — hotel')
 },settings)

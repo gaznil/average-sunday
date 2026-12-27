@@ -68,14 +68,22 @@ body.sunday-touch #hotel-prompt{bottom:max(22%,136px)}
 
 #hotel-tap{position:fixed;inset:0;pointer-events:auto;z-index:13;background:transparent;border:0;padding:0}
 
-#hotel-sub{position:fixed;left:50%;bottom:max(98px,14vh);transform:translateX(-50%);z-index:15;
-  max-width:min(92vw,540px);padding:11px 18px;border-radius:22px;background:#14110ef2;border:1px solid #ffffff22;
+#hotel-sub{position:fixed;left:50%;bottom:max(86px,10vh);transform:translateX(-50%);z-index:15;
+  width:max-content;max-width:min(92vw,540px);box-sizing:border-box;padding:11px 18px;border-radius:22px;background:#14110ef2;border:1px solid #ffffff22;
   text-align:center;box-shadow:0 10px 30px #0009;pointer-events:none}
+@media(min-width:860px) and (min-aspect-ratio:4/3){
+  #hotel-sub{left:3vw;transform:none;max-width:34vw;text-align:left}
+}
 #hotel-sub .who{display:inline-block;margin-bottom:3px;font:700 11px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#ffb02e}
 #hotel-sub .ml{display:block;font:600 16px/1.38 'Nirmala UI',system-ui,sans-serif;color:#fff}
 #hotel-sub .en{display:block;margin-top:3px;font:500 13.5px/1.32 system-ui,sans-serif;color:#ffffffcc}
 
-#hotel-bar{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:16;
+body.hotel-order #keys,body.hotel-order #map-hud,body.hotel-order #use{display:none}
+@media(pointer:coarse){
+  #hotel-bar #hotel-act kbd,#hotel-bar #hotel-leave kbd,#hotel-prompt kbd{display:none}
+  #hotel-bar #hotel-wait-track{width:45px}
+}
+#hotel-bar{width:max-content;position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:16;
   display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:94vw;pointer-events:none}
 #hotel-bar>*{pointer-events:auto}
 #hotel-wait{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:22px;
@@ -146,7 +154,7 @@ body.sunday-touch #hotel-prompt{bottom:max(22%,136px)}
 }
 `
 
-export function createHotelUI(handlers: HotelUIHandlers) {
+export function createHotelUI(name: string, handlers: HotelUIHandlers) {
   const style = document.createElement('style')
   style.textContent = STYLE
   document.head.append(style)
@@ -168,7 +176,8 @@ export function createHotelUI(handlers: HotelUIHandlers) {
   hintEl.id = 'hotel-hint'
   hintEl.hidden = true
   hintEl.setAttribute('role', 'status')
-  hintEl.innerHTML = '<span class="dot" aria-hidden="true"></span><span>Golden Dish · Tea shop — walk in for chaya &amp; snacks</span>'
+  hintEl.innerHTML = '<span class="dot" aria-hidden="true"></span><span></span>'
+  hintEl.lastElementChild!.textContent = `${name} · Walk in for chaya`
 
   // Context prompt (Order / Carry glasses)
   const promptBtn = document.createElement('button')
@@ -253,7 +262,7 @@ export function createHotelUI(handlers: HotelUIHandlers) {
     <div id="hotel-card">
       <div id="hotel-head">
         <div class="titles">
-          <h2>Golden Dish</h2>
+          <h2></h2>
           <span class="sub">ചായക്കട · Tea Shop</span>
         </div>
         <span class="bal" id="hotel-menu-bal">₹250</span>
@@ -270,6 +279,7 @@ export function createHotelUI(handlers: HotelUIHandlers) {
       </div>
     </div>`
 
+  menuEl.querySelector('h2')!.textContent = name
   menuEl.addEventListener('click', e => {
     if (e.target === menuEl) handlers.onLeave()
   })
@@ -382,6 +392,7 @@ export function createHotelUI(handlers: HotelUIHandlers) {
     if (state.hiddenAll !== lastHiddenAll) {
       lastHiddenAll = state.hiddenAll
       root.hidden = state.hiddenAll
+      if (state.hiddenAll) document.body.classList.remove('hotel-order')
     }
     if (state.hiddenAll) {
       if (document.body.dataset.hotelAction) delete document.body.dataset.hotelAction
@@ -448,9 +459,11 @@ export function createHotelUI(handlers: HotelUIHandlers) {
     // Stage panels
     const stageChanged = state.stage !== lastStage
     if (stageChanged) {
+      document.body.classList.toggle('hotel-order', state.stage !== 'idle')
       lastStage = state.stage
       menuEl.hidden = state.stage !== 'menu'
       barEl.hidden = state.stage === 'idle' || state.stage === 'menu'
+      waitEl.firstElementChild!.textContent = state.hasDrink ? 'Pulling your tea…' : 'Getting your plate…'
       waitEl.hidden = state.stage !== 'waiting'
       actBtn.hidden = state.stage !== 'eating' && state.stage !== 'paying'
       tapArea.hidden = state.stage !== 'eating'

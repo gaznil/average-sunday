@@ -159,6 +159,12 @@ export function createTouchControls(game: Game) {
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation()
       if (activePointer !== null) return
+      // Opening a modal on contact lets the later synthetic click land inside it.
+      // Hotel actions are single taps. Dispatch once from the click listener below.
+      if (spec.action === 'ride' && document.body.dataset.hotelAction) {
+        lastPointerTime = -1000
+        return
+      }
       activePointer = e.pointerId
       lastPointerTime = performance.now()
       capture(el, e.pointerId)

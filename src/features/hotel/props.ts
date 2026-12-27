@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {bevelBox,move,random} from '../../world/street/kit'
 import {type Kit,type P,steel,brass,iron,top,counter,tables} from './kit'
 
-const tea='#b76330',foam='#ffdaa2'
+import {tea,foam} from './order'
 export function glass(k:Kit,x:number,y:number,z:number,full=false){
   k.turn([x,y,z],[[.026,0],[.03,.01],[.037,.115],[.034,.114],[.027,.011]],steel,'glass',16)
   k.rim([x,y+.115,z],.0357,.00128,'#daffff','metal',24)
@@ -15,7 +15,7 @@ export function glass(k:Kit,x:number,y:number,z:number,full=false){
   k.can([x,y+.091,z],.034,.004,foam,'plain',.034,24)
   k.rim([x,y+.095,z],.031,.0023,'#ffe5b3','plain')
   const rand=random(923)
-  for(let i=0;i<32;i++){
+  for(let i=0;i<16;i++){
     const a=rand(0,Math.PI*2),r=rand(.017,.031),b=rand(.0008,.0023)
     k.can([x+r*Math.sin(a),y+.095,z+r*Math.cos(a)],b,b,i%3?tea:'#fff4d9','plain',b*.7,5)
   }
@@ -45,7 +45,7 @@ export function props(k:Kit){
     }
     g.computeVertexNormals()
     const food=g.toNonIndexed()
-    add(move(food,at,angle),vada?'#b45115':rand()<.65?'#f59314':'#ffa51a')
+    add(move(food,at,angle),vada?'#a46738':rand()<.65?'#c28d4b':'#cea560')
     const c=food.attributes.color
     for(let i=0;i<c.count;i++){
       const j=g.index!.getX(i)
@@ -69,8 +69,10 @@ export function props(k:Kit){
     for(let i=0;i<3;i++)fritter([x-.089,top+.024+.007*i,z-.036+i*.042],.27-i*.16)
     fritter([x-.064,top+.046,z+.083],.18,true)
     for(let i=0;i<16;i++)can([x+rand(-.2,.011),top+.011,z+rand(-.065,.11)],.002,.002,'#cd7814','plain',.001,4)
-    glass(k,x-.424,top,z+.158,true)
-    shadow(x-.424,top,z+.158,.144,.144)
+    if(x!==0){
+      glass(k,x-.424,top,z+.158,true)
+      shadow(x-.424,top,z+.158,.144,.144)
+    }
   }
   // Stove rings, dark trivet, riveted copper samovar, brass draw-off and sight tube.
   const bx=-.72,bz=-5.555
@@ -141,7 +143,7 @@ export function props(k:Kit){
         can([x,y+.026,z],.083,h,steel,'glass')
         const count=Math.floor(rand(3,8))
         shadow(x,y+.025,z,.225,.215)
-        for(let j=0;j<count;j++)can([x,y+.033+j*.025,z],.068,.02,i%2?'#c68d47':'#e4b568','plain',.073,10)
+        for(let j=0;j<count;j++)can([x,y+.033+j*.025,z],.068,.02,i%2?'#c68d47':'#e4b568','plain',.073,8)
         rim([x,y+.037,z],.081,.003,steel,'metal',12)
         box([x-.043,y+h*.57,z+.072],.006,h*.72,.002,'#e4f6ed')
       }

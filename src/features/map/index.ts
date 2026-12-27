@@ -198,9 +198,9 @@ function createMapFeature(game: Game): Live {
     el.setAttribute('aria-label', poi.name)
     poisLayer.append(el)
   }
-  walkInShops.forEach((shop, idx) => {
+  walkInShops.forEach(shop => {
     const el = document.createElement('span')
-    if (idx === 0) el.id = 'map-hotel'
+    if (shop.id === 1130886743) el.id = 'map-hotel'
     el.className = 'map-poi tea'
     el.dataset.walkin = String(shop.id)
     el.style.left = `${worldToCanvasX(shop.x).toFixed(2)}px`

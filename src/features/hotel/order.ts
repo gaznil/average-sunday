@@ -7,9 +7,9 @@ import {
   WAIT_LINE,
   pickTalkLines,
   type ShortLine,
-  type TalkLine,
 } from './talk'
 
+export const tea='#aa7959',foam='#efd9b8'
 export type MenuItemId = 'chaya' | 'kattan' | 'pazhampori' | 'parippuvada' | 'porotta' | 'sulaimani'
 export type ItemKind = 'drink' | 'food'
 
@@ -24,7 +24,7 @@ export interface MenuItem {
 }
 
 export const MENU_ITEMS: readonly MenuItem[] = [
-  { id: 'chaya', ml: 'ചായ', en: 'Chaya', price: 12, kind: 'drink', liquid: '#b76330', foam: true },
+  { id: 'chaya', ml: 'ചായ', en: 'Chaya', price: 12, kind: 'drink', liquid: tea, foam: true },
   { id: 'kattan', ml: 'കട്ടൻ', en: 'Kattan', price: 10, kind: 'drink', liquid: '#421a0b', foam: false },
   { id: 'pazhampori', ml: 'പഴംപൊരി', en: 'Pazhampori', price: 12, kind: 'food' },
   { id: 'parippuvada', ml: 'പരിപ്പുവട', en: 'Parippuvada', price: 12, kind: 'food' },
@@ -91,7 +91,7 @@ export interface OrderOptions {
 
 export function createOrderMachine(options: OrderOptions = {}) {
   const rand = options.rand ?? Math.random
-  const biteCooldown = options.biteCooldown ?? 0.22
+  const biteCooldown = options.biteCooldown ?? 0.52
   const recentLines = new Set<number>()
 
   let stage: OrderStage = 'idle'
@@ -108,7 +108,7 @@ export function createOrderMachine(options: OrderOptions = {}) {
   let totalBites = 3
   let glassLevel = 1
   let biteLock = 0
-  let mealLines: TalkLine[] = []
+  let mealLines: ShortLine[] = []
   let lineIndex = -1
   let lineAge = 0
   let linesShown = 0
@@ -216,7 +216,7 @@ export function createOrderMachine(options: OrderOptions = {}) {
         if (cart[item.id] <= 0) continue
         if (item.kind === 'drink') {
           if (!hasDrink) {
-            drinkColor = item.liquid ?? '#b76330'
+            drinkColor = item.liquid ?? tea
             drinkFoam = !!item.foam
           }
           hasDrink = true
@@ -226,8 +226,7 @@ export function createOrderMachine(options: OrderOptions = {}) {
       }
       waitDuration = 3.2 + rand() * 1.4 // 3.2 to 4.6 seconds (within 3 to 5 s)
       totalBites = count >= 2 || hasFood ? 4 : 3
-      const lineCount = totalBites >= 4 ? 3 : 2 + (rand() < 0.5 ? 0 : 1)
-      mealLines = pickTalkLines(lineCount, recentLines, rand)
+      mealLines = pickTalkLines(recentLines, rand)
       stage = 'waiting'
       return { ok: true, bill }
     },

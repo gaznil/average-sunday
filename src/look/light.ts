@@ -100,6 +100,7 @@ export interface Light {
   /** Soft light from the whole sky, for materials that do not read the sky picture. */
   shade: Color;
   update(focus: Vector3): void;
+  setShadow(size: number, half: number): void;
 }
 
 export async function createLight(scene: Scene, renderer: WebGPURenderer, time: TimeOfDay): Promise<Light> {
@@ -215,7 +216,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   // Move the shadow area in whole shadow pixels, so edges do not crawl while walking.
   const right = new Vector3().crossVectors(new Vector3(0, 1, 0), direction).normalize();
   const up = new Vector3().crossVectors(direction, right);
-  const texel = (2 * SHADOW_HALF) / SHADOW_SIZE;
+  let shadowSize = SHADOW_SIZE, shadowHalf = SHADOW_HALF, texel = (2 * shadowHalf) / shadowSize;
   const centre = new Vector3();
   return {
     sun, direction, color, shade: new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower),
@@ -225,6 +226,20 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
       centre.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, focus.dot(direction));
       sun.target.position.copy(centre);
       sun.position.copy(centre).addScaledVector(direction, 95);
+    },
+    setShadow(size, half) {
+      if (size === shadowSize && half === shadowHalf) return;
+      shadowSize = size;
+      shadowHalf = half;
+      texel = (2 * half) / Math.max(1, size);
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.setSize(size, size);
+      sun.shadow.camera.left = -half;
+      sun.shadow.camera.right = half;
+      sun.shadow.camera.top = half;
+      sun.shadow.camera.bottom = -half;
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.needsUpdate = true;
     },
   };
 }

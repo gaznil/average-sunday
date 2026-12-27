@@ -96,6 +96,7 @@ export interface Library {
   glow(at: Vector3, color: string, strength: number, reach: number): void;
   /** Lies on the road plane. Must be in the scene for the wet road to mirror things. */
   mirror: Node | null;
+  setMirror(on: boolean): void;
 }
 
 export async function createMaterials(weather: Weather, withMirror: boolean): Promise<Library> {
@@ -104,6 +105,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   await Promise.all(names.map(async (name) => maps.set(name, await loadMaps(name))));
   const noise = noiseTexture();
   const mirror: Node | null = withMirror ? reflector({ resolutionScale: 0.35, generateMipmaps: true, bounces: false }) : null;
+  const mirrorStrength = uniform(withMirror ? 1 : 0);
   const cache = new Map<SurfaceName, Material>();
   const lampAt = uniform(new Vector3()), lampColor = uniform(new Color(0, 0, 0)), lampReach = uniform(1);
 
@@ -235,7 +237,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
         // The film of water on damp road mirrors too, drawn out into streaks by the grain. Standing water mirrors fully.
-        const amount: Node = fresnel.mul(mix(stones.mul(0.2).mul(weather.wet), 0.92, puddle)).mul(upward);
+        const amount: Node = fresnel.mul(mix(stones.mul(0.2).mul(weather.wet), 0.92, puddle)).mul(upward).mul(mirrorStrength);
         // The sky round the sun is far brighter than anything else: hold it back, or the whole road turns white.
         const light: Node = dot(node.rgb, vec3(0.3, 0.59, 0.11)).toVar();
         // A dull sky on dark road reads as blue paint. Take most of that blue out and let the lamps keep their colour.
@@ -244,7 +246,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         reflection = seen.mul(amount);
         color = color.mul(amount.oneMinus());
         // The mirror already shows the sky, so the sky light on the road itself is turned down.
-        occlusion = occlusion.mul(mix(float(1), float(0.62), weather.wet.mul(upward)));
+        occlusion = occlusion.mul(mix(float(1), float(0.62), weather.wet.mul(upward).mul(mirrorStrength)));
         (material as Node).envMapIntensity = 1;
       }
     }
@@ -369,5 +371,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     lampReach.value = reach;
   }
 
-  return { surface, sign, glow, mirror };
+  function setMirror(on: boolean): void {
+    mirrorStrength.value = mirror && on ? 1 : 0;
+  }
+
+  return { surface, sign, glow, mirror, setMirror };
 }

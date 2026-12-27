@@ -12,6 +12,8 @@ interface Mood {
   sky: string;
   /** Colour correction for the sky picture. */
   skyTint: [number, number, number];
+  /** Above 1 makes cloud undersides darker and the glow at the horizon stronger. */
+  skyContrast: number;
   /** Where the sun sits in the sky picture, as a fraction of its width. */
   skySunU: number;
   /** Compass direction and height of the sun in degrees. */
@@ -37,11 +39,11 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [1, 1.09, 0.88], skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffbe80", sunPower: 11, skyPower: 0.62, fillPower: 0.36, fill: "#8ea6cc",
-    bounce: "#8c6a4e", bouncePower: 0.35, hazeFar: "#8d9092", hazeSun: "#e8b584", haze: 0.003, exposure: 1.3,
+    sky: "belfast_sunset_puresky", skyTint: [0.86, 1.02, 1.02], skyContrast: 1.35, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffd3a8", sunPower: 4.2, skyPower: 0.5, fillPower: 0.36, fill: "#8ea6cc",
+    bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#d9b896", haze: 0.003, exposure: 1.3,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], skyContrast: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
@@ -65,9 +67,19 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
 
   const sky: DataTexture = await new HDRLoader().loadAsync(`/assets/sky/${mood.sky}.hdr`);
   const pixels = sky.image.data as unknown as Uint16Array;
-  for (let i = 0; i < pixels.length; i++) {
-    const tint = mood.skyTint[i % 4];
-    if (tint) pixels[i] = DataUtils.toHalfFloat(DataUtils.fromHalfFloat(pixels[i]) * tint);
+  // Typical cloud brightness, measured over the upper half. The log keeps the sun from deciding it.
+  let sum = 0, count = 0;
+  for (let i = 0; i < pixels.length / 2; i += 404, count++) sum += Math.log(DataUtils.fromHalfFloat(pixels[i + 1]) + 1e-4);
+  const middle = Math.exp(sum / count);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b] = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]));
+    const relative = (0.2126 * r + 0.7152 * g + 0.0722 * b) / middle;
+    // Clouds get the cool tint. The bright glow around the sun keeps its own warm colour.
+    const glow = Math.min(1, Math.max(0, (relative - 1.6) / 3));
+    const gain = Math.min(relative ** (mood.skyContrast - 1), 2.2);
+    [r, g, b].forEach((value, c) => {
+      pixels[i + c] = DataUtils.toHalfFloat(Math.min(value * gain * (mood.skyTint[c] * (1 - glow) + glow), 65000));
+    });
   }
   sky.mapping = EquirectangularReflectionMapping;
   const turn = (mood.skySunU - 0.5) * 2 * Math.PI - Math.atan2(direction.z, direction.x);

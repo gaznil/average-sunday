@@ -38,13 +38,13 @@ interface Spec {
 }
 
 const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#5f5d5a", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+  asphalt: { tex: "asphalt_02", size: 4.1, color: "#4d4c4a", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
   footpath: { tex: "red_brick_pavers", size: 1.8, color: "#75584c", rough: 0.85, porous: 0.9, patch: 0.4, puddles: true },
   soil: { tex: "red_dirt_mud_01", size: 1.5, color: "#6f5642", rough: 0.95, porous: 1, patch: 0.4, puddles: true },
-  grass: { tex: "concrete_moss", size: 2.5, color: "#4c5630", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
+  grass: { tex: "concrete_moss", size: 2.5, color: "#42521c", rough: 0.95, porous: 0.6, patch: 0.5, contrast: 1.6, bump: 1.6 },
   laterite: { tex: "red_dirt_mud_01", size: 1.1, color: "#271c17", rough: 0.95, porous: 0.8, patch: 0.5, bump: 1.3, grime: 0.5, ownUv: true, blocks: [0.4, 0.25] },
   wallWhite: { tex: "plastered_wall_04", size: 3.2, color: "#c9c6be", rough: 0.85, porous: 0.45, patch: 0.22, grime: 1 },
   wallGrey: { tex: "plastered_wall_04", size: 3.2, color: "#8f8b84", rough: 0.88, porous: 0.5, patch: 0.3, grime: 1 },

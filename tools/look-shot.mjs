@@ -15,8 +15,8 @@ page.on("pageerror", (e) => problems.add(String(e.stack).slice(0, 600)));
 const started = Date.now();
 for (const setting of settings) {
   await page.goto(`http://127.0.0.1:5183/look.html?view=${views[0]}&${setting}`);
-  for (const view of views) {
-    if (view !== views[0]) await page.evaluate((name) => window.show(name), view);
+  for (const [i, view] of views.entries()) {
+    if (i > 0) await page.evaluate((name) => window.show(name), view);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 40000 }).catch((e) => problems.add(`${view}: ${e.message}`));
     await page.screenshot({ path: `captures/look/${[view, setting.replace(/[=&]/g, "-")].filter(Boolean).join("-")}.png` });
   }

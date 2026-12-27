@@ -40,7 +40,9 @@ for (const part of street.parts) {
   scene.add(part.object);
 }
 
-const views: Record<string, [number[], number[]]> = {
+const views: Record<string, [number[], number[], number?]> = {
+  // Same place and lens as the 2022 photo and the approved picture.
+  photo: [[-7, 1.6, -15], [-17.4, 7, 34], 38.5],
   road: [[-14, 1.6, -13], [-9, 2.6, 30]],
   pillar: [[-13, 1.6, -11], [0, 3, 0]],
   corner: [[-9, 1.6, 17], [-3, 4.5, 40]],
@@ -52,7 +54,9 @@ const focus = new Vector3();
 let frames = 0;
 /** Moves to a view without loading the scene again. */
 function show(name: string): void {
-  const [from, to] = views[name];
+  const [from, to, lens = 50] = views[name];
+  camera.fov = lens;
+  camera.updateProjectionMatrix();
   camera.position.fromArray(from);
   camera.lookAt(new Vector3().fromArray(to));
   focus.set(from[0], 0, from[2]).lerp(new Vector3(to[0], 0, to[2]), 0.5);
@@ -60,6 +64,8 @@ function show(name: string): void {
   frames = 0;
 }
 show(query.get("view") ?? "road");
+// The light from the sky picture arrives some frames after the first one.
+frames = -50;
 (window as any).show = show;
 renderer.setAnimationLoop(() => {
   for (const part of street.parts) part.update?.(1 / 60, performance.now() / 1000);

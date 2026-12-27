@@ -6,6 +6,7 @@ import * as THREE from "three/webgpu";
 import type { Params, SurfaceName } from "../core/types.ts";
 import { buildMap, toSurfaceGeometries } from "../world/map/index.ts";
 import mapUrl from "../../data/osm-caltex.json?url";
+import { createTraffic } from "../world/traffic/index.ts";
 import { createPeople } from "../people/index.ts";
 import { createBuildings } from "../world/buildings/index.ts";
 import { createStreet } from "../world/street/index.ts";
@@ -38,10 +39,13 @@ const street = await createStreet({ scene, camera, renderer, params, look });
 const buildings = createBuildings({ scene, camera, renderer, params, look }, map.buildings.filter((b) => !street.replacesBuildings.includes(b.buildingId)));
 // Nobody walks in the preview: the player stands far away.
 const people = await createPeople({ scene, camera, renderer, params, look }, new Vector3(0, 0, -400));
-const parts = [...street.parts, buildings, people];
+const traffic = await createTraffic({ scene, camera, renderer, params, look }, () => []);
+// ?drive=20 lets the traffic run for that many seconds before the picture.
+for (let t = 0; t < Number(query.get("drive") ?? 0); t += 1 / 30) traffic.update!(1 / 30, t);
+const parts = [...street.parts, buildings, people, traffic];
 for (const part of parts) {
   part.object.traverse((child) => {
-    if ((child as Mesh).isMesh) child.castShadow = child.receiveShadow = true;
+    if ((child as Mesh).isMesh && part !== traffic) child.castShadow = child.receiveShadow = true;
   });
   scene.add(part.object);
 }
@@ -58,6 +62,7 @@ const views: Record<string, [number[], number[], number?]> = {
   statue: [[-13, 1.6, -9], [-3.5, 6.9, -1], 22],
   west: [[-14, 1.6, 3], [-60, 4, 8]],
   north: [[-3, 1.6, -14], [2, 4, -60]],
+  traffic: [[13, 1.6, 24], [2, 1, 12]],
   people: [[-6, 1.6, 21], [2, 1.2, 36]],
   east: [[14, 1.6, 2], [60, 4, -4]],
 };

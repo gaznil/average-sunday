@@ -3,6 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 import type {Context,Look,Part,Params} from './types'
 import {worldFor} from './world'
 import {actor,controller} from './player'
+import {createTraffic} from '../world/traffic'
 import {createPeople} from '../people'
 import {createAudio} from '../audio'
 import {spots} from './cameras'
@@ -47,8 +48,9 @@ async function start(){
   const ctx={scene,camera,renderer,params,look}
   const {parts,replacesBuildings}=await createStreet(ctx)
   const people=await createPeople(ctx,person.root.position)
-  parts.push(people)
-  const {world,grounds}=worldFor(ctx,parts,replacesBuildings)
+  const traffic=await createTraffic(ctx,()=>[person.root.position])
+  parts.push(people,traffic)
+  const {world,grounds,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
   person.root.add(patch)
   scene.add(person.root)
@@ -94,6 +96,7 @@ async function start(){
     state.heading=T.MathUtils.radToDeg(player.heading)
     state.position=player.p.toArray()
     for(const part of parts) part.update?.(dt,time)
+    follow(traffic.solids)
     audio.update(dt,{position:player.p,moved:params.cam?0:player.moved,ground:player.ground})
     look.update(dt,focus)
     renderer.info.reset()

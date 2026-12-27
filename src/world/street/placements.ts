@@ -34,7 +34,7 @@ export const electricPoles: (Placement & { lean: number })[] = [
 ];
 
 export const scooters: Placement[] = [0.2, 1.05, 1.85, 2.75, 3.55, 4.45, 5.3].map((x) => byBuilding(x, 1.55, Math.PI));
-export const autorickshaw: Placement = { x: -2.5, z: 18.4, y: 0, yaw: -100 * DEG };
+export const autorickshaw: Placement = { x: -2, z: 19.1, y: 0, yaw: -100 * DEG };
 
 /** Paving from wall to road on both sides of the corner block, as [x, z]. Its edge lies under the road's footpath. */
 export const apron: [number, number][] = [
@@ -90,12 +90,8 @@ export const bus: Placement = { x: 46, z: -29.3, yaw: 89 * DEG };
 export const busStop: Placement = { x: 47, z: -35.6, yaw: 0 };
 export type Car = Placement & { shape: "hatch" | "sedan"; colour: "white" | "silver" | "red" };
 export const cars: Car[] = [
-  { x: 17.2, z: 36.5, yaw: -162 * DEG, shape: "hatch", colour: "white" },
-  { x: 24, z: 55, yaw: -163 * DEG, shape: "sedan", colour: "silver" },
-  { x: 16, z: -46, yaw: 152 * DEG, shape: "sedan", colour: "white" },
   { x: 58, z: -29, yaw: 88 * DEG, shape: "hatch", colour: "red" },
   { x: 30.5, z: 2, yaw: 4 * DEG, shape: "hatch", colour: "silver" },
-  { x: -44, z: -12.5, yaw: -127 * DEG, shape: "hatch", colour: "red" },
 ];
 export const autoStand: Placement[] = [{ x: 27.5, z: -22.9, yaw: -94 * DEG }, { x: 31, z: -23.2, yaw: -92 * DEG }, { x: 34.6, z: -23.5, yaw: -95 * DEG }];
 export const carrier: Placement = { x: 47, z: -23.8, yaw: -92 * DEG };

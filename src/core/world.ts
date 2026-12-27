@@ -3,7 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 import { buildMap, type OsmData, type MeshData } from '../world/map'
 import data from '../../data/osm-caltex.json'
 import { createBuildings } from '../world/buildings'
-import type { Context,Part,SurfaceName } from './types'
+import type { Collider,Context,Part,SurfaceName } from './types'
 
 export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
   const {scene,look}=ctx
@@ -54,5 +54,15 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
       world.createCollider(R.ColliderDesc.cuboid(...half.toArray()).setRotation(q).setTranslation(...p.toArray()))
     }
   }
-  return {world,grounds}
+  const moving:R.Collider[]=[]
+  /** Keeps solid boxes on things that drive. Same list, same order, every frame. */
+  function follow(solids:readonly Collider[]){
+    solids.forEach(({center:[x,y,z],half,yaw=0},i)=>{
+      moving[i]??=world.createCollider(R.ColliderDesc.cuboid(...half))
+      moving[i].setTranslation({x,y,z})
+      moving[i].setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
+    })
+    world.step()
+  }
+  return {world,grounds,follow}
 }

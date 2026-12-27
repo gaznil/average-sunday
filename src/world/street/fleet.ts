@@ -5,6 +5,7 @@ import { Batch, bar, bevelBox, box, contact, cylinder, extrudeSide, matrix, move
 import type { Tint } from "./kit.ts";
 import { autoStand, bus, carrier, cars, scooterRows } from "./placements.ts";
 import type { Placement } from "./placements.ts";
+import { car } from "./car.ts";
 import { autoBody, scooterParts } from "./vehicles.ts";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
@@ -22,46 +23,8 @@ function panes(add: Add, name: SurfaceName, x: number, corners: [number, number]
   add(name, quad([-x, a[1], a[0]], [-x, b[1], b[0]], [-x, c[1], c[0]], [-x, d[1], d[0]]), tint);
 }
 
-/** Narrows a body towards its nose and tail, and its glass towards the roof, so it is not a slab. */
-function shape(g: BufferGeometry, front: number, back: number, from = 1, lean = 0): BufferGeometry {
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const z = p.getZ(i), end = Math.max(0, z > 0 ? z / front : z / back);
-    p.setX(i, p.getX(i) * (1 - 0.16 * end ** 4 - lean * Math.max(0, p.getY(i) - from)));
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/** Town car, nose towards +Z: a short hatchback or a longer three-box sedan. */
-function car(add: Add, sedan: boolean, colour: Tint) {
-  const tail = sedan ? -2.15 : -1.75, width = 1.62;
-  for (const z of [sedan ? -1.35 : -1.18, 1.2]) for (const x of [-0.72, 0.72]) wheel(add, x, z, 0.3, 0.2);
-  // Lower body with wheel arches.
-  add("paint", shape(extrudeSide([
-    [tail, 0.42], [tail + 0.28, 0.3], [-1.6 + (sedan ? -0.1 : 0.06), 0.55], [-1.0 - (sedan ? 0.12 : 0), 0.58], [-0.75, 0.28], [0.75, 0.28], [0.95, 0.62], [1.48, 0.62],
-    [1.66, 0.32], [1.9, 0.36], [1.93, 0.66], [1.72, 0.84], [0.82, 0.98], [tail + 0.55, 1.0], [tail + 0.02, 0.92],
-  ], width, 0.14), 1.95, tail), colour);
-  // Glass house and its roof.
-  const back = sedan ? -1.5 : tail + 0.08, roofBack = sedan ? -0.95 : tail + 0.3;
-  add("glass", shape(extrudeSide([[back, 0.96], [0.86, 0.96], [0.25, 1.46], [roofBack, 1.46]], width - 0.12, 0.07), 9, -9, 0.96, 0.24), 1.2);
-  add("paint", shape(extrudeSide([[roofBack - 0.04, 1.43], [0.32, 1.43], [0.14, 1.53], [roofBack + 0.12, 1.53]], width - 0.32, 0.05), 9, -9), colour);
-  for (const z of [-0.2, roofBack + 0.08]) for (const x of [-1, 1]) add("paint", bar([x * (width / 2 - 0.06), 0.98, z], [x * (width / 2 - 0.165), 1.45, z], 0.07), colour);
-  // Bumpers, lamps, plates and mirrors.
-  add("rubber", bevelBox(width - 0.1, 0.2, 0.12, [0, 0.42, 1.9], 0.05));
-  add("rubber", bevelBox(width - 0.1, 0.2, 0.12, [0, 0.46, tail + 0.06], 0.05));
-  for (const x of [-0.48, 0.48]) {
-    add("glass", bevelBox(0.3, 0.12, 0.08, [x, 0.7, 1.89], 0.03), 4);
-    add("trimRed", box(0.22, 0.2, 0.05, [x * 1.1, 0.8, tail + 0.02]), 1.2);
-    add("metalDark", bevelBox(0.16, 0.11, 0.1, [x * 1.62, 1.04, 0.74], 0.03));
-  }
-  add("metalDark", bevelBox(0.62, 0.14, 0.05, [0, 0.66, 1.925], 0.02), 0.5);
-  add("wallWhite", box(0.46, 0.11, 0.02, [0, 0.45, 1.965]), 1.2);
-  add("metalYellow", box(0.46, 0.11, 0.02, [0, 0.66, tail - 0.01]), 1.1);
-}
-
 /** Blue private bus, 10.5 x 2.5 x 3.1 m, rounded front towards +Z, door on the left (kerb) side. */
-function privateBus(add: Add) {
+export function privateBus(add: Add) {
   const blue: Tint = [0.025, 0.17, 0.62], white: Tint = 0.95;
   const half = 1.25;
   for (const z of [-3.1, 3.2]) for (const x of [-1.08, 1.08]) wheel(add, x, z, 0.5, 0.32);
@@ -99,7 +62,7 @@ function privateBus(add: Add) {
 }
 
 /** Small yellow goods carrier: a flat-faced cab and an open slatted bed. */
-function goods(add: Add) {
+export function goods(add: Add) {
   const yellow: Tint = [0.95, 0.55, 0.03];
   for (const z of [-1.05, 1.2]) for (const x of [-0.66, 0.66]) wheel(add, x, z, 0.27, 0.18);
   add("metalDark", bevelBox(1.3, 0.14, 3.6, [0, 0.5, -0.05], 0.03), 0.7);

@@ -1,0 +1,30 @@
+{
+  "name": "average-sunday",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dgreenheck/ez-tree": "1.1.0",
+    "@threenative/core": "0.3.43",
+    "@threenative/physics": "0.3.43",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-reconciler": "0.33.0",
+    "three": "0.187.0",
+    "three-plain": "npm:three@0.187.0"
+  },
+  "devDependencies": {
+    "@threenative/playtest": "0.3.43",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

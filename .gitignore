@@ -12,3 +12,9 @@ Thumbs.db
 captures/
 playwright-report/
 test-results/
+
+# Re-downloadable: refs/fetch_photos.py and tools/fetch_assets.py
+refs/photos/
+public/assets/
+.worktrees/
+.playwright-mcp/

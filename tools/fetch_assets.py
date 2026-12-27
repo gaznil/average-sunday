@@ -1,5 +1,6 @@
-# Usage, from the repo root: python tools/fetch_assets.py   (Poly Haven surfaces and skies, all CC0)
-import os; [os.makedirs('public/assets/'+d,exist_ok=True) for d in ('tex','sky')]
+# From the repo root: python tools/fetch_assets.py  (Poly Haven CC0 surfaces, skies and OFL fonts)
+# Pass --fonts-only to update shared shop fonts from the main checkout or a worktree.
+import os
 import json,sys,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 UA={'User-Agent':'asset-fetch/0.1'}
@@ -17,11 +18,30 @@ def one(t):
                 b=g(f[m]['1k']['jpg']['url']); open(f'public/assets/tex/{t}_{s}.jpg','wb').write(b); n+=len(b)
         return t,', '.join(info['authors']),n,info.get('dimensions')
     except Exception as e: return t,'ERR',str(e),''
-for r in ThreadPoolExecutor(5).map(one,tex+sky): print(*r,sep=' | ')
+if '--fonts-only' not in sys.argv:
+    for directory in ('tex', 'sky'):
+        os.makedirs('public/assets/' + directory, exist_ok=True)
+    for result in ThreadPoolExecutor(5).map(one, tex + sky):
+        print(*result, sep=' | ')
 
 # Shop lettering (SIL Open Font License 1.1).
-font_root = 'https://raw.githubusercontent.com/google/fonts/main/ofl/manjari/'
-os.makedirs('public/assets/fonts', exist_ok=True)
-for source, target in [('Manjari-Regular.ttf', 'Manjari-Regular.ttf'), ('OFL.txt', 'Manjari-OFL.txt')]:
-    with open('public/assets/fonts/' + target, 'wb') as asset:
-        asset.write(g(font_root + source))
+font_root = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
+asset_root = 'public/assets' if os.path.isdir('public/assets') else '../../public/assets'
+if not os.path.isdir(asset_root):
+    asset_root = 'public/assets'
+font_dir = os.path.join(asset_root, 'fonts')
+os.makedirs(font_dir, exist_ok=True)
+
+for family, filename, local_name, target in [
+    ('manjari', 'Manjari-Regular.ttf', 'Manjari', 'Manjari-Regular.ttf'),
+    ('baloochettan2', 'BalooChettan2%5Bwght%5D.ttf', 'BalooChettan2', 'BalooChettan2.ttf'),
+    ('barlowcondensed', 'BarlowCondensed-Bold.ttf', 'BarlowCondensed', 'BarlowCondensed.ttf'),
+]:
+    for remote, local in [(filename, target),
+                          ('OFL.txt', local_name + '-OFL.txt')]:
+        path = os.path.join(font_dir, local)
+        if not os.path.isfile(path):
+            data = g(font_root + family + '/' + remote)
+            with open(path, 'wb') as asset:
+                asset.write(data)
+            print(path, len(data))

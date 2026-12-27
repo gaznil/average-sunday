@@ -12,7 +12,7 @@ as close to the exact real place as we can get. Target: playable by the morning 
 - From map data: roads, the circle, building outlines and positions. Check them against photos, since the map can be out of date.
 - From our own photos: heights, shop fronts, colours, walls, wires, trees, signs.
 - Never copied from Google Maps or Street View. See [MAP-DATA.md](MAP-DATA.md).
-- Open question for the owner: real shop signs or invented names? Until answered, use invented names.
+- Decided by the owner on 27 December: real shop names, taken from OpenStreetMap. Details in [ROADMAP.md](ROADMAP.md).
 
 ## Who builds
 Astra and Claude are equal leads; Sol, Sonnet, Luna, Haiku and Gemini help. Follow [WORKFLOW.md](WORKFLOW.md) and
@@ -60,7 +60,8 @@ Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `pytho
 
 ## Do next, in order
 1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
-2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Putting anything online needs the owner's yes.
+2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Two lanes run beside it,
+   both ordered by the owner: premium sound and real shop names ([ROADMAP.md](ROADMAP.md)). Putting anything online needs the owner's yes.
 3. The owner's wishes and open points are listed at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
 
 To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Local commits are not pushed; pushing needs a yes.

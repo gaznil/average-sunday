@@ -28,5 +28,14 @@ New wishes go here first. They join a step only when the owner picks them, so th
 - Drive a car, drive a bus (27 December 2026, named as an example, not ordered yet). The scooter code in `src/core/ride.ts` is the starting point.
 - Polish left from step 4: rider sits too far forward, blank number plate, plain rear body, pale petrol-pump forecourt, no horn.
 - Try motion blur and headlight beams when a frame has room ([LOOK.md](LOOK.md)).
-- For the owner to decide: real shop signs or invented names, and Malayalam on signs. Until then: invented names, no Malayalam.
-- For the owner to check: is the sound good? For the owner to bring: own phone photos or a video of the junction, before going public.
+- For the owner to bring, if possible: own phone photos or a video of the junction. The owner is fine with keeping what the screen recording informed (27 December 2026);
+  Google's terms may still forbid it, so mention it once more before step 6 goes public.
+
+## Decided by the owner on 27 December 2026: two extra lanes in the step 5 batch
+They touch other files than the online work, so they run beside it.
+1. **Premium sound.** "Like a premium game." Goal: close your eyes and you know where you are. Scooter engine that follows the throttle, brake, kerb bump, stand and helmet;
+   horns, passing vehicles with depth, crows, rain by surface, steps, tea stall; quiet sounds for the buttons; a careful mix. Real recordings with a clear licence only, listed in
+   `CREDITS.md`. The start is [brief 11](briefs/11-sound.md). Done when `tools/audio/check.mjs` passes and the owner says it sounds right.
+2. **Real shop names.** Take them from OpenStreetMap (`data/osm-caltex.json`, about 25 named shops and offices within 130 m, some with Malayalam), on the building where they really are:
+   Sheen Bakery, Golden Dish, Milma, Lakshmi Medical Supplies, Indian Coffee House and so on. Plain hand-painted lettering, no copied logos. Not from the Google recording.
+   Names the map lacks: from the owner's own photos or from the owner. Real names never go on anything unflattering or made up. Unknown plots keep an invented name.

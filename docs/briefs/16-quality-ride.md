@@ -1,6 +1,8 @@
 # Brief 16: the quality batch
 
-**Status: proposed on 27 December 2026, waits for the owner's yes. Nothing is built.**
+**Status: approved by the owner on 27 December 2026, and built the same evening on the branch `quality-ride`. The owner still has to ride it.**
+
+**Owner's additions when approving:** a little more speed for the vehicles, the bike and the meter must be shown, look for things the videos do not name, "make it more premium".
 
 **Goal.** Beat the reference game in riding, movement and picture. All four of the owner's videos were watched on 27 December 2026.
 
@@ -33,7 +35,7 @@ Look at it again only if part 0 fails.
 ## Parts, in this order
 0. **Speed check first, on mains.** Rough versions of the blur and the rider's view, measured with `node tools/measure.mjs --seconds 60 --ride`. Limit: 95% of frames within 33.3 ms. What does not fit gets a cheaper version. Also find out why loading is slow.
 1. **Ride from the rider's eyes.** Default view on the scooter; V switches to the view from behind. Handlebar, hands, brake levers and mirrors in close-up; speedometer that works; look aside with the mouse. Weight: the front dips on braking, suspension over
-   kerbs and rough patches, slight engine shake, the view leans into bends, the head leads the turn. Top speed 60 km/h, with braking and safety distances adjusted to it.
+   kerbs and rough patches, slight engine shake, the view leans into bends, the head leads the turn. Top speed 70 km/h (first planned: 60), with braking and safety distances adjusted to it.
 2. **Feeling of speed.** Motion blur on road and surroundings, never on the bike. Spray from wet road, drops on the visor, wind, wider view with speed. A switch to turn blur and shake off.
 3. **Scooter and rider.** New close-up scooter; the rider sits further back with relaxed arms and shifts his body into bends. Walking and running get smoother starts, stops and turns.
 4. **Picture, only what the ride passes.** Richer evening light and colour, road that reflects shop light, headlight beam, no more black windows, goods and people in the shops around the circle, weathered signs.
@@ -45,3 +47,18 @@ Look at it again only if part 0 fails.
 - The owner rides it and agrees. Going live stays a separate yes.
 
 **Not in this batch:** day and night cycle, map, tent, backpack, going live.
+
+## Built
+- **Ride** (`core/ride.ts`, `core/chase.ts`, `core/body.ts`): rider's eyes by default, V for the view from behind. Top speed 70 km/h, before 41. Springs for pitch, lean and bumps. Hands really close round the grips, thumb under the bar. The head stops short of walls when leaning.
+- **Scooter** (`world/street/scooterFine.ts`): dial with moving needle, mirrors (`look/mirror.ts`: worked out, not a second picture of the street), levers, cables, plate, turning wheels, brake light, indicators, a pool of headlight on the road. Shadow and road reflection use the simple scooter.
+- **Speed** (`look/motion.ts`, `look/spray.ts`, `core/meter.ts`): blur from the camera's movement, never on the scooter; spray from the player's wheels and from traffic; drops on the visor; round meter on the screen in the view from behind; B or the button switches blur and shake off.
+- **On foot** (`core/player.ts`): starts, stops and turns build up and fade out, with a slight lean.
+- **Street** (`look/rooms.ts`, `world/street/openShop.ts`): rooms behind every building window, with shelves, curtains and people, at no triangles; every second or third shop open, with light on the pavement; wet road neutral instead of blue.
+- **Traffic**: 41 km/h on straights, before 34. Bends stay as they were: with faster bends the check found contacts with riders.
+
+## Learned
+- Compare speed with the old version in the same minutes. The laptop's own pace changed by 9 frames a second within one evening, and an old number made the new version look free. Side by side: old 52, new 49.
+- The cost is pixels, not triangles: at 60% picture size both reach 58. Blur costs about 2 frames a second, the road mirror about 4.
+- `measure.mjs` counted frames of 33.4 to 33.7 ms as late, although two screen refreshes are 33.3. The limit is now 34 ms.
+- A name such as `from` for a vertex attribute is reserved in WGSL and stops the whole material.
+- Rocketbox shirts have few points near the shoulder. Cut the arms out by "any corner belongs to the arm", or spikes stay.

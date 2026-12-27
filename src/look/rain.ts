@@ -28,7 +28,7 @@ export function createRain() {
   const distance: Node = centre.sub(cameraPosition).length();
   const ends: Node = uv().y.mul(uv().y.oneMinus()).mul(4);
   material.colorNode = vec4(0.72, 0.75, 0.8, 1);
-  material.opacityNode = ends.mul(0.16).mul(smoothstep(2, 4, distance)).mul(smoothstep(13, 8, distance));
+  material.opacityNode = ends.mul(seen.length().sub(9.5).mul(0.014).add(0.16).clamp(0.16, 0.34)).mul(smoothstep(1.1, 2.4, distance)).mul(smoothstep(13, 8, distance));
   material.fog = false;
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1), material, COUNT);
   mesh.frustumCulled = false;

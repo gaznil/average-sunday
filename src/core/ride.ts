@@ -128,7 +128,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const lamp=mesh(lights({...LAMPS.scooter,front:[[0,1,.58]],reach:0},.3),traffic.shine,false)
   // The pool of light lies on the road, also when the scooter leans.
   const beam=(w:number,l:number,z:number,k:number)=>{const card=prepare(new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,.05,z),[1.05*k,.82*k,.5*k]);card.deleteAttribute('normal');return card}
-  const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.3),beam(2,6,4.4,.22)]),traffic.shine,false)
+  const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.13),beam(2,6,4.4,.09)]),traffic.shine,false)
   // Brake light and indicators of the scooter somebody rides here.
   const signal=(at:[number,number,number][],r:number,g:number,b:number,size:number)=>{
     const one=(p:[number,number,number],back:boolean,w:number,k:number)=>{
@@ -162,7 +162,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   const m=new T.Matrix4(),turn=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),at=new T.Vector3(),one=new T.Vector3(1,1,1),none=new T.Matrix4().makeScale(0,0,0)
   const poseOf=(s:Scooter,out:T.Matrix4)=>out.compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(s.pitch,s.yaw,s.lean,'YXZ')),one)
-  const steering=(s:Scooter)=>new T.Matrix4().makeTranslation(HEADSET).multiply(turn.makeRotationAxis(AXIS,s.steer*.6)).multiply(new T.Matrix4().makeTranslation(-HEADSET.x,-HEADSET.y,-HEADSET.z))
+  /** The bar shivers in the hands: the engine when standing, the road when moving. */
+  const shiver=(s:Scooter)=>s!==mine||calm?0:(Math.sin(seconds*67)+Math.sin(seconds*41.3+1)*.8+Math.sin(seconds*19.1+2)*.9)*(.0011+.0075*Math.min(1,Math.abs(s.v)/TOP))
+  const steering=(s:Scooter)=>new T.Matrix4().makeTranslation(HEADSET).multiply(turn.makeRotationAxis(AXIS,s.steer*.6+shiver(s))).multiply(new T.Matrix4().makeTranslation(-HEADSET.x,-HEADSET.y,-HEADSET.z))
   const turned=new T.Matrix4(),bar=new T.Matrix4(),dialAt=new T.Matrix4().compose(DIAL.at,LEAN_BACK,one),axles=[AXLE.front,AXLE.rear].map(z=>new T.Matrix4().makeTranslation(0,AXLE.y,z))
   const all=[simple,frame,front,patch,lamp,plate,dial,needle,mirrors,pool,wheels]
   let blink=0,signalled=0
@@ -491,6 +493,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const s=scooters[index]
       body.animate(dt,sit(s,dt,p.seat,body,Math.abs(p.v)<.7?1:0,0))
       helmet.visible=p.seat>.75
+      body.gloved=helmet.visible
       if(helmet.visible) fitHat(body,helmet,s)
     },
     /** Throttle and brake, 0 to 1, for the engine sound. */
@@ -581,6 +584,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       }else if(phase==='riding') actor.animate(dt,sit(s,dt,1))
       if(phase!=='foot') me.p.set(s.x,s.y,s.z)
       hat.visible=phase==='riding'||(phase==='on'&&t>.75)||(phase==='off'&&t<.2)
+      actor.gloved=hat.visible
       if(hat.visible) fitHat(actor,hat,s)
       // The view comes round behind the rider, unless the mouse holds it.
       input.look.idle+=dt;seconds+=dt
@@ -607,15 +611,17 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       if(part>0){
         const rough=calm?0:wet?.startsWith('asphalt')?1:2.4,speed=Math.abs(s.v)
         // Engine tremble when standing, then the road: several beats that never line up.
-        const hum=calm?0:.00045,road=rough*fast*.0034
-        const sx=Math.sin(seconds*61)*hum+(Math.sin(seconds*23.1)+Math.sin(seconds*37.7+1))*road*.35
-        const sy=Math.sin(seconds*73+2)*hum+(Math.sin(seconds*29.3)+Math.sin(seconds*47.9+3)+Math.sin(seconds*13.7))*road*.5
+        const hum=calm?0:.00045,road=rough*fast*.0042
+        // The body gives way slowly to the road: a wide, lazy sway under the quick shake.
+        const sway=calm?0:fast*(Math.sin(seconds*2.3)+Math.sin(seconds*3.7+1)*.7),heave=calm?0:fast*(Math.sin(seconds*5.1)+Math.sin(seconds*8.3+2)*.8)
+        const sx=Math.sin(seconds*61)*hum+(Math.sin(seconds*23.1)+Math.sin(seconds*37.7+1))*road*.35+sway*.0085
+        const sy=Math.sin(seconds*73+2)*hum+(Math.sin(seconds*29.3)+Math.sin(seconds*47.9+3)+Math.sin(seconds*13.7))*road*.5+heave*.0052
         ahead=T.MathUtils.damp(ahead,T.MathUtils.clamp(s.steer*(.25+.75*Math.min(1,speed/5)),-.3,.3)*(L.idle>1.1?1.15:0),3.6,dt)
         // The head stays more upright than the scooter, so the bar tips in front of the eyes and the horizon tips a little.
         eye.copy(EYE);eye.x+=sx;eye.y+=sy+(calm?bob*.25:bob)
         eye.z+=T.MathUtils.clamp(-push*.006,-.04,.055)
         eye.applyQuaternion(q.setFromEuler(e.set(s.pitch*.6,s.yaw,s.lean*.72,'YXZ')));eye.x+=s.x;eye.y+=s.y;eye.z+=s.z
-        facing.setFromEuler(e.set(s.pitch*.45+sy*1.4,s.yaw+ahead-wrap(L.heading-behind),0,'YXZ')).multiply(q.setFromEuler(e.set(0,Math.PI,-s.lean*(calm?.2:.36)+sx*1.5,'YXZ')))
+        facing.setFromEuler(e.set(s.pitch*.45+sy*1.4,s.yaw+ahead-wrap(L.heading-behind),0,'YXZ')).multiply(q.setFromEuler(e.set(0,Math.PI,-s.lean*(calm?.2:.36)+sx*1.1,'YXZ')))
           .multiply(q.setFromEuler(e.set(-T.MathUtils.clamp(DOWN+(L.pitch-.13)*1.5,-.5,.85),0,0)))
         view.onboard(at.set(s.x,s.y+1.3,s.z),eye,facing,WIDE+fast*13,part)
       }

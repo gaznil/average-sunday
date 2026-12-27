@@ -137,6 +137,37 @@ function paintShapes(data: MapData, roads: Road[], circle: ReturnType<typeof cir
   return result;
 }
 
+/** Lane lines and edge lines of the main roads, in short pieces, left out where another road joins and on the ring. */
+function lineShapes(roads: Road[]): Shape[] {
+  const result: Shape[] = [];
+  const main = roads.filter(road => !road.roundabout && /^(trunk|primary|secondary)$/.test(road.highway));
+  const free = (p: Point, own: Road) => Math.hypot(p.x, p.z) > 27 && !roads.some(road => road !== own && road.points.some((b, i) => {
+    if (!i || samePoint(road.points[i - 1], b)) return false;
+    const near = closestPoint(p, road.points[i - 1], b);
+    return Math.hypot(near.x - p.x, near.z - p.z) < road.width / 2 + 0.2;
+  }));
+  for (const road of main) {
+    const edge = road.width / 2 - 0.32, lines = [{ off: -edge, on: 3, gap: 0 }, { off: edge, on: 3, gap: 0 }];
+    for (let lane = 1; lane < road.lanes; lane++) lines.push({ off: -road.width / 2 + (road.width * lane) / road.lanes, on: 1.7, gap: 3 });
+    for (const { off, on, gap } of lines) {
+      let left = 0;
+      for (let i = 1; i < road.points.length; i++) {
+        const a = road.points[i - 1], b = road.points[i], length = Math.hypot(b.x - a.x, b.z - a.z);
+        if (length < 0.01) continue;
+        const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
+        const at = (d: number) => ({ x: a.x + dx * d - dz * off, z: a.z + dz * d + dx * off });
+        let d = left;
+        for (; d < length; d += on + gap) {
+          const end = Math.min(length, d + on);
+          if (end - d > 0.2 && free(at((d + end) / 2), road)) result.push({ group: Group.Paint, rings: [strip(at(d), at(end), gap ? 0.075 : 0.06)] });
+        }
+        left = gap ? d - length : 0;
+      }
+    }
+  }
+  return result;
+}
+
 function addRisers(bands: Band[], kerb: MeshBuilder) {
   // Sloping boundaries are the ends of occupied material intervals within each slab.
   // For vertical boundaries, compare the heights on either side of the event.
@@ -210,6 +241,7 @@ export function buildRoads(data: MapData) {
     ...buffers(data.roads.filter(isPath), 0, Group.Path),
     ...splitMasks(motor),
     ...paintShapes(data, motor, circle),
+    ...lineShapes(motor),
     ...data.buildings.map(building => ({ group: Group.Building, rings: building.rings })),
   ];
   if (circle) {

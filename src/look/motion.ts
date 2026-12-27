@@ -6,7 +6,7 @@ import type { Motion } from "../core/types.ts";
 type Node = any;
 
 /** Exposure time of the imagined film camera, in seconds, and the longest smear as a share of the picture. */
-const SHUTTER = 0.024, LONGEST = 0.055;
+const SHUTTER = 0.03, LONGEST = 0.075;
 const TAPS = 5;
 
 /** Drops as little lenses: red and green bend the view, blue is the dark rim, alpha says when in its life each one is. */

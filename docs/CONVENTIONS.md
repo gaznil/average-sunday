@@ -61,6 +61,8 @@ puts the player somewhere at once; `game` holds the live parts (ride, player, vi
 
 `online` is `{state, id, room, others: [{id, name, x, z, phase, speaking}], voice}`. The room refuses jumps: after `place()` in an online game others do not see you there. Place before connecting, as `tools/online/browsers.mjs` does.
 
+`game.events` (see `src/core/feature.ts`) carries `bump` (bump, block, close, horn), `talk` (talk, tea, bye), `shove` (shove) and `take` (take, return). Detail: id, playerId, action, x, y, z, playerX, playerZ, optional vehicleId and text.
+
 ## Free scooters
 Mango yellow, in `freeScooters` (`src/world/street/placements.ts`). Each one needs a clear way straight ahead: one between parked scooters and people
 could not be ridden away. One left on the road, or in a corner with no way out, goes home once nobody is near.

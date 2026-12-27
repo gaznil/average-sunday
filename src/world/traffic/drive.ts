@@ -143,6 +143,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     // A queue for the circle can stand on the stripes. Then the road opens again for ten seconds, or nobody would move.
     const shut = zebra.walking || (zebra.wanted && asked < 7);
     for (const a of all) {
+      if ('borrowed' in a) continue; // The player is driving it.
       const size = SIZE[a.kind], nose = a.s + size.length / 2;
       const look = 5 + a.v * 0.7 + (a.v * a.v) / 4.4;
       let room = clearAhead(a, look, walkers) - 1.4;

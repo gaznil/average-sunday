@@ -74,4 +74,4 @@ The lead joins one lane at a time, runs its check, looks at pictures, then pushe
 **Going live needs the owner's own yes in the morning.**
 
 ## Checklist
-- [ ] 1 scooter - [ ] 2 view and map - [ ] 3 junction and signals - [ ] 4 start screen - [ ] 5 people - [ ] 6 hoardings - [ ] 7 phone - [ ] 8 online - [ ] 9 Christmas - [ ] 10 vehicles - [ ] 11 places
+- [x] 1 scooter - [ ] 2 view and map - [ ] 3 junction and signals - [ ] 4 start screen - [x] 5 people - [x] 6 hoardings - [ ] 7 phone - [ ] 8 online - [ ] 9 Christmas - [ ] 10 vehicles - [ ] 11 places

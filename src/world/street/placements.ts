@@ -52,7 +52,7 @@ export const dustbin: Placement = byBuilding(7.3, 0.6);
 export const plants: Placement[] = [byBuilding(6.6, 1.4), byBuilding(7.1, -2), byBuilding(7.0, -3.2), byBuilding(-6.9, -5.5), byBuilding(-7, -6.6)];
 /** Crows: two on the hoarding frame, one on the road, one on the island wall, one by the stall. */
 export const crows: Placement[] = [
-  byBuilding(0.1, -2.74, 0.9, 20.76), byBuilding(4.34, -5.39, -1.2, 20.76),
+  { x: -5.4, z: 41.25, y: 22.2, yaw: 0.9 }, { x: -7.6, z: 41.25, y: 22.2, yaw: -1.2 },
   { x: -4.5, z: 17, y: 0, yaw: 2.2 }, { x: -3, z: 7.25, y: 0.76, yaw: -0.6 }, byBuilding(-2.4, 3.3, 0.4),
 ];
 

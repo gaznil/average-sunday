@@ -41,4 +41,7 @@ Checks: `node tools/map/check.mjs`. Top view: `node tools/map/preview.mjs`, writ
   building being way 532550301. Sol guessed east. The zebra crossing placed at (18, 25) depends on this.
 - Indian Coffee House overlapped the road by 15.6 m2 before trimming, so that road edge is probably wrong.
 - Missing from the map: the canopy, the unfinished tower, the half-built frame behind the office wall.
-- Wall height of the island (0.65 m) and the kerb lines of the small traffic islands are estimates.
+- Photo match, worked out from the pillar, kerb and building corner: camera at (-7, 1.6, -15), looking about 192 degrees
+  (south-southwest), 38.5 degree lens. It supports "south" above, but the canopy at (-37, 71) still does not line up, so it is
+  likely, not proven. One question settles it: is the pump side or the Indian Oil side behind the statue in the photo?
+- The kerb lines of the small traffic islands are estimates.

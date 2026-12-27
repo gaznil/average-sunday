@@ -8,6 +8,8 @@ Set 27 December 2026. Every builder follows this. Change it here first, then in 
 - Origin (0, 0, 0) = centre of the circle: latitude **11.876098**, longitude **75.3735451** (middle of OpenStreetMap way 26475380).
 - `x = (lon - 75.3735451) * 111320 * cos(11.876098 deg)`, `z = -(lat - 11.876098) * 110574`.
 - The mapped ring is the middle of the driving lane, 17.4 m from the centre. The island inside it is smaller.
+- The island, measured from the 2022 photo: laterite wall 8 m from the centre, soil strip with leaves, painted kerb ring from
+  9.9 to 10.3 m. The pillar and statue stand off centre, at x -3.5, z -1.
 - Build radius 150 m. Beyond that, only simple backdrop shapes.
 - People and vehicles face +Z in their own space, feet or wheels at y = 0.
 
@@ -45,7 +47,7 @@ A builder that needs another owner's file asks for the change and does not make 
 | Tiling texture | 1024 px, JPG or WebP; colour, normal, and one packed roughness map |
 | Hero sign or hoarding | 1024 px long side |
 | Person | Rocketbox `mid` near, `low` beyond 15 m |
-| Tree | 8,000 triangles near, 1,500 far |
+| Tree | 14,000 triangles near, 1,500 far |
 | Whole first load | 25 MB |
 | On screen at once | 500,000 triangles, 250 draw calls (starting limits, corrected by the speed test) |
 
@@ -54,6 +56,19 @@ A builder that needs another owner's file asks for the change and does not make 
 
 ## State for tests
 `window.__SUNDAY__ = { ready, engine, backend, mode, cam, position, frameMs, drawCalls, triangles, resolution }`
+
+## Look rules for builders
+- `look.surface("paint")` is neutral glossy white for vehicles: tint it with vertex or instance colours.
+- `look.glow()` is a cheap warm lamp pool. Do not add real lamps to the scene: one cost about 15 frames a second.
+- Flat ground, grass and rain sit on layer 1, which the puddle mirror skips. Sun shadows are redrawn once per frame.
+- Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.
+
+## Testing
+- Tests run in a hidden Chrome on the real graphics chip. `SHOW=1` shows the window, but a covered window drops to 1 frame a second.
+- `node tools/look-shot.mjs photo,corner "rain=1"`: pictures (needs `npx vite --port 5183`). `python tools/look-compare.py photo`:
+  picture under the target.
+- `node tools/fps.mjs "" "mirror=0"`: quick start-up time and frame rate per setting. `node tools/measure.mjs --seconds 60`: the verdict.
+- `node tools/playtest.mjs`: walks, climbs the kerb, meets the wall, does a full lap.
 
 ## Camera spots
 | Spot | Photo | What it shows |

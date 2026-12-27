@@ -11,7 +11,7 @@ Checked 27 December 2026. Target: any modern browser, playable on a laptop with 
 | Walking paths for people | **recast-navigation-js** (MIT) for people's routes | Browser version of the industry-standard Recast |
 | Particles (steam, rain splashes, dust) | Own small shader effects first, then **three.quarks** (MIT) | Check that it supports WebGPU before using it |
 | People | **Microsoft Rocketbox**, via rocketbox-threejs (MIT) | 115 realistic rigged humans with lip-sync; clothing needs local work |
-| Trees | **ez-tree** (MIT) | Generates trees in Three.js |
+| Trees | **Our own small generator** in `src/world/street/tree.ts` | ez-tree (MIT) made the wrong shape for a rain tree and added about 4 MB to the download |
 | Map data | **OpenStreetMap** (ODbL) | See [MAP-DATA.md](MAP-DATA.md) |
 | Online and voice | **Cloudflare** Durable Objects and Realtime | Free tiers cover a small launch |
 

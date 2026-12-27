@@ -20,13 +20,23 @@ function grade(input: Node): Node {
   return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
 }
 
-export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
+export interface LookQuality {
+  shadowSize?: number;
+  shadowHalf?: number;
+  mirror?: boolean;
+  blur?: boolean;
+}
+
+export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { setQuality(q: LookQuality): void }> {
   const { scene, camera, renderer, params } = ctx;
   const query = new URLSearchParams(location.search);
+  const allowMirror = query.get("mirror") !== "0";
+  const allowBlur = query.get("blur") !== "0";
+  let mirrorOn = allowMirror, blurOn = allowBlur;
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
     { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
-    query.get("mirror") !== "0",
+    allowMirror,
   );
   if (materials.mirror) {
     materials.mirror.target.rotateX(-Math.PI / 2);
@@ -49,7 +59,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   pipeline.outputColorTransform = false;
   const view: Node = pass(scene, camera);
   const motion = createMotion(camera, view.getTextureNode(), view.getTextureNode("depth"));
-  const plain = query.get("blur") === "0";
+  const plain = !allowBlur;
   const shown: Node = renderOutput(plain ? view.getTextureNode() : motion.node, AgXToneMapping, renderer.outputColorSpace);
   // The picture is drawn a little smaller than the window. This brings the edges back before the browser enlarges it. 0 is strongest, 2 is off.
   const strength = Number(query.get("sharpen") ?? 0.35);
@@ -62,7 +72,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const alternate = query.get("alternate") !== "0";
   if (materials.mirror) {
     const base = materials.mirror.reflector as unknown as { updateBefore(frame: unknown): unknown }, draw = base.updateBefore.bind(base);
-    base.updateBefore = (state) => (frame % 2 && alternate && frame > 4 ? undefined : draw(state));
+    base.updateBefore = (state) => (!mirrorOn || (frame % 2 && alternate && frame > 4) ? undefined : draw(state));
   }
 
   return {
@@ -99,10 +109,19 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     render: () => {
       // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.
       scene.updateMatrixWorld();
+      if (!blurOn) motion.state.blur = 0;
       motion.update(elapsed);
       rain?.follow(motion.state.velocity);
       flecks.follow(motion.state.velocity);
       pipeline.render();
+    },
+    setQuality(q) {
+      if (q.shadowSize !== undefined && q.shadowHalf !== undefined) light.setShadow(q.shadowSize, q.shadowHalf);
+      if (q.mirror !== undefined) {
+        mirrorOn = allowMirror && q.mirror;
+        materials.setMirror(mirrorOn);
+      }
+      if (q.blur !== undefined) blurOn = allowBlur && q.blur;
     },
     resize: () => {},
   };

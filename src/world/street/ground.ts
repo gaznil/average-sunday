@@ -101,6 +101,9 @@ function paving(): { red: Flat; concrete: Flat } {
       add(p.x > 0 ? G.Red : G.Concrete, band(p, q, p.x > 0 ? rand(2.4, 3.6) : rand(1.2, 2)));
     }
   }
+  // Bus stop bay on the north side of the east road, and the west office gate apron.
+  add(G.Red, [{ x: 37.5, z: -30.5 }, { x: 53.5, z: -31.5 }, { x: 53.5, z: -37.2 }, { x: 37.5, z: -36.2 }]);
+  add(G.Concrete, [{ x: -35.8, z: 4.8 }, { x: -31.8, z: 4.8 }, { x: -31.8, z: 8.5 }, { x: -35.8, z: 8.5 }]);
   add(G.Bounds, Array.from({ length: 40 }, (_, i) => ({ x: Math.cos((i / 40) * Math.PI * 2) * 100, z: Math.sin((i / 40) * Math.PI * 2) * 100 })));
   const out = { red: new Flat(), concrete: new Flat() };
   const bands = mergeBands(sweep(shapes, (n) => (!n[G.Bounds] || n[G.Road] || n[G.Taken] ? -1 : n[G.Concrete] ? 1 : n[G.Red] ? 0 : -1)));

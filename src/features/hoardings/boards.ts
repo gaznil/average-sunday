@@ -14,7 +14,7 @@ const roof = (y: number, forward: number) => ({ ...byBuilding(
 export const boards = [
   { ...roof(18.15, 0.55), w: 13.8, foot: 7.12, art: 'maker' },
   { ...roof(10.98, 0.63), w: 11.7, foot: 7.12, art: 'bus1' },
-  { x: 25.65, y: 5.65, z: 5.3, yaw: -1.60, w: 12.8, foot: 0.17, art: 'mundu' },
+  { x: 40.5, y: 5.65, z: 10.5, yaw: -2.15, w: 12.8, foot: 0.03, art: 'mundu' },
   { x: -39, y: 5.9, z: 30, yaw: 1.15, w: 8.6, foot: 0.17, art: 'tea' },
   { x: -48, y: 6.15, z: 43, yaw: 1.08, w: 8.6, foot: 0.03, art: 'pickle' },
   { x: 70.8, y: 10.1, z: -17.1, yaw: -3.10, w: 6.7, foot: 6.28, art: 'mattress' },

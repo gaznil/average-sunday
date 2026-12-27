@@ -23,6 +23,8 @@ const KERB=2.4
 const HALF={x:.29,y:.46,z:.92},MIDDLE=.8
 const REACH=1.5
 const AXIS=new T.Vector3(0,.68,-.2).normalize(),HEADSET=new T.Vector3(0,.9,.45)
+/** How much of a lean the rider's head takes back. */
+const LEVEL=.65
 const SEAT=new T.Vector3(0,.93,-.19)
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 
@@ -74,7 +76,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const frame=mesh(made('body'),traffic.coat,true),front=mesh(made('front'),traffic.coat,true)
   const patch=mesh(prepare(contact(1,2.3)),look.surface('contact') as T.Material,false)
   const lamp=mesh(lights(LAMPS.scooter),traffic.shine,false)
-  const hatShape=prepare(helmet([0,0,0]))
+  // An open-face helmet: the shell, its sides and back down over the ears, and a thin stripe.
+  const skirt=new T.LatheGeometry([[.122,-.1],[.139,-.085],[.145,-.03],[.143,.03]].map(([x,y])=>new T.Vector2(x,y)),22,Math.PI*.34,Math.PI*1.32)
+    .rotateX(-.3).scale(.95,1,1.12)
+  const shell=mergeGeometries([prepare(helmet([0,0,0],28)),prepare(skirt)])
+  const hatShape=mergeGeometries([shell,prepare(helmet([0,0,0],28,[[.1425,.05],[.1455,.054],[.1452,.064],[.141,.068]]))])
   hatShape.computeBoundingSphere()
   const hat=new T.Mesh(dressHat(hatShape),traffic.coat)
   hat.castShadow=true;hat.visible=false;hat.frustumCulled=false
@@ -83,7 +89,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function dressHat(g:T.BufferGeometry){
     const ready=dress('paint',g,1),n=ready.getAttribute('position').count
     ready.setAttribute('own',new T.BufferAttribute(new Float32Array(n*3).fill(1),3))
-    ready.getAttribute('color').array.fill(.035)
+    // Black, with the stripe in the colour of the scooter.
+    const tint=ready.getAttribute('color') as T.BufferAttribute
+    for(let i=0;i<n;i++) i<shell.getAttribute('position').count?tint.setXYZ(i,.02,.021,.024):tint.setXYZ(i,.95,.42,.02)
     return ready
   }
 
@@ -104,6 +112,14 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   // ---- State.
   let phase:Phase='foot',mine:Scooter|null=null,clock=0,leaving=false,note='',noteFor=0
   let engine=0,push=0,down=1,moved=0
+  /** The last place where the scooter stood free and there was room to get off. */
+  let safe:{x:number,y:number,z:number,yaw:number,spot:{x:number,y:number,z:number}}|null=null,sure=0
+  function back(s:Scooter){
+    if(!safe||blocked(s,safe.x,safe.z,safe.yaw)) return false
+    s.x=safe.x;s.y=safe.y;s.z=safe.z;s.yaw=safe.yaw;s.v=0
+    settle(s)
+    return true
+  }
   const from=new T.Vector3(),via=new T.Vector3(),to=new T.Vector3(),fromTurn=new T.Quaternion(),toTurn=new T.Quaternion()
 
   /** Would a scooter standing like this touch anything? Slightly smaller than the real one, so that leaning on a wall is allowed. */
@@ -119,6 +135,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r,under=floor(x,s.y+.32,z)
       if(under&&!blocked(s,x,z,s.yaw)){s.x=x;s.z=z;settle(s);return}
     }
+    back(s)
   }
 
   /** The fastest it may go so that nothing is hit: walls, vehicles, people, kerbs and the edge of the map. */
@@ -205,18 +222,24 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       // From the nearest point of the scooter's length, not from its middle.
       const dx=me.p.x-s.x,dz=me.p.z-s.z,along=T.MathUtils.clamp(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw),-.7,.7)
       const d=Math.hypot(dx-Math.sin(s.yaw)*along,dz-Math.cos(s.yaw)*along)
-      if(d<range&&Math.abs(me.p.y-s.y)<.5){best=s;range=d}
+      if(d>=range||Math.abs(me.p.y-s.y)>=.5) continue
+      // Not through a wall. Over the other scooters is fine.
+      const n=Math.hypot(dx,dz)
+      if(d<REACH&&n>.01&&world.castRay(new R.Ray({x:me.p.x,y:me.p.y+1.3,z:me.p.z},{x:-dx/n,y:0,z:-dz/n}),n,true,undefined,undefined,s.body,undefined,c=>c!==me.body)) continue
+      best=s;range=d
     }
     return {scooter:best,range}
   }
+  /** Room for a person to stand. */
+  const fits=(x:number,y:number,z:number,radius:number)=>!people.some(p=>Math.hypot(p.x-x,p.z-z)<.55)
+    &&!world.intersectionWithShape({x,y:y+.98,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.72,radius),undefined,undefined,undefined,undefined,c=>c!==me.body)
   /** Ground beside the scooter where a person fits: the left side first, as people do, then wider and wider. */
   function footing(s:Scooter):{x:number,y:number,z:number}|null{
     for(const [radius,near] of [[.42,false],[.31,true]] as const) for(const r of [.78,1.05,1.4,1.9,2.6,3.4]) for(const k of [1,-1,.75,-.75,1.3,-1.3,1.6,-1.6,.4,-.4,2,0]){
       const a=s.yaw+k*Math.PI/2,x=s.x+Math.sin(a)*(r+Math.abs(Math.cos(a-s.yaw))*.6),z=s.z+Math.cos(a)*(r+Math.abs(Math.cos(a-s.yaw))*.6)
       const under=floor(x,s.y+.45,z)
       if(!under||Math.abs(under.y-s.y)>.32||Math.hypot(x,z)>EDGE-1) continue
-      if(people.some(p=>Math.hypot(p.x-x,p.z-z)<.55)) continue
-      if(world.intersectionWithShape({x,y:under.y+.98,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.72,radius),undefined,undefined,undefined,undefined,c=>c!==me.body)) continue
+      if(!fits(x,under.y,z,radius)) continue
       // Not through a wall, and not under something that drives past.
       const dx=x-s.x,dz=z-s.z,n=Math.hypot(dx,dz)
       if(world.castRay(new R.Ray({x:s.x,y:s.y+1,z:s.z},{x:dx/n,y:0,z:dz/n}),n,true,undefined,undefined,s.body,undefined,c=>c!==me.body)) continue
@@ -228,7 +251,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function say(text:string){note=text;noteFor=2.2}
 
   function mount(s:Scooter){
-    mine=s;phase='on';clock=0;leaving=false;push=0;down=1
+    mine=s;safe=null;sure=0;phase='on';clock=0;leaving=false;push=0;down=1
     s.v=0
     me.body.setEnabled(false)
     from.copy(actor.root.position)
@@ -237,7 +260,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     via.set(s.x+Math.cos(s.yaw)*side*.62,s.y+.12,s.z-Math.sin(s.yaw)*side*.62)
   }
   function dismount(s:Scooter){
-    const spot=footing(s)
+    const spot=footing(s)??(back(s)?footing(s)??safe!.spot:null)
     if(!spot){say('No room to get off here');leaving=false;return false}
     phase='off';clock=0;leaving=false
     s.v=0;s.left=0
@@ -271,7 +294,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     for(const i of [0,1]) grips[i].set(i?-.29:.29,1.055,.3).applyMatrix4(bar)
     foot.set(.36,.1,.02).applyMatrix4(seated)
     foot.y=(floor(foot.x,s.y+.4,foot.z)?.y??s.y)+.1
-    return {distance:0,speed:0,seat:T.MathUtils.smoothstep(t,.15,1),grips,foot,footDown:down*T.MathUtils.smoothstep(t,.6,1),
+    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,foot,footDown:down*T.MathUtils.smoothstep(t,.6,1),
       crouch:.3*t+T.MathUtils.clamp(push*.02,-.09,.07)}
   }
 
@@ -312,6 +335,12 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       let t=1
       if(phase==='riding'){
         drive(s,dt)
+        sure-=dt
+        if(sure<=0){
+          sure=.5
+          const spot=blocked(s,s.x,s.z,s.yaw)?null:footing(s)
+          if(spot) safe={x:s.x,y:s.y,z:s.z,yaw:s.yaw,spot}
+        }
         if(leaving&&Math.abs(s.v)<.25) dismount(s)
       }
       if(phase==='on'){
@@ -340,6 +369,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         root.quaternion.copy(fromTurn).slerp(q.setFromEuler(e.set(0,facing,0,'YXZ')),k)
         actor.animate(dt,pose)
         if(t>=1){
+          // Somebody may have stepped there in the meantime.
+          const other=fits(to.x,to.y,to.z,.31)?null:footing(s)
+          if(other) to.set(other.x,other.y,other.z)
           me.body.setEnabled(true)
           me.place(to.x,to.y,to.z,Math.PI-facing)
           root.rotation.set(0,facing,0)
@@ -350,18 +382,18 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       hat.visible=phase==='riding'||(phase==='on'&&t>.75)||(phase==='off'&&t<.2)
       if(hat.visible){
         actor.root.updateMatrixWorld(true)
-        actor.head.getWorldPosition(hat.position).add(at.set(0,.075,.02).applyQuaternion(root.quaternion))
-        hat.quaternion.copy(root.quaternion)
+        hat.quaternion.copy(root.quaternion).multiply(q.setFromEuler(e.set(0,0,-s.lean*LEVEL,'YXZ')))
+        actor.head.getWorldPosition(hat.position).add(at.set(0,.075,.02).applyQuaternion(hat.quaternion))
       }
       // The view comes round behind the rider, unless the mouse holds it.
       input.look.idle+=dt
       const behind=Math.PI-s.yaw,L=input.look
       const pull=phase==='on'?5:input.look.idle<1.4?0:Math.min(1,.25+Math.abs(s.v)/4)*3.4
       if(phase!=='off') L.heading+=wrap(behind-L.heading)*(1-Math.exp(-pull*dt))
-      if(input.look.idle>1.4) L.pitch=T.MathUtils.damp(L.pitch,.16,1.5,dt)
+      if(input.look.idle>1.4) L.pitch=T.MathUtils.damp(L.pitch,.13,1.5,dt)
       draw()
       const fast=Math.min(1,Math.abs(s.v)/TOP)
-      return view.update(dt,{at:me.p,height:1.35,distance:phase==='off'?3.4:3.9+fast*1.1,yaw:L.heading,pitch:L.pitch,hold:12-fast*3,fov:52+fast*10})
+      return view.update(dt,{at:me.p,height:1.24,distance:phase==='off'?3.4:4.3+fast*1.1,yaw:L.heading,pitch:L.pitch,hold:12-fast*3,fov:52+fast*10})
     },
   }
 }

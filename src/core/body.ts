@@ -24,6 +24,8 @@ export interface Gait {
   footDown?:number
   /** Bends the back forward, radians. */
   crouch?:number
+  /** Rolls the head, radians: riders keep their eyes level in a bend. */
+  level?:number
 }
 
 function runClip(){
@@ -74,6 +76,12 @@ export async function actor(){
     b.updateMatrixWorld(true)
   }
   const flex=new T.Vector3(0,0,1)
+  function roll(b:T.Bone,angle:number){
+    b.parent!.getWorldQuaternion(parent).invert()
+    side.set(0,0,1).applyQuaternion(root.quaternion).applyQuaternion(parent)
+    b.quaternion.premultiply(bend.setFromAxisAngle(side,angle))
+    b.updateMatrixWorld(true)
+  }
   return {root,hips,head,animate(dt:number,g:Gait){
     // Legs follow the ground really covered, so the feet do not slide.
     const fast=T.MathUtils.smoothstep(g.speed,WALK+.25,RUN-.7)
@@ -96,6 +104,7 @@ export async function actor(){
       // The eyes stay on the road.
       tilt(neck,-crouch*.8)
     }
+    if(g.level) roll(neck,g.level)
     if(g.grips&&g.seat>.35){
       const hold=T.MathUtils.smoothstep(g.seat,.35,1)
       hands.forEach((hand,i)=>reach(root,i?'R':'L',hand.getWorldPosition(target).lerp(g.grips![i],hold)))

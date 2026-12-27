@@ -55,8 +55,8 @@ export function createPrompt(camera:Camera,use:()=>void){
       far=!offer.ready
       label.textContent='Ride'
     }else if(phase==='riding'&&Math.abs(speed)<1.2){
-      // Standing still: the way off is always in sight.
-      show=true;x=innerWidth/2;y=innerHeight-96
+      // Standing still: the way off is always in sight, here or in the list of keys.
+      show=left<=0;x=innerWidth/2;y=innerHeight-96
       label.textContent='Get off'
     }
     button.hidden=!show

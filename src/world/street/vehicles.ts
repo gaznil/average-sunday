@@ -4,7 +4,7 @@ import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { contact, Batch, bar, bevelBox, box, cylinder, extrudeSide, instances, lathe, matrix, move, prepare, quad, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { autorickshaw, scooters } from "./placements.ts";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
 
@@ -31,12 +31,18 @@ function pod(profile: [number, number][], y: number, halfWidth: number, halfHeig
 function apronShield(add: Add): void {
   const rows: [number, number, number][] = [[0.24, 0.38, 0.17], [0.36, 0.5, 0.22], [0.55, 0.58, 0.235], [0.74, 0.57, 0.21], [0.9, 0.51, 0.15], [0.98, 0.46, 0.09]];
   const at = ([y, z, half]: number[], u: number, depth: number): Point3 => [u * half, y, z - 0.11 * u * u - depth];
-  for (let i = 1; i < rows.length; i++) {
-    for (let k = -4; k < 4; k++) {
-      const a = k / 4, b = (k + 1) / 4, low = rows[i - 1], high = rows[i];
-      add("paint", quad(at(low, a, 0), at(low, b, 0), at(high, b, 0), at(high, a, 0)));
-      add("paint", quad(at(low, b, 0.06), at(low, a, 0.06), at(high, a, 0.06), at(high, b, 0.06)));
+  // Both faces are curved sheets: joined corners, so the light runs over them without creases.
+  for (const depth of [0, 0.06]) {
+    const sheet: BufferGeometry[] = [];
+    for (let i = 1; i < rows.length; i++) for (let k = -4; k < 4; k++) {
+      const [a, b] = depth ? [(k + 1) / 4, k / 4] : [k / 4, (k + 1) / 4];
+      sheet.push(quad(at(rows[i - 1], a, depth), at(rows[i - 1], b, depth), at(rows[i], b, depth), at(rows[i], a, depth)).deleteAttribute("normal"));
     }
+    const smooth = mergeVertices(mergeGeometries(sheet));
+    smooth.computeVertexNormals();
+    add("paint", smooth.toNonIndexed());
+  }
+  for (let i = 1; i < rows.length; i++) {
     for (const u of [-1, 1]) add("paint", quad(at(rows[i - 1], u, u < 0 ? 0.06 : 0), at(rows[i - 1], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0 : 0.06), at(rows[i], u, u < 0 ? 0.06 : 0)));
   }
 }

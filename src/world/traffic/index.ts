@@ -68,7 +68,8 @@ export function lights({ front, rear, reach }: Lamps): BufferGeometry {
 }
 
 /** Half a ball with a rim: a scooter rider's helmet. */
-export const helmet = ([x, y, z]: [number, number, number]) => lathe([[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]], 14).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
+const SHELL: [number, number][] = [[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]];
+export const helmet = ([x, y, z]: [number, number, number], sides = 14, profile = SHELL) => lathe(profile, sides).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
 
 /** Real heights, so that the camera stays out of a bus too. */
 const TALL: Record<Kind, number> = { auto: 1.7, car: 1.5, scooter: 1.6, bus: 3.1, carrier: 2 };

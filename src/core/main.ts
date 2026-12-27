@@ -119,6 +119,9 @@ async function start(){
     last=now
     const dt=Math.min(.1,state.frameMs/1000)
     time+=dt
+    // Traffic first: the camera must see where the buses are now, not where they were.
+    for(const part of parts) part.update?.(dt,time)
+    follow(traffic.solids)
     let focus:T.Vector3
     if(params.cam){
       const [eye,target,lens=50]=spots[params.cam]
@@ -143,8 +146,6 @@ async function start(){
     patch.visible=riding.phase==='foot'
     prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note)
     if(s) motor(at.set(s.x,.6,s.z),riding.engine)
-    for(const part of parts) part.update?.(dt,time)
-    follow(traffic.solids)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam||riding.phase!=='foot'?0:player.moved,ground:player.ground})
     look.update(dt,focus)
@@ -157,11 +158,12 @@ async function start(){
       smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
       if(smooth>=20||now-begun>20000){output.value='';state.ready=true}
     }
-    if(!query.has('scale')&&!document.hidden){
+    if(!query.has('scale')&&!document.hidden&&state.ready){
       total+=state.frameMs;count++
       if(total>=2500){
         const mean=total/count
-        const scale=T.MathUtils.clamp(state.scale+(mean>30?-.04:mean<21?.025:0),.7,1)
+        // A browser saving battery shows 30 pictures a second whatever the size: 33 ms is no reason to blur.
+        const scale=T.MathUtils.clamp(state.scale+(mean>36?-.04:mean<30?.025:0),.7,1)
         if(scale!==state.scale){state.scale=scale;fit()}
         total=count=0
       }

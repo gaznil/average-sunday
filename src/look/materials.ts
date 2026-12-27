@@ -239,7 +239,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       // Towards the low sun, wet ground shines past white and loses its grain. Press the glare down softly, darker parts stay as they are.
       const lit: Node = (output as Node).rgb, light: Node = dot(lit, vec3(0.2126, 0.7152, 0.0722)).max(1e-4);
       const over: Node = light.sub(GLARE.from).max(0);
-      (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(-GLARE.room)).oneMinus().mul(GLARE.room)).div(light)), (output as Node).a);
+      // The limit follows the worn patches and the stones, or a road towards the sun turns into a flat sheet of sand.
+      const room: Node = wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3).mul(GLARE.room);
+      (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
     }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
     if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));

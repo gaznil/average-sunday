@@ -18,3 +18,4 @@ refs/photos/
 public/assets/
 .worktrees/
 .playwright-mcp/
+.wrangler/

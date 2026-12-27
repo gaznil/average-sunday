@@ -1,5 +1,6 @@
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
+import {createRequire} from 'node:module'
 import {setTimeout as wait} from 'node:timers/promises'
 import {build} from 'vite'
 import {protocol} from './protocol.mjs'
@@ -7,14 +8,15 @@ import {browsers} from './browsers.mjs'
 
 process.env.WRANGLER_SEND_METRICS='false'
 const origin='http://127.0.0.1:5195',win=process.platform==='win32'
-const modules='../../node_modules/'
+// Works in the main folder and in a worktree, whose packages lie two folders up.
+const program=(name,file)=>createRequire(import.meta.url).resolve(name+'/package.json').replace(/package\.json$/,file)
 const started=Date.now()
 let worker
 function run(args){
   return spawn(process.execPath,args,{stdio:['ignore','inherit','inherit'],windowsHide:true,detached:!win})
 }
 async function start(){
-  worker=run([modules+'wrangler/bin/wrangler.js','dev','--local','--ip','127.0.0.1','--port','5195',
+  worker=run([program('wrangler','bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port','5195',
     '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--show-interactive-dev-session=false'])
   for(let i=0;i<120&&worker.exitCode===null;i++){
     if(await fetch(origin,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)) return
@@ -31,7 +33,7 @@ async function stop(){
   worker=null
 }
 async function types(){
-  const [code]=await once(run([modules+'typescript/bin/tsc','--noEmit']),'exit')
+  const [code]=await once(run([program('typescript','bin/tsc'),'--noEmit']),'exit')
   if(code!==0) throw Error('TypeScript failed')
   console.log('TypeScript passed')
 }

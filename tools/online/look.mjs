@@ -1,12 +1,13 @@
 // Pictures of another player, from the built game: node tools/online/look.mjs   Saves captures/online/*.png. Build first (npx vite build).
 import {spawn,execFileSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
+import {createRequire} from 'node:module'
 import {setTimeout as wait} from 'node:timers/promises'
 import {chromium} from 'playwright-core'
 
 const origin='http://127.0.0.1:5195'
 mkdirSync('captures/online',{recursive:true})
-const server=spawn(process.execPath,['../../node_modules/wrangler/bin/wrangler.js','dev','--local','--ip','127.0.0.1','--port','5195','--inspector-port','5184',
+const server=spawn(process.execPath,[createRequire(import.meta.url).resolve('wrangler/package.json').replace(/package\.json$/,'bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port','5195','--inspector-port','5184',
   '--persist-to','build/online-look','--log-level','error','--show-interactive-dev-session=false'],{stdio:'inherit',windowsHide:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11','--disable-renderer-backgrounding',
   '--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']})

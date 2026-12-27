@@ -9,6 +9,9 @@ import { createPose, inPlace } from "../../src/people/pose.ts";
 import { groundAt, inBuilding } from "../../src/world/street/geo.ts";
 import { advance, createRoutines } from "../../src/people/routines.ts";
 import { clearLayout, pavementAt, crossingAt } from "./layout.mjs";
+import "./social.mjs";
+import {street} from "../../src/people/social.ts";
+import assert from "node:assert/strict";
 
 const started = performance.now();
 const local = fileURLToPath(new URL("../../public/assets/people/",import.meta.url));
@@ -30,6 +33,28 @@ const player=new T.Vector3();
 const ctx={camera,look:{surface:()=>new T.MeshBasicMaterial()},params:{rain:true}};
 const assembled=assemblePeople(ctx,player,models);
 const {entries}=assembled;
+// Hold a moving adult for a whole conversation, then let the route advance again.
+{
+  const cast=createRoutines(), social=street(cast), p=cast.find(q=>q.length&&!q.routine.crossing)
+  const start=p.s,away={x:110,z:110}
+  assert.ok(social.start(p,'talk'))
+  for(let i=0;i<390;i++){
+    social.tick(1/30)
+    social.pose(p,p.gesture)
+    advance(cast,1/30,away)
+    if(i<350) assert.equal(p.s,start)
+  }
+  assert.notEqual(p.s,start)
+  for(const {person,pose,actor} of entries){
+    if(person.routine.child) continue
+    Object.assign(person.gesture,{speech:.4,reach:.6,turn:1})
+    pose.update(.03,0,away)
+    actor.root.updateMatrixWorld(true)
+    assert.ok(actor.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)))
+    Object.assign(person.gesture,{speech:0,reach:0,turn:0})
+    pose.update(.03,0,away)
+  }
+}
 let minSolid=Infinity,minPair=Infinity,maxTriangles=0,maxDraws=0,maxSlide=0,maxCloth=0,stances=0,clothFrames=0,clothSamples=0;
 // Every outfit at both detail levels must keep a full head on its shoulders.
 for(const {person,actor} of entries) for(const lod of ["mid","low"]) {

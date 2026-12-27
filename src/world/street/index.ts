@@ -41,6 +41,6 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createFleet(ctx), world, "fleet"),
       place(createFurniture(ctx), world, "furniture"),
     ],
-    replacesBuildings: [532550301],
+    replacesBuildings: [532550301, at.indianOilCanopyId],
   };
 }

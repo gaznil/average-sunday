@@ -1,6 +1,6 @@
 import { Matrix4 } from "three/webgpu";
 import type { Collider } from "../../core/types.ts";
-import { bar, contact, matrix, quad, random, tube } from "../street/kit.ts";
+import { bar, contact, matrix, quad, random } from "../street/kit.ts";
 import type { Point3 } from "../street/kit.ts";
 import { facade } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
@@ -14,7 +14,6 @@ export const LANDMARKS = {
   arcade: { x: -48.74, z: 88.39, yaw: 203.02 * DEG, width: 11, depth: 5, height: 7.15 },
   tower: { x: -34.91, z: 95.02, yaw: 105.77 * DEG, width: 7.5, depth: 6, height: 23.66 },
   glass: { x: -48.07, z: 63.96, yaw: 227.52 * DEG, width: 11, depth: 3.8, height: 11.56 },
-  canopy: { x: -53.77, z: 44.90, yaw: 142.02 * DEG, width: 11, depth: 7, height: 4.76 },
 };
 type Landmark = keyof typeof LANDMARKS;
 
@@ -130,30 +129,5 @@ export function buildLandmark(batch: GeometryBatch, name: Landmark): Collider[] 
     return [collider([0, height / 2, 0], [width / 2, height / 2, depth / 2])];
   }
 
-  solid("concrete", 10.84, 0.115, 6.84, [0, 0.0575, 0], 0.9);
-  solid("metalDark", 10.82, 0.25, 6.83, [0, 4.34, 0], 0.82);
-  solid("metalBlue", 11, 0.34, 7, [0, 4.55, 0], [0.87, 0.93, 1.08]);
-  for (const v of [-3.49, 3.49]) solid("metalYellow", 11, 0.112, 0.02, [0, 4.41, v]);
-  for (const u of [-5.49, 5.49]) solid("metalYellow", 0.02, 0.112, 6.96, [u, 4.41, 0]);
-  solid("wallGrey", 10.81, 0.04, 6.79, [0, 4.74, 0], 0.89);
-  const colliders: Collider[] = [];
-  for (const u of [-3.25, 3.25]) {
-    for (const v of [-0.87, 0.87]) {
-      solid("wallWhite", 0.34, 4.1, 0.34, [u, 2.16, v], [0.90, 0.89, 0.86]);
-      solid("metalBlue", 0.39, 0.62, 0.39, [u, 0.44, v], 0.68);
-      colliders.push(collider([u, 2.15, v], [0.19, 2.04, 0.19]));
-    }
-    const pump = u * 0.67;
-    solid("concrete", 1.44, 0.13, 1.05, [pump, 0.17, 0], 1.18);
-    solid("wallWhite", 0.76, 1.28, 0.53, [pump, 0.88, 0], [1.01, 0.99, 0.87]);
-    solid("metalBlue", 0.79, 0.35, 0.56, [pump, 0.42, 0], 0.95);
-    solid("metalYellow", 0.79, 0.09, 0.56, [pump, 1.48, 0], 1.07);
-    solid("metalDark", 0.56, 0.34, 0.56, [pump, 1.19, 0], 0.85);
-    face("glass", pump - 0.19, pump + 0.19, 1.16, 1.30, 0.283, 1.2);
-    add("metalDark", tube([[pump + 0.39, 0.96, 0.03], [pump + 0.54, 0.51, 0.13], [pump + 0.53, 0.38, 0.29],
-      [pump + 0.41, 0.93, 0.28]], 0.023, 8, 5), 0.7);
-    colliders.push(collider([pump, 0.82, 0], [0.40, 0.70, 0.28]));
-  }
-  colliders.push(collider([0, 4.5, 0], [5.5, 0.26, 3.5]));
-  return colliders;
+  throw Error(`Unknown landmark ${name}`);
 }

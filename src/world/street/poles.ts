@@ -1,35 +1,9 @@
 import { Vector3 } from "three/webgpu";
 import type { Collider, Context, Part } from "../../core/types.ts";
-import { contact, Batch, bevelBox, box, cable, cylinder, lathe, matrix, move, random, tube } from "./kit.ts";
+import { contact, Batch, bevelBox, box, cable, cylinder, lathe, matrix, random, tube } from "./kit.ts";
 import type { Point3 } from "./kit.ts";
 import type { Placement } from "./placements.ts";
-import { byBuilding, electricPoles, PAVEMENT, signalPole } from "./placements.ts";
-
-/** Yellow post with a long arm out over the road (+X of its own space). */
-export function signal(batch: Batch, colliders: Collider[], signalPole: Placement): void {
-  const place = matrix([signalPole.x, signalPole.y ?? 0, signalPole.z], signalPole.yaw);
-  const add = (name: Parameters<Batch["add"]>[0], g: ReturnType<typeof box>, tint = 1) => batch.add(name, g, tint, place);
-  add("concrete", bevelBox(0.55, 0.3, 0.55, [0, 0.12, 0], 0.05), 0.8);
-  add("contact", contact(1.15, 1.15));
-  add("metalYellow", cylinder(0.14, 0.1, 6.9, 12));
-  for (let i = 0; i < 4; i++) add("metalDark", cylinder(0.146, 0.146, 0.2, 12, [0, 0.35 + i * 0.4, 0], true), 0.6);
-  add("metalYellow", tube([[-0.6, 6.25, 0], [3, 6.32, 0], [7.2, 6.2, 0]], 0.075, 10, 8, 0.7));
-  add("metalYellow", tube([[0, 7.15, 0], [3.4, 6.36, 0]], 0.025, 4, 5));
-  add("metalYellow", tube([[0, 5.4, 0], [1.1, 6.25, 0]], 0.04, 3, 5));
-  const head = (x: number, y: number, across: boolean) => {
-    const at = matrix([x, y, 0], across ? 0 : Math.PI / 2).premultiply(place);
-    batch.add("metalDark", bevelBox(across ? 1.05 : 0.34, across ? 0.34 : 1.0, 0.28, [0, 0, 0], 0.04), 0.5, at);
-    [-1, 0, 1].forEach((k) => {
-      const lx = across ? k * 0.32 : 0, ly = across ? 0 : -k * 0.3;
-      batch.add(k === -1 ? "trimRed" : "glass", move(lathe([[0.1, 0], [0.07, 0.02], [0, 0.03]], 12), [lx, ly, 0.14], 0, Math.PI / 2), k === -1 ? [1.5, 0.4, 0.3] : 0.6, at);
-      batch.add("metalDark", box(0.22, 0.03, 0.16, [lx, ly + 0.12, 0.2]), 0.4, at);
-    });
-  };
-  head(6.6, 6.05, true);
-  head(0.26, 3.6, false);
-  add("metalDark", bevelBox(0.3, 0.45, 0.25, [-0.2, 1.7, 0], 0.03), 0.8);
-  colliders.push({ center: [signalPole.x, 3.4, signalPole.z], half: [0.18, 3.4, 0.18] });
-}
+import { byBuilding, electricPoles, PAVEMENT } from "./placements.ts";
 
 /** One painted concrete pole with its crossarms; returns the four points wires hang from. */
 export function electricPole(batch: Batch, colliders: Collider[], pole: Placement & { lean: number }, rand: ReturnType<typeof random>, foot: number, round = 7): Point3[] {
@@ -63,7 +37,6 @@ export function createPoles(ctx: Context): Part {
   const batch = new Batch();
   const colliders: Collider[] = [];
   const tops: Point3[][] = [];
-  signal(batch, colliders, signalPole);
 
   for (const pole of electricPoles) tops.push(electricPole(batch, colliders, pole, rand, pole.x < -28 ? 0 : PAVEMENT));
 

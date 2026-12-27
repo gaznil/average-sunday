@@ -16,7 +16,7 @@ Object.assign(window,{__SUNDAY__:state})
 
 async function start(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,16/9,.05,420)
-  const renderer=new T.WebGPURenderer({canvas})
+  const renderer=new T.WebGPURenderer({canvas,reversedDepthBuffer:true})
   await renderer.init()
   const backend=renderer.backend as unknown as {isWebGPUBackend:boolean,device:GPUDevice}
   state.backend=backend.isWebGPUBackend?'webgpu':'webgl2'

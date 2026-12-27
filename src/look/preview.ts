@@ -12,7 +12,7 @@ import { createLook } from "./index.ts";
 
 const query = new URLSearchParams(location.search);
 const params: Params = { time: query.get("time") === "overcast" ? "overcast" : "evening", rain: query.get("rain") === "1", cam: null };
-const renderer = new WebGPURenderer({ antialias: false });
+const renderer = new WebGPURenderer({ antialias: false, reversedDepthBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(1600, 900);
 document.body.append(renderer.domElement);

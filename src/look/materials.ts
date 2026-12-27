@@ -69,7 +69,7 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "cont
   paint: { tex: "painted_concrete_02", size: 2, color: "#d0cdc8", rough: 0.32, porous: 0, patch: 0.12, contrast: 0.4, bump: 0.1 },
   wood: { tex: "bark_willow_02", size: 1.5, color: "#5c4433", rough: 0.8, porous: 0.6, patch: 0.3, bump: 0.3, contrast: 0.5 },
   bark: { tex: "bark_willow_02", size: 1.8, color: "#463e36", rough: 0.95, porous: 0.8, patch: 0.4, bump: 1.4, ownUv: true },
-  statue: { tex: "painted_concrete_02", size: 1, color: "#24221f", rough: 0.55, metal: 0.2, porous: 0.1, patch: 0.4 },
+  statue: { tex: "painted_concrete_02", size: 1, color: "#24221f", rough: 0.64, metal: 0.2, porous: 0.1, patch: 0.4 },
   wire: { color: "#1b1a19", rough: 0.6, porous: 0 },
   rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
 };

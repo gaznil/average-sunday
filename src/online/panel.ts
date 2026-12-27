@@ -45,7 +45,7 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
         return el
       }
     }
-    const mic=row(title)({on:'Mic on · V',off:'Mic off · V',waiting:'Cancel',denied:'Try mic again',unavailable:'Voice unavailable'}[voice.state],
+    const mic=row(title)({on:'Mic on · T',off:'Mic off · T',waiting:'Cancel',denied:'Try mic again',unavailable:'Voice unavailable'}[voice.state],
       voice.toggle,'My microphone · '+voice.state)
     mic.disabled=voice.state==='unavailable'
     mic.setAttribute('aria-pressed',String(voice.state==='on'))
@@ -72,8 +72,9 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
     box.querySelector<HTMLButtonElement>('button:enabled')?.focus()
   }
   window.addEventListener('keydown',e=>{
+    if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement) return
     if(e.code==='Escape'&&!box.hidden) close()
-    if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey) void voice.toggle()
+    if(e.code==='KeyT'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey) void voice.toggle()
   })
   return render
 }

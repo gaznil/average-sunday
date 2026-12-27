@@ -16,13 +16,13 @@ export interface View {
 }
 
 export function chase(world:R.World,camera:T.PerspectiveCamera,skip:(c:R.Collider)=>boolean){
-  const trail=new T.Vector3(NaN),focus=new T.Vector3(),dir=new T.Vector3(),ball=new R.Ball(.2),near=new R.Ball(.1)
+  const trail=new T.Vector3(NaN),focus=new T.Vector3(),dir=new T.Vector3(),ball=new R.Ball(.2),near=new R.Ball(.1),probe=new R.Ball(.05)
   let reach=NaN,distance=NaN,height=NaN,fov=50
   const place=new T.Vector3(),turn=new T.Quaternion()
   return {
     get reach(){return reach},
     /** Nothing solid at the lens. For the tests. */
-    clear:()=>!world.intersectionWithShape(camera.position,{x:0,y:0,z:0,w:1},new R.Ball(.05),undefined,undefined,undefined,undefined,skip),
+    clear:()=>!world.intersectionWithShape(camera.position,{x:0,y:0,z:0,w:1},probe,undefined,undefined,undefined,undefined,skip),
     update(dt:number,v:View){
       if(!(trail.distanceTo(v.at)<6)){trail.copy(v.at);reach=distance=v.distance;height=v.height}
       const k=1-Math.exp(-v.hold*dt)

@@ -157,7 +157,7 @@ async function start(){
     }else{
       focus=riding.update(dt)??(remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
       remaining-=dt
-      person.root.visible=riding.through>.5||view.reach>.55
+      person.root.visible=riding.through>.5||player.through>.5||view.reach>.55
     }
     state.heading=T.MathUtils.radToDeg(input.look.heading)
     state.position=player.p.toArray()

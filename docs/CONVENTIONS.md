@@ -50,7 +50,7 @@ A builder that needs another owner's file asks for the change and does not make 
 | On screen at once | 500,000 triangles, 250 draw calls (starting limits, corrected by the speed test) |
 
 ## Address options
-`?time=evening|overcast`, `?rain=0|1`, `?cam=<spot>`, `?engine=...` for the speed test only.
+`?time=evening|overcast`, `?rain=0|1`, `?cam=<spot>`.
 
 ## State for tests
 `window.__SUNDAY__ = { ready, engine, backend, mode, cam, position, frameMs, drawCalls, triangles, resolution }`

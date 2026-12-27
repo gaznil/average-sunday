@@ -23,22 +23,20 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
 
 ## Where we are (27 December 2026)
 - **Gate 0 done:** [CONVENTIONS.md](CONVENTIONS.md), [photo notes](../refs/OBSERVATIONS.md), map data in `data/`, credits.
-- **Gate 1 running:** three jobs, each from one brief.
-
-| Job | Who | Where | Brief |
-| --- | --- | --- | --- |
-| Speed test, round 1 | Astra | **Done**, branch `speed-test`. All three arms held 60 fps on battery in a light street, 16 people passed, 32 failed. No engine advantage seen, because all hit the 60 fps cap | [01](briefs/01-speed-test.md) |
-| Speed test, round 2: game-weight scene, uncapped | Astra | Running in `.worktrees/astra`. It decides the engine | [04](briefs/04-speed-test-round-2.md) |
-| Real map into roads and buildings | Sol | **Done, merged.** Open points in [MAP-DATA.md](MAP-DATA.md) | [02](briefs/02-map-geometry.md) |
-| Target picture | Claude, drawn with Codex image generation | `refs/target/circle-evening.jpg`, **approved 27 December 2026**; update to today's look later | [03](briefs/03-target-picture.md) |
+- **Gate 1 passed.** Target picture approved ([circle-evening.jpg](../refs/target/circle-evening.jpg)). Engine chosen by the
+  [speed test](SPEED-TEST.md): plain Three.js in WebGPU mode. Real map built, with open points in [MAP-DATA.md](MAP-DATA.md).
+- **Gate 2 next:** one finished corner, from briefs 05 and 06.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. People come
 from the `mid` and `animations` zips on the rocketbox-threejs releases page, into `public/assets/people/`.
 
 ## Do next, in order
-1. The other lead checks each result: Claude checks the speed test, Astra checks the look. Merge both branches.
-2. Choose the engine from the measured numbers and write it in [TECH-DECISIONS.md](TECH-DECISIONS.md).
-3. Gate 2: one finished corner. See [WORKFLOW.md](WORKFLOW.md).
+1. Gate 2: one finished corner. See [WORKFLOW.md](WORKFLOW.md). Claude joins light and materials with Astra's core and Sonnet's street.
+2. Measure it with the 60 second rule, on the charger, and compare it with the target picture.
+3. Ask the owner to look at it. Then Gate 3.
+
+Owner's notes: no Google Street View recordings (offered and declined, see MAP-DATA). A phone video from the junction may come.
+Update the place to today's look later.
 
 ## Already researched, do not repeat
 Tools, rejected tools and reasons are in [TECH-DECISIONS.md](TECH-DECISIONS.md).

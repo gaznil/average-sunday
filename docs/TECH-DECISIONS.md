@@ -6,10 +6,10 @@ Checked 27 December 2026. Target: any modern browser, playable on a laptop with 
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| Engine | **ThreeNative** (MIT), on trial | Three.js with physics, traffic template and automatic playtests. Young project, so it must pass the speed test. Fallback: plain Three.js |
-| Physics | **Rapier** (Apache-2.0) | Built into ThreeNative. Jolt is the fallback |
-| Walking paths for people | **recast-navigation-js** (MIT) if the engine's own navigation is not enough | Browser version of the industry-standard Recast |
-| Particles (steam, rain splashes, dust) | Engine effects first, then **three.quarks** (MIT) | Made for Three.js |
+| Engine | **Plain Three.js 0.187, `WebGPURenderer`** (MIT). Decided 27 December 2026 | Fastest in both uncapped rounds of the [speed test](SPEED-TEST.md): 75 and 71 fps, against 72 and 66 for ThreeNative and 41 for the older WebGL mode. Falls back to WebGL2 where WebGPU is missing |
+| Physics | **Rapier** (Apache-2.0) | Runs in the browser, light. Jolt is the fallback |
+| Walking paths for people | **recast-navigation-js** (MIT) for people's routes | Browser version of the industry-standard Recast |
+| Particles (steam, rain splashes, dust) | Own small shader effects first, then **three.quarks** (MIT) | Check that it supports WebGPU before using it |
 | People | **Microsoft Rocketbox**, via rocketbox-threejs (MIT) | 115 realistic rigged humans with lip-sync; clothing needs local work |
 | Trees | **ez-tree** (MIT) | Generates trees in Three.js |
 | Map data | **OpenStreetMap** (ODbL) | See [MAP-DATA.md](MAP-DATA.md) |
@@ -35,9 +35,10 @@ Checked 27 December 2026. Target: any modern browser, playable on a laptop with 
 
 | Tool | Reason |
 | --- | --- |
+| ThreeNative | Passed the speed test but was never faster than plain Three.js, needs a patched Three.js, and is a young project |
 | Terrain3D | Works only inside the Godot engine |
 | godot_voxel | Works only inside the Godot engine; voxels suit digging and block worlds |
-| Jolt Physics | Excellent, and has a browser version (JoltPhysics.js). Not worth replacing the engine's built-in physics unless vehicles feel wrong |
+| Jolt Physics | Excellent, and has a browser version (JoltPhysics.js). Not worth replacing the engine's built-in physics unless vehicles feel wrong with Rapier |
 | Effekseer | Has a browser version, but its effects are made in a separate desktop editor |
 | Google Photorealistic 3D Tiles | See [MAP-DATA.md](MAP-DATA.md) |
 | Claude-Code-Game-Studios | 49 agents is too heavy for a small game |

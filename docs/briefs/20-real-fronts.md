@@ -29,3 +29,6 @@ Parked scooters in rows, crates, sacks, plastic chairs, water can, broom, handca
 
 ## The bus (vehicles lane)
 The city bus is flat and plain beside the rival's: rounded corners, window bars, seats and driver's place seen through the windows, panel lines, lamps, mirrors, grab rail, destination board, painted name and stripes, mud, better tyres. Own design, invented bus name. At most 15,000 triangles near, the plain one far away.
+
+## Real heights (new, 28 December 2026)
+`src/world/buildings/measured.ts` holds roof heights measured in 2023 for 30 real buildings (Google Open Buildings 2.5D Temporal, open licence CC BY 4.0; made by `tools/buildings/heights.py`). Use them: in `shells.ts` the floors of a mapped building without `levels` become `Math.max(1, Math.round(height / 3.4))`, and walls end at the measured height within half a storey. Then look at everything that hangs on roofs and walls: hoardings, tanks, star lamps, signs. Credit it in CREDITS.md.

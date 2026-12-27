@@ -57,7 +57,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Online (`server/`, `src/online/`): two browsers see each other walk, ride and share the three scooters, and hear each other's voice by distance. Mute, block, report. If the server dies the game plays on alone and joins again later.
   - Scooters left behind go home (solo: unseen, or after 40 s from 10 m off; online: after 45 s with nobody within 12 m). One parked on the circle had jammed all traffic.
   - Sound: own engine that follows the throttle, traffic with separate engines, cues, tea stall, street echo. 11 new recordings, licence of each looked up at its source. **Nobody has listened yet**: measured only. The owner's ear decides.
-  - Shop names: 20 real ones from the map in 19 walls plus Sheen Bakery, painted signs, lit interiors, 50 invented names for the rest. Left out: Bharat Petroleum, E sand, PWD, Caltex Tower, Khadi (no wall near enough), the jail on purpose.
+  - Shop names: 20 real ones from the map in 19 walls plus Sheen Bakery, painted signs, lit interiors, 50 invented names for the rest. Left out: Bharat Petroleum, E sand, PWD, Caltex Tower, Khadi (no fitting wall near enough, or more than 130 m away), the jail on purpose.
   - Speed riding: **56 fps** on mains power, 98.1% of frames in time, 247 draw calls, 961,000 triangles, playing alone. Not measured with a full room.
   - Outside judge (Neon, one round): signs 2, interiors 2, other players 4 (their mundus stood out like cones; fixed after), panel 7. It wants people and clutter in the shops, brushwork and weathering on the signs, Malayalam (we only have it where the map does), less repeated facades.
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.

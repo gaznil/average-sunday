@@ -23,18 +23,28 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - Meet and party with other players, shop, buy things, go everywhere.
 - + Money from small jobs, food and tea that you really order, a home, clothes, a phone in the game, time of day, seasons, festivals such as Theyyam and Onam.
 
+## Notes of the owner, evening of 27 December 2026
+- A button to change between first and third person, and a premium map at the bottom left like the big open-world games, with real place and road names. In [brief 17](briefs/17-realism-1.md).
+- The circle has traffic signals, the road edges are weak, the petrol pump beside the circle is missing. In brief 17.
+- Every famous spot and popular shop of Caltex now; all big places of Kannur later. List in [CALTEX-TODAY.md](CALTEX-TODAY.md).
+- People visible inside buses and cars. Realism batch 2.
+
 ## Festivals: celebrate every one, or most, of Kerala's
 - **Christmas first** (the owner, 27 December 2026, because it is the season). A party on the Police Maidan near the stadium, close to Caltex: a staged snowy place, DJ night,
   people partying, and a rush on the roads around it because of the party. + Paper stars on shops and houses, a crib, carol singers, cake at the bakery, food stalls,
   parking chaos, police guiding traffic, music that grows louder as you ride closer.
-  The map data has "Police Ground" about 300 m in a straight line from the circle, outside the 150 m we have built, so the road there has to be built too.
+  The near edge of the ground is about 160 m west of the circle (its middle about 320 m), just outside the 150 m we have built, so the road there has to be built too.
 - + Then through the year: New Year, Theyyam season, Vishu, Eid, Onam, temple festivals. The game follows the real calendar, and the town changes with it.
 - + One festival kit to reuse: lights, stage, crowd, stalls, music, traffic rush. Each festival then needs only its own dress.
 - Music: only with a clear licence, never a known song without one.
-- **Research to plan in a new chat, not done yet:** what really happens in Kannur at Christmas and through the year (local news, event pages), what the Police Maidan looks like
-  on such a night, and the dates. Learn from news, copy no photos or text. Verify each fact before it is built.
+- **A lit Christmas tree on the Maidan, bigger and better looking than the famous one in Fort Kochi**, and a reel that says so (27 December 2026). In the plan, with the real tree's numbers.
+- **Planned on 27 December 2026:** [FESTIVALS.md](FESTIVALS.md), with sources and dates. Still open: what the Maidan looks like on a fair night.
 
 ## Quality
+- **Everything as real as it can be** (the owner, 27 December 2026; starts after the ride batch is approved, before new places or features). The scooter must look like a scooter
+  that exists in the world, and so must every other element: autos, cars, buses, people, clothes, trees, shops, signs, road, sky. For each element: collect 2 or 3 real references
+  (photos of the real thing, openly licensed if they enter the repo), list what makes it real, rebuild, and compare side by side in the same light. Shapes true to real models, but no brand names or logos.
+  One element at a time, most visible first: scooter, autorickshaw, building fronts, trees, people, then the rest. The speed on the owner's laptop is part of every one.
 - The standard is the best open-world games, such as GTA 6: learn from how they solve camera, crowds, driving, sound and small reactions. Never copy their content.
 - It must still run in a browser on the owner's laptop. Something that cannot be done at full quality waits.
 - No violence ([VISION.md](VISION.md)).

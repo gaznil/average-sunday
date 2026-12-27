@@ -7,6 +7,7 @@ import {
   vec3, vec4, vertexColor,
 } from "three/tsl";
 import type { SurfaceName } from "../core/types.ts";
+import { rooms, spill } from "./rooms.ts";
 import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
 
 // TSL's published types reject many valid node combinations, so shader graphs are built untyped.
@@ -47,8 +48,8 @@ interface Spec {
   blocks?: [number, number];
 }
 
-const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact">, Spec> = {
-  asphalt: { tex: "asphalt_02", size: 4.1, color: "#34383c", rough: 0.88, porous: 1, patch: 0.36, contrast: 0.6, bump: 0.7, puddles: true },
+const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "contact" | "window" | "spill">, Spec> = {
+  asphalt: { tex: "asphalt_02", size: 2.6, color: "#4b4947", rough: 0.9, porous: 0.8, patch: 0.14, contrast: 1.7, bump: 1.1, puddles: true },
   marking: { tex: "asphalt_02", size: 3, color: "#b5afa8", rough: 0.75, porous: 0.5, patch: 0.4, contrast: 1.3, bump: 0.5 },
   kerb: { tex: "painted_concrete_02", size: 2, color: "#958f84", rough: 0.8, porous: 0.6, patch: 0.45, grime: 0.4 },
   kerbDark: { tex: "painted_concrete_02", size: 2, color: "#2b2a2b", rough: 0.75, porous: 0.4, patch: 0.4 },
@@ -74,8 +75,8 @@ const SPECS: Record<Exclude<SurfaceName, "leaves" | "lampWarm" | "glass" | "cont
   rubber: { color: "#1f1e1e", rough: 0.85, porous: 0.2 },
 };
 
-/** Where the glare on wet ground starts to be held back, and how much brighter it may still get. */
-const GLARE = { from: 0.2, room: 0.26 };
+/** Where the glare on wet ground starts to be held back, and how much brighter it may still get. The road stays a dark, matt band. */
+const GLARE = { from: 0.09, room: 0.13 };
 
 export interface Weather {
   /** 0 dry, 1 soaked. */
@@ -85,6 +86,8 @@ export interface Weather {
   sunDirection: Vector3;
   sunColor: Color;
   shade: Color;
+  /** Lamps are on. */
+  evening: boolean;
 }
 
 export interface Library {
@@ -147,18 +150,33 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     let rough: Node = float(spec.rough);
     let slope: Node = vec2(0);
     let occlusion: Node = float(1);
-    let reflection: Node = vec3(0);
+    let reflection: Node = vec3(0), stones: Node = float(1);
     if (spec.tex) {
       const map = maps.get(spec.tex)!;
       const at: Node = metres.div(spec.size!);
       const relative: Node = texture(map.col, at).rgb.div(vec3(map.mean.r, map.mean.g, map.mean.b));
-      color = color.mul(mix(vec3(1), relative, spec.contrast ?? 1));
+      color = color.mul(mix(vec3(1), relative, spec.contrast ?? 1).max(0.12));
+      if (spec === SPECS.asphalt) stones = clamp(relative.g, 0.35, 1.7);
       const arm: Node = texture(map.arm, at);
       occlusion = arm.r;
       rough = clamp(arm.g.sub(0.6).mul(0.5).add(spec.rough), 0.08, 1);
       slope = texture(map.nor, at).xy.mul(2).sub(1).mul(spec.bump ?? 0.7);
     }
     color = color.mul(wide.x.sub(0.5).mul(2 * (spec.patch ?? 0.2)).add(1)).mul(close.y.sub(0.5).mul(0.25).add(1));
+
+    if (spec === SPECS.asphalt) {
+      // Years of digging and mending: squares of newer tar with a dark seam, and long cracks. At speed these are what rushes past.
+      const turned: Node = vec2(metres.x.mul(0.82).add(metres.y.mul(0.57)), metres.y.mul(0.82).sub(metres.x.mul(0.57))).div(vec2(3.1, 1.9));
+      const which: Node = texture(noise, floor(turned).mul(vec2(0.173, 0.291)));
+      const mended: Node = step(0.6, which.w);
+      const rim: Node = vec2(0.5).sub(abs(fract(turned).sub(0.5))).mul(vec2(3.1, 1.9)).add(close.zw.sub(0.5).mul(0.16));
+      const inside: Node = smoothstep(0.1, 0.13, rim.x.min(rim.y));
+      const seam: Node = smoothstep(0.05, 0.1, rim.x.min(rim.y)).mul(inside.oneMinus());
+      color = color.mul(mix(float(1), which.x.mul(1.5).add(0.15), inside.mul(mended))).mul(seam.mul(mended).mul(0.55).oneMinus());
+      const crack: Node = smoothstep(0.012, 0.003, abs(wide.w.add(close.x.sub(0.5).mul(0.07)).sub(0.5))).mul(smoothstep(0.45, 0.6, close.y.mul(0.4).add(wide.x.mul(0.6))));
+      color = color.mul(crack.mul(0.7).oneMinus());
+      stones = stones.mul(crack.mul(0.6).oneMinus()).mul(mix(float(1), which.x.mul(0.8).add(0.6), inside.mul(mended)));
+    }
 
     if (spec.blocks) {
       const [bw, bh] = spec.blocks;
@@ -202,13 +220,13 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     const exposure: Node = mix(float(0.45), float(1), upward);
     const wet: Node = weather.wet.mul(exposure);
     color = color.mul(mix(float(1), float(1 - 0.5 * spec.porous), wet));
-    rough = mix(rough, rough.mul(mix(0.72, 0.5, close.w)), wet.mul(mix(0.5, 1, spec.porous)));
+    rough = mix(rough, rough.mul(spec === SPECS.asphalt ? stones.mul(-0.12).add(0.86) : mix(0.72, 0.5, close.w)), wet.mul(mix(0.5, 1, spec.porous)));
 
     if (spec.puddles) {
       const low: Node = wide.y.mul(0.72).add(close.z.mul(0.28));
       // Paving drains better than the worn road, so it holds fewer puddles.
-      const line = spec === SPECS.asphalt ? 0.6 : 0.68;
-      const puddle: Node = smoothstep(line, line + 0.2, low).mul(upward).mul(weather.wet);
+      const line = spec === SPECS.asphalt ? 0.64 : 0.7;
+      const puddle: Node = smoothstep(line, line + (spec === SPECS.asphalt ? 0.05 : 0.2), low.add(stones.sub(1).mul(-0.02))).mul(upward).mul(weather.wet);
       color = color.mul(mix(1, 0.62, puddle));
       rough = mix(rough, spec === SPECS.asphalt ? 0.16 : 0.1, puddle);
       slope = slope.mul(mix(float(1), float(0.05), puddle)).add(ripples(metres).mul(puddle.mul(0.75).add(0.1)));
@@ -217,13 +235,16 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
         // The film of water on damp road mirrors too, drawn out into streaks by the grain. Standing water mirrors fully.
-        const amount: Node = fresnel.mul(mix(wide.z.mul(0.4).add(0.5).mul(weather.wet), 0.92, puddle)).mul(upward);
+        const amount: Node = fresnel.mul(mix(stones.mul(0.2).mul(weather.wet), 0.92, puddle)).mul(upward);
         // The sky round the sun is far brighter than anything else: hold it back, or the whole road turns white.
-        const seen: Node = node.rgb.div(dot(node.rgb, vec3(0.3, 0.59, 0.11)).mul(0.55).add(0.9));
+        const light: Node = dot(node.rgb, vec3(0.3, 0.59, 0.11)).toVar();
+        // A dull sky on dark road reads as blue paint. Take most of that blue out and let the lamps keep their colour.
+        const cool: Node = smoothstep(0, 0.12, node.b.sub(node.r));
+        const seen: Node = mix(node.rgb, vec3(light).mul(vec3(1.02, 1, 0.97)), cool.mul(0.85)).div(light.mul(0.55).add(0.9));
         reflection = seen.mul(amount);
         color = color.mul(amount.oneMinus());
         // The mirror already shows the sky, so the sky light on the road itself is turned down.
-        occlusion = occlusion.mul(mix(float(1), float(0.45), weather.wet.mul(upward)));
+        occlusion = occlusion.mul(mix(float(1), float(0.62), weather.wet.mul(upward)));
         (material as Node).envMapIntensity = 1;
       }
     }
@@ -239,8 +260,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       // Towards the low sun, wet ground shines past white and loses its grain. Press the glare down softly, darker parts stay as they are.
       const lit: Node = (output as Node).rgb, light: Node = dot(lit, vec3(0.2126, 0.7152, 0.0722)).max(1e-4);
       const over: Node = light.sub(GLARE.from).max(0);
-      // The limit follows the worn patches and the stones, or a road towards the sun turns into a flat sheet of sand.
-      const room: Node = wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3).mul(GLARE.room);
+      // The limit follows the stones, or a road towards the sun turns into a flat sheet of sand. On the road no soft noise here: it reads as smudges.
+      const worn: Node = spec === SPECS.asphalt ? stones.mul(0.6) : wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3);
+      const room: Node = worn.mul(GLARE.room);
       (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
     }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
@@ -312,7 +334,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   function surface(name: SurfaceName): Material {
     let material = cache.get(name);
     if (!material) {
-      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : name === "contact" ? contact() : build(SPECS[name]);
+      material = name === "leaves" ? leaves() : name === "glass" ? glass() : name === "lampWarm" ? lamp() : name === "contact" ? contact() : name === "spill" ? spill() : name === "window" ? rooms(weather.evening, (metres) => texture(noise, metres.mul(0.4)).x) : build(SPECS[name]);
       material.name = name;
       cache.set(name, material);
     }

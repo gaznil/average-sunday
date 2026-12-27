@@ -53,11 +53,13 @@ A builder that needs another owner's file asks for the change and does not make 
 | On screen at once | 500,000 triangles, 250 draw calls (starting limits, corrected by the speed test) |
 
 ## Address options
-`?time=evening|overcast`, `?rain=0|1`, `?cam=<spot>`.
+`?time=evening|overcast`, `?rain=0|1`, `?cam=<spot>`, `?online=0` (stay alone).
 
 ## State for tests
 `window.__SUNDAY__ = { ready, engine, backend, mode, cam, position, frameMs, drawCalls, triangles, resolution, phase, speed, scooter, offer }`. `place(x, z, heading)`
 puts the player somewhere at once; `game` holds the live parts (ride, player, view, world, traffic, people).
+
+`online` is `{state, id, room, others: [{id, name, x, z, phase, speaking}], voice}`. The room refuses jumps: after `place()` in an online game others do not see you there. Place before connecting, as `tools/online/browsers.mjs` does.
 
 ## Free scooters
 Mango yellow, in `freeScooters` (`src/world/street/placements.ts`). Each one needs a clear way straight ahead: one between parked scooters and people
@@ -73,6 +75,7 @@ could not be ridden away. One left on the road, or in a corner with no way out, 
 - Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.
 
 ## Testing
+- `node tools/check-all.mjs` runs everything in the right order. `node tools/online/look.mjs [0-3]`: pictures of another player in each of the four outfits.
 - Tests run in a hidden Chrome on the real graphics chip. `SHOW=1` shows the window, but a covered window drops to 1 frame a second.
 - `node tools/look-shot.mjs photo,corner "rain=1"`: pictures (needs `npx vite --port 5183 --host 127.0.0.1`). `python tools/look-compare.py photo`:
   picture under the target.

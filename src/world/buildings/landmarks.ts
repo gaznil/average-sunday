@@ -42,7 +42,7 @@ export function buildLandmark(batch: GeometryBatch, name: Landmark): Collider[] 
       const u = -4.16 + i * 2.08;
       face("shutter", u - 0.89, u + 0.89, 0.31, 2.57, 1.284, i % 2 ? 0.8 : 0.66);
       solid("trimRed", 1.9, 0.38, 0.11, [u, 2.81, 1.35], 0.8);
-      face("glass", u - 0.78, u + 0.78, 4.0, 5.91, 1.255, 0.7);
+      face("window", u - 0.78, u + 0.78, 4.0, 5.91, 1.255, 0.7);
       solid("wallWhite", 0.25, 2.69, 0.37, [u - 1.04, 1.62, 2.21], cream);
       solid("wallWhite", 0.24, 3.32, 0.34, [u - 1.04, 4.99, 2.23], cream);
       // Curved soffit and the flat plaster above each arch.
@@ -112,7 +112,7 @@ export function buildLandmark(batch: GeometryBatch, name: Landmark): Collider[] 
       solid("wallGrey", 9.84, 0.26, 0.27, [0, top - 0.10, 2.68], brown);
       for (let j = 0; j < 8; j++) {
         const a = -4.65 + j * 1.16, b = a + 1.16;
-        face("glass", a, b, y + 0.08, top - 0.15, 2.52, [rand(0.66, 0.87), rand(0.82, 1.04), rand(1.06, 1.35)]);
+        face("window", a, b, y + 0.08, top - 0.15, 2.52, [rand(0.66, 0.87), rand(0.82, 1.04), rand(1.06, 1.35)]);
         solid("metalDark", 0.053, top - y - 0.11, 0.11, [a, (y + top) / 2, 2.58], 1.15);
         if ((j + i * 3) % 7 < 2) {
           face("wallGrey", a + 0.09, a + 0.16, y + 0.12, top - 0.23, 2.535, [0.64, 0.69, 0.67]);
@@ -120,7 +120,7 @@ export function buildLandmark(batch: GeometryBatch, name: Landmark): Collider[] 
       }
       for (const u of [-4.78, 4.78]) solid("wallGrey", 0.28, top - y, 0.55, [u, (top + y) / 2, 2.66], brown);
       for (const side of returns) {
-        side.face("glass", -2.45, 2.45, y + 0.18, top - 0.22, 0, [0.70, 0.87, 1.10]);
+        side.face("window", -2.45, 2.45, y + 0.18, top - 0.22, 0, [0.70, 0.87, 1.10]);
         side.solid("wallGrey", 5.6, 0.26, 0.16, [0, top - 0.10, -0.01], brown);
         for (const u of [-2.45, -1.225, 0, 1.225, 2.45]) {
           side.solid("metalDark", 0.06, top - y - 0.36, 0.04, [u, (y + top) / 2, 0.025]);

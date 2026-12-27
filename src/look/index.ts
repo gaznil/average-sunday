@@ -3,9 +3,10 @@ import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, 
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import type { Context, Look } from "../core/types.ts";
-import { createLight, NOT_MIRRORED } from "./light.ts";
+import { createLight, NOT_MIRRORED, SHADOW_ONLY } from "./light.ts";
 import { createMaterials } from "./materials.ts";
-import { createRain } from "./rain.ts";
+import { createMotion } from "./motion.ts";
+import { createFlecks, createRain } from "./rain.ts";
 
 type Node = any;
 
@@ -13,7 +14,7 @@ type Node = any;
 function grade(input: Node): Node {
   const luma: Node = dot(input, vec3(0.2126, 0.7152, 0.0722));
   const tinted: Node = input.mul(mix(vec3(0.98, 1.0, 1.02), vec3(1.04, 1.0, 0.95), smoothstep(0.08, 0.7, luma)));
-  const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 0.88);
+  const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 1);
   const saturated: Node = mix(vec3(dot(contrast, vec3(0.2126, 0.7152, 0.0722))), contrast, 1.28);
   const corner: Node = screenUV.sub(0.5).length();
   return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
@@ -24,25 +25,32 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   const query = new URLSearchParams(location.search);
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
-    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade },
+    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
     query.get("mirror") !== "0",
   );
   if (materials.mirror) {
     materials.mirror.target.rotateX(-Math.PI / 2);
     scene.add(materials.mirror.target);
     materials.mirror.reflector.getVirtualCamera(camera).layers.disable(NOT_MIRRORED);
+    // The road shows the whole rider, also when the picture leaves out head and back.
+    materials.mirror.reflector.getVirtualCamera(camera).layers.enable(SHADOW_ONLY);
   }
   camera.layers.enable(NOT_MIRRORED);
-  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb"]);
+  const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb", "spill"]);
   // Leaves, crows, posters and hoses: too small to find in a puddle.
   const small = new Set(["details"]);
-  if (params.rain) scene.add(createRain());
+  const rain = params.rain ? createRain() : null;
+  if (rain) scene.add(rain.mesh);
+  const flecks = createFlecks();
+  scene.add(flecks.mesh);
 
   renderer.toneMapping = NoToneMapping;
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   const view: Node = pass(scene, camera);
-  const shown: Node = renderOutput(view.getTextureNode(), AgXToneMapping, renderer.outputColorSpace);
+  const motion = createMotion(camera, view.getTextureNode(), view.getTextureNode("depth"));
+  const plain = query.get("blur") === "0";
+  const shown: Node = renderOutput(plain ? view.getTextureNode() : motion.node, AgXToneMapping, renderer.outputColorSpace);
   // The picture is drawn a little smaller than the window. This brings the edges back before the browser enlarges it. 0 is strongest, 2 is off.
   const strength = Number(query.get("sharpen") ?? 0.35);
   const smooth: Node = strength < 2 ? sharpen(fxaa(shown) as Node, float(strength)) : fxaa(shown);
@@ -50,7 +58,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
   pipeline.outputNode = vec4(grade(smooth.rgb).add(grain), 1);
 
   scene.matrixWorldAutoUpdate = false;
-  let frame = 0;
+  let frame = 0, elapsed = 0;
   const alternate = query.get("alternate") !== "0";
   if (materials.mirror) {
     const base = materials.mirror.reflector as unknown as { updateBefore(frame: unknown): unknown }, draw = base.updateBefore.bind(base);
@@ -61,13 +69,14 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     surface: materials.surface,
     sign: materials.sign,
     glow: materials.glow,
+    motion: motion.state,
     async prepare() {
       scene.updateMatrixWorld();
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
         if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? ""))) object.layers.set(NOT_MIRRORED);
-        if (material?.name === "contact") object.castShadow = object.receiveShadow = false;
+        if (material?.name === "contact" || material?.name === "spill") object.castShadow = object.receiveShadow = false;
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
         if (object.frustumCulled) hidden.push(object);
         object.frustumCulled = false;
@@ -81,7 +90,8 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
       await view.compileAsync(renderer);
       for (const object of hidden) object.frustumCulled = true;
     },
-    update(_dt: number, focus: Vector3) {
+    update(dt: number, focus: Vector3) {
+      elapsed = dt;
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;
       if (frame % 2 || !alternate || frame < 4) light.update(focus);
@@ -89,6 +99,9 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look> {
     render: () => {
       // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.
       scene.updateMatrixWorld();
+      motion.update(elapsed);
+      rain?.follow(motion.state.velocity);
+      flecks.follow(motion.state.velocity);
       pipeline.render();
     },
     resize: () => {},

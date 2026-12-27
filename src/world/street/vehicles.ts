@@ -18,7 +18,7 @@ function wheel(add: Add, at: Point3, radius: number, width: number, segments: nu
 }
 
 /** A rounded body along Z from [z, radius] points, squashed to the given half width and half height. */
-function pod(profile: [number, number][], y: number, halfWidth: number, halfHeight: number, sides = 16): BufferGeometry {
+export function pod(profile: [number, number][], y: number, halfWidth: number, halfHeight: number, sides = 16): BufferGeometry {
   const widest = Math.max(...profile.map(([, r]) => r));
   const g = lathe(profile.map(([z, r]) => [r / widest, z]), sides);
   g.rotateX(Math.PI / 2);
@@ -28,7 +28,7 @@ function pod(profile: [number, number][], y: number, halfWidth: number, halfHeig
 }
 
 /** The curved front apron: tall, wrapping back at its sides, narrowing towards the handlebar. */
-function apronShield(add: Add): void {
+export function apronShield(add: Add): void {
   const rows: [number, number, number][] = [[0.24, 0.38, 0.17], [0.36, 0.5, 0.22], [0.55, 0.58, 0.235], [0.74, 0.57, 0.21], [0.9, 0.51, 0.15], [0.98, 0.46, 0.09]];
   const at = ([y, z, half]: number[], u: number, depth: number): Point3 => [u * half, y, z - 0.11 * u * u - depth];
   // Both faces are curved sheets: joined corners, so the light runs over them without creases.

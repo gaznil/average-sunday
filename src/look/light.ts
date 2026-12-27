@@ -16,6 +16,8 @@ interface Mood {
   viewTint: [number, number, number];
   /** Above 1 makes cloud undersides darker and the glow at the horizon stronger. */
   skyContrast: number;
+  /** The visible sky is held back above this many times the middle of the clouds, so that it keeps its clouds towards the sun. */
+  shoulder: number;
   /** Brightness of the humid air at the horizon, against the middle of the clouds. */
   horizon: number;
   /** Where the sun sits in the sky picture, as a fraction of its width. */
@@ -43,23 +45,53 @@ interface Mood {
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
   evening: {
-    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 1.92, skyPower: 0.38, fillPower: 0.6, fill: "#9a9da3",
-    bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#d9b896", haze: 0.003, exposure: 1.3,
+    sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, shoulder: 1.1, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.05, skyPower: 0.34, fillPower: 0.5, fill: "#9a9da3",
+    bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#c9a884", haze: 0.003, exposure: 1.3,
   },
   overcast: {
-    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], viewTint: [1, 1, 1], skyContrast: 1, horizon: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
+    sky: "kloofendal_overcast_puresky", skyTint: [1.03, 1, 0.9], viewTint: [1, 1, 1], skyContrast: 1, shoulder: 9, horizon: 1, skySunU: 0.581, azimuth: 230, elevation: 50, sun: "#fff4e6", sunPower: 0.9, skyPower: 0.95, fillPower: 0.95, fill: "#000000",
     bounce: "#7d776c", bouncePower: 0.25, hazeFar: "#b4bac2", hazeSun: "#c9cbcc", haze: 0.0055, exposure: 0.85,
   },
 };
 
 /** Layer for things the puddle mirror leaves out: flat ground, which it sees edge-on, and rain. */
 export const NOT_MIRRORED = 1;
+/** Layer for things that only throw a shadow: the rider's own head and back, when looking through the rider's eyes. */
+export const SHADOW_ONLY = 2;
 
 /** Colour of the haze at the horizon: a soft grey with a hint of blue. */
 const HUMID = [0.95, 1, 1.1];
 
 const SHADOW_HALF = 38;
 const SHADOW_SIZE = 2048;
+
+/**
+ * The picture's own clouds are burnt out around the sun. Rain clouds are drawn over that part: flat layers, so they crowd together
+ * towards the horizon. Where the sky is already darker they fade out.
+ */
+function clouds(pixels: Uint16Array, width: number, last: number, height: number, from: number) {
+  const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const smooth = (x: number, y: number) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (hash(x0, y0) * (1 - u) + hash(x0 + 1, y0) * u) * (1 - v) + (hash(x0, y0 + 1) * (1 - u) + hash(x0 + 1, y0 + 1) * u) * v;
+  };
+  const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let row = 0; row <= last; row++) {
+    const up = Math.PI * (0.5 - row / height), far = Math.cos(up) / (Math.sin(up) + 0.09);
+    for (let x = 0; x < width; x++) {
+      const i = (row * width + x) * 4, [r, g, b] = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]));
+      const share = step(0.55, 1.05, (0.2126 * r + 0.7152 * g + 0.0722 * b) / from);
+      if (!share) continue;
+      const turn = (x / width) * 2 * Math.PI, px = Math.cos(turn) * far * 1.5, pz = Math.sin(turn) * far * 1.5;
+      let thick = 0;
+      for (let k = 0, size = 1, weight = 0.5; k < 5; k++, size *= 2.1, weight *= 0.52) thick += smooth(px * size + 31 * k, pz * size + 17) * weight;
+      const cloud = step(0.4, 0.66, thick), dark = share * cloud * 0.62;
+      // Grey-violet bodies, and a warm bright seam where a cloud ends.
+      const seam = 1 + share * 0.25 * step(0.25, 0.4, thick) * (1 - cloud);
+      [r, g, b].forEach((value, c) => { pixels[i + c] = DataUtils.toHalfFloat(value * seam * (1 - dark * [1.03, 1, 0.94][c])); });
+    }
+  }
+}
 
 export interface Light {
   sun: DirectionalLight;
@@ -109,8 +141,10 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   for (let i = 0; i < pixels.length; i += 4) {
     const row = Math.floor(i / 4 / width);
     if (row > last) break;
-    const [r, g, b] = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]) * mood.viewTint[c]);
-    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const seen = [0, 1, 2].map((c) => DataUtils.fromHalfFloat(pixels[i + c]) * mood.viewTint[c]);
+    const full = 0.2126 * seen[0] + 0.7152 * seen[1] + 0.0722 * seen[2], from = middle * mood.shoulder;
+    const luma = full > from ? from * (1 + 0.42 * Math.log(full / from)) : full;
+    const [r, g, b] = seen.map((value) => (value * luma) / (full + 1e-6));
     const degrees = 90 - (row / sky.image.height) * 180;
     const low = Math.min(1, Math.max(0, (24 - degrees) / 22));
     const cool = Math.min(1, Math.max(0.25, 0.6 + (2 * (b - r)) / (luma + 1e-4)));
@@ -120,6 +154,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
       pixels[i + c] = DataUtils.toHalfFloat(calm + (middle * mood.horizon * HUMID[c] - calm) * veil);
     });
   }
+  if (mood.shoulder < 5) clouds(pixels, width, last, sky.image.height, middle * mood.shoulder);
   // The lowest visible row, blurred sideways, fills everything below it and fades in over the last degrees above.
   const reach = Math.round(width / 20), base = last * width * 4;
   const row = Float32Array.from({ length: width * 3 }, (_, k) => DataUtils.fromHalfFloat(pixels[base + Math.floor(k / 3) * 4 + (k % 3)]));
@@ -159,6 +194,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   // The puddle mirror is a second camera, and shadows redraw per camera. Redraw once per frame instead.
   sun.shadow.autoUpdate = false;
   sun.shadow.camera.layers.enable(NOT_MIRRORED);
+  sun.shadow.camera.layers.enable(SHADOW_ONLY);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   scene.add(sun, sun.target);

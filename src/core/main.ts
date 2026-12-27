@@ -5,13 +5,16 @@ import {worldFor} from './world'
 import {actor} from './body'
 import {chase} from './chase'
 import {controls,walker} from './player'
-import {createRide} from './ride'
+import {createRide,TOP} from './ride'
 import {createPrompt} from './prompt'
 import {createTraffic} from '../world/traffic'
 import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
 import {createAudio,moving} from '../audio'
 import {spots} from './cameras'
+import {online} from '../online'
+import {createSpray} from '../look/spray'
+import {createMeter} from './meter'
 
 const query=new URLSearchParams(location.search)
 const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',rain:query.get('rain')==='1',cam:query.get('cam')}
@@ -61,9 +64,11 @@ async function start(){
   const zebra=createZebra()
   /** The player as the others see him: on foot, or as fast and as wide as a scooter. */
   const me={x:0,z:-17.4,vx:0,vz:0}
-  const people=await createPeople(ctx,me,zebra)
+  let network:ReturnType<typeof online>|undefined
+  const nearby={...me}
+  const people=await createPeople(ctx,nearby,zebra)
   let ride:ReturnType<typeof createRide>|null=null
-  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[])],zebra)
+  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[]),...(network?.obstacles()??[])],zebra)
   parts.push(people,traffic)
   const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
@@ -75,9 +80,12 @@ async function start(){
   const player=walker(world,person,input,view,floor)
   loose.add(player.body.handle)
   const crowd=people.entries.map(e=>e.person)
-  ride=createRide(ctx,world,floor,loose,player,person,input,view,traffic,crowd)
+  const spray=createSpray()
+  scene.add(spray.mesh)
+  ride=createRide(ctx,world,floor,loose,player,person,input,view,traffic,crowd,spray)
   const riding=ride
   const prompt=createPrompt(camera,()=>riding.use())
+  const meter=createMeter(),was=camera.position.clone()
   const motor=moving('scooter')
   const audio=createAudio(camera,params)
   const engines=traffic.vehicles.map(v=>moving(v.kind==='carrier'?'auto':v.kind)), at=new T.Vector3()
@@ -93,25 +101,33 @@ async function start(){
   }
   setCamera(params.cam)
   await look.prepare()
+  /** For arriving and for the tests: stand somewhere at once. False if there is no ground or no room. */
+  function place(x:number,z:number,heading=180){
+    const under=floor(x,1,z)
+    if(riding.phase!=='foot'||!under||under.y>.3) return false
+    const old=player.p.clone()
+    player.place(x,under.y,z,T.MathUtils.degToRad(heading))
+    const taken=world.intersectionWithShape({x,y:under.y+1,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.7,.35),undefined,undefined,player.body)
+    if(taken){player.place(old.x,old.y,old.z);return false}
+    input.look.heading=T.MathUtils.degToRad(heading)
+    return true
+  }
   Object.assign(state,{setCamera,spots:Object.keys(spots),stubLook:!Object.keys(looks).length,stubStreet:!Object.keys(streets).length,
     walk(seconds:number,heading:number){
       setCamera(null)
       angle=T.MathUtils.degToRad(heading)
       remaining=seconds
     },
-    /** For the tests: stand somewhere at once. False if there is no ground or no room. */
-    place(x:number,z:number,heading=180){
-      const under=floor(x,1,z)
-      if(riding.phase!=='foot'||!under||under.y>.3) return false
-      const old=player.p.clone()
-      player.place(x,under.y,z,T.MathUtils.degToRad(heading))
-      const taken=world.intersectionWithShape({x,y:under.y+1,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.7,.35),undefined,undefined,player.body)
-      if(taken){player.place(old.x,old.y,old.z);return false}
-      input.look.heading=T.MathUtils.degToRad(heading)
-      return true
-    }})
+    place,
+    /** For pictures of one corner: eye and target. */
+    spotAt(view:(typeof spots)[string]){spots.custom=view;setCamera('custom')}})
+  // Online everybody arrives here: spread them out, so that nobody stands inside somebody else.
+  if(!import.meta.env.DEV) for(let i=0;i<6;i++){
+    const a=Math.random()*Math.PI*2,r=.8+Math.random()*2.2
+    if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
+  }
   // Kept out of the state, which the tests read as plain data.
-  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd}})
+  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd,motion:look.motion}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
@@ -119,6 +135,8 @@ async function start(){
     last=now
     const dt=Math.min(.1,state.frameMs/1000)
     time+=dt
+    network?.update(dt)
+    Object.assign(nearby,network?.avoid(me)??me)
     // Traffic first: the camera must see where the buses are now, not where they were.
     for(const part of parts) part.update?.(dt,time)
     follow(traffic.solids)
@@ -132,7 +150,7 @@ async function start(){
     }else{
       focus=riding.update(dt)??(remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
       remaining-=dt
-      person.root.visible=view.reach>.55
+      person.root.visible=riding.through>.5||view.reach>.55
     }
     state.heading=T.MathUtils.radToDeg(input.look.heading)
     state.position=player.p.toArray()
@@ -145,9 +163,23 @@ async function start(){
     state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
     patch.visible=riding.phase==='foot'
     prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note)
-    if(s) motor(at.set(s.x,.6,s.z),riding.engine)
+    if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam||riding.phase!=='foot'?0:player.moved,ground:player.ground})
+    // What the wheels of the others throw up, near enough to be seen.
+    for(const v of traffic.vehicles) if(v.v>3&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<26){
+      const wide=v.kind==='bus'?1.05:v.kind==='scooter'?0:.6,rear=v.kind==='bus'?-3:v.kind==='scooter'?-.6:-1.2
+      for(const k of wide?[-1,1]:[1]) spray.wheel(10+v.id*2+k,v.x+Math.sin(v.yaw)*rear+Math.cos(v.yaw)*wide*k,v.z+Math.cos(v.yaw)*rear-Math.sin(v.yaw)*wide*k,v.yaw,v.v,dt,v.kind==='bus'?1.6:.7)
+    }
+    spray.update(dt)
+    const m=look.motion,quick=s?Math.min(1,Math.abs(s.v)/12):0
+    riding.calm=meter.calm
+    meter.update(riding.phase==='riding',riding.through<.5,s?.v??0)
+    m.bike=riding.matrix??person.root.matrixWorld
+    m.blur=meter.calm||params.cam?0:s?1:.45
+    m.visor=riding.through>.5&&!meter.calm?(params.rain?.75:.3*quick):0
+    if(dt) m.velocity.subVectors(camera.position,was).divideScalar(dt).clampLength(0,TOP)
+    was.copy(camera.position)
     look.update(dt,focus)
     renderer.info.reset()
     look.render()
@@ -156,7 +188,11 @@ async function start(){
     // The first frames stall while the graphics chip prepares each material. Stay on the loading screen until they flow.
     if(!state.ready){
       smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
-      if(smooth>=20||now-begun>20000){output.value='';state.ready=true}
+      if(smooth>=20||now-begun>20000){
+        output.value='';state.ready=true
+        network=online(ctx,people,riding,player,person,patch,audio)
+        Object.defineProperty(state,'online',{enumerable:true,get:network.read})
+      }
     }
     if(!query.has('scale')&&!document.hidden&&state.ready){
       total+=state.frameMs;count++

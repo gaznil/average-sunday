@@ -3,6 +3,10 @@
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.
 
+**Now (evening of 27 December 2026):** the owner approved the ride ("yes its ok"). Next is [brief 17](briefs/17-realism-1.md), realism batch 1: scooter first, view toggle, map, the real junction with pump and signals.
+**It is a plan until the owner says yes to it.** What the real place looks like is in [CALTEX-TODAY.md](CALTEX-TODAY.md); the recording is fully read, do not watch it again.
+Before building, look at the laptop: on this evening a full disk (74 MB free) and full memory crashed the editor. Below 3 GB of free disk, free space first (with the owner's yes) and run one heavy thing at a time.
+
 ## The place
 - Centre: 11.8761, 75.3735 (OpenStreetMap roundabout, way 26475380, on NH66)
 - Build radius: about 150 m. OpenStreetMap buildings / road pieces inside it: 51/31
@@ -53,27 +57,48 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
     Getting on checks for walls at chest height only, so it works across a low barrier.
   - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. Kept by the owner's decision, see [MAP-DATA.md](MAP-DATA.md).
+- **Gate 5 built and joined on 27 December 2026. The owner's verdict: NOT approved, "this quality is weak", and it must not go live.** The functions stay; the quality comes first, see "Do next". Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks pass, only on this computer; nothing is online yet.
+  - Online (`server/`, `src/online/`): two browsers see each other walk, ride and share the three scooters, and hear each other's voice by distance. Mute, block, report. If the server dies the game plays on alone and joins again later.
+  - Scooters left behind go home (solo: unseen, or after 40 s from 10 m off; online: after 45 s with nobody within 12 m). One parked on the circle had jammed all traffic.
+  - Sound: own engine that follows the throttle, traffic with separate engines, cues, tea stall, street echo. 11 new recordings, licence of each looked up at its source. **Nobody has listened yet**: measured only. The owner's ear decides.
+  - Shop names: 20 real ones from the map in 19 walls plus Sheen Bakery, painted signs, lit interiors, 50 invented names for the rest. Left out: Bharat Petroleum, E sand, PWD, Caltex Tower, Khadi (no fitting wall near enough, or more than 130 m away), the jail on purpose.
+  - Speed riding: **56 fps** on mains power, 98.1% of frames in time, 247 draw calls, 961,000 triangles, playing alone. Not measured with a full room.
+  - Outside judge (Neon, one round): signs 2, interiors 2, other players 4 (their mundus stood out like cones; fixed after), panel 7. It wants people and clutter in the shops, brushwork and weathering on the signs, Malayalam (we only have it where the map does), less repeated facades.
 - The road flicker is gone: the renderer uses `reversedDepthBuffer`.
 
 Fresh computer or missing files: `npm i`, `python tools/fetch_assets.py`, `python refs/fetch_photos.py refs/photos`. Then
 `python tools/fetch_people.py` and `python tools/fetch_sounds.py`.
 
 ## Do next, in order
-1. One short workflow check, described in [ROADMAP.md](ROADMAP.md). It must not delay the plan.
-2. Write brief 13 for Gate 5, online (tools chosen in [TECH-DECISIONS.md](TECH-DECISIONS.md)), then build it locally. Two lanes run beside it,
-   both ordered by the owner: premium sound and real shop names ([ROADMAP.md](ROADMAP.md)). Putting anything online needs the owner's yes.
-3. Write a one-page plan for the Christmas party and the festival calendar, with the research listed in [IDEAS.md](IDEAS.md). A plan only: it must not hold up Gate 5.
-4. The owner's wishes are in [IDEAS.md](IDEAS.md), open points at the end of [ROADMAP.md](ROADMAP.md). Do not start them unasked.
+1. **Quality batch, before anything goes live** (ordered by the owner on 27 December 2026, in a new chat). Goal in the owner's words: beat the game in the reference video "in the bike riding, motion movements, motion blurs, and everything".
+   - The owner gave four videos (file names below, in the owner's Downloads folder; not in this repo). The first three show keywords that are said to make agents build better quality; the fourth shows a game somebody built, and that is the one to beat.
+     `5456v1sdmqpl82ebrf6v.mp4`, `bwbuxcvdz7aznb7zyopj.mp4`, `AQPEeiJN6H9BqiH9FAeOE43TeQIY2_qxxYM_TBGTURtJ1wk8rT8EdI3L_VehyBuPXIee.mp4`, then the game: `AQOZCy49GVJBAzGuNGoBaeSNGtVXgTN3IPuogHD_SKBIMtOj4Q9_d5vzqTcp_hK.mp4`.
+     **Watched, compared, approved and built on 27 December 2026, on the branch `quality-ride` (not pushed, not merged): [brief 16](briefs/16-quality-ride.md).** The ride is now from the rider's eyes (V: from behind, B: speed effects off).
+     **Approved by the owner on 27 December 2026.** The outside judge still prefers the reference (ours about 5 of 10, theirs about 8); both fix rounds are used, do not start a third.
+   - The keywords are only a start: use own knowledge and research. The owner is open to another engine or system, or to improving this one. Check what limits us first; the engine was chosen by the [speed test](SPEED-TEST.md).
+   - **Next job, planned in [brief 17](briefs/17-realism-1.md):** every element as real as it can be, each from 2 or 3 real references, scooter first ([IDEAS.md](IDEAS.md), "Quality"). The owner's wish of 27 December 2026. It needs its own brief and a plan shown first.
+   - Done when an independent judge, seeing both videos side by side, prefers ours for riding, movement and picture, at 30 frames a second or more on the owner's laptop, and the owner agrees.
+2. Not confirmed by the owner: the new sound. The verdict did not name it.
+3. Gate 6, live, only after 1. Needs from the owner: a yes to deploy, a Cloudflare account, and for voice a TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`). Before it goes live:
+   - Write the server part that fetches short-lived TURN passwords. It does not exist: a safety check stopped the builder, because it uses account credentials. Until then voice works on localhost only and the button says so elsewhere.
+   - Make reports harder to abuse: one person with three browsers can have somebody removed for 24 hours, and a removed person can come back by clearing the browser.
+   - Measure a full room (8 visible players) on the laptop. Touch controls for the phone.
+4. Festivals are planned in [FESTIVALS.md](FESTIVALS.md); not started. The owner's wishes are in [IDEAS.md](IDEAS.md). Do not start them unasked.
 
-To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Pushed once on 27 December 2026 with the owner's yes; every later push needs a new yes.
+**To show online play:** `npx vite build`, then `npx wrangler dev --local --ip 127.0.0.1 --port 5195`, and open http://127.0.0.1:5195 in two windows, one of them private (the same browser profile counts as one person). `vite` alone always plays solo.
+
+To show the owner the game: `npx vite --port 5180 --strictPort --host 127.0.0.1`, then http://127.0.0.1:5180. Pushing to GitHub is part of the work since the evening of 27 December 2026 (the owner's order): see "GitHub" in [WORKFLOW.md](WORKFLOW.md). Going live still needs its own yes.
 
 **How the owner wants it done:** as a system, not as single fixes. Collect feedback, put it in the next gate's brief, build in parallel lanes,
 run all checks once, show one result. Do not stop to fix or ask about each remark.
 
 ## Checks
+**All of them, in the right order:** `node tools/check-all.mjs`, or parts: `offline`, `sound`, `online`, `play`, `speed`. The single commands:
+
 `npx tsc --noEmit`, `node tools/street/check.mjs`, `node tools/buildings/check.mjs`, `node tools/traffic/check.mjs`,
 `node tools/people/check.mjs` (these can run together), then `node tools/audio/check.mjs` (it hung once beside the others), then alone on the graphics chip:
-`node tools/playtest.mjs` and `node tools/measure.mjs --seconds 60 --ride`. Builders working at the same time make the speed number wrong.
+`node tools/playtest.mjs` (or one part: `walk`, `view`, `ride1`, `ride2`, `ride3`, `stuck`, then a seed) and `node tools/measure.mjs --seconds 60 --ride`. A frame counts as in time up to 34 ms.
+To see the ride: `node tools/ride-look.mjs <folder> rain=1` saves pictures, `FILM=1` a film; `node tools/look-at.mjs "x,y,z,tx,ty,tz"` shows any corner. Builders working at the same time make the speed number wrong.
 
 Owner's notes: the owner told us to use the screen recording of Google's view on 27 December. It was looked at only, for the central island; nothing is copied from it
 (see MAP-DATA). A phone video from the junction may come and is still the better source.

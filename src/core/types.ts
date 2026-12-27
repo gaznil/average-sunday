@@ -1,4 +1,4 @@
-import type { Camera, Material, Object3D, Scene, Vector3, WebGPURenderer } from "three/webgpu";
+import type { Material, Matrix4, Object3D, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from "three/webgpu";
 
 export type TimeOfDay = "evening" | "overcast";
 
@@ -16,9 +16,26 @@ export type SurfaceName =
   | "shutter" | "glass" | "metalYellow" | "metalDark" | "metalBlue" | "tarpBlue"
   | "paint" | "wood" | "bark" | "leaves" | "statue" | "wire" | "rubber" | "lampWarm"
   /** Soft dark patch under things that touch the ground. Use kit.ts `contact()`. */
-  | "contact";
+  | "contact"
+  /** Glass of a building, with a room behind it. */
+  | "window"
+  /** Warm light on the ground in front of an open shop. */
+  | "spill";
+
+/** Movement as the picture should show it. The core sets it each frame, before `render()`. */
+export interface Motion {
+  /** World matrix of the scooter under the player: it stays sharp. Null on foot. */
+  bike: Matrix4 | null;
+  /** 0 no motion blur, 1 like a film camera. */
+  blur: number;
+  /** Drops in front of the eyes, 0 to 1. */
+  visor: number;
+  /** Of the camera, m/s: falling rain slants with it. */
+  velocity: Vector3;
+}
 
 export interface Look {
+  motion: Motion;
   /** Shared material. Never clone it or change it. */
   surface(name: SurfaceName): Material;
   /** A painted sign: draw on a canvas, get a lit, slightly dirty material. */
@@ -36,7 +53,7 @@ export interface Look {
 
 export interface Context {
   scene: Scene;
-  camera: Camera;
+  camera: PerspectiveCamera;
   renderer: WebGPURenderer;
   params: Params;
   look: Look;

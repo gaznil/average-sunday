@@ -1,6 +1,7 @@
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
-import {createEngine,load,type Vehicle,type VehicleKind} from './engine'
+import {createEngine,load,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
+import {speaker,type Voice} from './voice'
 
 export interface Hearing {
   /** The player's feet. */
@@ -11,17 +12,34 @@ export interface Hearing {
   ground:SurfaceName
 }
 
-export interface Audio { update(dt:number,hearing:Hearing):void }
+export interface Audio {
+  update(dt:number,hearing:Hearing):void
+  /** Another player's microphone, heard from where they stand. Null until the browser allows sound. */
+  voice(stream:MediaStream):Voice|null
+}
 
 const vehicles=new Set<Vehicle>()
+const cues:CueEvent[]=[]
+const feet=new Set<Feet>()
+
+/** One sound now. `strength` 0 to 1. */
+export function cue(name:Cue,at?:Point,strength=1){if(cues.length<16) cues.push({name,at:at&&{x:at.x,y:at.y,z:at.z},strength})}
+
+/** For another player on foot: call `step` each frame with where they are and how far they moved, `end` when they leave. */
+export function walking(){
+  const f:Feet={x:0,y:0,z:0,moved:0,ground:'asphalt'}
+  feet.add(f)
+  return {step(at:Point,moved:number,ground:SurfaceName){f.x=at.x;f.y=at.y;f.z=at.z;f.moved+=moved;f.ground=ground},end(){feet.delete(f)}}
+}
 
 /** For a moving vehicle: call the returned function each frame with where it is and how fast it goes. */
-export function moving(name:VehicleKind):(position:Vector3,speed:number)=>void{
+export function moving(name:VehicleKind):(position:Vector3,speed:number,pedals?:{gas:number,brake:number})=>void{
   const vehicle:Vehicle={kind:name,x:0,y:0,z:0,speed:0,fresh:false,age:1}
   vehicles.add(vehicle)
-  return (position,speed)=>{
+  return (position,speed,pedals)=>{
     vehicle.x=position.x;vehicle.y=position.y;vehicle.z=position.z
     vehicle.speed=speed;vehicle.fresh=true
+    vehicle.gas=pedals?.gas;vehicle.brake=pedals?.brake
   }
 }
 
@@ -78,6 +96,9 @@ export function createAudio(camera:Camera,params:Params):Audio{
     if(document.hidden) void context?.suspend();else void context?.resume()
   })
 
+  // Every button on the page answers with a quiet click.
+  window.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('button,[role=button],summary')) cue('tap')},true)
+
   const show=muteButton(toggle)
   function toggle(){
     muted=!muted
@@ -88,10 +109,13 @@ export function createAudio(camera:Camera,params:Params):Audio{
   show(muted)
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey) toggle()})
 
-  return {update(dt,hearing){
-    if(!engine||context?.state!=='running') return
+  return {voice:stream=>context&&engine?speaker(context,stream,engine.output):null,update(dt,hearing){
+    // Old cues must not all sound at once when the sound starts.
+    if(!engine||context?.state!=='running'){cues.length=0;for(const f of feet) f.moved=0;return}
     const m=camera.matrixWorld.elements
-    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,
+    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
+    cues.length=0
+    for(const f of feet) f.moved=0
   }}
 }

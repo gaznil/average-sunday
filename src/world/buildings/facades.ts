@@ -1,6 +1,10 @@
-import { PlaneGeometry } from "three/webgpu";
-import type { Material } from "three/webgpu";
+import type { Point } from "../map/parse.ts";
+import { SHOP_NAMES } from "./names.ts";
+import { interiorFor } from "./interiorArt.ts";
+import { addShopInterior } from "./storefront.ts";
+import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
+import { openShop, shopLight } from "../street/openShop.ts";
 import { facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
@@ -17,14 +21,15 @@ interface Style {
   parapet: boolean;
   detail: boolean;
   civil: boolean;
-  sign?: Material;
+  atlas: ReturnType<typeof makeSignAtlas>;
+  signs: { art: number; point?: Point }[];
 }
 
 /** Floor bands and cutouts share edges. The dark top of each plaster strip feeds the wall shader's drips. */
 export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: ReturnType<typeof random>) {
   const { width, place } = wallFrame(wall);
   const { add, face, solid } = facade(batch, place);
-  const { detail, floors, height, civil, parapet, sign } = style;
+  const { detail, floors, height, civil, parapet, atlas, signs } = style;
   const { surface, tint } = style.finish;
   const shade = (n: number) => scaleTint(tint, n);
   const wallTint = rand(0.91, 1.04);
@@ -35,7 +40,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       (_x, y) => shade(wallTint * (1 - 0.36 * Math.max(0, Math.min(1, (y - (high - streak)) / streak)))));
   };
   const opening = (a: number, b: number, low: number, high: number, depth: number, shutter = false) => {
-    face(shutter ? "shutter" : "glass", a, b, low, high, -depth, shutter ? shade(0.85) : rand(0.52, 0.93));
+    face(shutter ? "shutter" : "window", a, b, low, high, -depth, shutter ? shade(0.85) : rand(0.52, 0.93));
     add(surface, quad([a, low, 0], [a, low, -depth], [a, high, -depth], [a, high, 0]), shade(0.63));
     add(surface, quad([b, low, -depth], [b, low, 0], [b, high, 0], [b, high, -depth]), shade(0.66));
     add(surface, quad([a, low, 0], [b, low, 0], [b, low, -depth], [a, low, -depth]), shade(0.82));
@@ -48,10 +53,28 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
   const count = width >= 1.65 ? Math.max(1, Math.round(width / (civil ? 3.5 : detail ? rand(2.85, 3.45) : 4.2))) : 0;
   const bay = width / Math.max(1, count);
 
+  const realBays = new Map<number, number>();
+  for (const sign of signs) {
+    if (!count) continue;
+    const along = sign.point ? ((sign.point.x - wall.b.x) * (wall.a.x - wall.b.x)
+      + (sign.point.z - wall.b.z) * (wall.a.z - wall.b.z)) / width : bay / 2;
+    const slots = Array.from({ length: count }, (_, k) => k).filter(k => !realBays.has(k));
+    slots.sort((a, b) => Math.abs((a + 0.5) * bay - along) - Math.abs((b + 0.5) * bay - along));
+    const slot = slots[0];
+    if (slot === undefined) continue;
+    realBays.set(slot, sign.art);
+    const w = Math.min(bay - 0.42, 4.1);
+    const band = civil ? 0 : Math.min(0.59, storey * 0.2);
+    const h = Math.min(band ? band * 0.84 : 0.43, w * 0.31);
+    const x = (slot + 0.5) * bay;
+    const y = storey - (band ? band / 2 : h / 2 + 0.14);
+    batch.add(atlas.material, atlas.board(sign.art, w, h).translate(x, y, 0.19), 1, place);
+    if (!sign.point) realBays.delete(slot);
+  }
   for (let floor = 0; floor < floors; floor++) {
     const bottom = floor * storey, top = bottom + storey;
     const ground = floor === 0;
-    if (ground && !detail && !civil) {
+    if (ground && !detail && !civil && !realBays.size) {
       plaster(0, width, 0, 0.16);
       plaster(0, width, storey * 0.76, top, 0.27);
       if (!count) face("shutter", 0, width, 0.16, storey * 0.76, 0, 0.53);
@@ -78,10 +101,7 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       const accents = [shade(0.63), [0.76, 0.36, 0.26], [0.36, 0.52, 0.56], [0.56, 0.52, 0.32]] as const;
       const colour = accents[Math.floor(rand(0, accents.length))];
       solid("wallWhite", width - 0.02, band, 0.12, [width / 2, top - band / 2, 0.03], [...colour]);
-      if (sign && width > 1.8) {
-        const w = Math.min(width - 0.35, rand(2.4, 4.15));
-        addSign(w, band * 0.92, Math.min(width - w / 2 - 0.1, Math.max(w / 2 + 0.1, bay * 0.65)), top - band / 2);
-      }
+
     }
     if ((detail || civil) && (floor < floors - 1 || !parapet)) {
       solid("concrete", width, civil ? 0.17 : 0.11, verandah ? 0.34 : 0.24, [width / 2, top - 0.035, 0.035], verandah ? 0.92 : 0.77);
@@ -91,21 +111,26 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
       const start = i * bay, end = start + bay, x = (start + end) / 2;
       const pier = verandah ? 0.52 : ground ? 0.43 : Math.min(0.84, bay * 0.31);
       const a = start + pier / 2, b = end - pier / 2, w = b - a;
-      const open = verandah || (ground && width >= 2.8 && rand() < 0.19);
+      const art = ground ? realBays.get(i) : undefined;
+      const open = verandah || (ground && width >= 2.8 && rand() < 0.42) || art !== undefined;
       // Taper the ground-floor colonnade back to the outline at the end bays.
-      const depth = verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
+      const depth = art !== undefined ? 0.62 : verandah && i > 0 && i < count - 1 ? 1.35 : open ? 0.62 : 0.20;
       plaster(start, a, low, high, 0.19);
       plaster(b, end, low, high, 0.19);
-      opening(a, b, low, high, depth, ground && !open);
+      if (art === undefined) opening(a, b, low, high, depth, ground && !open);
+      else {
+        rand(0.52, 0.93); // Keep the wall and window variations aligned with the original opening.
+        shopLight(batch, place, a, b);
+        addShopInterior(batch, atlas, place, interiorFor(SHOP_NAMES[art].category), x, w, low, high, depth);
+      }
       if (ground) {
         if (detail || verandah) {
           solid(surface, pier * 0.68, high - low, 0.19, [a - pier * 0.24, (low + high) / 2, 0.035], shade(0.88));
-          solid("concrete", w + 0.03, 0.11, depth + 0.12, [x, low, -depth / 2 + 0.04], 0.75);
+          if (art === undefined) solid("concrete", w + 0.03, 0.11, depth + 0.12, [x, low, -depth / 2 + 0.04], 0.75);
         }
+        if (art !== undefined) continue;
         if (open) {
-          face("metalDark", a + w * 0.28, b - w * 0.14, low, high - 0.11, -depth + 0.027, 0.72);
-          face("glass", a + w * 0.31, b - w * 0.17, low + 0.48, high - 0.18, -depth + 0.033);
-          face("concrete", b - w * 0.23, b - w * 0.20, low + 0.85, low + 1.17, -depth + 0.037, 1.2);
+          openShop(batch, place, a, b, low, high, depth, rand(0.8, 1.3), false);
         } else if (detail) {
           for (let y = low + 0.09; y < high - 0.08; y += 0.115) {
             face("shutter", a, b, y, y + 0.023, -depth + 0.009, shade(rand(0.50, 0.68)));
@@ -152,7 +177,4 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: Style, rand: 
     for (let y = 0.8; y < height - 0.3; y += 1.55) solid("metalDark", 0.115, 0.035, 0.13, [x, y, 0.091]);
   }
 
-  function addSign(w: number, h: number, x: number, y: number) {
-    if (sign) batch.add(sign, new PlaneGeometry(w, h).translate(x, y, 0.103), 1, place);
-  }
 }

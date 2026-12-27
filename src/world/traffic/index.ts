@@ -48,7 +48,7 @@ export const LAMPS: Record<Kind, Lamps> = {
 };
 
 /** Flat glowing cards: a halo at every lamp and a pool of light on the road. */
-export function lights({ front, rear, reach }: Lamps): BufferGeometry {
+export function lights({ front, rear, reach }: Lamps, halo = 0.46): BufferGeometry {
   const parts: BufferGeometry[] = [];
   const card = (g: BufferGeometry, r: number, gr: number, b: number) => {
     const ready = prepare(g, [r, gr, b]);
@@ -56,7 +56,7 @@ export function lights({ front, rear, reach }: Lamps): BufferGeometry {
     parts.push(ready);
   };
   for (const [x, y, z] of front) {
-    card(new PlaneGeometry(0.46, 0.46).translate(x, y, z), 1.1, 0.85, 0.52);
+    card(new PlaneGeometry(halo, halo).translate(x, y, z), 1.1, 0.85, 0.52);
     card(new PlaneGeometry(0.17, 0.17).translate(x, y, z + 0.01), 7, 5.8, 4);
     card(new PlaneGeometry(1.5 + reach * 0.16, reach).rotateX(-Math.PI / 2).translate(x * 1.3, 0.035, z + reach * 0.52), 0.17, 0.125, 0.07);
   }

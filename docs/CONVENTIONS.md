@@ -56,7 +56,12 @@ A builder that needs another owner's file asks for the change and does not make 
 `?time=evening|overcast`, `?rain=0|1`, `?cam=<spot>`.
 
 ## State for tests
-`window.__SUNDAY__ = { ready, engine, backend, mode, cam, position, frameMs, drawCalls, triangles, resolution }`
+`window.__SUNDAY__ = { ready, engine, backend, mode, cam, position, frameMs, drawCalls, triangles, resolution, phase, speed, scooter, offer }`. `place(x, z, heading)`
+puts the player somewhere at once; `game` holds the live parts (ride, player, view, world, traffic, people).
+
+## Free scooters
+Mango yellow, in `freeScooters` (`src/world/street/placements.ts`). Each one needs a clear way straight ahead: one between parked scooters and people
+could not be ridden away. One left on the road, or in a corner with no way out, goes home once nobody is near.
 
 ## Look rules for builders
 - `look.surface("paint")` is neutral glossy white for vehicles: tint it with vertex or instance colours.
@@ -78,7 +83,11 @@ A builder that needs another owner's file asks for the change and does not make 
 - `node tools/profile.mjs`: which code takes the time in each frame. The measuring walk runs 12.4 m from the centre, beside the island, because traffic
   blocks a walker on the road.
 - `?alternate=0` redraws shadows and the puddle mirror every frame; normally they take turns.
-- `node tools/playtest.mjs`: walks, climbs the kerb, meets the wall, does a full lap.
+- `node tools/playtest.mjs [walk|ride|ride1|ride2|ride3|stuck] [seed]`: `walk` climbs the kerb, meets the wall and does a lap. `ride` takes each free
+  scooter from a random start, rides a full lap, parks and gets off. `stuck` throws random keys at the scooter from 40 random places; it must always get
+  out and the rider must always get off. A failure prints its seed and track: replay that part with the same seed.
+- `node tools/measure.mjs --seconds 60 --ride`: the verdict while riding. Without `--ride` it walks.
+- The tests run at 100% Windows scaling. The owner's laptop uses 150%, so sharpness problems do not show here: `main.ts` draws in real screen pixels, at most 1920 x 1080.
 
 ## Camera spots
 | Spot | Photo | What it shows |

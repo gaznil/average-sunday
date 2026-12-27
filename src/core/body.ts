@@ -22,6 +22,8 @@ export interface Gait {
   /** World place of the left foot when the scooter stands, and how firmly it is down. */
   foot?:T.Vector3
   footDown?:number
+  /** World places of the ankles on the footboard. */
+  board?:readonly [T.Vector3,T.Vector3]
   /** Bends the back forward, radians. */
   crouch?:number
   /** Rolls the head, radians: riders keep their eyes level in a bend. */
@@ -58,13 +60,13 @@ export async function actor(){
   mixer.update(0)
   root.updateMatrixWorld(true)
   const hips=bone('Pelvis').getWorldPosition(new T.Vector3())
-  const spine=bone('Spine'),hands=[bone('L_Hand'),bone('R_Hand')],leftFoot=bone('L_Foot'),head=bone('Head')
+  const spine=bone('Spine'),hands=[bone('L_Hand'),bone('R_Hand')],leftFoot=bone('L_Foot'),feet=[leftFoot,bone('R_Foot')],head=bone('Head')
   root.rotation.order='YXZ'
   root.traverse(o=>{o.receiveShadow=o.castShadow=true;o.frustumCulled=false})
   // The mixer writes a bone only when its clip moved it. Corrections made on top must be taken off again, or they add up.
   const fingers=['L','R'].flatMap(s=>[1,2,3,4].flatMap(n=>[bone(`${s}_Finger${n}`),bone(`${s}_Finger${n}1`)]))
   const neck=bone('Neck')
-  const corrected=[spine,neck,...fingers,...['L','R'].flatMap(s=>['UpperArm','Forearm','Hand'].map(n=>bone(`${s}_${n}`))),...['Thigh','Calf','Foot'].map(n=>bone('L_'+n))]
+  const corrected=[spine,neck,...fingers,...['L','R'].flatMap(s=>['UpperArm','Forearm','Hand'].map(n=>bone(`${s}_${n}`))),...['L','R'].flatMap(s=>['Thigh','Calf','Foot'].map(n=>bone(`${s}_${n}`)))]
   const clean=corrected.map(b=>b.quaternion.clone())
   let phase=0,moving=0,crouch=0
   const target=new T.Vector3(),side=new T.Vector3(),parent=new T.Quaternion(),bend=new T.Quaternion()
@@ -110,6 +112,8 @@ export async function actor(){
       hands.forEach((hand,i)=>reach(root,i?'R':'L',hand.getWorldPosition(target).lerp(g.grips![i],hold)))
       for(const f of fingers) f.quaternion.multiply(bend.setFromAxisAngle(flex,.75*hold))
     }
+    if(g.board&&g.seat>.35) feet.forEach((f,i)=>solveLimb(f,g.board![i],T.MathUtils.smoothstep(g.seat,.35,1)))
+    root.updateMatrixWorld(true)
     if(g.foot&&g.footDown) solveLimb(leftFoot,g.foot,g.footDown)
   }}
 }

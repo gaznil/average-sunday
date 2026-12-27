@@ -75,7 +75,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
   const frame=mesh(made('body'),traffic.coat,true),front=mesh(made('front'),traffic.coat,true)
   const patch=mesh(prepare(contact(1,2.3)),look.surface('contact') as T.Material,false)
-  const lamp=mesh(lights(LAMPS.scooter),traffic.shine,false)
+  const lamp=mesh(lights({...LAMPS.scooter,front:[[0,1.01,.565]]},.24),traffic.shine,false)
   // An open-face helmet: the shell, its sides and back down over the ears, and a thin stripe.
   const skirt=new T.LatheGeometry([[.122,-.1],[.139,-.085],[.145,-.03],[.143,.03]].map(([x,y])=>new T.Vector2(x,y)),22,Math.PI*.34,Math.PI*1.32)
     .rotateX(-.3).scale(.95,1,1.12)
@@ -251,7 +251,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function say(text:string){note=text;noteFor=2.2}
 
   function mount(s:Scooter){
-    mine=s;safe=null;sure=0;phase='on';clock=0;leaving=false;push=0;down=1
+    mine=s;sure=0;
+    safe={x:s.x,y:s.y,z:s.z,yaw:s.yaw,spot:{x:me.p.x,y:me.p.y,z:me.p.z}}
+    phase='on';clock=0;leaving=false;push=0;down=1
     s.v=0
     me.body.setEnabled(false)
     from.copy(actor.root.position)
@@ -282,7 +284,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
   window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey) use()})
 
-  const grips=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
+  const grips=[new T.Vector3(),new T.Vector3()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
   function sit(s:Scooter,dt:number,t:number){
     poseOf(s,seated)
@@ -292,9 +294,10 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     if(t>=1){root.position.copy(seatAt);root.quaternion.copy(toTurn)}
     const bar=steering(s).premultiply(seated)
     for(const i of [0,1]) grips[i].set(i?-.29:.29,1.055,.3).applyMatrix4(bar)
+    for(const i of [0,1]) board[i].set(i?-.115:.115,.425,.06).applyMatrix4(seated)
     foot.set(.36,.1,.02).applyMatrix4(seated)
     foot.y=(floor(foot.x,s.y+.4,foot.z)?.y??s.y)+.1
-    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,foot,footDown:down*T.MathUtils.smoothstep(t,.6,1),
+    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,board,foot,footDown:down*T.MathUtils.smoothstep(t,.6,1),
       crouch:.3*t+T.MathUtils.clamp(push*.02,-.09,.07)}
   }
 
@@ -370,7 +373,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         actor.animate(dt,pose)
         if(t>=1){
           // Somebody may have stepped there in the meantime.
-          const other=fits(to.x,to.y,to.z,.31)?null:footing(s)
+          const other=fits(to.x,to.y,to.z,.31)?null:footing(s)??(safe&&fits(safe.spot.x,safe.spot.y,safe.spot.z,.31)?safe.spot:null)
           if(other) to.set(other.x,other.y,other.z)
           me.body.setEnabled(true)
           me.place(to.x,to.y,to.z,Math.PI-facing)
@@ -383,7 +386,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       if(hat.visible){
         actor.root.updateMatrixWorld(true)
         hat.quaternion.copy(root.quaternion).multiply(q.setFromEuler(e.set(0,0,-s.lean*LEVEL,'YXZ')))
-        actor.head.getWorldPosition(hat.position).add(at.set(0,.075,.02).applyQuaternion(hat.quaternion))
+        actor.head.getWorldPosition(hat.position).add(at.set(0,.058,.02).applyQuaternion(hat.quaternion))
       }
       // The view comes round behind the rider, unless the mouse holds it.
       input.look.idle+=dt

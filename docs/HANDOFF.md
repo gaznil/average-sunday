@@ -11,35 +11,44 @@ as close to the exact real place as we can get. Target: playable by the morning 
 **Going live needs the owner's own yes in the morning.** So do merging to `main`, force-push, deleting anything, and paid credits.
 
 ### Done: joined on `realism-1` and pushed
-Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. The walk-in tea shop (hotel part 1) is joined too. Last full check, before the tea shop: every check passed; after it: types, offline, hotel, sound, online and play (walk, view, stuck, ride 1) passed again.
-**Speed, measured 28 December 00:40:** riding on High 41 to 43 frames a second (99.8% of frames in time, 270 draw calls, 1.16 million triangles), on Medium 53 (221 draw calls). The 55.8 noted earlier was with Medium, chosen by the game itself. The tea shop costs nothing while riding (41.9 without it). Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
+Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. Joined in the morning (07:16 to 07:32): the tea shop with ordering food (brief 19, both parts), shop fronts, KSRTC stand and landmarks (brief 20), the new town bus, autorickshaw and cars, and online for all of it (avatars, quick messages, pushing with consent, shared vehicles).
+**Speed after all joins:** riding on High 43 frames a second (99.6% of frames in time, 258 draw calls, 902,000 triangles). Eight visible players online: 53. Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
+
+### The outside judge, 28 December 07:35 (Gemini, given only pictures, not told whose they are)
+| | Ours | Rival |
+| --- | --- | --- |
+| Street and buildings | 4 | 8 |
+| Inside the tea shop | 5 | 7 |
+| People | 2 | 7 |
+| Vehicles | 5 | 7 |
+| Whole picture | 4 | 8 |
+
+The lead agrees with the order. **The bar is not reached yet.** What to do, most important first:
+1. One kind of people: replace the block figures in the bus and autorickshaw, better heads and hair for the tea shop guests.
+2. Green: trees over the road, hedges and palms on the bare lots, real clutter. His road is framed by trees, ours is open.
+3. Light: clear sun with dark contact shadows under wheels, feet and tables. Our light is flat; his is a sunny morning.
+4. Autorickshaw proportions, bus wheels with depth and dirt.
 
 ### Half done: each on its own branch, not joined
-| Job | Branch | Folder in `.worktrees/` | Conversation file | State |
+| Job | Branch | Folder in `.worktrees/` | Prompt | State |
 | --- | --- | --- | --- | --- |
-| Hotel, part 2: ordering food | `n-hotel` | `core` | `hotel.id` | part 1 is joined (walk-in tea shop, all checks passed). Part 2 starts by itself at 05:01, text in `p13.txt` |
-| Online for everything | `n-online` | `sol` | `online.id` | paused in the middle, starts by itself after hotel part 2 |
-| Vehicles and the better bus | `n-vehicles` | `look` | `vehicles.id` | paused in the middle, starts by itself after the places job |
-| Famous places and real fronts | `n-places` | `boards` | `places.id` | Gemini continues it at 03:50 (`p14.txt`), Sol goes on after 05:01, brief 20 is the bar |
+| Green lots and shade trees (point 2) | `n-places` | `boards` | `p19.txt` | Gemini, started 07:36 |
+| Seated people (point 1) | `n-vehicles` | `look` | `p20.txt` | Gemini, started 07:36 |
 
-### Restarting a paused job
+### Restarting a job
 Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scripts, `log/`.
-- `queue.sh` runs as its own program: 03:50 Gemini, 05:01 Codex (its allowance is new then), two jobs at a time. `log/queue.txt` shows what started and ended. If the laptop was restarted, start it again with `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/queue.ps1`, but take finished jobs out of it first.
-- By hand, in PowerShell from the main folder, only if the job is not running:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 online sol gpt-6.3-astra high resume.txt`
-  For the others: `vehicles look gpt-6.2-sol`, `places boards gpt-6.2-sol`, `hotel core gpt-6.3-astra`, each followed by `high resume.txt`.
-- A finished job writes `log/<job>.done` (its report) and saves and pushes its branch by itself. `save.sh <folder> <job>` does the same by hand.
-- Four jobs at once used about 5% of the 5-hour allowance a minute. Two at a time is safer; `usage.sh` shows it.
-- If the scripts are gone: open a new Codex conversation in the job's folder, give it its lane in brief 18, and this file.
+- In PowerShell from the main folder, only if the job is not running:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 green boards gemini-4-neon-high high p19.txt` (or `seated look gemini-4-neon-high high p20.txt`). For Codex use `gpt-6.2-sol` or `gpt-6.3-astra` as the model.
+- Codex's allowance is back at 10:01 on 28 December. Gemini's five-hour allowance starts again at 08:49.
+- A finished job writes `log/<job>.done` and saves and pushes its branch by itself. `save.sh <folder> <job>` does the same by hand. Two jobs at a time is safe.
+- If the scripts are gone: open the job's branch in any agent and give it the matching point of the list above, and this file.
 
 ### Next steps, in order
-1. Hotel part 2 when it is finished: join, `node tools/hotel-check.mjs`, pictures beside `.worktrees/lanes/ref/`, a judge who did not build it (part 1 was not judged by an outsider yet either).
-2. Join online, vehicles, places as they finish, one at a time. `n-hotel` and `n-places` both change `src/world/buildings/{facades,index,shells}.ts`: keep both sides by hand.
-3. After the joins: all checks, speed, an outside judge. At most two fix rounds, then leave the weak feature out (do not join its branch, or take its folder out of `src/features/`), never show it half done.
-4. Speed on High back to 50 or more: the wet-road mirror and the big shadow are what Medium leaves out, look there first.
-5. Make the buttons and panels on the screen one style. Update `CREDITS.md`, `CONVENTIONS.md`, the checklist in brief 18 and this file.
-6. One pull request from `realism-1` to `main`, not merged. Prepare the live version, do not deploy.
-7. Tell the owner in a few plain words: what works, how to open it, what is not done, and one question: go live, yes or no.
+1. Join the two half-done jobs if they pass and look better in pictures; at most two rounds, then leave them out.
+2. Points 3 and 4 of the judge's list, then the judge again with new pictures (`.worktrees/lanes/judge/`).
+3. Speed on High back to 50 or more: the wet-road mirror and the big shadow are what Medium leaves out, look there first.
+4. Make the buttons and panels on the screen one style.
+5. The pull request from `realism-1` to `main` is not merged. Merging and going live need the owner's own yes.
 
 ### How to join
 In the main folder on `realism-1`: `git merge --no-ff n-<job> -m "Join: <job>"`, then `npx tsc --noEmit`, the job's own check, look at the pictures, `git push`.
@@ -48,7 +57,7 @@ In the main folder on `realism-1`: `git merge --no-ff n-<job> -m "Join: <job>"`,
 | When | Command |
 | --- | --- |
 | after every join | `npx tsc --noEmit`, `node tools/check-all.mjs offline` |
-| hotel | `node tools/hotel-check.mjs` |
+| hotel | `node tools/hotel-check.mjs` (parts: `room`, `compare`, `keyboard`, `touch`, `all`), pictures of an order: `node tools/hotel-look.mjs` |
 | online | `node tools/online/check.mjs`, `node tools/check-all.mjs online` |
 | vehicles | `node tools/traffic/vehicles.mjs`, `node tools/traffic/check.mjs` |
 | places | `node tools/buildings/check.mjs`, `node tools/look-at.mjs "x,y,z,tx,ty,tz"` |

@@ -106,6 +106,9 @@ const STYLE = `
   #map-hud{left:12px;bottom:12px;gap:6px;--mini-size:150px}
   #map-banner{max-width:196px}
 }
+/* On phones the bottom left corner belongs to the thumb stick. */
+body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:6px;--mini-size:104px}
+body.sunday-touch #map-banner{max-width:170px}
 @media (prefers-reduced-motion:reduce){
   #map-banner,#map-banner.fade,#map-big,#map-expand{animation:none;transition:none}
 }`

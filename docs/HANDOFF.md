@@ -6,12 +6,13 @@ The owner's order tonight: do not do everything alone, use Astra, Sol, Sonnet, N
 | Lane | Who | Branch, folder | Job |
 | --- | --- | --- | --- |
 | speed | Astra | `n-speed`, `core` | small map off centre (`map-view-check`), first vehicle after loading sometimes stutters (`take-check`), 52 frames a second on High |
-| sound | Sonnet | `n-sounds`, `boards` | engines and horns per kind of vehicle |
-| vehicles | Sol, starts when the photos are in `refs/photos/vehicles` | `n-cars`, `sol` | auto, three cars, two buses, carrier, two-wheelers, each from photos (`p31.txt`) |
-| places | two Sonnets | `n-list`, `astra` | list of every real place from the owner's recording: `captures/places/places-a.json`, `places-b.json` (not in git) |
+| exact places 1 | Sol | `n-exact`, `astra` | pink row with Milma in its ground floor ([brief 23](briefs/23-exact-places.md), part 1; `p33.txt`) |
+| exact places 2 | Sonnet | `n-northwest`, `boards` | AKG statue, its wall, the column in scaffolding |
 | cloth | Sonnet | `n-cloth`, `cloth` | mundus simulated in Blender |
-| plants, joining | Claude | `n-milma`, `street` | banana and palm near and far from one builder, oil drips at the petrol pumps, tea shop test without captions |
-| light | Claude | `n-light`, `look` | pictures looked at: clearly better below roofs and the big tree, little change in the open. Next: cost, then the full bake after the plants are joined |
+| vehicles | Sol, starts when the photos are in `refs/photos/vehicles` (Haiku collects them) | `n-cars`, `sol` | auto, three cars, two buses, carrier, two-wheelers, each from photos (`p31.txt`) |
+| light | Claude | `n-light`, `look` | pictures looked at: clearly better below roofs and the big tree, little change in the open. Costs about 1.1 ms in the main pass (one run, computer busy). Joins only after the speed lane has made room, then the full bake |
+
+**Joined on `realism-1` tonight:** plants (banana and palm, near and far from one builder), oil drips at the pumps, tea shop test, vehicle sounds and horns per kind (all sound checks pass; **the owner has not listened yet**: `vehicle-sounds.mp3` was sent to him, not in git). The game has no motorbike or KSRTC vehicle yet, their sounds are ready.
 
 Neon cannot read the recording (its allowed commands are too few, left that way on purpose): it judges at the end, from pictures.
 Checks after the restart: online, touch and menu pass. `hotel-check keyboard` failed only because it still expected captions.

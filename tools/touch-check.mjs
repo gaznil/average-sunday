@@ -269,7 +269,7 @@ await run(async (desktopPage) => {
     phone.on('console', (m) => { if (m.type() === 'error') phoneErrors.push(m.text()) })
 
     // Open WITHOUT ?touch=1: coarse pointer alone must show touch controls.
-    await phone.goto('http://127.0.0.1:5182/?online=0&rain=1')
+    await phone.goto('http://127.0.0.1:5182/?online=0&rain=1&off=menu')
     await phone.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 30000 })
     const readyState = await read(phone)
     assert(!readyState.error, readyState.error)

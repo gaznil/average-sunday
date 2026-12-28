@@ -7,7 +7,7 @@ import {mapTile,surfaces,type Finish} from './art'
 export const steel='#a2aca9', iron='#36332f', brass='#d8a254'
 export const tables:[[number,number],[number,number]]=[[0,-1.62],[.94,-3.86]]
 export const seat=.445, top=.754, counter=.91
-export const makerX=.12, makerZ=-6.18, guestX=-.135, guestZ=-2.19
+export const makerX=.12, makerZ=-6.18, guestX=-.275, guestZ=-2.19
 export type Paint=Finish|'plain'|'metal'|'glass'|'lit'
 export type P=Point3
 export function palette(){
@@ -35,10 +35,10 @@ function bake(g:T.BufferGeometry,hex:string,kind:Paint,moving:boolean){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
     const up=n.getY(i),front=n.getZ(i)
-    const day=1.06*Math.exp(z*.69)*(.79+.32*front)
+    const day=1.04*Math.exp(z*.52)*(.79+.32*front)
     const warm=.97/(1+sq(x-.03)*2.1+sq(z+5.41)*1.95+sq(y-1.87))
-    const window=.59/(1+sq(x+1.6)+sq(z+2.81)*1.47+sq(y-1.65))
-    let shade=.76+.31*up+.19*front-.17*n.getX(i)
+    const window=.79/(1+sq(x+1.6)+sq(z+2.81)*1.47+sq(y-1.65))
+    let shade=.79+.215*up+.13*front-.13*n.getX(i)
     if(kind==='metal')shade*=.70
     if(kind==='plain'&&z< -5.24&&y>1){
       // Contact shadows at the foot of the jars, and under the snack trays.
@@ -57,10 +57,10 @@ function bake(g:T.BufferGeometry,hex:string,kind:Paint,moving:boolean){
       }else{
         shade*=1-.58*Math.exp((Math.abs(x)-1.68)*5)
         for(const [tx,tz] of tables)shade*=1-.78*Math.exp(-sq((x-tx)*1.65)-sq((z-tz)*1.42))
-        if(z< -5.12)shade*=.24
+        if(z< -5.12)shade*=.39
       }
     }
-    const base=.123+.17*window+.11*day
+    const base=.231+.19*window+.12*day
     let red=(base+day*.86+window*.56+warm*1.35)*shade
     let green=(base+day*.91+window*.74+warm*.76)*shade
     let blue=(base+day+window+warm*.33)*shade

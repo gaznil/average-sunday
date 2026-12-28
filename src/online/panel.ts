@@ -1,7 +1,7 @@
 import {reasons,type Command} from './protocol'
 import type {calls} from './voice'
 
-export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alone:()=>void,forced:boolean){
+export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alone:()=>void,forced:boolean,push:(on:boolean)=>void){
   const style=document.createElement('style')
   style.textContent=`
     #company,#nearby{position:fixed;z-index:11;background:#14110eeb;color:white;border:0}
@@ -14,7 +14,7 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
     #nearby button:disabled{color:#ccc;cursor:default}
     #nearby button:hover,#company:hover{background:#483b30}
     #company:focus-visible,#nearby button:focus-visible{outline:3px solid #ffb02e;outline-offset:1px}
-    #company.live,#nearby [aria-pressed=true]{background:#ffb02e;color:#1d1303}
+    #company.live,#nearby [aria-pressed=true],#nearby [aria-checked=true]{background:#ffb02e;color:#1d1303}
     .visitor{position:fixed;left:0;top:0;border-radius:12px;padding:3px 8px;background:#14110eca;color:white;
       font:600 13px system-ui;pointer-events:none;white-space:nowrap}`
   const button=document.createElement('button'),box=document.createElement('section')
@@ -23,13 +23,13 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
   button.setAttribute('aria-controls',box.id)
   box.setAttribute('aria-label','People nearby')
   document.head.append(style);document.body.append(button,box)
-  let reporting='',last=''
+  let reporting='',last='',pushing=true
   function render(online:boolean,people:{id:string;name:string}[],solo:boolean){
     const title=online?(people.length?people.length+1+' people here':'1 person here'):'Playing alone'
     button.setAttribute('aria-label',title)
     button.setAttribute('aria-expanded',String(!box.hidden))
     button.classList.toggle('live',voice.state==='on')
-    const key=[title,people.map(p=>p.id+p.name),solo,voice.state,...voice.muted,reporting].join('/')
+    const key=[title,people.map(p=>p.id+p.name),solo,voice.state,...voice.muted,reporting,pushing].join('/')
     if(key===last) return
     last=key
     const focus=box.contains(document.activeElement)?document.activeElement?.getAttribute('aria-label'):null
@@ -45,18 +45,21 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
         return el
       }
     }
-    const mic=row(title)({on:'Mic on · T',off:'Mic off · T',waiting:'Cancel',denied:'Try mic again',unavailable:'Voice unavailable'}[voice.state],
+    const mic=row(title)({on:'Mic on · T',off:'Mic off · T',waiting:'Cancel',denied:'Try mic again',unavailable:'Voice off · no relay'}[voice.state],
       voice.toggle,'My microphone · '+voice.state)
     mic.disabled=voice.state==='unavailable'
     mic.setAttribute('aria-pressed',String(voice.state==='on'))
     if(forced) return
+    const toggle=row('Pushing')(pushing?'On':'Off',()=>{pushing=!pushing;push(pushing)},'Allow pushing')
+    toggle.setAttribute('role','switch')
+    toggle.setAttribute('aria-checked',String(pushing))
     for(const {name,id} of people){
       const add=row(name),muted=voice.muted.has(id),label=muted?'Unmute':'Mute'
       add(label,()=>muted?voice.muted.delete(id):voice.muted.add(id),label+' '+name)
       add('Block',()=>{voice.drop(id);send({type:'block',to:id})},'Block '+name)
       add('Report',()=>{reporting=reporting===id?'':id},'Report '+name)
       if(reporting===id){
-        const reasonRow=row('Report and block')
+        const reasonRow=row('Block now · reports count after 2 minutes')
         for(const reason of reasons) reasonRow(reason,()=>{
           reporting='';voice.drop(id);send({type:'report',to:id,reason})
         })

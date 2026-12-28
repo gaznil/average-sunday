@@ -1,5 +1,7 @@
 # Brief 19: inside one hotel at Caltex (28 December 2026)
 
+**State, 28 December 2026:** both parts are built and joined, all checks pass. Condition 1 of part 1 is **not met**: an outside judge gave our room 5 and the rival's 7 (people and flat light are the reason).
+
 Ordered by the owner: a rival game set near Aluva shows full interiors and ordering tea, and its quality is the new bar. What we know about it, with proof: [RIVAL-GAME.md](../RIVAL-GAME.md).
 "Hotel" is the Kerala word for a small restaurant.
 

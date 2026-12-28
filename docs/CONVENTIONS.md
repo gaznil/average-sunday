@@ -91,7 +91,8 @@ could not be ridden away. One left on the road, or in a corner with no way out, 
 - `node tools/playtest.mjs [walk|ride|ride1|ride2|ride3|stuck] [seed]`: `walk` climbs the kerb, meets the wall and does a lap. `ride` takes each free
   scooter from a random start, rides a full lap, parks and gets off. `stuck` throws random keys at the scooter from 40 random places; it must always get
   out and the rider must always get off. A failure prints its seed and track: replay that part with the same seed.
-- `node tools/measure.mjs --seconds 60 --ride`: the verdict while riding. Without `--ride` it walks.
+- `node tools/measure.mjs --seconds 60 --ride --with "off=menu&quality=high"`: the verdict while riding. Without `--ride` it walks; without `off=menu` the start screen stays open and the number is false.
+- `node tools/hotel-check.mjs [room|compare|keyboard|touch|all]`: the tea shop. `node tools/hotel-look.mjs`: pictures of a whole order. `node tools/traffic/vehicles.mjs`: bus, autorickshaw and cars. `node src/world/buildings/check-places.mjs`: landmarks and fronts.
 - The tests run at 100% Windows scaling. The owner's laptop uses 150%, so sharpness problems do not show here: `main.ts` draws in real screen pixels, at most 1920 x 1080.
 
 ## Camera spots

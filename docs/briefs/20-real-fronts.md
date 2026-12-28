@@ -1,5 +1,7 @@
 # Brief 20: fronts that look like Kerala (28 December 2026)
 
+**State, 28 December 2026:** built and joined. The outside judge gave our street 4 and the rival's 8: the fronts are varied now, but they stand on bare, open lots without trees.
+
 Why: beside the rival's stills ([RIVAL-GAME.md](../RIVAL-GAME.md)) our people, roads and sky hold up, our buildings do not. Our pictures show the same white block with the same barred window on every side, blank brown ground floors, buildings far from the road and an empty footpath.
 
 **Method:** a kit of modelled parts plus richer materials, like [malparit-bcn](https://github.com/orbitaloop/malparit-bcn) (MIT). Its files `facade-kit.ts`, `facade-ground.ts`, `facade-material.ts`, `facade-textures.ts` show how. Port ideas to our TSL materials and `Batch`; name it in CREDITS.md if code is reused.

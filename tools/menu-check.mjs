@@ -185,6 +185,17 @@ await run(async page => {
   assert.equal(menu.helmetPreview, true, 'Helmet preview should be visible on Helmet tab')
   await page.screenshot({path: 'captures/menu-helmet.png'})
 
+  // The lightest body must take the chosen skin on face, hands and legs alike.
+  await page.locator('[data-cat="skin"]').click()
+  await page.locator('[data-opt="skin-2"]').click()
+  await page.locator('[data-cat="body"]').click()
+  await page.locator('[data-opt="body-2"]').click()
+  await page.waitForTimeout(900)
+  await page.screenshot({path: 'captures/menu-skin.png'})
+  await page.locator('[data-opt="body-0"]').click()
+  await page.waitForTimeout(500)
+  menu = (await read(page)).features.menu
+
   // Test Random dice button.
   const codeBeforeRandom = menu.code
   let changed = false

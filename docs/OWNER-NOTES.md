@@ -157,3 +157,15 @@ in half hour and stop iam going to close my pc so before need to live and dont r
 ```
 
 This is the owner's yes for putting the game live that night. He signed in to Cloudflare himself at 23:39.
+
+23:45, with two pictures (the title of "The Midnight Walk": uneven hand-cut letters over a dark landscape; the poster "Echoes of Eden": one small person from behind under a giant tree, wide spare letters):
+
+```text
+use typography like this and artistic image like this and which suits us too
+```
+
+23:50, before the last checks were through, so the game did not go live:
+
+```text
+done iam gonna close this its time stop everything and save tomorrow we start exactly ehere stop
+```

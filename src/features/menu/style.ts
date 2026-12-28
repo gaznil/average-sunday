@@ -79,23 +79,11 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
   text-transform: uppercase;
   color: rgba(255, 255, 255, .48);
 }
-.menu-title {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: clamp(38px, min(4.38vw, 7.8vh), 84px);
-  line-height: .93;
-  letter-spacing: -.038em;
-  color: #fff;
-}
-.menu-title-light {
-  font-weight: 200;
-  color: rgba(255, 255, 255, .86);
-  display: block;
-}
-.menu-title-heavy {
-  font-weight: 800;
-  color: #fff;
-  display: block;
+.menu-title { margin: 0; line-height: 0; }
+.menu-title img {
+  width: auto;
+  height: clamp(96px, min(9vw, 15.4vh), 176px);
+  margin-left: -6px;
 }
 
 .menu-identity {
@@ -531,8 +519,8 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
     width: 100vw;
     padding: max(18px, env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
   }
-  .menu-title { font-size: clamp(34px, 9.2vw, 46px); }
-  .menu-title-light, .menu-title-heavy { display: inline; }
+  .menu-title img { height: clamp(64px, 19vw, 84px); }
+  .menu-settings span { display: none; }
   .menu-identity { margin-top: 8px; }
   #menu-name { font-size: clamp(20px, 5.4vw, 26px); }
   .menu-studio {
@@ -593,8 +581,7 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
     padding: 14px 20px;
   }
   .menu-kicker { display: none; }
-  .menu-title { font-size: clamp(26px, 6.4vh, 36px); }
-  .menu-title-light, .menu-title-heavy { display: inline; }
+  .menu-title img { height: clamp(48px, 15vh, 64px); }
   .menu-identity { margin-top: 6px; }
   #menu-name { font-size: clamp(18px, 4.4vh, 22px); }
   .menu-studio {

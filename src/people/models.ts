@@ -90,7 +90,7 @@ function material(atlas: T.Texture, rain: boolean) {
   const role = attribute("role","vec3");
   const tone = rgb.dot(vec3(.29,.57,.14));
   const warm = smoothstep(.018,.09,rgb.r.sub(rgb.b)).mul(smoothstep(.008,.045,rgb.r.sub(rgb.g)))
-    .mul(smoothstep(.008,.055,rgb.g)).mul(float(1).sub(smoothstep(.22,.55,rgb.r.sub(rgb.g))));
+    .mul(smoothstep(.008,.055,rgb.g)).mul(float(1).sub(smoothstep(.22,.55,rgb.r.sub(rgb.g))).max(float(1).sub(smoothstep(.42,.6,rgb.r.sub(rgb.g).div(rgb.r.max(.05))))));
   const skinMask = warm.mul(role.x);
   const hairMask = float(1).sub(smoothstep(.013,.16,tone)).mul(role.y).mul(float(1).sub(skinMask));
   const fabric = attribute("colour","vec3");

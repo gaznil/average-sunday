@@ -120,7 +120,7 @@ export function createPanel(hooks: PanelHooks) {
   // ---- Header: monumental two-weight title + large editable nameplate.
   const head = document.createElement('header')
   head.className = 'menu-head'
-  head.innerHTML = `<p class="menu-kicker">Caltex Junction · Kannur</p><h1 class="menu-title"><span class="menu-title-light">Average</span> <span class="menu-title-heavy">Sunday</span></h1>`
+  head.innerHTML = `<p class="menu-kicker">Caltex Junction · Kannur</p><h1 class="menu-title"><img src="/assets/menu/title.webp" alt="Average Sunday" width="1200" height="492"></h1>`
 
   const identity = document.createElement('div')
   identity.className = 'menu-identity'
@@ -246,7 +246,7 @@ export function createPanel(hooks: PanelHooks) {
   const settings = document.createElement('button')
   settings.type = 'button'
   settings.className = 'menu-settings'
-  settings.textContent = 'Settings and sound'
+  settings.innerHTML = 'Settings<span> and sound</span>'
   settings.addEventListener('click', () => document.getElementById('settings-btn')?.click())
   side.append(purse, light, settings)
 

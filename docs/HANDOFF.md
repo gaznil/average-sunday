@@ -1,9 +1,14 @@
 # Handoff: start here
 
 ## Live state (28 December 2026, midnight): start here tomorrow
-**The game:** LIVEURL. The owner's yes: [OWNER-NOTES.md](OWNER-NOTES.md), thirteenth message. A later version needs `npx vite build`, the checks, then `npx wrangler deploy` with the owner's yes.
+**NOT LIVE YET.** The owner said yes to going live on 28 December (thirteenth message), then closed the PC before the last checks were through ("stop everything and save, tomorrow we start exactly here"). `npx wrangler login` was done by the owner at 23:39.
 
-**New tonight, all on `realism-1`:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted loading picture with a small auto driving along the progress line (`index.html`, `public/assets/menu`, look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
+**Start exactly here, in this order:**
+1. `node tools/menu-check.mjs`, then look at `captures/menu-skin.png` (face, hands and legs must have one skin colour: changed at 23:48 in `src/core/body.ts` and `src/people/models.ts`, **types pass, no picture seen yet**) and `captures/menu-hero.png` (new title lettering at the top left, not seen yet in the game).
+2. `node tools/milma-check.mjs`, `node tools/settings-check.mjs`, `node tools/online/check.mjs`, `node tools/people/check.mjs`: not finished on this version. Passed tonight before the skin change: the 6 offline checks, `stuck`, `ride1 12345`, `menu`, `touch`, `hotel keyboard`, `tools/online/reports.mjs`. `ride1` with seed 29601 got into a parked auto that stood nearer than the scooter: the test's start, not a fault of the ride.
+3. `npx vite build` (the present `dist` is older than the poster and the lettering), then `npx wrangler deploy` with the owner's yes, then `node tools/live-check.mjs <address>` (new, never run) and write the address here.
+
+**New tonight, all on `realism-1`:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
 **Work begun, saved and pushed, not joined. Nobody is running. Go on in this order:**
 | Lane | Branch, folder | State and next step |
@@ -16,7 +21,7 @@
 | light | `n-light`, `look` | good below roofs and the big tree, costs about 1.1 ms. Joins after the speed lane, then the full bake |
 
 **Still missing for the entrance ([brief 22](briefs/22-entrance.md)):** the picture is one layer with a slow drift, not three; the signpost menu; the start in the same viewpoint as the picture; a judge who did not build it.
-**Voice chat is off** on the live site: it needs a TURN key from Cloudflare (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`), which only the owner can make.
+**Voice chat stays off** on the live site: it needs a TURN key from Cloudflare (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`), which only the owner can make.
 **Not checked:** a real phone, voices by a Kannur speaker, a full room over the real internet.
 
 ## First now (28 December 2026, evening): the owner's eighth message

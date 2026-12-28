@@ -1,0 +1,44 @@
+// Opens the published game like a new player, with two visitors: node tools/live-check.mjs https://address
+import assert from 'node:assert/strict'
+import {mkdirSync} from 'node:fs'
+import {chromium} from 'playwright-core'
+import {chip} from './chip.mjs'
+
+const url = process.argv[2]
+assert(url, 'Give the address')
+const free = await chip()
+const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--window-size=1600,900', '--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=d3d11', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling']})
+try {
+  mkdirSync('captures/live', {recursive: true})
+  const problems = []
+  const visit = async name => {
+    const page = await (await browser.newContext({viewport: {width: 1600, height: 900}})).newPage()
+    page.on('pageerror', e => problems.push(`${name}: ${e.message}`))
+    page.on('console', m => { if (m.type() === 'error') problems.push(`${name}: ${m.text()}`) })
+    page.on('response', r => { if (r.status() >= 400) problems.push(`${name}: ${r.status()} ${r.url()}`) })
+    const begun = Date.now()
+    await page.goto(url, {waitUntil: 'domcontentloaded'})
+    await page.waitForFunction(() => document.querySelector('.intro-art img')?.complete, null, {timeout: 20000})
+    const picture = Date.now() - begun
+    await page.screenshot({path: `captures/live/${name}-loading.png`})
+    await page.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, {timeout: 120000})
+    assert.equal(await page.evaluate(() => window.__SUNDAY__.error), '')
+    const ready = Date.now() - begun
+    await page.waitForFunction(() => window.__SUNDAY__.features.menu.introDone, null, {timeout: 15000})
+    await page.waitForTimeout(1200)
+    await page.screenshot({path: `captures/live/${name}-start.png`})
+    await page.locator('#menu-play').click()
+    await page.waitForFunction(() => window.__SUNDAY__.features.menu.mode === 'play', null, {timeout: 20000})
+    console.log(`${name}: picture ${picture} ms, game ready ${ready} ms`)
+    return page
+  }
+  const a = await visit('first'), b = await visit('second')
+  await a.waitForFunction(() => window.__SUNDAY__.game.network?.read().others.length === 1, null, {timeout: 20000})
+  await b.waitForFunction(() => window.__SUNDAY__.game.network?.read().others.length === 1, null, {timeout: 20000})
+  console.log('The two visitors see each other')
+  await a.waitForTimeout(1500)
+  await a.screenshot({path: 'captures/live/playing.png'})
+  assert.equal((await a.request.get(new URL('/credits.txt', url).href)).status(), 200, 'Credits missing')
+  assert.deepEqual(problems, [])
+  console.log('Live and working')
+} finally { await browser.close(); free() }

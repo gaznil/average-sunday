@@ -1,11 +1,12 @@
 // Shared first/third-person view switch (V key + on-screen button), remembered in localStorage for foot and scooter.
 import type { Game } from '../../core/feature.ts'
+import { toBar } from '../../core/bar.ts'
 
 const KEY_FOOT = 'sunday-view-foot'
 const KEY_RIDE = 'sunday-view-ride'
 
 const STYLE = `
-#view-toggle{position:fixed;top:14px;left:14px;z-index:10;height:44px;border:1px solid #ffb02e40;border-radius:22px;padding:0 14px 0 8px;
+#view-toggle{height:44px;border:1px solid #ffb02e40;border-radius:22px;padding:0 14px 0 8px;
   display:flex;align-items:center;gap:8px;background:#14110ee0;color:#fff;font:600 14px/1 system-ui;cursor:pointer;
   transition:background .18s,border-color .18s,transform .15s}
 #view-toggle:hover{background:#231d17f0;border-color:#ffb02e99}
@@ -15,7 +16,7 @@ const STYLE = `
 #view-toggle kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:13px;padding:0 7px;
   background:#ffb02e;color:#1d1303;font:700 13px/1 system-ui}
 #view-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-@media (max-width:620px){#view-toggle{top:12px;left:12px;padding:0 12px 0 7px;gap:6px}}
+@media (max-width:620px){#view-toggle{padding:0 12px 0 7px;gap:6px}}
 @media (prefers-reduced-motion:reduce){#view-toggle{transition:none}}`
 
 const EYE_ICON = '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/>'
@@ -58,7 +59,7 @@ export function createView(game: Game): ViewSwitch {
   button.type = 'button'
   button.title = 'Switch view (V)'
   button.innerHTML = `<kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span>`
-  document.body.append(button)
+  toBar('view', button)
 
   const icon = button.querySelector('svg')!
   const label = button.querySelector('span')!

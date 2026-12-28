@@ -9,7 +9,7 @@ import { SHOP_NAMES } from '../../world/buildings/names.ts'
 import { map as streetMap } from '../../world/street/geo.ts'
 
 const STYLE = `
-#map-hud{position:fixed;left:22px;bottom:22px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+#map-hud{position:fixed;left:22px;bottom:22px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:17px;
   pointer-events:none;font:500 13px/1.25 system-ui;--mini-size:clamp(150px,12vw,232px)}
 #map-hud[hidden]{display:none}
 #map-banner{max-width:calc(var(--mini-size) + 48px);padding:0 4px;display:flex;flex-direction:column;gap:2px;color:#fff;
@@ -34,7 +34,7 @@ const STYLE = `
 #map-north{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#14110ef5;border:1.5px solid #ffb02e;
   color:#ffb02e;font:800 10.5px/1 system-ui;display:grid;place-items:center;pointer-events:none;z-index:6;
   box-shadow:0 2px 8px rgba(0,0,0,.65)}
-#map-expand{position:absolute;top:-2px;right:-2px;z-index:7;width:30px;height:30px;border:1.5px solid rgba(255,176,46,.72);
+#map-expand{position:absolute;top:-14px;right:-14px;z-index:7;width:30px;height:30px;border:1.5px solid rgba(255,176,46,.72);
   border-radius:50%;padding:0;background:#14110ef0;color:#fff;font:700 12px/1 system-ui;display:grid;place-items:center;cursor:pointer;
   box-shadow:0 3px 10px rgba(0,0,0,.55);transition:background .18s,transform .15s}
 #map-expand:hover{background:#2a2219;transform:scale(1.06)}
@@ -103,11 +103,13 @@ const STYLE = `
 #map-big-foot .credit{margin-left:auto;color:#ffffff80;font-size:11px}
 
 @media (max-width:620px){
-  #map-hud{left:12px;bottom:12px;gap:6px;--mini-size:150px}
+  #map-hud{left:12px;bottom:12px;--mini-size:150px}
   #map-banner{max-width:196px}
 }
 /* On phones the bottom left corner belongs to the thumb stick. */
-body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:6px;--mini-size:104px}
+/* A finger opens the map by touching it. */
+body.sunday-touch #map-expand{display:none}
+body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:14px;--mini-size:104px}
 body.sunday-touch #map-banner{max-width:170px}
 @media (prefers-reduced-motion:reduce){
   #map-banner,#map-banner.fade,#map-big,#map-expand{animation:none;transition:none}

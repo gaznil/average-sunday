@@ -1,5 +1,6 @@
 // The speedometer on the screen, for the view from behind, and the switch for blur and shake.
 import {swing} from '../world/street/scooterFine'
+import {toBar} from './bar'
 
 const STYLE=`
 #meter{position:fixed;right:26px;bottom:34px;z-index:8;width:154px;height:154px;pointer-events:none;transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 4px 14px #0008)}
@@ -7,7 +8,7 @@ const STYLE=`
 #meter text{font:700 40px/1 system-ui;fill:#fff;text-anchor:middle;font-variant-numeric:tabular-nums}
 #meter .unit{font:600 12px/1 system-ui;fill:#ffffffb0}
 #meter .n{font:600 11px/1 system-ui;fill:#ffffffb0}
-#calm{position:fixed;top:14px;right:118px;z-index:10;height:44px;border:0;border-radius:22px;padding:0 16px;background:#14110ec9;color:#fff;font:600 14px/1 system-ui;cursor:pointer}
+#calm{height:44px;border:0;border-radius:22px;padding:0 16px;background:#14110ec9;color:#fff;font:600 14px/1 system-ui;cursor:pointer}
 #calm:focus-visible{outline:3px solid #ffb02e;outline-offset:3px}
 #calm[hidden]{display:none}
 @media (max-width:620px){#meter{width:112px;height:112px;right:12px;bottom:92px}}
@@ -30,7 +31,8 @@ export function createMeter(){
   const hand=box.querySelector('.hand')!,arc=box.querySelector('.arc')!,digits=box.querySelector('.v')!
   const button=document.createElement('button')
   button.id='calm';button.type='button';button.hidden=true
-  document.body.append(box,button)
+  document.body.append(box)
+  toBar('effects',button)
   let saved:string|null=null
   try{saved=localStorage.getItem(KEY)}catch{/* Private window: use the default. */}
   let calm=saved?saved==='1':matchMedia('(prefers-reduced-motion:reduce)').matches,shown=-1

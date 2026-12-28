@@ -1,3 +1,4 @@
+import { keptShadows } from "./shadow.ts";
 import {
   Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, PMREMGenerator, Vector3, type DataTexture, type Scene,
   type WebGPURenderer,
@@ -99,6 +100,8 @@ export interface Light {
   color: Color;
   /** Soft light from the whole sky, for materials that do not read the sky picture. */
   shade: Color;
+  /** Shadows of still things are kept, so that they may be updated for every picture. */
+  kept: ReturnType<typeof keptShadows> | null;
   update(focus: Vector3): void;
   setShadow(size: number, half: number): void;
 }
@@ -218,14 +221,27 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   const up = new Vector3().crossVectors(direction, right);
   let shadowSize = SHADOW_SIZE, shadowHalf = SHADOW_HALF, texel = (2 * shadowHalf) / shadowSize;
   const centre = new Vector3();
+  /** The middle of the shadow area for somebody standing at `focus`, on a whole shadow pixel. */
+  const over = (focus: Vector3, out: Vector3) => {
+    const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel, along = focus.dot(direction);
+    return out.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, along);
+  };
+  const place = (at: Vector3) => {
+    sun.target.position.copy(at);
+    sun.position.copy(at).addScaledVector(direction, 95);
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
+  };
+  // The older way of drawing (WebGL) cannot copy a shadow map: there the whole street is drawn again, every second picture.
+  const kept = (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend && new URLSearchParams(location.search).get("kept") !== "0"
+    ? keptShadows(sun, place, over) : null;
   return {
+    kept,
     sun, direction, color, shade: new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower),
     update(focus) {
       sun.shadow.needsUpdate = true;
-      const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel;
-      centre.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, focus.dot(direction));
-      sun.target.position.copy(centre);
-      sun.position.copy(centre).addScaledVector(direction, 95);
+      if (kept) kept.follow(focus);
+      else place(over(focus, centre));
     },
     setShadow(size, half) {
       if (size === shadowSize && half === shadowHalf) return;

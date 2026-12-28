@@ -1,11 +1,13 @@
 import {choices,messages,type Choice} from './protocol'
+import {toBar} from '../core/bar'
 
 export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>boolean){
   const style=document.createElement('style')
   style.textContent=`
-  #quick,#wave-wheel,#push-player,#my-line{position:fixed;z-index:12;color:white;background:#14110ef5;font:600 14px system-ui}
+  #wave-wheel,#push-player,#my-line{position:fixed;z-index:12}
+  #quick,#wave-wheel,#push-player,#my-line{color:white;background:#14110ef5;font:600 14px system-ui}
   #quick,#push-player,#wave-wheel button{cursor:pointer;border:none;border-radius:24px;min-height:44px;min-width:44px}
-  #quick{right:118px;top:14px;background:#14110eeb;padding:10px}
+  #quick{background:#14110eeb;padding:10px}
   #quick svg{display:block}
   #quick kbd{position:absolute;bottom:-2px;right:0;background:#ffb02e;color:#14110e;border-radius:50%;width:16px;line-height:16px}
   #wave-wheel{inset:0;margin:auto;width:322px;height:322px;border-radius:50%;box-shadow:0 12px 46px #0007}
@@ -36,7 +38,7 @@ export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>b
   shove.innerHTML='<b>G</b> Push player'
   shove.onclick=()=>{shove.blur();push()}
   box.setAttribute('aria-label','Quick messages and gestures')
-  document.head.append(style);document.body.append(open,shove,box,line)
+  document.head.append(style);document.body.append(shove,box,line);toBar('wheel',open)
   open.hidden=box.hidden=shove.hidden=line.hidden=true
   function close(){box.hidden=true;open.setAttribute('aria-expanded','false')}
   function toggle(){

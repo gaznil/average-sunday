@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import type {Context} from "../core/types.ts";
+import {NOT_MIRRORED} from "../look/light.ts";
 import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
@@ -56,6 +57,8 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   }
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
+  /** Near people move in every picture, further ones in every second or third. */
+  const often=(range:number,index:number)=>range<=22 || (frame+index)%(range<=45?2:3)===0;
   function update(dt:number,_time?:number) {
     frame++;
     // Split the movement at low frame rates so a large delta cannot cross a neighbour's space.
@@ -98,7 +101,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       entry.travel+=entry.distance;
       if(!entry.on) {
         // Maintain gait phase while off screen without posing a skeleton that will not draw.
-        if(range<=45 || (frame+person.index)%3===0) {
+        if(often(range,person.index)) {
           pose.skip(entry.pending,entry.travel);
           entry.pending=0;
           entry.travel=0;
@@ -116,7 +119,9 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.root.visible=actor.mesh.visible=true;
       actor.mesh.geometry=actor.geometries[lod];
       actor.mesh.castShadow=!!person.length && range<25;
-      if(range<=45 || (frame+person.index)%3===0) {
+      // Too far away to be found in the wet road.
+      actor.mesh.layers.set(range<18?0:NOT_MIRRORED);
+      if(often(range,person.index)) {
         pose.update(entry.pending,entry.travel,player);
         entry.pending=0;
         entry.travel=0;

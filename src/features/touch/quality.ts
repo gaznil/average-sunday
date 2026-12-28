@@ -1,5 +1,6 @@
 import { InstancedMesh } from 'three/webgpu'
 import type { Game } from '../../core/feature'
+import { toBar } from '../../core/bar'
 import type { Look } from '../../core/types'
 import type { LookQuality } from '../../look/index.ts'
 
@@ -34,15 +35,15 @@ const STORAGE_KEY = 'sunday-quality'
 const isStep = (value: string | null): value is QualityStep => value === 'high' || value === 'medium' || value === 'low'
 
 const STYLE = `
-#quality-wrap{position:fixed;top:max(14px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 128px);z-index:11;font:600 13px/1 system-ui}
+#quality-wrap{font:600 13px/1 system-ui}
 #quality-wrap[hidden]{display:none}
-#quality-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border:0;border-radius:20px;background:#14110ee0;color:#fff;font:600 13px/1 system-ui;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
+#quality-btn{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 11px;border:0;border-radius:22px;background:#14110ee0;color:#fff;font:600 13px/1 system-ui;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
 #quality-btn:hover{background:#2a221be8}
 #quality-btn:active{transform:scale(.96)}
 #quality-btn:focus-visible,#quality-menu button:focus-visible{outline:3px solid #ffb02e;outline-offset:2px}
 #quality-btn svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #quality-btn .tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px;background:#ffb02e2b;color:#ffb02e}
-#quality-menu{margin-top:6px;min-width:164px;padding:6px;border-radius:18px;background:#14110ef0;box-shadow:0 8px 24px #0008;display:flex;flex-direction:column;gap:4px}
+#quality-menu{position:absolute;top:50px;left:0;min-width:164px;padding:6px;border-radius:18px;background:#14110ef0;box-shadow:0 8px 24px #0008;display:flex;flex-direction:column;gap:4px}
 #quality-menu[hidden]{display:none}
 #quality-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#ffffff12;color:#fff;font:600 14px/1 system-ui;cursor:pointer;text-align:left;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .12s}
 #quality-menu button:hover{background:#ffffff24}
@@ -137,7 +138,7 @@ export function createQuality(game: Game) {
   }
 
   wrap.append(button, menu)
-  document.body.append(wrap)
+  toBar('quality', wrap)
 
   function renderUI() {
     const spec = STEPS[step]

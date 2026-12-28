@@ -4,7 +4,7 @@ import {
 import {
   abs, output, cameraPosition, cameraViewMatrix, clamp, cross, diffuseColor, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
-  vec3, vec4, vertexColor,
+  vec3, vec4, vertexColor, renderGroup
 } from "three/tsl";
 import type { SurfaceName } from "../core/types.ts";
 import { rooms, spill } from "./rooms.ts";
@@ -105,9 +105,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   await Promise.all(names.map(async (name) => maps.set(name, await loadMaps(name))));
   const noise = noiseTexture();
   const mirror: Node | null = withMirror ? reflector({ resolutionScale: 0.35, generateMipmaps: true, bounces: false }) : null;
-  const mirrorStrength = uniform(withMirror ? 1 : 0);
+  const mirrorStrength = uniform(withMirror ? 1 : 0).setGroup(renderGroup);
   const cache = new Map<SurfaceName, Material>();
-  const lampAt = uniform(new Vector3()), lampColor = uniform(new Color(0, 0, 0)), lampReach = uniform(1);
+  const lampAt = uniform(new Vector3()).setGroup(renderGroup), lampColor = uniform(new Color(0, 0, 0)).setGroup(renderGroup), lampReach = uniform(1).setGroup(renderGroup);
 
   /** Light from the one lamp pool. Reads the finished colour, tint included, or dark steel would glow like cream plastic. */
   function lampPool(normal: Node): Node {

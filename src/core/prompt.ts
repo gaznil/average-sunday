@@ -10,8 +10,12 @@ const STYLE=`
 #use.far{padding:0;width:12px;height:12px;gap:0;border-radius:50%;background:#ffb02e;box-shadow:0 0 0 4px #14110e80;pointer-events:none}
 #use.far *{display:none}
 #use[hidden],#keys[hidden]{display:none}
-#keys{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;max-width:92vw;
+#keys{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;width:max-content;max-width:92vw;box-sizing:border-box;
   padding:9px 18px;border-radius:24px;background:#14110ee0;color:#fff;font:500 15px/1 system-ui;transition:opacity .4s;pointer-events:none}
+/* On the scooter the bottom of the picture is the dial. */
+#keys.high{bottom:auto;top:78px}
+@media (max-width:1000px){#keys{bottom:auto;top:78px}}
+@media (max-width:700px){#keys,#keys.high{bottom:auto;top:max(178px,env(safe-area-inset-top))}}
 #keys span{display:flex;align-items:center;gap:7px}
 #keys kbd{background:#fff2;color:#fff;min-width:24px;height:24px;font-size:12px;padding:0 7px}
 @media (prefers-reduced-motion:reduce){#use,#keys{transition:none}}`
@@ -42,6 +46,7 @@ export function createPrompt(camera:Camera,use:()=>void){
       else if(phase!=='riding') left=Math.min(left,.1)
       before=phase
     }
+    keys.classList.toggle('high',phase==='riding')
     if(note) hint(`<span>${note}</span>`,.3)
     left-=dt
     keys.hidden=left<-.4
@@ -56,7 +61,7 @@ export function createPrompt(camera:Camera,use:()=>void){
       label.textContent='Ride'
     }else if(phase==='riding'&&Math.abs(speed)<1.2){
       // Standing still: the way off is always in sight, here or in the list of keys.
-      show=left<=0;x=innerWidth/2;y=innerHeight-96
+      show=left<=0;x=Math.min(innerWidth/2+230,innerWidth-80);y=innerHeight-(innerWidth<700?150:56)
       label.textContent='Get off'
     }
     button.hidden=!show

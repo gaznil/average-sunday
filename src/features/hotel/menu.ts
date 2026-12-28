@@ -1,4 +1,5 @@
 // UI for the walk-in tea shop: purse pill, 8 m hint, counter/table prompt, menu panel, seated bar, and Malayalam/English subtitles.
+import { toBar } from '../../core/bar'
 import { MENU_ITEMS, type Cart, type MenuItemId, type OrderStage } from './order'
 import { SPEAKER_LABEL, type ShortLine } from './talk'
 
@@ -40,8 +41,8 @@ const STYLE = `
 #hotel-ui button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #hotel-ui button:focus-visible{outline:3px solid #ffb02e;outline-offset:2px}
 
-#hotel-purse{position:fixed;top:max(14px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 54px);
-  height:44px;padding:0 14px;border-radius:22px;background:#14110ee8;border:1px solid #ffb02e48;
+#hotel-purse{height:44px;box-sizing:border-box;color:#fff;font:600 15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;
+  padding:0 14px;border-radius:22px;background:#14110ee8;border:1px solid #ffb02e48;
   display:inline-flex;align-items:center;gap:6px;box-shadow:0 6px 20px #0006;pointer-events:none;
   transition:transform .2s ease,border-color .2s ease}
 #hotel-purse.pop{border-color:#ffb02e;transform:scale(1.06)}
@@ -144,7 +145,7 @@ body.hotel-order #keys,body.hotel-order #map-hud,body.hotel-order #use{display:n
 #hotel-submit:disabled{opacity:.38;cursor:default}
 
 @media (max-width:620px){
-  #hotel-purse{top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 52px);height:40px;padding:0 12px;font-size:14px}
+  #hotel-purse{padding:0 12px;font-size:14px}
   #hotel-card{border-radius:22px}
   #hotel-list{padding:8px 10px;gap:6px}
   .hotel-row{padding:7px 10px}
@@ -360,7 +361,8 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
     rows.set(item.id, { row, minus, qty })
   }
 
-  root.append(purseEl, hintEl, promptBtn, tapArea, subEl, barEl, menuEl)
+  toBar('purse', purseEl)
+  root.append(hintEl, promptBtn, tapArea, subEl, barEl, menuEl)
   document.body.append(root)
 
   // Cached DOM state so update() does zero redundant DOM writes.
@@ -392,6 +394,7 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
     if (state.hiddenAll !== lastHiddenAll) {
       lastHiddenAll = state.hiddenAll
       root.hidden = state.hiddenAll
+      purseEl.hidden = state.hiddenAll || !state.purseVisible
       if (state.hiddenAll) document.body.classList.remove('hotel-order')
     }
     if (state.hiddenAll) {

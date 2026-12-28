@@ -1,5 +1,5 @@
 ﻿import { MeshBasicNodeMaterial, type Texture } from 'three/webgpu'
-import { attribute, float, Fn, fwidth, If, mix, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { attribute, float, Fn, fwidth, If, mix, smoothstep, texture, uniform, uv, vec2, vec3, renderGroup } from 'three/tsl'
 import atlas from './atlas.json' with { type: 'json' }
 
 export type Tile = keyof typeof atlas.rects
@@ -12,7 +12,7 @@ export function tile(name: Tile) {
 }
 
 export function pictures(map: Texture, evening: boolean) {
-  const ledFrame = uniform(0), scanPhase = uniform(0), teaTime = uniform(0)
+  const ledFrame = uniform(0).setGroup(renderGroup), scanPhase = uniform(0).setGroup(renderGroup), teaTime = uniform(0).setGroup(renderGroup)
   const [ux, uy, uw, uh] = tile('steam')
   const [, , tw, th] = tile('tea')
   const busStride = tile('bus2')[0] - tile('bus1')[0]

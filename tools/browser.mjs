@@ -14,7 +14,9 @@ export async function run(test,options={}){
     // Without these Chrome drops to one frame a second whenever another window covers the test.
     browser=await chromium.launch({channel:'chrome',headless:!process.env.SHOW,args:['--window-size=1920,1080','--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11',
       '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',
-      '--disable-features=CalculateNativeWinOcclusion']})
+      '--disable-features=CalculateNativeWinOcclusion',
+      // UNCAP=1 shows the time really needed for a picture instead of stopping at 60 a second.
+      ...(process.env.UNCAP?['--disable-gpu-vsync','--disable-frame-rate-limit']:[])]})
     const page=await browser.newPage({viewport:{width:1920,height:1080}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.stack))

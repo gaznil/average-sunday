@@ -1,11 +1,13 @@
 import {reasons,type Command} from './protocol'
 import type {calls} from './voice'
+import {toBar} from '../core/bar'
 
 export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alone:()=>void,forced:boolean,push:(on:boolean)=>void){
   const style=document.createElement('style')
   style.textContent=`
-    #company,#nearby{position:fixed;z-index:11;background:#14110eeb;color:white;border:0}
-    #company{right:66px;top:14px;width:44px;height:44px;border-radius:50%;cursor:pointer;padding:10px}
+    #company,#nearby{background:#14110eeb;color:white;border:0}
+    #nearby{position:fixed;z-index:12}
+    #company{width:44px;height:44px;border-radius:50%;cursor:pointer;padding:10px}
     #nearby{top:66px;right:14px;width:min(334px,100vw - 28px);max-height:calc(100dvh - 82px);overflow:auto;
       padding:12px;box-sizing:border-box;border-radius:20px;font:500 14px system-ui}
     #nearby div{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid #fff2;padding:6px 0}
@@ -22,7 +24,7 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
   button.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 7m1 2q5 1 5 7"/></svg>'
   button.setAttribute('aria-controls',box.id)
   box.setAttribute('aria-label','People nearby')
-  document.head.append(style);document.body.append(button,box)
+  document.head.append(style);document.body.append(box);toBar('company',button)
   let reporting='',last='',pushing=true
   function render(online:boolean,people:{id:string;name:string}[],solo:boolean){
     const title=online?(people.length?people.length+1+' people here':'1 person here'):'Playing alone'

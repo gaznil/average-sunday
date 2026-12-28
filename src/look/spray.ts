@@ -1,6 +1,6 @@
 // Water thrown up by wheels on the wet road: drops that fly in arcs, and the fine mist behind them. One draw call for everybody.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
-import { attribute, cameraViewMatrix, float, mix, positionGeometry, smoothstep, uniform, uv, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, float, mix, positionGeometry, smoothstep, uniform, uv, vec3, vec4, renderGroup } from "three/tsl";
 import { NOT_MIRRORED } from "./light.ts";
 
 type Node = any;
@@ -12,7 +12,7 @@ export function createSpray() {
   from.setUsage(DynamicDrawUsage); go.setUsage(DynamicDrawUsage);
   const g = new PlaneGeometry(1, 1);
   g.setAttribute("dropStart", from); g.setAttribute("dropSpeed", go);
-  const clock = uniform(0), material = new MeshBasicNodeMaterial();
+  const clock = uniform(0).setGroup(renderGroup), material = new MeshBasicNodeMaterial();
   material.transparent = true;
   material.depthWrite = false;
   const start: Node = attribute("dropStart", "vec4"), speed: Node = attribute("dropSpeed", "vec4");

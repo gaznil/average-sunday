@@ -3,7 +3,7 @@ import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, 
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import type { Context, Look } from "../core/types.ts";
-import { createLight, NOT_MIRRORED, SHADOW_ONLY } from "./light.ts";
+import { createLight, NOT_MIRRORED, SHADOW_ONLY, type Light } from "./light.ts";
 import { createMaterials } from "./materials.ts";
 import { createMotion } from "./motion.ts";
 import { createFlecks, createRain } from "./rain.ts";
@@ -27,7 +27,7 @@ export interface LookQuality {
   blur?: boolean;
 }
 
-export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { setQuality(q: LookQuality): void }> {
+export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { setQuality(q: LookQuality): void; shadows: Light["kept"] }> {
   const { scene, camera, renderer, params } = ctx;
   const query = new URLSearchParams(location.search);
   const allowMirror = query.get("mirror") !== "0";
@@ -47,8 +47,12 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   }
   camera.layers.enable(NOT_MIRRORED);
   const flat = new Set(["asphalt", "marking", "footpath", "soil", "grass", "contact", "kerb", "spill"]);
+  /** Ground is drawn after everything that stands on it, the lowest last: then nothing is painted that is covered anyway. */
+  const under: Record<string, number> = { kerb: 1, footpath: 2, asphalt: 3, grass: 4, soil: 5 };
   // Leaves, crows, posters and hoses: too small to find in a puddle.
-  const small = new Set(["details"]);
+  const small = new Set(["details", "furniture", "lots", "Rows of scooters, far", "Rows of scooters, near"]);
+  // Railings, grilles and cables: thinner than a pixel of the mirror.
+  const thin = new Set(["wire", "metalDark"]), moving = /vehicle|scooter|traffic|player/i;
   const rain = params.rain ? createRain() : null;
   if (rain) scene.add(rain.mesh);
   const flecks = createFlecks();
@@ -80,13 +84,15 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
     sign: materials.sign,
     glow: materials.glow,
     motion: motion.state,
+    shadows: light.kept,
     async prepare() {
       scene.updateMatrixWorld();
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
-        if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? ""))) object.layers.set(NOT_MIRRORED);
+        if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? "") || small.has(object.name) || (thin.has(material.name) && !moving.test(object.parent?.name ?? "")))) object.layers.set(NOT_MIRRORED);
         if (material?.name === "contact" || material?.name === "spill") object.castShadow = object.receiveShadow = false;
+        if (material && !object.renderOrder && under[material.name]) object.renderOrder = under[material.name];
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
         if (object.frustumCulled) hidden.push(object);
         object.frustumCulled = false;
@@ -104,7 +110,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       elapsed = dt;
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;
-      if (frame % 2 || !alternate || frame < 4) light.update(focus);
+      if (light.kept || frame % 2 || !alternate || frame < 4) light.update(focus);
     },
     render: () => {
       // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.

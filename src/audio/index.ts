@@ -1,5 +1,6 @@
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
+import {toBar} from '../core/bar'
 import {createEngine,load,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
 import {speaker,type Voice} from './voice'
 
@@ -51,14 +52,14 @@ const OFF=SPEAKER+'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
 /** The round button at the top right. */
 function muteButton(toggle:()=>void){
   const style=document.createElement('style')
-  style.textContent=`#sound{position:fixed;top:14px;right:14px;z-index:10;width:44px;height:44px;border:0;border-radius:50%;padding:10px;
+  style.textContent=`#sound{width:44px;height:44px;border:0;border-radius:50%;padding:10px;
     background:#0009;color:#fff;cursor:pointer}#sound:hover{background:#000c}#sound:focus-visible{outline:3px solid #ffb45c;outline-offset:2px}
     #sound svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}`
   const button=document.createElement('button')
   button.id='sound';button.type='button'
   button.addEventListener('click',toggle)
   document.head.append(style)
-  document.body.append(button)
+  toBar('sound',button)
   return (muted:boolean)=>{
     button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${muted?OFF:ON}</svg>`
     button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound')

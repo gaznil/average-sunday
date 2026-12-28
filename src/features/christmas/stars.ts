@@ -4,7 +4,7 @@ import {
   BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector3,
 } from "three/webgpu";
 import {
-  abs, attribute, float, mix, positionLocal, pow, select, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4,
+  abs, attribute, float, mix, positionLocal, pow, select, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4, renderGroup
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { NOT_MIRRORED } from "../../look/light.ts";
@@ -306,8 +306,8 @@ export function createPaperStars(evening: boolean) {
   merged.computeBoundingSphere();
   if (merged.boundingSphere) merged.boundingSphere.radius += 0.6;
 
-  const swayTime = uniform(0);
-  const motionScale = uniform(1);
+  const swayTime = uniform(0).setGroup(renderGroup);
+  const motionScale = uniform(1).setGroup(renderGroup);
 
   const material = new MeshStandardNodeMaterial({ side: DoubleSide, name: "Christmas paper stars" });
 

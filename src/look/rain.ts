@@ -1,6 +1,6 @@
 import { DoubleSide, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from "three/webgpu";
 import {
-  cameraPosition, cross, fract, hash, instanceIndex, mix, normalize, positionLocal, smoothstep, step, time, uniform, uv, vec3, vec4,
+  cameraPosition, cross, fract, hash, instanceIndex, mix, normalize, positionLocal, smoothstep, step, time, uniform, uv, vec3, vec4, renderGroup
 } from "three/tsl";
 
 type Node = any;
@@ -20,7 +20,7 @@ export function createRain() {
   const moving: Node = seed.mul(BOX).add(fall.mul(time).mul(seed.x.mul(0.25).add(0.9)));
   const centre: Node = fract(moving.sub(cameraPosition).div(BOX)).sub(0.5).mul(BOX).add(cameraPosition);
   // Riding into it, the rain comes from the front and draws longer lines.
-  const travel = uniform(new Vector3()), seen: Node = fall.sub(travel), along: Node = normalize(seen);
+  const travel = uniform(new Vector3()).setGroup(renderGroup), seen: Node = fall.sub(travel), along: Node = normalize(seen);
   const side: Node = normalize(cross(along, centre.sub(cameraPosition)));
   material.positionNode = centre
     .add(side.mul(positionLocal.x.mul(0.004)))
@@ -43,7 +43,7 @@ export function createFlecks() {
   material.transparent = true;
   material.depthWrite = false;
   const id: Node = instanceIndex, seed: Node = vec3(hash(id.add(31)), hash(id.add(4211)), hash(id.add(9973))), kind: Node = hash(id.add(77));
-  const travel = uniform(new Vector3()), wind: Node = vec3(1.7, -0.35, 0.8);
+  const travel = uniform(new Vector3()).setGroup(renderGroup), wind: Node = vec3(1.7, -0.35, 0.8);
   const turn: Node = time.mul(seed.x.mul(3).add(1.5)).add(seed.y.mul(40));
   const moving: Node = seed.mul(room).add(wind.mul(time)).add(vec3(turn.sin(), turn.mul(1.3).cos().mul(0.4), turn.cos()).mul(0.3));
   const centre: Node = fract(moving.sub(cameraPosition).div(room)).sub(0.5).mul(room).add(cameraPosition);

@@ -7,7 +7,7 @@ import {
   InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SphereGeometry, Vector3,
 } from "three/webgpu";
 import {
-  attribute, float, mix, sin, uniform, vec4, vertexColor,
+  attribute, float, mix, sin, uniform, vec4, vertexColor, renderGroup
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider } from "../../core/types.ts";
@@ -181,7 +181,7 @@ export function createRainTreeLights(evening: boolean) {
 
   const base = bulbDiamondGeometry(0.044);
   const colorData = new Float32Array(items.length * 4);
-  const clock = uniform(0);
+  const clock = uniform(0).setGroup(renderGroup);
   const power = evening ? 2.45 : 0.95;
 
   const material = new MeshBasicNodeMaterial({ name: "Christmas rain tree lights" });
@@ -624,7 +624,7 @@ export function createStreetDecor(evening: boolean) {
   if (!merged) throw new Error("Failed to merge Christmas street decor");
   merged.computeBoundingSphere();
 
-  const clock = uniform(0);
+  const clock = uniform(0).setGroup(renderGroup);
   const material = new MeshStandardNodeMaterial({ vertexColors: true, name: "Christmas street decor" });
   const glowAttr: Node = attribute("aGlow", "float");
   const phaseAttr: Node = attribute("aPhase", "float");

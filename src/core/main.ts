@@ -22,7 +22,7 @@ const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',ra
 const canvas=document.querySelector('canvas')!
 const output=document.querySelector('output')!
 const state={ready:false,error:'',engine:'three',backend:'',renderer:'',mode:params.rain?'rain':'dry',time:params.time,
-  cam:'walk',position:[0,0,0],frameMs:0,drawCalls:0,triangles:0,resolution:[0,0],heading:180,
+  cam:'walk',position:[0,0,0],frameMs:0,/** Milliseconds of script a picture, smoothed. */busy:0,drawCalls:0,triangles:0,resolution:[0,0],heading:180,
   /** Share of the screen's own pixels that is drawn. */
   scale:T.MathUtils.clamp(Number(query.get('scale'))||.8333,.6,1),
   phase:'foot',speed:0,ground:0,scooter:null as null|{x:number,z:number,yaw:number,v:number},offer:null as null|{x:number,z:number,range:number,ready:boolean}}
@@ -32,7 +32,7 @@ const PIXELS=1920*1080
 
 async function start(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,16/9,.05,420)
-  const renderer=new T.WebGPURenderer({canvas,reversedDepthBuffer:true})
+  const renderer=new T.WebGPURenderer({canvas,reversedDepthBuffer:true,trackTimestamp:query.has('gpu')})
   await renderer.init()
   const backend=renderer.backend as unknown as {isWebGPUBackend:boolean,device:GPUDevice}
   state.backend=backend.isWebGPUBackend?'webgpu':'webgl2'
@@ -134,10 +134,11 @@ async function start(){
     if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
   }
   // Kept out of the state, which the tests read as plain data.
-  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,camera,world,traffic,people:crowd,motion:look.motion,events:game.events}})
+  Object.defineProperty(state,'game',{value:{renderer,ride:riding,player,person,input,view,camera,world,traffic,people:crowd,motion:look.motion,shadows:(look as {shadows?:unknown}).shadows,events:game.events}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
+    const began=performance.now()
     state.frameMs=last?now-last:0
     last=now
     const dt=Math.min(.1,state.frameMs/1000)
@@ -211,11 +212,15 @@ async function start(){
         const failed=raised&&mean>18.5
         if(failed) top=state.scale-.04
         raised=!failed&&mean<17.2&&state.scale<top
-        const scale=T.MathUtils.clamp(state.scale+(failed||mean>36?-.04:raised?.04:0),.7,top)
+        // Under about 48 a second a slightly smaller picture is worth it, but not smaller than three quarters.
+        const slow=mean>36||mean>20.8&&(mean<32||mean>34.5)&&state.scale>.76
+        if(slow) top=Math.min(top,state.scale)
+        const scale=T.MathUtils.clamp(state.scale+(failed||slow?-.04:raised?.04:0),.7,top)
         if(scale!==state.scale){state.scale=scale;fit()}
         total=count=0
       }
     }
+    state.busy+=(performance.now()-began-state.busy)*.03
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)

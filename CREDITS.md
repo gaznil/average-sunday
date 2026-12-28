@@ -56,8 +56,7 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Kickstand Open Close | carlychristensen | [freesound.org/s/244953](https://freesound.org/s/244953/) | CC0 | Cut and levelled: kick-up, kick-down |
 | FOLEY_Pouring tea into glass.wav | WilliamJMeyer | [freesound.org/s/439587](https://freesound.org/s/439587/) | CC0 | Cut and levelled: pour |
 
-Made in code, no recording (`src/audio/synth.ts`, `me.ts`, `mix.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave
-notes, bumps and the echo of the street.
+Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
 
 ## Movement recordings
 The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,

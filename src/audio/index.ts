@@ -1,7 +1,7 @@
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
 import {toBar} from '../core/bar'
-import {createEngine,load,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
+import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
 import {speaker,type Voice} from './voice'
 
 export interface Hearing {
@@ -66,6 +66,8 @@ function muteButton(toggle:()=>void){
   }
 }
 
+interface SundayProbe { __SUNDAY__?: { ready?: boolean } }
+
 export function createAudio(camera:Camera,params:Params):Audio{
   let muted=false
   try{muted=localStorage.getItem(KEY)==='1'}catch{/* storage may be blocked */}
@@ -80,15 +82,25 @@ export function createAudio(camera:Camera,params:Params):Audio{
     gain.linearRampToValueAtTime(muted?0:1,now+seconds)
   }
   // Browsers allow sound only after a key or a click.
+  // Start the warm morning engine right away and load the morning files first so nothing sounds thin before everything decodes.
   function begin(){
     if(!context){
       context=new AudioContext()
       const created=context
-      void load(created).then(buffers=>{
-        engine=createEngine(created,buffers,params,vehicles)
-        engine.output.gain.value=0
-        level(1.5)
-      })
+      const buffers=new Map<string,AudioBuffer>()
+      let seed=1709
+      const random=()=>(seed=(seed*48271)%2147483647)/2147483647
+      engine=createEngine(created,buffers,params,vehicles,random)
+      engine.output.gain.value=0
+      level(1.2)
+      void (async ()=>{
+        const missingStart=await loadBatch(created,START_FILES,buffers)
+        engine?.hydrate()
+        const missingRest=await loadBatch(created,REST_FILES,buffers)
+        engine?.hydrate()
+        const missing=[...missingStart,...missingRest]
+        if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)
+      })()
     }
     if(context.state==='suspended'&&!document.hidden) void context.resume()
   }
@@ -114,7 +126,9 @@ export function createAudio(camera:Camera,params:Params):Audio{
     // Old cues must not all sound at once when the sound starts.
     if(!engine||context?.state!=='running'){cues.length=0;for(const f of feet) f.moved=0;return}
     const m=camera.matrixWorld.elements
-    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,
+    const sunday=(window as unknown as SundayProbe).__SUNDAY__
+    const starting=document.body.classList.contains('sunday-menu')||(sunday!==undefined&&!sunday.ready)
+    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
     cues.length=0
     for(const f of feet) f.moved=0

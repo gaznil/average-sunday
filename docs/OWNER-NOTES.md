@@ -107,3 +107,15 @@ Straight after it:
 ```text
 dont drift from current tasks add in queue and fing along the way
 ```
+
+## Tenth message, 28 December 2026 (evening), with the sheet of Milma photos open
+
+```text
+look the exact milma in my screenrecordings exact other places too and when not clear in that fetch that areas mapcode or pin which can find ecat shop or area in map and look it in browser and do all places exact use another agent fpor finding exact buildings, location and all or better way that this or this way itself
+```
+
+Straight after it:
+
+```text
+dont drift do inqueue
+```

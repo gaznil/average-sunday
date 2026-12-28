@@ -1,6 +1,7 @@
 import type { Context, Part } from "../../core/types.ts";
 import { createCornerBuilding } from "./cornerBuilding.ts";
 import { createDetails } from "./details.ts";
+import { createEnds } from "./ends.ts";
 import { createFleet } from "./fleet.ts";
 import { createFurniture } from "./furniture.ts";
 import { createGreenery } from "./greenery.ts";
@@ -39,6 +40,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createGround(ctx), world, "ground"),
       place(createWalls(ctx), world, "walls"),
       place(createGreenery(ctx), world, "greenery"),
+      place(createEnds(ctx), world, "checkpoints"),
       place(createLots(ctx), world, "lots"),
       place(createFleet(ctx), world, "fleet"),
       place(createFurniture(ctx), world, "furniture"),

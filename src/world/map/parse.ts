@@ -38,6 +38,7 @@ export interface MapData {
 }
 
 export const RADIUS = 150;
+export const HORIZON = 298;
 export const CIRCLE_ID = 26475380;
 export const LANE_WIDTH = 3.5;
 export const samePoint = (a: Point, b: Point) => a.x === b.x && a.z === b.z;
@@ -69,13 +70,13 @@ export function insideRing(p: Point, ring: readonly Point[]): boolean {
   return inside;
 }
 
-function nearOrigin(points: Point[], closed = false): boolean {
+function nearOrigin(points: Point[], closed = false, radius = RADIUS): boolean {
   const origin = { x: 0, z: 0 };
   if (closed && insideRing(origin, points)) return true;
   return points.some((p, i) => {
     const next = points[i + 1] ?? (closed ? points[0] : p);
     const near = closestPoint(origin, p, next);
-    return Math.hypot(near.x, near.z) <= RADIUS;
+    return Math.hypot(near.x, near.z) <= radius;
   });
 }
 
@@ -112,7 +113,7 @@ function positive(value?: string): number | undefined {
   return Number.isFinite(number) && number > 0 ? number : undefined;
 }
 
-export function parseMap(data: OsmData): MapData {
+export function parseMap(data: OsmData, roadRadius = RADIUS): MapData {
   const nodes = new Map<number, Point>();
   const ways = new Map<number, Element>();
   const crossings: Point[] = [];
@@ -157,7 +158,7 @@ export function parseMap(data: OsmData): MapData {
       const ring = closedRing(points);
       if (ring) addBuilding(way.id, tags, [ring]);
     }
-    if (!tags.highway || points.length < 2 || !nearOrigin(points)) continue;
+    if (!tags.highway || points.length < 2 || !nearOrigin(points, false, roadRadius)) continue;
     const roundabout = tags.junction === 'roundabout';
     const oneWay = roundabout || ['yes', '1', 'true', '-1'].includes(tags.oneway ?? '');
     const lanes = positive(tags.lanes) ?? (roundabout || (!oneWay && !tags.highway.endsWith('_link') &&

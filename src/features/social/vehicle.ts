@@ -1,4 +1,4 @@
-﻿import R from '@dimforge/rapier3d-compat'
+import R from '@dimforge/rapier3d-compat'
 import {MathUtils,Vector3} from 'three/webgpu'
 import type {Game} from '../../core/feature'
 import type {Scooter} from '../../core/ride'
@@ -9,6 +9,7 @@ import {routes} from '../../world/traffic/routes'
 
 const upright={x:0,y:0,z:0,w:1}
 const STOP=3.2
+const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 type Spot=Point & {y:number}
 type Approach=NonNullable<ReturnType<typeof beside>>
 type Candidate=Approach & {vehicle:Vehicle; reason:string}
@@ -25,7 +26,7 @@ export function vehicles(game:Game){
   const origins=traffic.vehicles.map(({x,y,z,yaw})=>({x,y,z,yaw}))
   let car:Scooter|null=null, original:R.Shape|null=null, driver:Walker|null=null
   let candidate:Candidate|null=null, yielding:Vehicle|null=null, pending:Vehicle|null=null
-  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false
+  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false, lastYaw=0
 
   function notice(text:string){note=text;noteAge=text?2.2:0}
   function bodyOf(v:Vehicle){
@@ -151,6 +152,7 @@ export function vehicles(game:Game){
         for(const z of [-shape.half.z,shape.half.z]) points.push(x,cy,z)
       solid=new R.ConvexPolyhedron(new Float32Array(points));carShape.set(model,solid)
     }
+    lastYaw=v.yaw;input.look.idle=99 // The view comes round behind the vehicle.
     original=body.shape
     body.setShape(solid)
     body.setTranslation({x:v.x,y:y+.8,z:v.z})
@@ -269,8 +271,22 @@ export function vehicles(game:Game){
     }
     player.p.set(s.x,s.y,s.z)
     game.state.position=player.p.toArray();game.state.speed=s.v;game.state.phase=v.kind
-    const heading=Math.PI-v.yaw,model=v.model!
+    const model=v.model!
     const first=player.first
+    // The view stays behind the vehicle, unless the mouse or the thumb turns it. It comes back by itself, as on the scooter.
+    const L=input.look,behind=Math.PI-s.yaw
+    L.idle+=dt
+    input.limits.min=-.45;input.limits.max=.44
+    if(first){
+      L.heading-=wrap(s.yaw-lastYaw)
+      const aside=MathUtils.clamp(wrap(L.heading-behind),-2.1,2.1)
+      L.heading=behind+(L.idle>1.1?MathUtils.damp(aside,0,4.5,dt):aside)
+    }else{
+      const pull=L.idle<1.4?0:Math.min(1,.25+Math.abs(s.v)/4)*3.4
+      L.heading+=wrap(behind-L.heading)*(1-Math.exp(-pull*dt))
+    }
+    if(L.idle>1.4) L.pitch=MathUtils.damp(L.pitch,.13,1.5,dt)
+    lastYaw=s.yaw
     const actor=game.person,root=actor.root
     if(!first){
       const [x,y,z]=model.eye
@@ -281,17 +297,18 @@ export function vehicles(game:Game){
     }else root.visible=false
     if(first){
       from.set(...model.eye).applyAxisAngle(up,s.yaw).add(player.p)
-      direction.set(Math.sin(s.yaw),v.kind==='scooter'||v.kind==='auto'?-.24:-.13,Math.cos(s.yaw))
+      const down=MathUtils.clamp((v.kind==='scooter'||v.kind==='auto'?.235:.13)+(L.pitch-.13)*1.5,-.6,.85)
+      direction.set(Math.sin(L.heading)*Math.cos(down),-Math.sin(down),-Math.cos(L.heading)*Math.cos(down))
       camera.position.copy(from);camera.lookAt(focus.copy(from).add(direction))
     }else{
       focus.set(s.x,s.y+model.height+.12,s.z)
-      direction.set(-Math.sin(s.yaw),.28,-Math.cos(s.yaw)).normalize()
+      const above=MathUtils.clamp(.143+L.pitch,-.04,.75)
+      direction.set(-Math.sin(L.heading)*Math.cos(above),Math.sin(above),Math.cos(L.heading)*Math.cos(above))
       const distance=MathUtils.clamp(3.4+s.shape!.half.z*1.12+Math.abs(s.v)*.09,4.4,10.6)
       const hit=world.castShape(focus,upright,direction,lens,0,distance,true,undefined,undefined,s.body,undefined,c=>c!==player.body)
       camera.position.copy(focus).addScaledVector(direction,hit?Math.max(.05,hit.time_of_impact-.04):distance)
       camera.lookAt(focus.set(s.x,s.y+model.height*.58,s.z))
     }
-    input.look.heading=heading
     const fov=first?68:54
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   }

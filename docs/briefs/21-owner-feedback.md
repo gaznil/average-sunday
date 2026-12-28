@@ -55,6 +55,16 @@ A far bus must not look like a toy that changes when it comes close. Read: vehic
 ## G. Online
 Not live yet: it runs only on the owner's laptop. When live, people open one link, choose a character and arrive at the circle; a room link brings friends together. Needs the owner's clear "go live", a Cloudflare sign-in, a key for voice between players, and the name question of the tea shop. Phone: test on a real one.
 
+## H. Second message, 28 December 15:10 (after part A)
+| Owner's point | What it means here |
+| --- | --- |
+| The blue stall is **Milma** | `stalls[0]` at (28,-37): blue Milma booth. Tea and cigarettes to buy, people smoking on benches beside it, "no Google Pay" said by the seller |
+| The big tree | A grown rain tree over the auto stand (27 to 35, -23): crown and shadow cover the area drawn in red in picture 4, from the stand over the road to the kerb where the player stands |
+| Birds in it | White birds and pigeons; under it now and then a dropping lands on the player's head, with a real reaction and lines from those who see it |
+| Scooter on the island, crossed out in red | The free scooter at (11.5,-22.6) does not belong there: moved to the roadside |
+| Plain 3D a little farther away | Part D, for everything: vehicles, people, trees, houses |
+| Speech | Part B: every character his own lines and voice, real Kannur slang |
+
 ## Order
 A, then voices (B) and the fight and vehicle part of C together, D, faces and clothes, E, F. Go live after A at the earliest, with the owner's yes; much of the rest can follow live. Codex and Gemini build, one lane per row, no two on the same files; the lead joins and checks. Every batch ends with: checks, speed on the Iris Xe, a side-by-side picture, a judge who did not build it.
 

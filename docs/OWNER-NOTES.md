@@ -20,3 +20,17 @@ At the end tell me what still feels rough and what you couldnt check.
 
 note this words even if we start new chats, new chat also should read this exact words
 ```
+
+## Second message, 28 December 2026, 15:10, after playing part A
+
+Pictures sent with it, in the owner's order: [1, at the circle](feedback/2026-12-28-b1-circle-far.jpg), [2, scooter on the island crossed out in red](feedback/2026-12-28-b2-scooter-on-island.jpg), [3, the blue stall](feedback/2026-12-28-b3-blue-stall-milma.jpg), [4, the area the big tree should cover, drawn in red](feedback/2026-12-28-b4-big-tree-auto-stand.jpg).
+
+```text
+name the shop milma its famous. and side of it peaple smoke and sit in benches, there is mostly smoking area and peaple who smoke , and i can go there and buy tea and cigerette, and also they should say no google pay that connects to peple who go there.
+and also no speaking is not done right? real sound and diologues diff for each charectors real kannur slang.
+look image 4 the tree should be there big size for understand i annotted shadow area that much area is covered by tree and under it auto stand and shadow cover the areas marked.
+and when walking under it pigeons or white bird there poop in head real expressions and diolougues needed there. 
+still when going a little far elements show a plain 3d the realism should be consistent, its already in queue then do 
+
+i plugged charger, do everything thats remaining. don drift read the last few  sentences from owner words i gave when starting this chat
+```

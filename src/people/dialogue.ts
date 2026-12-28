@@ -46,7 +46,14 @@ export const lines = {
   shove: [["Eda, steady!", "Hands to yourself!", "What was that for?", "Aiyo, enough!", "Give it a rest!", "Hey, stop that!", "Easy there!", "One at a time!", "Don't start!", "Go play somewhere else!", "That's quite enough.", "No pushing, please!"]],
   hold: [["Enough, both of you!", "Break it up!", "Easy, easy!", "Leave it, chetta.", "That's it, game over!", "Police are watching!", "Come on, shake hands.", "Take a breath!", "Potte, leave it.", "Let's all calm down.", "That's the whistle!", "Time out!"]],
   take: [["Hey, that's my ride!", "Where are you going?", "At least take me too!", "Stop, my lunch is inside!", "Oi, come back!", "Meter's still running!", "That's my seat!", "Wait, I was driving!", "My keys, chetta!", "Aiyo, my vehicle!", "I only stopped a second!", "Bring it back!"]],
-  give: [["Thanks, I'll drive now.", "Phew, all in one piece.", "Next time ask, okay?", "My turn at last!", "Good, the lunch is safe.", "Ah, back to work.", "Got it, thanks.", "You owe me a tea.", "Free trial over!", "Let me get in.", "At last, my keys!", "Off I go then."]]
+  give: [["Thanks, I'll drive now.", "Phew, all in one piece.", "Next time ask, okay?", "My turn at last!", "Good, the lunch is safe.", "Ah, back to work.", "Got it, thanks.", "You owe me a tea.", "Free trial over!", "Let me get in.", "At last, my keys!", "Off I go then."]],
+  // Fighting back. `dare` before the first blow, `chase` while running after the player, `flee` while running away, `call` to others.
+  dare: [["Come, try that again!"]], hit: [["Take that!"]], hurt: [["Ayyo!"]], chase: [["Stop there, you!"]], flee: [["Leave me alone!"]],
+  call: [["Everybody, come here!"]], won: [["That's enough for you."]], calm: [["Leave it, go home."]],
+  // Something white falls from the big tree on the player's head: those who see it.
+  poop: [["Good luck, that is!"]],
+  // Milma, the blue shop.
+  milma: [["Tea or a smoke?"]], cash: [["No GPay here, cash only."]], smoke: [["Sit, sit."]]
 }
 export type Topic = keyof typeof lines
 export type Mood = 'kind'|'joking'|'worried'|'annoyed'

@@ -61,6 +61,23 @@ A fourth video from the owner (27 December, "twelve words" for a snow rally) nam
 HDRI sky, soft shadows, planar reflection, subsurface scattering, particles, volumetric light, motion blur, colour grade. All are in the table. Not live yet:
 motion blur, and light beams from headlights. Try those two when a frame has room.
 
+## Honest check against today's picture (28 December 2026, 16:05, owner's request)
+The owner sent the videos again: rally (12 words), pirate ships (12), jet (6). Every word is in the table above. "Live" there only means the code runs; this is what one can **see**:
+
+| Word | Seen in the picture? | Next |
+| --- | --- | --- |
+| HDRI sky, atmospheric scattering, soft shadows | Yes since the clear afternoon sun | Tune strength of sun against shade |
+| Procedural geometry, instancing | Yes; big tree good, cars and houses still boxy | Relief on house fronts, rounder cars |
+| Ambient occlusion | Hardly: only dark patches under things | Real one from depth (GTAO), measure cost |
+| PBR, normal and roughness maps | Road and bark yes; vehicles, people and walls look like plastic | Clear coat on paint, cloth and skin roughness, wall relief |
+| Subsurface scattering | Leaves faintly; skin no | Stronger through leaves; warm edge on skin |
+| Particles | Rain only | Dust behind wheels, exhaust, tea steam, smoke at Milma |
+| Colour grade | Yes, a little murky in the dark parts | Lift after the sun is tuned |
+| Cloth, inverse kinematics | Weak | Mundu and banners in the wind, hands on the wheel |
+| Motion blur | While riding | - |
+
+**Words the videos leave out, found for our scene, best effect first:** bounced light (sun colour thrown back from red paving on walls), bloom (soft glow on sunlit white and lamps), ground cover (grass, weeds and dry leaves along every kerb and wall), edge wear and rounded edges (no knife-sharp block corners), clear coat (car and bus paint), decals (oil, tyre marks, posters, patches), trim and parapet detail on houses, parallax depth in wall and paving joints, texture blending by height (soil creeping over paving), aerial perspective, alpha to coverage (soft leaf edges).
+
 ## What the videos leave out, and we need
 - **Right sizes first.** Door, kerb, person and bus heights in real metres.
 - **Filmic tone curve and well-set exposure**, so sky and shade both read.

@@ -1,5 +1,12 @@
 # Handoff: start here
 
+## Newest (28 December 2026, 16:05): read this first, the list below it is older
+- **Goal in the owner's words:** [OWNER-NOTES.md](OWNER-NOTES.md), messages 4 to 6: circled things are only examples, fix everything; benchmark is polished games; use the keywords. Honest state of each keyword: [LOOK.md](LOOK.md), "Honest check".
+- **Done since:** vehicles stay detailed to 90 m (`tools/traffic/approach.mjs` shows it); big rain tree over the auto stand (`standTree.ts`) with shade (`look/shade.ts`), finer leaves on all trees, five autos, scooter moved off the island; birds repaired (joints were bent after placing: never use `positionNode` for that on instanced things); **clear afternoon sun is the standard light** (`MOODS.sunny`; `?time=evening` is the old one).
+- **Next, in order:** ambient occlusion and bloom, sun against shade; ground cover; Milma with smokers (`.worktrees/lanes/p24.txt`; `src/features/milma/` does not exist yet); clear coat, rounder cars; house fronts; kerb corner; connect `poop` to `street-reaction`; the rest of the older list.
+- **Not checked since these changes:** `check-all.mjs offline` had 2 of 6 fail, at least one from lack of memory (disk was full): repeat. Speed with sun and tree. Playing by hand. A control for the player to choose the light is missing.
+- Look with `Q="time=evening" node tools/look-at.mjs "x,y,z,tx,ty,tz"`.
+
 ## Now (28 December 2026, 15:55): start with these
 1. Read [the owner's exact words](OWNER-NOTES.md), all three messages, then [brief 21](briefs/21-owner-feedback.md). Everything is on `realism-1` (pull request 2, not merged, **not live: that needs the owner's yes**). Quality counts as much as speed: the goal is to beat [the rival's game](RIVAL-GAME.md) in every corner and texture.
 2. **Joined and working:** part A; speech (`src/people/characters.ts` 27 people with their own lines, `dialogue.ts` shared lines, `spoken.ts`, `src/audio/talk.ts`; 450 recordings in `public/assets/voice`, which is not on GitHub: made with `tools/voices/list.mjs` and `speak.py`, model `sulabhkatiyar/indic-tiny-tts-malayalam`, CC BY 4.0, voices from AI4Bharat Rasa); people who fight back, chase, flee, call others, real falls (`feet.ts` `bodyMotion`, `social.ts`, `player.hit`), look at them with `tools/people/motion-strip.mjs`; woven checks on lungis; birds, carol songs and the new start sound (branch `n-birds`, joined, **pictures not looked at, sound not listened to**).

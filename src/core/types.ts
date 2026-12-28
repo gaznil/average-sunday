@@ -1,6 +1,6 @@
 import type { Material, Matrix4, Object3D, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from "three/webgpu";
 
-export type TimeOfDay = "evening" | "overcast";
+export type TimeOfDay = "sunny" | "evening" | "overcast";
 
 export interface Params {
   time: TimeOfDay;

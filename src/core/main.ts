@@ -18,7 +18,7 @@ import {createMeter} from './meter'
 import {features,type Game,type Live} from './feature'
 
 const query=new URLSearchParams(location.search)
-const params:Params={time:query.get('time')==='overcast'?'overcast':'evening',rain:query.get('rain')==='1',cam:query.get('cam')}
+const params:Params={time:(['sunny','evening','overcast'] as const).find(t=>t===query.get('time'))??'sunny',rain:query.get('rain')==='1',cam:query.get('cam')}
 const canvas=document.querySelector('canvas')!
 const output=document.querySelector('output')!
 const state={ready:false,error:'',engine:'three',backend:'',renderer:'',mode:params.rain?'rain':'dry',time:params.time,

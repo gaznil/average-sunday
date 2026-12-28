@@ -45,6 +45,11 @@ interface Mood {
 
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
+  // Half past three on a December Sunday, after a shower: clear sun from the south-west, long soft shadows, blue sky with big clouds.
+  sunny: {
+    sky: "kloofendal_48d_partly_cloudy_puresky", skyTint: [1, 1, 1], viewTint: [0.94, 1, 1.05], skyContrast: 1, shoulder: 9, horizon: 1.15, skySunU: 0.595, azimuth: 238, elevation: 33, sun: "#ffe9c8", sunPower: 4.6, skyPower: 0.62, fillPower: 0.62, fill: "#a9c4e8",
+    bounce: "#a58a68", bouncePower: 0.26, hazeFar: "#a9bfd2", hazeSun: "#f0dcb8", haze: 0.0036, exposure: 1.05,
+  },
   evening: {
     sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, shoulder: 1.1, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.05, skyPower: 0.34, fillPower: 0.5, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#c9a884", haze: 0.003, exposure: 1.3,

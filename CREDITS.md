@@ -12,6 +12,7 @@ Add a row **before** committing any outside asset. No row, no merge.
 | Surfaces: asphalt_02, plastered_wall_04, painted_concrete_02, red_brick_03, large_sandstone_blocks, concrete_moss, red_dirt_mud_01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/textures) | CC0 | 1K |
 | Surface: painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/painted_metal_shutter) | CC0 | 1K |
 | Surface: bark_willow_02 | Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/bark_willow_02) | CC0 | 1K |
+| Sky: kloofendal_48d_partly_cloudy_puresky | Greg Zaal | [Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | CC0 | 1K |
 | Sky: belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest | [Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) | CC0 | 1K |
 | Sky: evening_road_01_puresky | Jarod Guest, Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/evening_road_01_puresky) | CC0 | 1K |
 | Sky: kloofendal_overcast_puresky | Greg Zaal | [Poly Haven](https://polyhaven.com/a/kloofendal_overcast_puresky) | CC0 | 1K |

@@ -14,7 +14,7 @@ import { createStreet } from "../world/street/index.ts";
 import { createLook } from "./index.ts";
 
 const query = new URLSearchParams(location.search);
-const params: Params = { time: query.get("time") === "overcast" ? "overcast" : "evening", rain: query.get("rain") === "1", cam: null };
+const params: Params = { time: (["sunny", "evening", "overcast"] as const).find((t) => t === query.get("time")) ?? "sunny", rain: query.get("rain") === "1", cam: null };
 const renderer = new WebGPURenderer({ antialias: false, reversedDepthBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(1600, 900);

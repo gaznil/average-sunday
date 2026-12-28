@@ -35,7 +35,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   let mirrorOn = allowMirror, blurOn = allowBlur;
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
-    { wet: uniform(Number(query.get("wet") ?? 1)), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
+    { wet: uniform(Number(query.get("wet") ?? (params.time === "sunny" && !params.rain ? 0.22 : 1))), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
     allowMirror,
   );
   if (materials.mirror) {

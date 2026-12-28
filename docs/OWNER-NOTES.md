@@ -48,3 +48,13 @@ look the diff when a slight back is still reduce quality. and also our are max 6
 ```text
 circled is examples, not only the list to fix fix evrything
 ```
+
+## Fifth message, 28 December 2026, with three benchmark pictures
+
+The pictures show Final Fantasy VII Rebirth, Lake and Wild Hearts. They belong to their makers, so they are not in this public repo, only described. What they share: clear low sun with long shadows, blue sky, haze with depth, plants along every edge, layered buildings with relief, a character with real materials. Lake has simple shapes and still looks rich through light and plants.
+
+```text
+circled are theexamples of weak output look these as the quality benchmark
+
+these know its a game but its still high quality. look at the charector fully polished places, not just a plain blocks.
+```

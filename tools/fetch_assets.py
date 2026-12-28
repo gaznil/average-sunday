@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 UA={'User-Agent':'asset-fetch/0.1'}
 g=lambda u:urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
 tex=['worn_asphalt','asphalt_02','plastered_wall_04','painted_concrete_02','red_brick_03','large_sandstone_blocks','concrete_moss','clay_roof_tiles_02','painted_metal_shutter','red_brick_pavers','bark_willow_02','red_dirt_mud_01']
-sky=['belfast_sunset_puresky','evening_road_01_puresky','kloofendal_overcast_puresky']
+sky=['kloofendal_48d_partly_cloudy_puresky','belfast_sunset_puresky','evening_road_01_puresky','kloofendal_overcast_puresky']
 def one(t):
     try:
         f=json.loads(g('https://api.polyhaven.com/files/'+t)); info=json.loads(g('https://api.polyhaven.com/info/'+t)); n=0

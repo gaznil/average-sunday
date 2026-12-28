@@ -43,7 +43,7 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
   const anchors=feet.map(()=>new T.Vector3());
   const toe=['L','R'].map(s=>bone(`${s}_Toe0`));
   const start=new T.Vector3(),basis=new T.Quaternion(),jointAxes=new T.Quaternion();
-  const rotation=new T.Quaternion(),axis=new T.Vector3(),at=new T.Vector3(),base=new T.Vector3();
+  const rotation=new T.Quaternion(),axis=new T.Vector3(),at=new T.Vector3(),joint=new T.Vector3(),base=new T.Vector3();
   let lastFall=0,held=false;
   const touched=[hips,spine,chest,head,...feet,...hands,...toe,...[...feet,...hands].flatMap(b=>[b.parent as T.Bone,b.parent!.parent as T.Bone])];
   const clean=touched.map(()=>new T.Quaternion()),cleanHips=new T.Vector3();
@@ -87,20 +87,32 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
       lastFall=t;
       const buckle=smooth(t,0,.19),air=Math.max(0,t-.16);
       // Gravity drops the pelvis until it lands. The upper body keeps rotating after hip contact.
-      const drop=Math.min(height-.18,buckle*.13+.7*air+4.9*air*air);
-      const recover=smooth(t,.99,fallTime-.03);
-      const down=1-recover,roll=smooth(t,.11,.73)*down;
-      const back=-.39*smooth(t,.02,.55)*room*down;
+      const drop=Math.min(height-.15,buckle*.13+.7*air+4.9*air*air);
+      // Getting up: first the chest comes forward over the knees, then the legs push.
+      const rise=smooth(t,1.28,fallTime-.03),down=1-rise;
+      const roll=smooth(t,.11,.66)*(1-smooth(t,.93,1.24)),lean=smooth(t,1.02,1.34)*(1-smooth(t,1.5,fallTime));
+      const back=-.39*smooth(t,.02,.55)*room*(1-smooth(t,1.2,1.75));
       moveHip(-Math.sin(g.side)*back,-drop*down,Math.cos(g.side)*back);
-      bend(hips,1,0,0,(-.45*roll-.32*buckle*down)*room);
+      bend(hips,1,0,0,(-.45*roll-.32*buckle*(1-smooth(t,.93,1.24)))*room+.2*lean);
       bend(hips,0,0,1,-g.side*.62*roll*room);
-      const curl=smooth(t,.84,1.32)*down;
-      bend(spine,1,0,0,-.66*roll*room+.55*curl+.44*roll*(1-room));
-      bend(chest,1,0,0,-.19*roll*room+.20*curl);
-      bend(head,1,0,0,.44*roll+.28*curl);
+      const curl=lean;
+      const lying=smooth(t,.42,.66)*(1-smooth(t,.92,1.18))*room;
+      bend(spine,1,0,0,-.66*roll*room*(1-.75*lying)+.36*curl+.44*roll*(1-room));
+      bend(chest,1,0,0,-.19*roll*room*(1-lying)+.14*curl);
+      // Lying, the shoulders reach the ground however long the back is.
+      bend(head,1,0,0,.44*roll-.3*curl);
+      if(lying){
+        hips.getWorldPosition(joint);
+        let turn=.8;
+        for(const [b,radius] of [[chest,.15],[head,.13]] as const){
+          b.getWorldPosition(at);
+          turn=Math.min(turn,Math.asin(T.MathUtils.clamp((at.y-land(at)-radius)/at.distanceTo(joint),-1,1)));
+        }
+        bend(hips,Math.cos(g.side),0,Math.sin(g.side),-turn*lying);
+      }
       feet.forEach((f,i)=>{
         at.copy(anchors[i]);
-        const lift=Math.sin(Math.PI*smooth(t,.31,.84))*(i?.25:.12)*room;
+        const lift=Math.sin(Math.PI*smooth(t,.31,.84))*(i?.2:.1)*room*Math.cos(g.side);
         at.y=Math.max(land(at)+.073,at.y)+lift;
         solveLimb(f,at,buckle*down);
         toe[i].getWorldPosition(at);
@@ -108,12 +120,14 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
         if(depth>0){f.getWorldPosition(at);at.y+=depth;solveLimb(f,at,1);}
       });
       hands.forEach((h,i)=>{
-        const s=i?-1:1,brace=smooth(t,.17,.57)*down;
+        const s=i?-1:1,brace=smooth(t,.17,.57)*(1-smooth(t,1.2,1.42)),knee=smooth(t,1.24,1.42)*(1-smooth(t,1.62,fallTime));
         at.set(s*(.33+.18*roll),0,-.08-.48*roll*room).applyQuaternion(basis).add(base);
         at.y=land(at)+.078;
         solveLimb(h,at,brace);
         h.getWorldPosition(at);
         if(at.y<land(at)+.078){at.y=land(at)+.078;solveLimb(h,at,1);}
+        // A hand on each knee to push himself up.
+        if(knee){(feet[i].parent as T.Bone).getWorldPosition(at);at.y+=.07;solveLimb(h,at,knee);}
       });
       head.getWorldPosition(at);
       const clearance=land(at)+.14-at.y;

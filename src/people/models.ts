@@ -1,5 +1,5 @@
 import * as T from "three/webgpu";
-import {attribute, float, mix, smoothstep, texture, uniform, vec3, uv} from "three/tsl";
+import {attribute, float, mix, smoothstep, texture, uniform, vec3, uv,fwidth} from "three/tsl";
 import {GLTFLoader, type GLTF} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
@@ -100,7 +100,14 @@ function material(atlas: T.Texture, rain: boolean) {
   dyed = mix(dyed,hair.mul(tone.mul(2).add(.67)),hairMask.mul(.8));
   // Generated cloth and accessories use the white atlas tile and baked weave colours.
   const sewn=attribute("sewn","float");
-  m.colorNode = mix(mix(dyed,fabric.mul(detail),sewn.min(1)),fabric.mul(skin).mul(.80),smoothstep(1,2,sewn));
+  // Woven checks: a broad dark band and a fine light thread each way. Too small to see, they become their average.
+  const threads=(v:typeof role.x)=>{
+    const f=fwidth(v).max(.012), d=v.fract().sub(.5).abs(), seen=float(1).sub(smoothstep(.3,.8,f));
+    const band=float(1).sub(smoothstep(float(.2).sub(f),f.add(.2),d)), thread=smoothstep(float(.46).sub(f),float(.47),d);
+    return mix(float(.87),float(1).sub(band.mul(.36)).add(thread.mul(1.05)),seen);
+  };
+  const woven=mix(float(1),threads(role.x).add(threads(role.y)).mul(.44),role.z);
+  m.colorNode = mix(mix(dyed,fabric.mul(detail).mul(woven),sewn.min(1)),fabric.mul(skin).mul(.80),smoothstep(1,2,sewn));
   m.maskNode = sample.a.greaterThan(.35);
   return m;
 }
@@ -109,7 +116,8 @@ function withFabricAttributes(g:T.BufferGeometry, atlas:ReturnType<typeof makeAt
   const n=g.getAttribute("position").count;
   const uv=atlas.uv(null,.5,.5);
   g.setAttribute("uv",new T.Float32BufferAttribute(Array.from({length:n},()=>uv).flat(),2));
-  g.setAttribute("role",new T.Float32BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute("role",g.getAttribute("weave")??new T.Float32BufferAttribute(new Float32Array(n*3),3));
+  g.deleteAttribute("weave");
   g.setAttribute("sewn",new T.Float32BufferAttribute(new Float32Array(n).fill(skin?2:1),1));
   const colours=g.getAttribute("color") as T.BufferAttribute;
   g.setAttribute("colour",colours);
@@ -356,7 +364,7 @@ export async function createModels(load:Source,rain:boolean) {
         const drape=fit && person.garment==="drape" && shoulderDrape(id,fit,pieces.filter(g=>g.getAttribute("role").getY(0)<1),lod==="low");
         if(fit) pieces.push(...lowerLegs(id,fit,person,atlas));
         const clothStart=pieces.reduce((n,g)=>n+g.getAttribute("position").count,0);
-        if(fit) pieces.push(withFabricAttributes(fabricGeometry(id,fit,person.garment!,lod==="low"),atlas));
+        if(fit) pieces.push(withFabricAttributes(fabricGeometry(id,fit,person.garment!,lod==="low",true),atlas));
         if(fit) pieces.push(withFabricAttributes(waistRoll(id,fit,person.garment!,lod==="low"),atlas));
         if(drape) pieces.push(withFabricAttributes(drape,atlas));
         for(const prop of accessory(person,id,rain)) pieces.push(withFabricAttributes(prop,atlas));

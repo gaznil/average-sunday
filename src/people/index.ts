@@ -128,6 +128,11 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.mesh.matrixWorldNeedsUpdate=true;
       // Accumulate distance over skipped animation frames as well as their elapsed time.
       matrix.makeTranslation(actor.root.position.x,person.y+.012,actor.root.position.z);
+      if(person.gesture.fall){
+        // The dark patch lies under the body, not under the place where he stood.
+        const e=pose.hips.matrixWorld.elements, low=Math.max(0,Math.min(1,1.6-(e[13]-person.y)*1.6));
+        matrix.makeScale(1+.5*low,1,1+.5*low).setPosition(e[12],person.y+.012,e[14]);
+      }
       patches.setMatrixAt(patches.count++,matrix);
       triangles+=cost;
     }

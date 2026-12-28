@@ -82,7 +82,7 @@ export function createPose(actor:Actor,person:Walker) {
     const t=phase<start-.05 ? phase+1 : phase;
     return T.MathUtils.smoothstep(t,start,start+.05)*(1-T.MathUtils.smoothstep(t,end-.07,end));
   });
-  return {feet,walking,stride,contacts,skip(dt:number,distance:number) {
+  return {hips:actor.skeleton.getBoneByName("Bip01_Pelvis")!,feet,walking,stride,contacts,skip(dt:number,distance:number) {
     walking.time=(walking.time+distance*clip.duration/(actor.scale*stride))%clip.duration;
     current.time=(current.time+dt*current.timeScale)%current.getClip().duration;
     for (const lock of locks) lock.held=false;

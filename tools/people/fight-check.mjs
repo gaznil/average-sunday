@@ -62,7 +62,7 @@ if(!process.argv.includes('--logic')){
   await run(async page=>{
     const setup=await page.evaluate(()=>{
       const s=window.__SUNDAY__,g=s.game
-      const p=g.people.entries.find(e=>e.person.routine.id==='office guard').person
+      const p=g.people.find(p=>p.routine.id==='office guard')
       for(let i=0;i<16;i++){
         const a=i*Math.PI/8
         if(s.place(p.x+1.22*Math.sin(a),p.z+1.22*Math.cos(a),180+a*180/Math.PI)) return true
@@ -71,20 +71,18 @@ if(!process.argv.includes('--logic')){
     })
     assert(setup,'no walkable approach to the guard')
     await page.waitForFunction(()=>window.__SUNDAY__.features.social.near==='office guard')
-    const shots=async(name)=>{
-      for(let frame=0;frame<4;frame++){
-        await page.screenshot({path:`captures/${name}-${frame+1}.jpg`,clip:{x:520,y:210,width:880,height:660}})
-        await page.waitForTimeout(80)
-      }
-    }
     await page.keyboard.press('g')
-    await shots('fight')
+    await page.waitForFunction(()=>window.__SUNDAY__.features.social.phase==='laugh')
     const result=await page.evaluate(async()=>{
       const g=window.__SUNDAY__.game,{player,input,person}=g
       const pelvis=person.root.getObjectByName('Bip01_Pelvis'),head=person.head
       const hips=player.p.clone(),top=hips.clone()
       input.stick.forward=1
-      for(let i=0;i<3;i++) player.hit(player.p.x,player.p.z-1)
+      const blows=[]
+      for(let i=0;i<3;i++){
+        blows.push(player.hit(player.p.x,player.p.z-1))
+        if(i<2) await new Promise(r=>setTimeout(r,330))
+      }
       const samples=[]
       const started=performance.now()
       let recovered=0
@@ -95,8 +93,9 @@ if(!process.argv.includes('--logic')){
         samples.push([hips.y-player.p.y,top.y-player.p.y,top.z-hips.z])
       }
       input.stick.forward=0
-      return {recovered,samples,holds:input.holds.size}
+      return {blows,recovered,samples,holds:input.holds.size}
     })
+    assert.deepEqual(result.blows,['hit','hit','down'])
     assert(result.recovered>750&&result.recovered<2200,'player did not resume walking within 2.2 seconds')
     assert.equal(result.holds,0)
     const lowest=Math.min(...result.samples.map(([hip])=>hip))

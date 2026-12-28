@@ -54,12 +54,14 @@ export function checkNames(source, map, part, ctx, failures) {
       } else inventedNames.add(invented);
       continue;
     }
-    const element = source.elements.find(e => e.id === sign.osmId && [e.tags?.name, e.tags?.["name:en"]].includes(sign.name));
+    // The restaurant one can walk into has an invented room, so its board must NOT show the real name.
+    const walkIn = sign.osmId === 5168639807;
+    const element = source.elements.find(e => e.id === sign.osmId && [e.tags?.name, e.tags?.["name:en"]].includes(sign.name) !== walkIn);
     if (!element) {
       failures.push(`${sign.name}: no exact OSM name`);
       continue;
     }
-    const expectedMalayalam = element.tags["name:ml"] ?? (element.tags.name !== sign.name ? element.tags.name : undefined);
+    const expectedMalayalam = walkIn ? undefined : element.tags["name:ml"] ?? (element.tags.name !== sign.name ? element.tags.name : undefined);
     if (sign.malayalam !== expectedMalayalam) failures.push(`${sign.name}: Malayalam differs from OSM`);
     const { x, z } = sourcePoint(element);
     if (Math.hypot(x - sign.point.x, z - sign.point.z) > 0.12) failures.push(`${sign.name}: stale map point`);

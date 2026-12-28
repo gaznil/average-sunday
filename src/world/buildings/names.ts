@@ -11,7 +11,8 @@ export interface ShopName {
 }
 
 export const SHOP_NAMES: readonly ShopName[] = [
-  { osmId: 5168639807, name: "Golden Dish", category: "Restaurant", wall: [1130886743, 2], point: { x: 21.5, z: 44.5 } },
+  // The room behind this door is invented, so the name is too.
+  { osmId: 5168639807, name: "Sunday Meals", category: "Restaurant", wall: [1130886743, 2], point: { x: 21.5, z: 44.5 } },
   { osmId: 5168673853, name: "Lakshmi Medical Supplies", category: "Pharmacy", wall: [1061452991, 9], point: { x: 19.2, z: 99.4 } },
   { osmId: 5168799143, name: "Federal Bank", category: "ATM", wall: [924858637, 20], point: { x: 85.3, z: 83.9 } },
   { osmId: 9524071968, name: "Cocktail Juice Corner", category: "Juice shop", wall: [1130887029, 1], point: { x: -37.0, z: 122.9 } },

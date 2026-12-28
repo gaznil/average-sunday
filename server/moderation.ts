@@ -12,12 +12,11 @@ export function moderate(p:Policy,a:Member,b:Member,report:boolean,now:number){
   if(a.id===b.id||blocked(p,a.id,b.id)) return false
   p.blocked.push([a.id,b.id])
   if(!report||now-a.joined<120000||a.network===b.network) return false
-  const first=p.votes.find(([target])=>target===b.id)
-  if(!first){
-    p.votes.push([b.id,a.id,a.network])
-    return false
-  }
-  if(first[1]===a.id||first[2]===a.network) return false
+  // Three people on three connections, so one person with several browsers can't throw somebody out.
+  const votes=p.votes.filter(([target])=>target===b.id)
+  if(votes.some(([,id,network])=>id===a.id||network===a.network)) return false
+  p.votes.push([b.id,a.id,a.network])
+  if(votes.length<2) return false
   p.removed.push(b.id,b.network)
   return true
 }

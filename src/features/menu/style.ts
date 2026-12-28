@@ -463,6 +463,64 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
   outline-offset: 2px;
 }
 
+/* ---- Top right: purse, light, settings ---- */
+.menu-side {
+  position: fixed;
+  top: clamp(26px, 4.4vh, 56px);
+  right: clamp(20px, 3vw, 48px);
+  z-index: 20;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-shadow: 0 1px 14px rgba(14, 11, 9, .85);
+  transition: opacity .35s ease;
+}
+.menu-side::before {
+  content: '';
+  position: absolute;
+  inset: -90px -80px -70px -130px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 72% 38%, rgba(14, 11, 9, .74), rgba(14, 11, 9, 0) 70%);
+}
+#menu-root.leaving .menu-side { opacity: 0; }
+.menu-purse {
+  margin: 0 10px 6px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.menu-purse strong { font-size: clamp(24px, min(1.9vw, 3.4vh), 36px); font-weight: 700; letter-spacing: -.02em; }
+.menu-purse span { font-size: 14px; color: rgba(255, 255, 255, .78); }
+.menu-light { display: flex; }
+.menu-side button {
+  appearance: none;
+  position: relative;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, .78);
+  font: 500 clamp(15px, min(1.02vw, 1.9vh), 18px)/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color .16s ease;
+}
+.menu-side button:hover { color: #fff; }
+.menu-side button:focus-visible { outline: 2px solid #ffb02e; outline-offset: -2px; border-radius: 6px; }
+.menu-light [aria-checked='true'] { color: #ffb02e; font-weight: 700; }
+.menu-light [aria-checked='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 7px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #ffb02e;
+}
+
 /* ---- Phone portrait: character clear above, floating controls on bottom gradient ---- */
 @media (max-width: 780px) and (orientation: portrait) {
   .menu-scrim {
@@ -523,6 +581,9 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
     bottom: auto;
   }
   .menu-turn span { display: none; }
+  .menu-side { top: max(112px, calc(env(safe-area-inset-top) + 100px)); right: 6px; }
+  .menu-purse span { display: none; }
+  .menu-light { flex-direction: column; align-items: flex-end; }
 }
 
 /* ---- Compact landscape phones ---- */
@@ -549,6 +610,8 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, 
   .menu-sil { width: 38px; height: 38px; }
   #menu-play { height: 44px; min-width: 140px; font-size: 16px; }
   #menu-random { width: 44px; height: 44px; }
+  .menu-side { top: 10px; right: 10px; }
+  .menu-purse { margin-bottom: 0; }
   .menu-turn { bottom: 14px; right: 16px; }
   .menu-turn span { display: none; }
 }

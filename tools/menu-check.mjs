@@ -95,6 +95,19 @@ await run(async page => {
 
   await page.screenshot({path: 'captures/menu-hero.png'})
 
+  // Purse, light and settings stand together at the top right, and the settings open over the start screen.
+  const side = await page.evaluate(() => ({
+    purse: document.querySelector('.menu-purse strong')?.textContent,
+    lights: [...document.querySelectorAll('.menu-light button')].map(b => `${b.textContent}:${b.getAttribute('aria-checked')}`).join(' '),
+  }))
+  assert.match(side.purse ?? '', /^\u20b9\d+$/, 'Purse missing on the start screen')
+  assert.equal(side.lights, 'Sunny:false Evening:true Rain:false', 'Light choice wrong')
+  await page.locator('.menu-settings').click()
+  assert.equal(await page.locator('#settings').isVisible(), true, 'Settings did not open from the start screen')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#settings').isVisible(), false, 'Esc did not close the settings')
+  assert.equal((await read(page)).features.menu.mode, 'menu', 'Settings must not start the game')
+
   // 3. Customize live in 3D: Body (Meera headscarf) -> Skin -> Scarf colours (no cap!) -> Portrait shot.
   await page.locator('[data-cat="body"]').click()
   await page.locator('[data-opt="body-5"]').click()

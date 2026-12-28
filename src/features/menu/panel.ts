@@ -4,7 +4,14 @@ import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, MAX_NAME_LENGTH,
   SCARF_COLORS, SKIN_TONES, TOP_COLORS, TOP_STYLES, hasHeadscarf, type Avatar,
 } from '../../core/avatar'
+import {playerPurse} from '../hotel/purse'
 import {MENU_STYLE} from './style'
+
+const LIGHTS = [
+  {id: 'sunny', label: 'Sunny', query: 'time=sunny'},
+  {id: 'evening', label: 'Evening', query: 'time=evening'},
+  {id: 'rain', label: 'Rain', query: 'time=overcast&rain=1'},
+] as const
 
 export type Category = 'body' | 'skin' | 'hair' | 'top' | 'bottom' | 'helmet'
 
@@ -208,7 +215,42 @@ export function createPanel(hooks: PanelHooks) {
   turnRight.addEventListener('click', () => hooks.onTurn(.65))
   turnBar.append(turnLabel, turnLeft, turnRight)
 
-  root.append(scrim, stage, turnBar)
+  // ---- Top right: the purse, the light and the settings in one place.
+  const side = document.createElement('div')
+  side.className = 'menu-side'
+  const purse = document.createElement('p')
+  purse.className = 'menu-purse'
+  purse.innerHTML = `<strong>\u20b9${playerPurse().balance}</strong><span>in your purse</span>`
+  const light = document.createElement('div')
+  light.className = 'menu-light'
+  light.setAttribute('role', 'radiogroup')
+  light.setAttribute('aria-label', 'Light')
+  const query = new URLSearchParams(location.search)
+  const now = query.get('rain') === '1' ? 'rain' : query.get('time') === 'evening' ? 'evening' : 'sunny'
+  for (const choice of LIGHTS) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = choice.label
+    b.setAttribute('role', 'radio')
+    b.setAttribute('aria-checked', String(choice.id === now))
+    // The light is built into the street, so another light loads the street again.
+    b.addEventListener('click', () => {
+      if (choice.id === now) return
+      const next = new URLSearchParams(location.search)
+      next.delete('rain')
+      for (const [key, value] of new URLSearchParams(choice.query)) next.set(key, value)
+      location.search = next.toString()
+    })
+    light.append(b)
+  }
+  const settings = document.createElement('button')
+  settings.type = 'button'
+  settings.className = 'menu-settings'
+  settings.textContent = 'Settings and sound'
+  settings.addEventListener('click', () => document.getElementById('settings-btn')?.click())
+  side.append(purse, light, settings)
+
+  root.append(scrim, stage, side, turnBar)
   document.body.append(drag, root)
 
   let activeCategory: Category = 'body'

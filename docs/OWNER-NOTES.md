@@ -133,3 +133,27 @@ note: if the rendering is compromising or quality is low because of my low gpu o
 ```
 
 What that means here: the game itself is drawn live on the player's computer, so Colab cannot speed it up. It can do heavy work once, ahead of time: baked light and shade, textures, Blender models, voices.
+
+## Twelfth message, 28 December 2026 (night), after listening to the new vehicle sounds
+
+```text
+sounds is good.  continue with some of the things in queue, dont drift and remaining can do tomorrow, do the things that need to make it live now remaining can do on tomorrow, the loading screen, dashboard and quality game. that doesnt mean we reach the quality the queue should be done the goal should be achieved, ok?
+```
+
+Before it, the same night, while the lanes were being set up:
+
+```text
+bro dont do everything alsone you read owners notes right? and also use astra, neon, sol, sonnet, everyone for a faster and better workfow, dont rush do like owners note says.
+```
+
+```text
+dont drift or russh because i said do everything calculated like you are soving a heavy mathematial problem and do read owners note and act like that
+```
+
+## Thirteenth message, 28 December 2026, 23:36: go live tonight
+
+```text
+in half hour and stop iam going to close my pc so before need to live and dont rush the things can possibly do that time use all agents like you work. and remaining queue and updation tomorrow
+```
+
+This is the owner's yes for putting the game live that night. He signed in to Cloudflare himself at 23:39.

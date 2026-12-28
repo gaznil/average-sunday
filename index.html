@@ -4,98 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Average Sunday · Caltex</title>
+<meta name="description" content="Walk, ride and drink tea at the Caltex junction in Kannur, Kerala. A game in your browser, nothing to install.">
 <link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;background:#090807;color:#fff;font:14px system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh;touch-action:none}
-  .osm{position:fixed;bottom:6px;right:8px;z-index:5;background:#14110e88;color:#ffffff99;padding:3px 8px;border-radius:8px;font-size:11px;text-decoration:none}
-  .osm:hover{color:#fff}
+  .osm{position:fixed;bottom:6px;right:8px;z-index:5;background:#14110e88;color:#ffffff99;padding:3px 8px;border-radius:8px;font-size:11px}
+  .osm a{color:inherit;text-decoration:none}
+  .osm a:hover{color:#fff}
 
-  /* Cinematic loading title sequence: black, monumental Sunday behind slow diagonal evening light bars, real progress line, dry Kerala humour. */
-  #intro{
-    position:fixed;inset:0;z-index:40;display:grid;place-items:center;
-    background:#080706;overflow:hidden;
-    transition:opacity .88s cubic-bezier(.22,1,.36,1),visibility .88s;
-  }
-  #intro[hidden]{display:none}
-  .intro-off #intro{display:none}
-
-  /* Slow diagonal evening sunlight bars sweeping across the wordmark */
-  .intro-rays{
-    position:absolute;inset:-35%;pointer-events:none;
-    transform:rotate(-24deg);
-    transition:transform 1.05s cubic-bezier(.22,1,.36,1),opacity .88s cubic-bezier(.22,1,.36,1),filter .88s ease;
-  }
-  .intro-ray{
-    position:absolute;top:0;bottom:0;
-    background:linear-gradient(90deg,transparent 0%,rgba(255,176,46,.04) 22%,rgba(255,188,78,.19) 50%,rgba(255,176,46,.04) 78%,transparent 100%);
-    animation:rayDrift 11s ease-in-out infinite alternate;
-  }
-  .intro-ray.r1{left:14%;width:18%;animation-duration:12.5s;animation-delay:-2s}
-  .intro-ray.r2{left:36%;width:11%;opacity:.85;animation-duration:9.5s;animation-delay:-5s;
-    background:linear-gradient(90deg,transparent 0%,rgba(255,212,138,.06) 24%,rgba(255,218,154,.24) 50%,rgba(255,212,138,.06) 76%,transparent 100%)}
-  .intro-ray.r3{left:54%;width:22%;opacity:.72;animation-duration:14s;animation-delay:-7s}
-  .intro-ray.r4{left:78%;width:12%;opacity:.55;animation-duration:10.5s;animation-delay:-1s}
-
-  /* Soft golden light veil that blooms open into the evening junction */
-  .intro-veil{
-    position:absolute;inset:0;pointer-events:none;opacity:0;
-    background:radial-gradient(ellipse 85% 75% at 54% 48%,rgba(255,198,108,.48) 0%,rgba(255,176,46,.16) 45%,rgba(8,7,6,0) 78%);
-    transition:opacity .75s cubic-bezier(.22,1,.36,1);
-  }
-
-  /* Monumental Sunday drawn behind the light bars */
-  .intro-word{
-    position:relative;z-index:1;margin:0;user-select:none;pointer-events:none;
-    font:800 clamp(76px,19.5vw,280px)/.88 system-ui,-apple-system,'Segoe UI',sans-serif;
-    letter-spacing:-.048em;color:rgba(255,244,228,.16);
-    text-shadow:0 0 80px rgba(255,176,46,.12);
-    transform:translateY(-4vh);
-    animation:wordBreathe 6.5s ease-in-out infinite alternate;
-    transition:transform .95s cubic-bezier(.22,1,.36,1),opacity .75s ease;
-  }
-  .intro-word::after{
-    content:"Sunday";position:absolute;inset:0;
-    color:transparent;
-    background:linear-gradient(114deg,transparent 24%,rgba(255,222,164,.52) 48%,rgba(255,176,46,.30) 56%,transparent 76%);
-    background-size:240% 100%;
-    -webkit-background-clip:text;background-clip:text;
-    animation:wordSheen 7.5s ease-in-out infinite alternate;
-  }
-
-  /* Bottom dock: real progress line + dry Kerala humour line */
-  .intro-dock{
-    position:fixed;left:50%;bottom:clamp(34px,7vh,76px);z-index:3;
-    transform:translateX(-50%);
-    width:min(420px,82vw);
-    display:flex;flex-direction:column;align-items:center;gap:14px;
-    transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1);
-  }
-  .intro-kicker{
-    margin:0;font:600 11px/1 system-ui,-apple-system,sans-serif;
-    letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.38);
-  }
-  .intro-track{
-    width:100%;height:2px;border-radius:2px;background:rgba(255,255,255,.13);overflow:hidden;position:relative;
-  }
-  #intro-fill{
-    position:absolute;inset:0;border-radius:2px;
-    background:linear-gradient(90deg,#d98216 0%,#ffb02e 65%,#ffd68a 100%);
-    box-shadow:0 0 12px rgba(255,176,46,.65);
-    transform-origin:left center;transform:scaleX(.08);
-    transition:transform .42s cubic-bezier(.22,1,.36,1);
-  }
-  #intro-line{
-    margin:0;min-height:20px;text-align:center;
-    font:400 clamp(13px,1.05vw,15px)/1.35 system-ui,-apple-system,sans-serif;
-    letter-spacing:.01em;color:rgba(255,255,255,.68);
-    transition:opacity .32s ease;
-  }
+  /* Loading: a painted Sunday evening at Caltex. The title stands exactly where the start screen has it,
+     so the picture melts into the living street and the title stays. */
+  #intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:linear-gradient(160deg,#0b1517 0%,#14211f 48%,#2a2015 100%);transition:opacity .88s cubic-bezier(.22,1,.36,1),visibility .88s}
+  #intro[hidden],.intro-off #intro{display:none}
+  .intro-art{position:absolute;inset:0;transform-origin:100% 60%;animation:introDrift 26s ease-out both}
+  .intro-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:100% 60%}
+  .intro-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,12,12,.8) 0%,rgba(9,12,12,.44) 34%,rgba(9,12,12,0) 60%),linear-gradient(0deg,rgba(9,12,12,.86) 0%,rgba(9,12,12,0) 34%)}
+  .intro-title{position:absolute;margin:0;left:clamp(24px,3.6vw,72px);top:calc(clamp(26px,4.4vh,56px) + clamp(6px,1vh,12px) + clamp(11px,.75vw,14px));
+    font:800 clamp(38px,min(4.38vw,7.8vh),84px)/.93 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:-.038em;color:#fff}
+  .intro-title span{display:block}
+  .intro-title span:first-child{font-weight:200;color:rgba(255,255,255,.86)}
+  .intro-ml{position:absolute;margin:0;left:clamp(24px,3.6vw,72px);top:calc(clamp(26px,4.4vh,56px) + clamp(38px,min(4.38vw,7.8vh),84px)*1.86 + 54px);font:400 clamp(17px,1.35vw,24px)/1.4 'Nirmala UI','Noto Sans Malayalam','Manjari',system-ui,sans-serif;color:#ffd79a}
+  .intro-dock{--p:.08;position:absolute;left:clamp(24px,3.6vw,72px);right:clamp(24px,3.6vw,72px);bottom:max(clamp(26px,5vh,58px),env(safe-area-inset-bottom));transition:opacity .4s ease}
+  #intro-line{margin:0 0 34px;min-height:22px;font:400 clamp(15px,1.15vw,19px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.86);transition:opacity .32s ease}
   #intro-line.swap{opacity:0}
-  .intro-skip{
-    margin-top:2px;font:500 11px/1 system-ui,-apple-system,sans-serif;
-    letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.28);
+  .intro-track{position:relative;height:2px;border-radius:2px;background:rgba(255,255,255,.2)}
+  #intro-fill{position:absolute;inset:0;border-radius:2px;background:#ffb02e;transform-origin:left;transform:scaleX(var(--p));transition:transform .9s cubic-bezier(.22,1,.36,1)}
+  .intro-auto{position:absolute;bottom:1px;left:calc(var(--p)*(100% - 46px));width:46px;height:34px;transition:left .9s cubic-bezier(.22,1,.36,1)}
+  .intro-auto g{animation:introBump .34s ease-in-out infinite alternate}
+  @keyframes introDrift{from{transform:scale(1.07)}}
+  @keyframes introBump{to{transform:translateY(-.7px)}}
+  #intro.intro-open{opacity:0;visibility:hidden;pointer-events:none}
+  #intro.intro-open .intro-dock,#intro.intro-open .intro-ml{opacity:0}
+  @media (max-width:780px) and (orientation:portrait){
+    .intro-title{left:18px;top:calc(max(18px,env(safe-area-inset-top)) + 17px);font-size:clamp(34px,9.2vw,46px)}
+    .intro-title span{display:inline}
+    .intro-ml{left:18px;top:calc(max(18px,env(safe-area-inset-top)) + 70px)}
+    .intro-dock{left:18px;right:18px}
+    .intro-shade{background:linear-gradient(180deg,rgba(9,12,12,.66) 0%,rgba(9,12,12,0) 30%),linear-gradient(0deg,rgba(9,12,12,.86) 0%,rgba(9,12,12,0) 32%)}
   }
+  @media (max-height:540px){.intro-title{top:14px;left:20px;font-size:clamp(26px,6.4vh,36px)}.intro-title span{display:inline}.intro-ml{left:20px;top:56px}}
+  @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}}
 
   /* Error readout used by main.ts; stays hidden unless an error is written */
   output{
@@ -104,31 +53,6 @@
     max-width:86vw;text-align:center;pointer-events:none;
   }
   output:empty{display:none}
-
-  /* Opening transition: the light bars expand and dissolve smoothly into the evening junction behind */
-  #intro.intro-open{opacity:0;visibility:hidden;pointer-events:none}
-  #intro.intro-open .intro-rays{transform:rotate(-24deg) scaleX(2.4) translateX(4%);opacity:0;filter:blur(10px)}
-  #intro.intro-open .intro-veil{opacity:1}
-  #intro.intro-open .intro-word{transform:translateY(-4vh) scale(1.07);opacity:0}
-  #intro.intro-open .intro-dock{opacity:0;transform:translateX(-50%) translateY(10px)}
-
-  @keyframes rayDrift{
-    0%{transform:translateX(-7vw) scaleX(.92)}
-    100%{transform:translateX(8vw) scaleX(1.14)}
-  }
-  @keyframes wordBreathe{
-    0%{letter-spacing:-.05em}
-    100%{letter-spacing:-.038em}
-  }
-  @keyframes wordSheen{
-    0%{background-position:12% 0}
-    100%{background-position:88% 0}
-  }
-  @media (prefers-reduced-motion:reduce){
-    #intro,.intro-rays,.intro-ray,.intro-veil,.intro-word,.intro-word::after,.intro-dock,#intro-fill,#intro-line{
-      animation:none!important;transition:none!important;
-    }
-  }
 </style>
 <script>
   (() => {
@@ -157,8 +81,7 @@
       const next = Math.max(progress, Math.min(1, Number(p) || 0));
       if (next === progress) return;
       progress = next;
-      const fill = document.getElementById('intro-fill');
-      if (fill) fill.style.transform = `scaleX(${progress.toFixed(4)})`;
+      document.querySelector('.intro-dock')?.style.setProperty('--p', progress.toFixed(4));
     };
     window.__INTRO_PROGRESS__ = setProgress;
 
@@ -177,8 +100,7 @@
     };
     document.addEventListener('DOMContentLoaded', () => {
       showLine(LINES[lineIdx], false);
-      const fill = document.getElementById('intro-fill');
-      if (fill) fill.style.transform = `scaleX(${progress.toFixed(4)})`;
+      document.querySelector('.intro-dock')?.style.setProperty('--p', progress.toFixed(4));
     }, {once: true});
 
     const tick = now => {
@@ -218,23 +140,30 @@
 <body>
 <canvas></canvas>
 <div id="intro" role="status" aria-live="polite">
-  <h1 class="intro-word" aria-label="Average Sunday">Sunday</h1>
-  <div class="intro-rays" aria-hidden="true">
-    <span class="intro-ray r1"></span>
-    <span class="intro-ray r2"></span>
-    <span class="intro-ray r3"></span>
-    <span class="intro-ray r4"></span>
-  </div>
-  <div class="intro-veil" aria-hidden="true"></div>
+  <picture class="intro-art">
+    <source media="(orientation:portrait)" srcset="/assets/menu/evening-tall.webp">
+    <img src="/assets/menu/evening-wide.webp" alt="" fetchpriority="high">
+  </picture>
+  <div class="intro-shade" aria-hidden="true"></div>
+  <h1 class="intro-title"><span>Average</span> <span>Sunday</span></h1>
+  <p class="intro-ml" lang="ml">ഒരു സാധാരണ ഞായറാഴ്ച</p>
   <div class="intro-dock">
-    <p class="intro-kicker">Average Sunday · Kannur</p>
-    <div class="intro-track" aria-hidden="true"><div id="intro-fill"></div></div>
     <p id="intro-line">Convincing the bus to stop at the bus stop</p>
-    <span class="intro-skip">Press any key to skip</span>
+    <div class="intro-track" aria-hidden="true">
+      <div id="intro-fill"></div>
+      <svg class="intro-auto" viewBox="0 0 46 34"><g>
+        <path d="M5 11Q5 4 13 4h14q5 0 8 5l4 9H5Z" fill="#4d463a"/>
+        <path d="M5 14h11v13H7q-3 0-3-4Z" fill="#4d463a"/><path d="M4 18h12v8H7q-3 0-3-4Z" fill="#ffb02e"/>
+        <path d="M31 9l7 12 4 3q1 4-2 4h-9Z" fill="#ffb02e"/><path d="M29 9h2l6 11h-8Z" fill="#9fb9b8"/>
+        <path d="M14 25h19v3H14Z" fill="#4d463a"/><circle cx="21.500" cy="12" r="2.700" fill="#7a4a2c"/><path d="M18 25v-6q0-4 4-4 3 0 4 4l4 1v2h-6v3Z" fill="#c7a35c"/>
+        <circle cx="42" cy="23" r="1.300" fill="#fff3cf"/></g>
+        <circle cx="11" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/><circle cx="37" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/>
+      </svg>
+    </div>
   </div>
 </div>
 <output></output>
-<a class="osm" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+<div class="osm"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></div>
 <script type="module" src="/src/core/main.ts"></script>
 </body>
 </html>

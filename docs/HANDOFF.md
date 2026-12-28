@@ -1,21 +1,23 @@
 # Handoff: start here
 
-## Live: who is building what (28 December 2026, 23:20)
-The owner's order tonight: do not do everything alone, use Astra, Sol, Sonnet, Neon; do not rush or drift; work like his notes say (references, rough, zoom in, compare, second opinion). One folder and own files per lane. Prompts: `.worktrees/lanes/p30.txt` and on.
+## Live state (28 December 2026, midnight): start here tomorrow
+**The game:** LIVEURL. The owner's yes: [OWNER-NOTES.md](OWNER-NOTES.md), thirteenth message. A later version needs `npx vite build`, the checks, then `npx wrangler deploy` with the owner's yes.
 
-| Lane | Who | Branch, folder | Job |
-| --- | --- | --- | --- |
-| speed | Astra | `n-speed`, `core` | small map off centre (`map-view-check`), first vehicle after loading sometimes stutters (`take-check`), 52 frames a second on High |
-| exact places 1 | Sol | `n-exact`, `astra` | pink row with Milma in its ground floor ([brief 23](briefs/23-exact-places.md), part 1; `p33.txt`) |
-| exact places 2 | Sonnet | `n-northwest`, `boards` | AKG statue, its wall, the column in scaffolding |
-| cloth | Sonnet | `n-cloth`, `cloth` | mundus simulated in Blender |
-| vehicles | Sol, starts when the photos are in `refs/photos/vehicles` (Haiku collects them) | `n-cars`, `sol` | auto, three cars, two buses, carrier, two-wheelers, each from photos (`p31.txt`) |
-| light | Claude | `n-light`, `look` | pictures looked at: clearly better below roofs and the big tree, little change in the open. Costs about 1.1 ms in the main pass (one run, computer busy). Joins only after the speed lane has made room, then the full bake |
+**New tonight, all on `realism-1`:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted loading picture with a small auto driving along the progress line (`index.html`, `public/assets/menu`, look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
-**Joined on `realism-1` tonight:** plants (banana and palm, near and far from one builder), oil drips at the pumps, tea shop test, vehicle sounds and horns per kind (all sound checks pass; **the owner has not listened yet**: `vehicle-sounds.mp3` was sent to him, not in git). The game has no motorbike or KSRTC vehicle yet, their sounds are ready.
+**Work begun, saved and pushed, not joined. Nobody is running. Go on in this order:**
+| Lane | Branch, folder | State and next step |
+| --- | --- | --- |
+| speed | `n-speed`, `core` | vehicles outside the picture skipped, hidden riders not drawn, first pictures prepared behind the loading screen. Not proven: measure old against new on a quiet computer. The small map is 184.77 px off centre (`map-view-check`), the first vehicle sometimes stutters (`take-check`). Codex conversation id kept: `go.ps1 speed core gpt-6.3-astra medium p30.txt` goes on with it |
+| exact places 1 | `n-exact`, `astra` | pink row with Milma ([brief 23](briefs/23-exact-places.md), part 1). Over two triangle limits. Goes on the same way: `go.ps1 exact astra gpt-6.2-sol medium p33.txt` |
+| exact places 2 | `n-northwest`, `boards` | AKG statue, wall, scaffolded column built, **never seen in the game**. 15,349 triangles, over the street limit (320,683 of 302,000): the speed lane must make room first. Look from reference frames 098, 101, 091 |
+| cloth | `n-cloth`, `cloth` | standing mundus look real in Blender, seated ones bunch at the hips, not seen in the game. Next: `node tools/cloth/drape.mjs captures/cloth sitLong` with `BLENDER` set, over 3 minutes |
+| vehicles | `n-cars`, `sol` | not started. 47 photos with licences in `refs/photos/vehicles` (`found.json`), not looked at yet; no Piaggio Ape, no Omni or Eeco. Prompt `p31.txt` |
+| light | `n-light`, `look` | good below roofs and the big tree, costs about 1.1 ms. Joins after the speed lane, then the full bake |
 
-Neon cannot read the recording (its allowed commands are too few, left that way on purpose): it judges at the end, from pictures.
-Checks after the restart: online, touch and menu pass. `hotel-check keyboard` failed only because it still expected captions.
+**Still missing for the entrance ([brief 22](briefs/22-entrance.md)):** the picture is one layer with a slow drift, not three; the signpost menu; the start in the same viewpoint as the picture; a judge who did not build it.
+**Voice chat is off** on the live site: it needs a TURN key from Cloudflare (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`), which only the owner can make.
+**Not checked:** a real phone, voices by a Kannur speaker, a full room over the real internet.
 
 ## First now (28 December 2026, evening): the owner's eighth message
 His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before the "Next, in order" list below. Tick them here as they are done.
@@ -27,7 +29,7 @@ His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before t
 - [x] Lines rewritten (`characters.ts`, `dialogue.ts`, `hotel/talk.ts`) and recorded; the tea shop has voices too. New recordings: `node tools/voices/list.mjs > lines.json`, then `speak.py`. **Nobody who speaks Kannur Malayalam has listened yet: the owner should.**
 
 ### Queued by the owner's ninth message (28 December, evening), after the tasks above
-- [ ] **Vehicle sounds:** engines and all horns are not good. Study real recordings of each kind (auto, scooter, car, town bus, KSRTC, lorry), then replace; `src/audio/`, `public/assets/sound`, `tools/fetch_sounds.py`.
+- [x] **Vehicle sounds** (approved by the owner, 28 December, night): engines and all horns were not good. Study real recordings of each kind (auto, scooter, car, town bus, KSRTC, lorry), then replace; `src/audio/`, `public/assets/sound`, `tools/fetch_sounds.py`.
 - [ ] **Different vehicles, each built properly:** real models seen in Kannur, each from its own photos (openly licensed ones in the repo, others only to look at). Rough version, zoom in, compare, fix, look again. `src/world/traffic/index.ts`. Goes together with "clear coat, rounder cars" below.
 - [ ] **Water on the road looks fake**, and single trees: he notices small things.
 - [ ] **All places exact (tenth message):** go through his own screen recordings picture by picture, Milma first, then every shop and building; list each with name, position and a cut-out picture. Where the recording is not clear, find the place's pin or map code and look at it in the browser. One agent only finds and lists places, another builds. The owner confirmed (28 December): open Google Maps in the browser, take screenshots to look at and to understand how the real place is, then build our own from that. Their pictures, textures and map data do not go into the game or this public repo; positions come from OpenStreetMap. The real Caltex Milma booth is a deep shop under a wide sky blue and white board with a milk wave, blue crates and gas cylinders in front.

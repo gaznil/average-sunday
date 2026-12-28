@@ -1,5 +1,6 @@
 import { Box3, Group, Mesh, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
+import { closestPoint, insideRing } from "../map/parse.ts";
 import { addCornerShop } from "../street/cornerBuilding.ts";
 import { Batch, matrix, random } from "../street/kit.ts";
 import { building } from "../street/placements.ts";
@@ -256,6 +257,51 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     if (existing.size) wallBaySigns.set(wall, existing);
   }
 
+  // Precompute 2D outer bounds for fast neighbour proximity checks (< 1.2 m) on non-road side walls.
+  const shellBounds = shells.map((shell) => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of shell.rings[0]) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    return { minX, maxX, minZ, maxZ };
+  });
+
+  function hasCloseNeighbour(shell: Shell, wall: Wall): boolean {
+    const nx = wall.outwardNormal.x, nz = wall.outwardNormal.z;
+    const minX = Math.min(wall.a.x, wall.b.x) - 1.25;
+    const maxX = Math.max(wall.a.x, wall.b.x) + 1.25;
+    const minZ = Math.min(wall.a.z, wall.b.z) - 1.25;
+    const maxZ = Math.max(wall.a.z, wall.b.z) + 1.25;
+
+    const sampleBlocked = (t: number): boolean => {
+      const px = wall.a.x + (wall.b.x - wall.a.x) * t;
+      const pz = wall.a.z + (wall.b.z - wall.a.z) * t;
+      const p = { x: px, z: pz };
+      const probeNear = { x: px + nx * 0.35, z: pz + nz * 0.35 };
+      const probeFar = { x: px + nx * 1.05, z: pz + nz * 1.05 };
+      for (let s = 0; s < shells.length; s++) {
+        const other = shells[s];
+        if (other.buildingId === shell.buildingId) continue;
+        const b = shellBounds[s];
+        if (b.maxX < minX || b.minX > maxX || b.maxZ < minZ || b.minZ > maxZ) continue;
+        const ring = other.rings[0];
+        if (insideRing(probeNear, ring) || insideRing(probeFar, ring)) return true;
+        for (let i = 0; i < ring.length; i++) {
+          const near = closestPoint(p, ring[i], ring[(i + 1) % ring.length]);
+          const dx = near.x - px, dz = near.z - pz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 1.2 && dx * nx + dz * nz > Math.max(0.02, dist * 0.25)) return true;
+        }
+      }
+      return false;
+    };
+
+    return sampleBlocked(0.5) || (sampleBlocked(0.25) && sampleBlocked(0.75));
+  }
+
   // Build every shell's facades and roofs.
   for (const meta of metas) {
     const {
@@ -274,7 +320,11 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const signs: { art: number; point?: { x: number; z: number } }[] = pfInv
         ? [...real, ...pfInv.map(art => ({ art }))]
         : real;
-      if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas)) continue;
+      const within130 = exterior && distance <= 130;
+      const needsNeighbourCheck = within130 && !wall.facesRoad && signs.length === 0
+        && Math.hypot(wall.b.x - wall.a.x, wall.b.z - wall.a.z) > 2.5;
+      const closeNeighbour = needsNeighbourCheck ? hasCloseNeighbour(shell, wall) : false;
+      if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
       const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
       dressWall(batch, wall, {
         backdrop: walkIns.get(shell.buildingId) === index ? backdrop : undefined,
@@ -291,6 +341,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
         near45: near45 && exterior,
         near60: near60 && exterior,
         within100,
+        within130,
+        closeNeighbour,
         scheme,
       }, rand);
     }

@@ -6,7 +6,7 @@ import type { GeometryBatch } from "./geometry.ts";
 import type { Finish } from "./facades.ts";
 import { interiorFor } from "./interiorArt.ts";
 import { SHOP_NAMES } from "./names.ts";
-import { hashSeed, weatheredPlaster } from "./paints.ts";
+import { dressSideWall, hashSeed, seededRand, weatheredPlaster, windowPaneTint } from "./paints.ts";
 import type { Weathering } from "./paints.ts";
 import { CINEMA } from "./placeArt.ts";
 import type { PlaceArt } from "./placeArt.ts";
@@ -39,6 +39,7 @@ type Atlas = ReturnType<typeof makeSignAtlas>;
 type Front = ReturnType<typeof facade>;
 
 function awning(front: Front, a: number, b: number, y: number, depth: number, colour: Point3, striped = false) {
+  if (b - a < 0.25 || depth < 0.15) return;
   const strips = striped ? Math.min(4, Math.max(2, Math.round((b - a) / 0.55))) : 1;
   const edge = y - depth * 0.29;
   for (let i = 0; i < strips; i++) {
@@ -53,21 +54,60 @@ function awning(front: Front, a: number, b: number, y: number, depth: number, co
   }
 }
 
+const OPENING_CURTAINS: readonly Point3[] = [
+  [0.92, 0.84, 0.66],
+  [0.84, 0.50, 0.36],
+  [0.88, 0.76, 0.46],
+  [0.72, 0.82, 0.74],
+];
+
 function opening(front: Front, a: number, b: number, y: number, top: number, tone: Tint, panels: number, transom = false, z = 0.014) {
   if (b - a < 0.35 || top - y < 0.30) return;
   const { face, part } = front;
-  face("metalDark", a - 0.035, b + 0.035, y - 0.035, top + 0.035, z - 0.008, 0.57);
-  face("glass", a, b, y, top, z, (_x, h) =>
-    typeof tone === "number" ? tone * (h < y + 0.05 ? 0.60 : 1.22) : scaleTint(tone, h < y + 0.05 ? 0.60 : 1.25));
-  for (let i = 1; i < panels; i++) {
-    const x = a + (b - a) * i / panels;
-    face("metalDark", x - 0.022, x + 0.022, y, top, z + 0.010, 1.25);
+  const winSeed = hashSeed(Math.round(a * 100), Math.round(y * 100), Math.round((b - a) * 100));
+  const upper = y >= 2.2;
+  const warm = upper && (winSeed % 4 === 0);
+
+  // Visible light frame behind the glass panes forms the outer border and vertical mullions.
+  face("wallWhite", a - 0.045, b + 0.045, y - 0.045, top + 0.045, z - 0.006, [0.84, 0.86, 0.88]);
+
+  const paneCount = Math.max(1, panels);
+  const gap = paneCount > 1 ? Math.min(0.042, (b - a) * 0.06) : 0;
+  const paneW = (b - a - gap * (paneCount - 1)) / paneCount;
+  const blueGlass = typeof tone !== "number" && tone[2] > tone[0] * 1.7;
+  const warmTone = typeof tone !== "number" && tone[0] > tone[2] * 1.2;
+
+  for (let i = 0; i < paneCount; i++) {
+    const pa = a + i * (paneW + gap);
+    const pb = pa + paneW;
+    const pRand = seededRand(winSeed, i, 157);
+    let paneTint: Point3;
+    if (warm) {
+      paneTint = windowPaneTint(winSeed, i, true);
+    } else if (blueGlass) {
+      paneTint = [pRand(0.60, 0.78), pRand(0.88, 1.06), pRand(1.16, 1.38)];
+    } else if (warmTone && typeof tone !== "number") {
+      const k = pRand(0.86, 1.06);
+      paneTint = [Math.min(1.25, tone[0] * 0.80 * k), Math.min(1.06, tone[1] * 0.88 * k), Math.min(0.88, tone[2] * 0.94 * k)];
+    } else {
+      paneTint = windowPaneTint(winSeed, i, false);
+    }
+    face("window", pa, pb, y, top, z, paneTint);
   }
-  if (transom) face("metalDark", a, b, top - 0.34, top - 0.295, z + 0.012, 1.19);
+
+  if (warm && b - a > 0.45) {
+    const cw = (b - a) * (0.28 + (winSeed % 3) * 0.05);
+    const onLeft = (winSeed & 1) === 0;
+    face("wallWhite", onLeft ? a : b - cw, onLeft ? a + cw : b, y, top, z + 0.004, OPENING_CURTAINS[winSeed % OPENING_CURTAINS.length]);
+  }
+  if (transom && top - y > 0.85) {
+    face("wallWhite", a - 0.03, b + 0.03, top - 0.34, top - 0.295, z + 0.008, [0.80, 0.82, 0.84]);
+  }
   part("concrete", b - a + 0.14, 0.065, 0.18, [(a + b) / 2, y - 0.03, z + 0.04], 0.66, BOX_LEDGE);
 }
 
 function balcony(front: Front, a: number, b: number, y: number, colour: Point3, laundry: boolean) {
+  if (b - a < 0.25) return;
   const { face, part, add } = front;
   const mid = (a + b) / 2, w = b - a;
   part("concrete", w, 0.14, 0.74, [mid, y - 0.05, 0.36], 0.79, BOX_LEDGE);
@@ -99,7 +139,13 @@ function pot(front: Front, x: number, z: number, y = 0) {
 
 /** Use the mapped opening line, and change the massing, materials and shop fittings around it. */
 export function dressPlaceFront(
-  batch: GeometryBatch, wall: Wall, index: number, height: number, signs: Sign[], atlas: Atlas,
+  batch: GeometryBatch,
+  wall: Wall,
+  index: number,
+  height: number,
+  signs: Sign[],
+  atlas: Atlas,
+  side?: { within130: boolean; closeNeighbour: boolean },
 ): boolean {
   const plan = PLACE_FRONTS.get(wall.buildingId);
   if (!plan && wall.buildingId !== CINEMA.osmId) return false;
@@ -166,10 +212,35 @@ export function dressPlaceFront(
   const plaster: Point3 = library ? [0.87, 0.78, 0.57] : paint;
   const accent: Point3 = library ? [0.17, 0.34, 0.32] : trim;
 
-  // Non-road walls on place fronts: clean two-colour weathered wall only, zero extra detail geometry.
+  // Non-road walls on place fronts: cheap side windows within 130 m (width > 2.5 m, no close neighbour).
   const isVisibleGreen = style === "green" && (wall.facesRoad || wall.distanceToRoad < 38);
   if (!wall.facesRoad && signs.length === 0 && !isVisibleGreen) {
     const parapetH = Math.min(0.45, height * 0.12);
+    if (width > 2.5 && side?.within130 && !side.closeNeighbour) {
+      const pfFloors = Math.max(1, Math.round(height / 3.4));
+      const pfStep = (height - parapetH) / pfFloors;
+      const pfLedges: number[] = [];
+      for (let l = 1; l <= pfFloors; l++) pfLedges.push(l * pfStep);
+      dressSideWall(front, {
+        buildingId: wall.buildingId,
+        wallIndex: index,
+        width,
+        height,
+        floors: pfFloors,
+        roofBand: parapetH,
+        surface: "wallWhite",
+        primary: plaster,
+        trim: accent,
+        weather: {
+          base: plaster,
+          age: style === "green" ? 0.76 : 0.52,
+          seed: hashSeed(wall.buildingId, index, 19),
+          ledges: pfLedges,
+          parapetLow: height - parapetH - 0.10,
+        },
+      });
+      return true;
+    }
     face("wallWhite", 0, width, 0, height - parapetH, 0, (_x, y) => scaleTint(plaster, y < 0.4 ? 0.72 : 0.95));
     face("wallWhite", 0, width, height - parapetH, height, 0, scaleTint(accent, 0.92));
     return true;

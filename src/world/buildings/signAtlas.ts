@@ -4,6 +4,8 @@ import { random } from "../street/kit.ts";
 import { INTERIOR_TYPES, paintInterior } from "./interiorArt.ts";
 import type { Interior } from "./interiorArt.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
+import { PLACE_ART, paintPlaceArt } from "./placeArt.ts";
+import type { PlaceArt } from "./placeArt.ts";
 
 if (typeof document !== "undefined") {
   const fonts = [
@@ -14,30 +16,75 @@ if (typeof document !== "undefined") {
   await Promise.allSettled(fonts.map(async font => document.fonts.add(await font.load())));
 }
 
-const prefixes = ["Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
-  "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher"];
-const trades = ["Textiles", "Stores", "Hardware", "Bakery", "Optics", "Tailors", "Stationery",
-  "Bookshop", "Provisions", "Footwear", "Cycles", "Florist"];
-export const INVENTED_NAMES = prefixes.flatMap((prefix, i) => trades.map((_, row) => ({
-  name: prefix + " " + trades[(i + row) % trades.length],
-  category: trades[(i + row) % trades.length],
-  malayalam: undefined,
-}))).slice(0, 50);
+const prefixes = [
+  "Rainfern", "West Quay", "Laterite", "Palm Court", "Tideglass", "Forestlane",
+  "Coconut Row", "Monsoon Lane", "Copperleaf", "Riverbend", "Pepper Grove", "Kingfisher",
+  "Redclay", "Bluebay", "Silverfin", "Coralshade",
+  "Banyan", "Cinnamon", "Cardamom", "Nutmeg", "Teakwood", "Cashew",
+  "Pebble", "Driftwood", "Sunbeam", "Breezeway", "Seashell", "Mangrove",
+  "Terracotta", "Lantern", "Hibiscus", "Jasmine",
+  "Jackfruit", "Redfern", "Estuary", "Sandalwood", "Juniper", "Nightjar", "Harbourlight", "Seabreeze",
+];
+const trades: readonly { label: string; category: string; ml: string }[] = [
+  { label: "Textiles", category: "Textiles", ml: "ടെക്സ്റ്റൈൽസ്" },
+  { label: "Provisions", category: "Provisions", ml: "പ്രൊവിഷൻസ്" },
+  { label: "Fruits", category: "Fruit shop", ml: "ഫ്രൂട്ട്സ്" },
+  { label: "Bakery", category: "Bakery", ml: "ബേക്കറി" },
+  { label: "Medicals", category: "Pharmacy", ml: "മെഡിക്കൽസ്" },
+  { label: "Mobiles", category: "Mobiles", ml: "മൊബൈൽസ്" },
+  { label: "Tailors", category: "Tailors", ml: "ടെയിലേഴ്സ്" },
+  { label: "Hardware", category: "Hardware", ml: "ഹാർഡ്‌വെയർ" },
+  { label: "Saloon", category: "Barber", ml: "സലൂൺ" },
+  { label: "Tea Shop", category: "Tea shop", ml: "ടീ ഷോപ്പ്" },
+  { label: "Jewellery", category: "Jewellery", ml: "ജ്വല്ലറി" },
+  { label: "Stores", category: "Stores", ml: "സ്റ്റോഴ്സ്" },
+  { label: "Optics", category: "Optics", ml: "ഒപ്റ്റിക്കൽസ്" },
+  { label: "Footwear", category: "Footwear", ml: "ഫുട്ട്‌വെയർ" },
+  { label: "Bookstall", category: "Bookshop", ml: "ബുക്ക്സ്റ്റാൾ" },
+  { label: "Cycles", category: "Hardware", ml: "സൈക്കിൾസ്" },
+];
+export const INVENTED_NAMES: readonly { name: string; category: string; malayalam?: string }[] = prefixes.flatMap((prefix, i) =>
+  [0, 1, 2, 3].map((row) => {
+    const trade = trades[(i * 3 + row * 4) % trades.length];
+    return {
+      name: `${prefix} ${trade.label}`,
+      category: trade.category,
+      malayalam: trade.ml,
+    };
+  }),
+);
 
 const signs = [...SHOP_NAMES, CORNER_SHOP, ...INVENTED_NAMES];
 export const CORNER_SIGN = SHOP_NAMES.length;
 export const ATLAS_SIZE = 2048;
-const bleed = 4;
+const bleed = 3;
 type Cell = { x: number; y: number; w: number; h: number };
 
 function cell(index: number, columns: number, w: number, h: number, top = 0): Cell {
   return { x: index % columns * w, y: top + Math.floor(index / columns) * h, w, h };
 }
-const interiorCell = (index: number) => cell(index, 3, 520, 328);
-const signCell = (index: number) => index <= CORNER_SIGN
-  ? cell(index, 3, 520, 152, 656)
-  : cell(index - CORNER_SIGN - 1, 10, 200, 64, 1720);
+// 8 interiors in 4 x 2 grid: x = 0..1560, y = 0..656
+const interiorCell = (index: number) => cell(index, 4, 390, 328);
+// Real signs (0..24): 4 x 6 + 1 at 500 x 132 in y = 656..1580.
+// Invented signs: 144 at the bottom and 16 beside the last real sign.
+const signCell = (index: number): Cell => {
+  if (index <= CORNER_SIGN) return cell(index, 4, 500, 132, 656);
+  const k = index - CORNER_SIGN - 1;
+  if (k < 144) return cell(k, 16, 128, 51, 1584);
+  const extra = k - 144;
+  return { x: 776 + (extra % 8) * 146, y: 1456 + Math.floor(extra / 8) * 58, w: 146, h: 58 };
+};
 const paintChips: Cell = { x: 1952, y: 0, w: 96, h: 96 };
+const placeCells: Record<PlaceArt, Cell> = {
+  ferry: { x: 1568, y: 104, w: 148, h: 224 }, sunday: { x: 1720, y: 104, w: 148, h: 224 },
+  rain: { x: 1872, y: 104, w: 148, h: 224 }, cinema: { x: 1568, y: 332, w: 452, h: 122 },
+  terminal: { x: 1568, y: 458, w: 452, h: 90 }, tickets: { x: 1568, y: 552, w: 178, h: 90 },
+  bay1: { x: 1750, y: 552, w: 132, h: 90 }, bay2: { x: 1886, y: 552, w: 132, h: 90 },
+  showroom: { x: 1568, y: 0, w: 192, h: 100 }, library: { x: 1760, y: 0, w: 192, h: 100 },
+  sideAdvert: { x: 508, y: 1448, w: 256, h: 82 },
+  shutterTea: { x: 508, y: 1534, w: 126, h: 44 },
+  shutterCycles: { x: 638, y: 1534, w: 126, h: 44 },
+};
 
 export function signAtlasSlot(u: number, v: number) {
   const x = u * ATLAS_SIZE, y = (1 - v) * ATLAS_SIZE;
@@ -71,6 +118,11 @@ const treatments: readonly Treatment[] = [
   ["#687e53", "#efe1bc", "#394833", "shadow", true],
   ["#87463c", "#f4dfb3", "#b67755", "band", true],
   ["#dcc28a", "#354d47", "#a78655", "rule"],
+  ["#32635d", "#edd8a9", "#4b7770", "shadow"],
+  ["#ad7150", "#f9dfac", "#744434", "rule"],
+  ["#703a37", "#ffedc6", "#4c292b", "shadow"],
+  ["#303e54", "#f5e3ae", "#a97b4b", "rule"],
+  ["#bd9556", "#283e3e", "#8d5f40", "outline", true],
   ["#344e60", "#f1d696", "#202c36", "shadow"],
 ];
 
@@ -83,11 +135,20 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   g.fillRect(0, 0, w, h);
   if (finish === "band") {
     g.fillStyle = accent;
-    g.fillRect(0, h * 0.79, w, h * 0.21);
+    g.fillRect(0, h * 0.78, w, h * 0.22);
+  } else if (finish === "outline") {
+    // Illuminated acrylic look: subtle vertical glow gradient across the board face.
+    const glow = g.createLinearGradient(0, 0, 0, h);
+    glow.addColorStop(0, "#ffffff1a");
+    glow.addColorStop(0.5, "#ffffff00");
+    glow.addColorStop(1, "#00000024");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
   }
-  g.strokeStyle = finish === "rule" ? accent : ink + "75";
-  g.lineWidth = real ? 1.9 : 1;
-  g.strokeRect(8, 8, w - 16, h - 16);
+  const inset = real ? 7 : 4;
+  g.strokeStyle = finish === "rule" ? accent : ink + "85";
+  g.lineWidth = real ? 2.0 : 1.1;
+  g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   const baloo = '750 100px "Baloo Chettan 2", sans-serif';
@@ -96,10 +157,12 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   const write = (label: string, height: number, y: number, font: string, decorated: boolean) => {
     g.font = font;
     const { width, actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = g.measureText(label);
-    const scale = height / (ascent + descent);
-    const textWidth = Math.min(scale * horizontal, (w - 32) / width);
+    const boxH = Math.max(1, ascent + descent);
+    const scale = height / boxH;
+    const padX = real ? 28 : 14;
+    const textWidth = Math.min(scale * horizontal, (w - padX) / Math.max(1, width));
     g.save();
-    g.translate(w / 2 + rand(-0.7, 0.7), y);
+    g.translate(w / 2 + rand(-0.6, 0.6), y);
     g.scale(textWidth, scale);
     const baseline = (ascent - descent) / 2;
     if (decorated && finish === "shadow") {
@@ -120,16 +183,25 @@ function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ra
   const hasCategory = !sign.malayalam && !["Building", "Booth"].includes(sign.category)
     && !sign.category.toLowerCase().split(" ").some(word => words.includes(word));
   if (sign.malayalam) {
-    write(sign.name, 47, 44, condensed ? barlow : baloo, true);
-    write(sign.malayalam, 39, 104, baloo, true);
+    if (real) {
+      write(sign.name, h * 0.33, h * 0.31, condensed ? barlow : baloo, true);
+      write(sign.malayalam, h * 0.27, h * 0.71, baloo, true);
+    } else {
+      write(sign.name, h * 0.36, h * 0.34, condensed ? barlow : baloo, true);
+      write(sign.malayalam, h * 0.28, h * 0.74, baloo, true);
+    }
   } else {
-    const main = real ? (h - 2 * bleed) * 0.59 : h * 0.45;
-    write(sign.name, main, hasCategory ? h * 0.423 : h * 0.49, condensed ? barlow : baloo, true);
-    if (hasCategory) write(sign.category, real ? 16 : 7, h * 0.823, barlow, false);
+    const main = real ? (h - 2 * bleed) * 0.56 : h * 0.44;
+    write(sign.name, main, hasCategory ? h * 0.42 : h * 0.49, condensed ? barlow : baloo, true);
+    if (hasCategory) write(sign.category, real ? 15 : 8, h * 0.82, barlow, false);
   }
-  for (let i = 0; i < (real ? 95 : 22); i++) {
-    g.fillStyle = i % 2 ? "#e8dbc127" : "#392a2020";
-    g.fillRect(rand(10, w - 10), rand(9, h - 9), rand(0.5, 1.8), rand(1, 6));
+  for (let i = 0; i < (real ? 280 : 54); i++) {
+    g.fillStyle = i % 2 ? "#e8dbc134" : "#392a202b";
+    g.fillRect(rand(5, w - 7), rand(5, h - 7), rand(0.5, 2.8), rand(0.3, 3.4));
+  }
+  g.fillStyle = "#3a2f2328";
+  for (let i = 0; i < 12; i++) {
+    g.fillRect(rand(8, w - 8), rand(4, 9), rand(0.8, 2.8), rand(3, h * 0.22));
   }
 }
 
@@ -168,6 +240,13 @@ export function makeSignAtlas() {
         boardArt(g, index, cell, ratio);
         g.restore();
       }
+      for (const kind of PLACE_ART) {
+        const { x, y, w, h } = placeCells[kind];
+        g.save();
+        g.translate(x, y);
+        paintPlaceArt(g, kind, w, h);
+        g.restore();
+      }
       g.fillStyle = "#ffffff";
       g.fillRect(paintChips.x, paintChips.y, paintChips.w, paintChips.h);
       const texture = new CanvasTexture(canvas);
@@ -179,6 +258,9 @@ export function makeSignAtlas() {
     board(index: number, w: number, h: number) {
       proportions.set(index, w / h);
       return putUV(new PlaneGeometry(w, h), signCell(index));
+    },
+    placeArt(kind: PlaceArt, w: number, h: number) {
+      return putUV(new PlaneGeometry(w, h), placeCells[kind]);
     },
     room(kind: Interior, w: number, h: number) {
       return putUV(new PlaneGeometry(w, h), interiorCell(INTERIOR_TYPES.indexOf(kind)));

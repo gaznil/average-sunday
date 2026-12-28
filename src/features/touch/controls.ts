@@ -159,6 +159,12 @@ export function createTouchControls(game: Game) {
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation()
       if (activePointer !== null) return
+      // Opening a modal on contact lets the later synthetic click land inside it.
+      // Hotel actions are single taps. Dispatch once from the click listener below.
+      if (spec.action === 'ride' && document.body.dataset.hotelAction) {
+        lastPointerTime = -1000
+        return
+      }
       activePointer = e.pointerId
       lastPointerTime = performance.now()
       capture(el, e.pointerId)
@@ -331,6 +337,7 @@ export function createTouchControls(game: Game) {
   let lastPhase = ''
   let lastReady = false
   let lastThrough = false
+  let lastHotelAct = ''
 
   function syncMode() {
     touchEnabled = forced === '1' || (forced !== '0' && coarse.matches)
@@ -362,15 +369,17 @@ export function createTouchControls(game: Game) {
     const phase = game.ride.phase
     const ready = !!game.ride.offer?.ready
     const through = game.ride.through > 0.5
+    const hotelAct = phase === 'foot' ? (document.body.dataset.hotelAction ?? '') : ''
 
-    if (phase !== lastPhase || ready !== lastReady) {
+    if (phase !== lastPhase || ready !== lastReady || hotelAct !== lastHotelAct) {
       lastPhase = phase
       lastReady = ready
+      lastHotelAct = hotelAct
       const riding = phase !== 'foot'
-      const rideText = riding ? 'Off' : 'Ride'
+      const rideText = riding ? 'Off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
       rideBtn.labelEl.textContent = rideText
       rideBtn.el.setAttribute('aria-label', rideText)
-      rideBtn.el.classList.toggle('accent', !riding && ready)
+      rideBtn.el.classList.toggle('accent', !riding && (ready || !!hotelAct))
       rideBtn.el.classList.toggle('lit', riding)
       hornBtn.el.classList.toggle('dim', phase !== 'riding')
       talkBtn.el.classList.toggle('dim', riding)

@@ -11,19 +11,20 @@ as close to the exact real place as we can get. Target: playable by the morning 
 **Going live needs the owner's own yes in the morning.** So do merging to `main`, force-push, deleting anything, and paid credits.
 
 ### Done: joined on `realism-1` and pushed
-Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. Last full check after these joins: every check passed, riding 55.8 fps with 99% of frames in time.
+Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. The walk-in tea shop (hotel part 1) is joined too. Last full check, before the tea shop: every check passed; after it: types, offline, hotel, sound, online and play (walk, view, stuck, ride 1) passed again.
+**Speed, measured 28 December 00:40:** riding on High 41 to 43 frames a second (99.8% of frames in time, 270 draw calls, 1.16 million triangles), on Medium 53 (221 draw calls). The 55.8 noted earlier was with Medium, chosen by the game itself. The tea shop costs nothing while riding (41.9 without it). Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
 
 ### Half done: each on its own branch, not joined
 | Job | Branch | Folder in `.worktrees/` | Conversation file | State |
 | --- | --- | --- | --- | --- |
-| Hotel room, part 1 | `n-hotel` | `core` | `hotel.id` | running since 00:10; its work so far is saved on the branch. If `log/hotel.done` is missing and no `codex` program runs, restart it by hand |
-| Online for everything | `n-online` | `sol` | `online.id` | paused in the middle, starts again by itself at 05:01 |
-| Vehicles and the better bus | `n-vehicles` | `look` | `vehicles.id` | paused in the middle, starts again at 05:01 |
-| Famous places and real fronts | `n-places` | `boards` | `places.id` | paused in the middle, starts again at 05:01 with brief 20 as its bar |
+| Hotel, part 2: ordering food | `n-hotel` | `core` | `hotel.id` | part 1 is joined (walk-in tea shop, all checks passed). Part 2 starts by itself at 05:01, text in `p13.txt` |
+| Online for everything | `n-online` | `sol` | `online.id` | paused in the middle, starts by itself after hotel part 2 |
+| Vehicles and the better bus | `n-vehicles` | `look` | `vehicles.id` | paused in the middle, starts by itself after the places job |
+| Famous places and real fronts | `n-places` | `boards` | `places.id` | Gemini continues it at 03:50 (`p14.txt`), Sol goes on after 05:01, brief 20 is the bar |
 
 ### Restarting a paused job
 Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scripts, `log/`.
-- `later.sh` runs as its own program and starts the three jobs at 05:01, when the Codex allowance is new. Started ones have `log/<job>.started`.
+- `queue.sh` runs as its own program: 03:50 Gemini, 05:01 Codex (its allowance is new then), two jobs at a time. `log/queue.txt` shows what started and ended. If the laptop was restarted, start it again with `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/queue.ps1`, but take finished jobs out of it first.
 - By hand, in PowerShell from the main folder, only if the job is not running:
   `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 online sol gpt-6.3-astra high resume.txt`
   For the others: `vehicles look gpt-6.2-sol`, `places boards gpt-6.2-sol`, `hotel core gpt-6.3-astra`, each followed by `high resume.txt`.
@@ -32,12 +33,13 @@ Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scr
 - If the scripts are gone: open a new Codex conversation in the job's folder, give it its lane in brief 18, and this file.
 
 ### Next steps, in order
-1. Hotel part 1: join, `node tools/hotel-check.mjs`, pictures beside `.worktrees/lanes/ref/`, a judge who did not build it. Passed: part 2 (ordering) in the same conversation. Failed twice: keep it off.
+1. Hotel part 2 when it is finished: join, `node tools/hotel-check.mjs`, pictures beside `.worktrees/lanes/ref/`, a judge who did not build it (part 1 was not judged by an outsider yet either).
 2. Join online, vehicles, places as they finish, one at a time. `n-hotel` and `n-places` both change `src/world/buildings/{facades,index,shells}.ts`: keep both sides by hand.
 3. After the joins: all checks, speed, an outside judge. At most two fix rounds, then leave the weak feature out (do not join its branch, or take its folder out of `src/features/`), never show it half done.
-4. Make the buttons and panels on the screen one style. Update `CREDITS.md`, `CONVENTIONS.md`, the checklist in brief 18 and this file.
-5. One pull request from `realism-1` to `main`, not merged. Prepare the live version, do not deploy.
-6. Tell the owner in a few plain words: what works, how to open it, what is not done, and one question: go live, yes or no.
+4. Speed on High back to 50 or more: the wet-road mirror and the big shadow are what Medium leaves out, look there first.
+5. Make the buttons and panels on the screen one style. Update `CREDITS.md`, `CONVENTIONS.md`, the checklist in brief 18 and this file.
+6. One pull request from `realism-1` to `main`, not merged. Prepare the live version, do not deploy.
+7. Tell the owner in a few plain words: what works, how to open it, what is not done, and one question: go live, yes or no.
 
 ### How to join
 In the main folder on `realism-1`: `git merge --no-ff n-<job> -m "Join: <job>"`, then `npx tsc --noEmit`, the job's own check, look at the pictures, `git push`.

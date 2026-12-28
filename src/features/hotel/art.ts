@@ -1,3 +1,4 @@
+import {MENU_ITEMS} from './order'
 import * as T from 'three/webgpu'
 import {random} from '../../world/street/kit'
 
@@ -54,14 +55,13 @@ export function surfaces(){
   }
   // Chalk dust, a slightly different slant and baseline for each menu line.
   g.fillStyle='#182e28';g.fillRect(704,0,320,346)
-  const menu=['ചായ','കാപ്പി','പഴംപൊരി','പൊറോട്ട','മുട്ടക്കറി','ഊണ്','ബിരിയാണി']
-  menu.forEach((item,i)=>{
+  MENU_ITEMS.forEach(({ml:item,price},i)=>{
     g.save()
-    g.translate(723,40+45*i+rand(-2,2));g.transform(1,rand(-.018,.018),rand(-.14,.03),1,0,0)
+    g.translate(723,44+54*i+rand(-2,2));g.transform(1,rand(-.018,.018),rand(-.14,.03),1,0,0)
     g.fillStyle=i%3===0?'#ffdb80':'#fff6dc';g.font='29px "Nirmala UI",sans-serif'
     g.fillText(item,0,0,201)
     g.font='italic 31px "Comic Sans MS",cursive';g.textAlign='right'
-    g.fillText(String([15,20,12,14,40,80,150][i]),278,0)
+    g.fillText(String(price),278,0)
     g.fillStyle='#e6deb947';g.fillRect(0,10,277,.9)
     g.restore()
   })

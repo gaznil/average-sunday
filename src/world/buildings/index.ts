@@ -1,16 +1,25 @@
-import { Group, Mesh } from "three/webgpu";
+import { Box3, Group, Mesh, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { addCornerShop } from "../street/cornerBuilding.ts";
-import { Batch, random } from "../street/kit.ts";
+import { Batch, matrix, random } from "../street/kit.ts";
+import { building } from "../street/placements.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
 import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
+import { bayCountFor, bayKindFor, boardDimensions } from "./bays.ts";
+import { buildClutter } from "./clutter.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
+import { buildingScheme, hashSeed, SE_CORNER_ID } from "./paints.ts";
+import { wallFrame } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
+import { CINEMA } from "./placeArt.ts";
+import { CINEMA_FINISH, dressPlaceFront, PLACE_FRONTS } from "./placeFronts.ts";
 import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
 import type { Shell, Wall } from "./shells.ts";
-import { walkIns } from "./shells.ts";
+import { dressTerminal } from "./terminal.ts";
+import { TERMINAL } from "./terminalLayout.ts";
+import { GOLDEN_DISH_ID, walkIns } from "./shells.ts";
 
 const FINISHES: Finish[] = [
   { surface: "wallWhite", tint: [0.98, 0.98, 0.95] }, // Dirty white
@@ -22,6 +31,19 @@ const FINISHES: Finish[] = [
 ];
 
 const REGIONAL = new Set(["wallWhite", "concrete", "window", "metalDark"]);
+
+/** Compute world-space Box3 of a local board rectangle with a safety padding margin. */
+function boardWorldBox(place: ReturnType<typeof wallFrame>["place"], x: number, y: number, w: number, h: number, z: number, pad = 0.08): Box3 {
+  const hw = w / 2, hh = h / 2;
+  const corners = [
+    new Vector3(x - hw, y - hh, z),
+    new Vector3(x + hw, y - hh, z),
+    new Vector3(x + hw, y + hh, z),
+    new Vector3(x - hw, y + hh, z),
+  ];
+  for (const c of corners) c.applyMatrix4(place);
+  return new Box3().setFromPoints(corners).expandByScalar(pad);
+}
 
 /** The core already makes each map shell solid. Return colliders for the four additions. */
 export function createBuildings(ctx: Context, shells: Shell[]): Part {
@@ -43,52 +65,242 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     vertices += g.index?.count ?? g.attributes.position.count;
     last.push(() => shared.add(key, g, tint, place));
   }};
-  const namedShells = new Set(SHOP_NAMES.map(sign => sign.wall[0]));
-  const nearFronts: Wall[] = [], outerFronts: Wall[] = [];
-  for (const shell of shells) {
-    if (shell.name || namedShells.has(shell.buildingId) || shell.buildingId === CORNER_SHOP.wall[0]) continue;
-    const distance = distanceToShell(shell);
-    if (distance > 100) continue;
-    const fronts = distance <= 75 ? nearFronts : outerFronts;
-    for (const wall of shell.walls.slice(0, shell.rings[0].length)) {
-      if (wall.facesRoad && wall.distanceToRoad < 16 && Math.hypot(wall.a.x - wall.b.x, wall.a.z - wall.b.z) > 2.5) {
-        fronts.push(wall);
-      }
-    }
-  }
-  const inventedSigns = new Map([...nearFronts, ...outerFronts].slice(0, INVENTED_NAMES.length)
-    .map((wall, index) => [wall, SHOP_NAMES.length + 1 + index]));
 
-  for (const shell of shells) {
+  // Precompute per-shell roof / floor geometry metadata so sign assignment matches rendering exactly.
+  interface ShellMeta {
+    shell: Shell;
+    rand: ReturnType<typeof random>;
+    civil: boolean;
+    goldenDish: boolean;
+    distance: number;
+    near45: boolean;
+    near60: boolean;
+    within100: boolean;
+    floors: number;
+    finish: Finish;
+    scheme: ReturnType<typeof buildingScheme> | undefined;
+    pitched: boolean;
+    tiled: boolean;
+    eaves: number;
+    roofDeck: number;
+    wallHeight: number;
+    storey: number;
+    band: number;
+  }
+
+  const metas: ShellMeta[] = shells.map((shell) => {
     const rand = random(shell.buildingId);
     const civil = shell.buildingId === 532563629;
-    // The invented rows stand almost wall to wall: only their fronts are worth bars, shutter ribs and pipes.
-    const mapped = shell.buildingId < 9_000_000 || shell.buildingId > 100_000_000;
-    const near = distanceToShell(shell) <= 75;
+    const goldenDish = shell.buildingId === GOLDEN_DISH_ID;
+    const distance = distanceToShell(shell);
+    const near45 = distance <= 45;
+    const near60 = distance <= 60;
+    const within100 = distance <= 100;
     const floors = Math.max(1, Math.round(shell.height / 3.4));
-    const finish = civil ? FINISHES[1] : FINISHES[Math.floor(rand(0, FINISHES.length))];
-    const pitched = civil || (floors === 1 && rand() < 0.55);
+    const original = civil ? FINISHES[1] : FINISHES[Math.floor(rand(0, FINISHES.length))];
+    const place = PLACE_FRONTS.get(shell.buildingId);
+    const scheme = goldenDish ? undefined : buildingScheme(shell.buildingId, civil);
+    const finish: Finish = place ? { surface: "wallWhite", tint: place.paint }
+      : shell.buildingId === CINEMA.osmId ? CINEMA_FINISH
+      : goldenDish || !scheme ? original
+      : { surface: scheme.surface, tint: scheme.primary };
+    // Keep short 1-storey roofs (< 3.3 m, e.g. fuel canopy) flat so OSM signs have full headroom.
+    const pitched = civil || (floors === 1 && shell.height >= 3.3 && rand() < 0.55);
     const tiled = civil || rand() < 0.48;
     const eaves = shell.height - (civil ? 1.86 : 0.77);
     const roofDeck = shell.height - Math.min(0.52, shell.height * 0.12);
+    const wallHeight = pitched ? eaves : shell.height;
+    const roofBand = !pitched ? Math.min(0.52, wallHeight * 0.12) : 0;
+    const storey = (wallHeight - roofBand) / floors;
+    const band = civil ? 0 : Math.min(0.84, Math.max(0.54, storey * 0.24));
+    rand();
+    return {
+      shell, rand, civil, goldenDish, distance, near45, near60, within100,
+      floors, finish, scheme, pitched, tiled, eaves, roofDeck, wallHeight, storey, band,
+    };
+  });
+
+  // Track world-space bounding boxes of every sign board so no two signs ever intersect.
+  const reservedBoxes: Box3[] = [];
+  if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) {
+    const world = matrix([building.x, 0, building.z], building.yaw);
+    const [cx, cy, cz] = CORNER_SHOP.local;
+    const boardAt = matrix([cx, cy, cz], -Math.PI / 2).premultiply(world);
+    reservedBoxes.push(boardWorldBox(boardAt, 0, 0, 3.05, 0.66, 0, 0.12));
+  }
+
+  // First reserve real OSM signs and prepare per-wall bay sign maps.
+  const wallBaySigns = new Map<Wall, Map<number, { art: number; isReal: boolean }>>();
+  const placeFrontInvented = new Map<Wall, number[]>();
+
+  interface CandidateWall {
+    meta: ShellMeta;
+    wall: Wall;
+    wallIndex: number;
+    dist: number;
+    isPlaceFront: boolean;
+  }
+  const candidates: CandidateWall[] = [];
+
+  for (const meta of metas) {
+    const { shell, civil, goldenDish, near45, storey, band, wallHeight } = meta;
+    const outer = shell.rings[0].length;
+    const plan = PLACE_FRONTS.get(shell.buildingId);
+    for (let index = 0; index < outer; index++) {
+      const wall = shell.walls[index];
+      const real = SHOP_NAMES.flatMap((sign, art) =>
+        sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
+      const { width, place } = wallFrame(wall);
+      const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
+      const isSeCorner = shell.buildingId === SE_CORNER_ID && (index === 2 || index === 3);
+      const handledByPlace = (plan !== undefined && !(plan.style === "civil" && index !== 22)
+        && !(plan.style === "shops" && real.length === 0)) || shell.buildingId === CINEMA.osmId;
+
+      if (real.length > 0 && !handledByPlace && !goldenDish && !walkIns.has(shell.buildingId) && width >= 1.65) {
+        const count = bayCountFor(shell.buildingId, index, width, civil, near45 || isSeCorner, real.length);
+        const bay = width / count;
+        const map = new Map<number, { art: number; isReal: boolean }>();
+        for (const sign of real) {
+          const along = ((sign.point.x - wall.b.x) * (wall.a.x - wall.b.x)
+            + (sign.point.z - wall.b.z) * (wall.a.z - wall.b.z)) / width;
+          const slots = Array.from({ length: count }, (_, k) => k).filter(k => !map.has(k));
+          slots.sort((p, q) => Math.abs((p + 0.5) * bay - along) - Math.abs((q + 0.5) * bay - along));
+          if (slots[0] !== undefined) {
+            const slot = slots[0];
+            map.set(slot, { art: sign.art, isReal: true });
+            const baySeed = hashSeed(shell.buildingId, index * 31 + slot, 7);
+            const dims = boardDimensions({
+              bayIndex: slot, bayCount: count, start: slot * bay, end: (slot + 1) * bay,
+              storey, band, baySeed, isRealSign: true,
+            });
+            reservedBoxes.push(boardWorldBox(place, dims.x, dims.y, dims.w, dims.h, 0.20));
+          }
+        }
+        wallBaySigns.set(wall, map);
+      } else if (real.length > 0 && handledByPlace && width >= 1.55) {
+        const pfFloors = Math.max(1, Math.round(wallHeight / 3.4));
+        const pfStep = wallHeight / pfFloors;
+        const style = plan?.style;
+        const glassWall = style === "bank" || style === "electronics";
+        const signH = style === "electronics" ? Math.min(0.76, pfStep * 0.24) : Math.min(0.60, pfStep * 0.20);
+        const pfBand = style === "civil" ? 2.55 : Math.min(2.96, pfStep - signH * 0.5 - 0.14);
+        for (const sign of real) {
+          const size = Math.min(width - 0.64, glassWall ? 6.65 : style === "civil" || style === "lattice" ? 5.9 : 4.55);
+          const along = ((sign.point.x - wall.b.x) * (wall.a.x - wall.b.x)
+            + (sign.point.z - wall.b.z) * (wall.a.z - wall.b.z)) / width;
+          const x = Math.min(width - size / 2 - 0.24, Math.max(size / 2 + 0.24, along));
+          reservedBoxes.push(boardWorldBox(place, x, pfBand, size, signH, 0.168));
+        }
+      }
+
+      // Skip buildings that should not receive invented signs.
+      if (goldenDish || walkIns.has(shell.buildingId) || shell.buildingId === CORNER_SHOP.wall[0]
+        || shell.buildingId === CINEMA.osmId || civil) continue;
+      if (!wall.facesRoad && !isSeCornerSide) continue;
+      if (width < 2.2) continue;
+      const mx = (wall.a.x + wall.b.x) / 2, mz = (wall.a.z + wall.b.z) / 2;
+      const wallDist = Math.hypot(mx, mz);
+      if (wallDist > 105 || (wall.distanceToRoad >= 22 && !isSeCornerSide)) continue;
+      if (handledByPlace && (real.length > 0 || shell.name || (plan?.style !== "green" && plan?.style !== "pink"))) continue;
+      candidates.push({ meta, wall, wallIndex: index, dist: wallDist, isPlaceFront: handledByPlace });
+    }
+  }
+
+  // Sort strictly closest to the circle first so EVERY open shop readable from 40 m gets a unique real name!
+  candidates.sort((a, b) => a.dist - b.dist);
+
+  let nextInvented = 0;
+  const takeBox = (box: Box3): boolean => {
+    if (reservedBoxes.some(other => box.intersectsBox(other))) return false;
+    reservedBoxes.push(box);
+    return true;
+  };
+
+  for (const { meta, wall, wallIndex, isPlaceFront } of candidates) {
+    if (nextInvented >= INVENTED_NAMES.length) break;
+    const { shell, civil, near45, floors, storey, band, wallHeight } = meta;
+    const { width, place } = wallFrame(wall);
+    const isSeCorner = shell.buildingId === SE_CORNER_ID && (wallIndex === 2 || wallIndex === 3);
+
+    if (isPlaceFront) {
+      // One centered sign on unsigned green/pink place fronts (exact size & height match with placeFronts.ts).
+      const pfFloors = Math.max(1, Math.round(wallHeight / 3.4));
+      const pfStep = wallHeight / pfFloors;
+      const signH = Math.min(0.60, pfStep * 0.20);
+      const pfBand = Math.min(2.96, pfStep - signH * 0.5 - 0.14);
+      const size = Math.min(width - 0.64, 4.55);
+      if (size >= 1.0 && takeBox(boardWorldBox(place, width / 2, pfBand, size, signH, 0.168))) {
+        placeFrontInvented.set(wall, [SHOP_NAMES.length + 1 + nextInvented++]);
+      }
+      continue;
+    }
+
+    const existing = wallBaySigns.get(wall) ?? new Map<number, { art: number; isReal: boolean }>();
+    const count = bayCountFor(shell.buildingId, wallIndex, width, civil, near45 || isSeCorner, existing.size);
+    if (!count) continue;
+    const bay = width / count;
+
+    for (let i = 0; i < count && nextInvented < INVENTED_NAMES.length; i++) {
+      if (existing.has(i)) continue;
+      const kind = bayKindFor(shell.buildingId, wallIndex, i, count, floors);
+      if (kind === "shutter" || kind === "stair") continue;
+      const baySeed = hashSeed(shell.buildingId, wallIndex * 31 + i, 7);
+      const dims = boardDimensions({
+        bayIndex: i, bayCount: count, start: i * bay, end: (i + 1) * bay,
+        storey, band, baySeed, isRealSign: false,
+      });
+      if (dims.w < 0.72) continue;
+      if (!takeBox(boardWorldBox(place, dims.x, dims.y, dims.w, dims.h, 0.20))) continue;
+      existing.set(i, { art: SHOP_NAMES.length + 1 + nextInvented++, isReal: false });
+    }
+    if (existing.size) wallBaySigns.set(wall, existing);
+  }
+
+  // Build every shell's facades and roofs.
+  for (const meta of metas) {
+    const {
+      shell, rand, civil, goldenDish, distance, near45, near60, within100,
+      floors, finish, scheme, pitched, tiled, eaves, roofDeck, wallHeight,
+    } = meta;
     const outer = shell.rings[0].length;
     const centre = shell.rings[0].reduce((p, q) => ({ x: p.x + q.x / outer, z: p.z + q.z / outer }), { x: 0, z: 0 });
     const batch = region(centre.x, centre.z);
-    rand();
+
     for (const [index, wall] of shell.walls.entries()) {
       const exterior = index < outer;
-      const real = SHOP_NAMES.flatMap((sign, art) => sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
-      const invented = inventedSigns.get(wall);
-      const signs = invented === undefined ? real : [{ art: invented, point: undefined }];
+      const real = SHOP_NAMES.flatMap((sign, art) =>
+        sign.wall[0] === shell.buildingId && sign.wall[1] === index ? [{ art, point: sign.point }] : []);
+      const pfInv = placeFrontInvented.get(wall);
+      const signs: { art: number; point?: { x: number; z: number } }[] = pfInv
+        ? [...real, ...pfInv.map(art => ({ art }))]
+        : real;
+      if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas)) continue;
+      const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
       dressWall(batch, wall, {
         backdrop: walkIns.get(shell.buildingId) === index ? backdrop : undefined,
-        finish, floors, height: pitched ? eaves : shell.height, parapet: !pitched,
-        detail: (near && exterior && (mapped || (wall.facesRoad && distanceToShell(shell) <= 52))), civil: civil && exterior,
-        atlas, signs,
+        finish,
+        floors,
+        height: wallHeight,
+        parapet: !pitched,
+        detail: exterior && (goldenDish ? distance <= 75 : near45 && (wall.facesRoad || isSeCornerSide)),
+        civil: civil && exterior,
+        atlas,
+        signs,
+        baySigns: wallBaySigns.get(wall),
+        wallIndex: index,
+        near45: near45 && exterior,
+        near60: near60 && exterior,
+        within100,
+        scheme,
       }, rand);
     }
-    if (pitched) pitchedRoof(batch, shell, eaves, tiled, civil);
-    else flatRoof(batch, shell, roofDeck, finish, near, rand);
+    if (pitched) pitchedRoof(batch, shell, eaves, tiled, civil, !near60);
+    else if (shell.buildingId === CINEMA.osmId) flatRoof(batch, shell, shell.height - 0.18, finish, false, () => 0.99);
+    else flatRoof(batch, shell, roofDeck, finish, near45 && distance <= 45, rand);
+  }
+
+  if (shells.some(shell => shell.buildingId === TERMINAL.depotShell)) {
+    dressTerminal(region(TERMINAL.x, TERMINAL.z), atlas);
   }
 
   const colliders = (Object.keys(LANDMARKS) as (keyof typeof LANDMARKS)[]).flatMap(name => {
@@ -97,6 +309,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   });
   if (!shells.some(shell => shell.buildingId === CORNER_SHOP.wall[0])) addCornerShop(shared, atlas);
   atlas.finish();
+  const clutter = buildClutter(ctx.look, shared, shells);
+  if (clutter) object.add(clutter);
   for (const append of last) append();
   shared.build(ctx.look, object);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];

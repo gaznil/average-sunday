@@ -7,6 +7,7 @@ import type { Finish } from "./facades.ts";
 import { slab, scaleTint } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import type { Shell } from "./shells.ts";
+import { GOLDEN_DISH_ID } from "./shells.ts";
 
 export function outlineDistance(shell: Shell, point: Point) {
   let nearest = Infinity;
@@ -44,14 +45,14 @@ export function flatRoof(batch: GeometryBatch, shell: Shell, deck: number, finis
       batch.add(finish.surface, box(2.2, 2.0, 2.4, [0, 1.0, 0]), scaleTint(finish.tint, 0.81), at);
       batch.add("concrete", box(2.38, 0.115, 2.56, [0, 2.04, 0]), 0.8, at);
       batch.add("metalDark", box(0.72, 1.65, 0.027, [0.34, 0.845, 1.21]), 0.64, at);
-      batch.add("metalDark", cylinder(0.57, 0.55, 0.98, 12, [-0.44, 2.1, -0.38]), 0.56, at);
-      batch.add("wallGrey", cylinder(0.058, 0.058, 1.12, 5, [-0.99, 2.1, -0.38]), 0.85, at);
+      batch.add("metalDark", cylinder(0.57, 0.55, 0.98, 8, [-0.44, 2.1, -0.38]), 0.56, at);
+      batch.add("wallGrey", cylinder(0.058, 0.058, 1.12, 5, [-0.99, 2.1, -0.38], true), 0.85, at);
     }
     const clutter = reserve(0.95);
     if (clutter) {
       const { x, z } = clutter;
       batch.add("concrete", box(1.3, 0.22, 0.9, [x, deck + 0.11, z]), 0.66);
-      batch.add("metalDark", cylinder(0.48, 0.46, 0.82, 10, [x, deck + 0.22, z]), 0.51);
+      batch.add("metalDark", cylinder(0.48, 0.46, 0.82, 8, [x, deck + 0.22, z]), 0.51);
       batch.add("wallGrey", box(0.34, 0.34, 0.52, [x + 0.49, deck + 0.19, z + 0.59]), 0.87);
     }
   }
@@ -94,10 +95,10 @@ function roofSpots(shell: Shell) {
 }
 
 /** A tiled hip roof follows each wing and courtyard of the office footprint. */
-export function pitchedRoof(batch: GeometryBatch, shell: Shell, eaves: number, tiled: boolean, civil: boolean) {
+export function pitchedRoof(batch: GeometryBatch, shell: Shell, eaves: number, tiled: boolean, civil: boolean, far = false) {
   const positions = shell.footprint.positions;
   const vertices: number[] = [], uvs: number[] = [];
-  const steps = civil ? 10 : 8;
+  const steps = shell.buildingId === GOLDEN_DISH_ID ? 8 : civil ? 7 : far ? 3 : 5;
   let deepest = 0;
   function point(x: number, z: number): Point3 {
     const distance = outlineDistance(shell, { x, z });

@@ -6,6 +6,7 @@ Add a row **before** committing any outside asset. No row, no merge.
 | Asset | Author | Source | Licence | Changes |
 | --- | --- | --- | --- | --- |
 | Map data | OpenStreetMap contributors | [openstreetmap.org](https://www.openstreetmap.org/copyright) | ODbL 1.0 | Cut to 220 m around Caltex Circle |
+| Building heights (`measured.ts`) | Google Research | [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2023 roof heights sampled per OSM footprint by `tools/buildings/heights.py` |
 | People and animations | Microsoft Rocketbox, converted by ch-bas | [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs) | MIT | Statue on the pillar sculpted from one posed body (tools/statue) |
 | Surfaces: worn_asphalt, clay_roof_tiles_02, red_brick_pavers | Amal Kumar | [Poly Haven](https://polyhaven.com/textures) | CC0 | 1K |
 | Surfaces: asphalt_02, plastered_wall_04, painted_concrete_02, red_brick_03, large_sandstone_blocks, concrete_moss, red_dirt_mud_01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/textures) | CC0 | 1K |

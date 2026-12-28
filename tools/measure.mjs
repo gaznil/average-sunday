@@ -78,6 +78,8 @@ await run(async page=>{
   // In time means within two refreshes of a 60 Hz screen: 33.3 ms, plus the few tenths by which the browser's clock wanders.
   const good=frames.filter(f=>f[0]<=34)
   const elapsedMs=sum(frames),share=good.length/frames.length,timeShare=sum(good)/elapsedMs
+  let elapsed=0
+  const afterWarmup=frames.filter(([ms])=>(elapsed+=ms)>10000)
   const sorted=frames.map(f=>f[0]).sort((a,b)=>a-b)
   const pct=p=>sorted[Math.ceil(sorted.length*p)-1]
   const mean=i=>frames.reduce((n,f)=>n+f[i],0)/frames.length
@@ -85,6 +87,7 @@ await run(async page=>{
   const report={...meta,riding:!!v.ride,adapter,power:source,seconds,elapsedMs,frames:frames.length,share,timeShare,distance,
     viewport:page.viewportSize(),chrome:page.context().browser().version(),fps:1000*frames.length/elapsedMs,
     p50:pct(.5),p95:pct(.95),p99:pct(.99),drawCalls:mean(1),triangles:mean(2),
+    framesAfter10s:afterWarmup.length,over34After10s:afterWarmup.filter(([ms])=>ms>34).length,
     pass:seconds>=20&&distance>seconds*1.4&&share>=.95&&timeShare>=.95&&/iris.*xe/i.test(adapter)}
   delete report.frameMs
   console.log(report)

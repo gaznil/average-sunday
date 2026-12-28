@@ -20,11 +20,14 @@ const TEN_PLACES = [
 async function placeNear(page, tx, tz, heading) {
   return page.evaluate(({ tx, tz, heading }) => {
     const s = window.__SUNDAY__
-    if (s.place(tx, tz, heading)) return s.position
+    // place moves the player immediately. The already queued game frame updates
+    // s.position and both maps together, sometimes after a long first draw.
+    const placed = () => new Promise(resolve => requestAnimationFrame(() => resolve(s.position)))
+    if (s.place(tx, tz, heading)) return placed()
     for (let r = 1; r <= 12; r += 1.5) {
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2
-        if (s.place(tx + Math.cos(a) * r, tz + Math.sin(a) * r, heading)) return s.position
+        if (s.place(tx + Math.cos(a) * r, tz + Math.sin(a) * r, heading)) return placed()
       }
     }
     return null
@@ -33,6 +36,19 @@ async function placeNear(page, tx, tz, heading) {
 
 await run(async page => {
   const t0 = Date.now()
+  // View changes advance in simulation steps capped at 100 ms per frame.
+  // A long frame can outlast a wall-clock sleep without finishing the change.
+  const viewAt = (part, target) => page.evaluate(async ([part, target]) => {
+    const s = window.__SUNDAY__, view = s.game[part], start = performance.now()
+    const limit = target === 'between' ? 140 : part === 'player' ? 550 : 650
+    let elapsed = 0
+    while (target === 'between' ? !(view.through > 0.05 && view.through < 0.95) : view.through !== target) {
+      const wall = performance.now() - start
+      if (elapsed >= limit || wall > 8000) throw Error(`${part} view stuck at ${view.through}, wanted ${target} after ${elapsed} ms game / ${wall} ms real`)
+      await new Promise(requestAnimationFrame)
+      elapsed += Math.min(100, s.frameMs)
+    }
+  }, [part, target])
   await page.waitForTimeout(400)
 
   // 1. Minimap HUD & one static canvas check
@@ -63,7 +79,6 @@ await run(async page => {
   for (const spot of TEN_PLACES) {
     const placed = await placeNear(page, spot.x, spot.z, spot.h)
     assert(placed, `Could not place player near ${spot.name} (${spot.x}, ${spot.z})`)
-    await page.waitForTimeout(180)
     const miniSample = await page.evaluate(() => {
       const m = window.__SUNDAY__.features.map
       const miniRect = document.querySelector('#minimap').getBoundingClientRect()
@@ -140,7 +155,6 @@ await run(async page => {
   for (const spot of TEN_PLACES) {
     const placed = await placeNear(page, spot.x, spot.z, spot.h)
     assert(placed, `Could not place player near ${spot.name} (${spot.x}, ${spot.z})`)
-    await page.waitForTimeout(260)
     const sample = await page.evaluate(() => {
       const s = window.__SUNDAY__, m = s.features.map
       const cRect = document.querySelector('#map-canvas').getBoundingClientRect()
@@ -193,10 +207,8 @@ await run(async page => {
   await page.waitForTimeout(150)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.player.through), 0, 'Foot should start in third person')
   await page.keyboard.press('v')
-  await page.waitForTimeout(140)
-  const mid = await page.evaluate(() => window.__SUNDAY__.game.player.through)
-  assert(mid > 0.05 && mid < 0.95, 'Foot view transition was not smooth: ' + mid)
-  await page.waitForTimeout(450)
+  await viewAt('player', 'between')
+  await viewAt('player', 1)
   const fp = await page.evaluate(() => {
     const { player, person, view } = window.__SUNDAY__.game
     const meshes = []
@@ -268,7 +280,7 @@ await run(async page => {
   await page.locator('#settings-btn').click()
   await page.locator('#settings [data-view=third]').click()
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(550)
+  await viewAt('player', 0)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.player.through), 0, 'View button did not switch foot back to third person')
   assert.equal(await page.evaluate(() => localStorage.getItem('sunday-view-foot')), '0', 'Foot third-person choice not saved')
 
@@ -282,7 +294,7 @@ await run(async page => {
   await page.waitForTimeout(200)
   await page.keyboard.press('e')
   await page.waitForFunction(() => window.__SUNDAY__.phase === 'riding', null, { timeout: 4000 })
-  await page.waitForTimeout(650)
+  await viewAt('ride', 1)
   const rideStart = await page.evaluate(() => ({ through: window.__SUNDAY__.game.ride.through, zoom: window.__SUNDAY__.features.map.zoom }))
   assert.equal(rideStart.through, 1, 'Scooter did not start in first person')
 
@@ -302,11 +314,11 @@ await run(async page => {
   await page.locator('#settings-btn').click()
   await page.locator('#settings [data-view=third]').click()
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(650)
+  await viewAt('ride', 0)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.ride.through), 0, 'View button did not switch scooter to third person')
   assert.equal(await page.evaluate(() => localStorage.getItem('sunday-view-ride')), '0', 'Scooter third-person not saved')
   await page.keyboard.press('v')
-  await page.waitForTimeout(650)
+  await viewAt('ride', 1)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.ride.through), 1, 'V did not switch scooter back to first person')
   assert.equal(await page.evaluate(() => localStorage.getItem('sunday-view-ride')), '1', 'Scooter first-person not saved')
   await page.keyboard.press('e')

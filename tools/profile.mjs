@@ -8,8 +8,10 @@ const server = await createServer({ server: { host: "127.0.0.1", port: 5184, str
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome", args: ["--window-size=1920,1080", "--enable-unsafe-webgpu", "--enable-gpu", "--use-angle=d3d11", "--disable-gpu-vsync", "--disable-frame-rate-limit"] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-await page.goto(`http://127.0.0.1:5184/?scale=0.8333&rain=1&time=evening&${process.argv[2] ?? ""}`);
-await page.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 30000 });
+await page.goto(`http://127.0.0.1:5184/?scale=0.8333&rain=1&time=evening&${process.argv[2] ?? "off=menu&quality=high"}`);
+await page.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 100000 });
+const error = await page.evaluate(() => window.__SUNDAY__.error);
+if (error) throw Error(error);
 await page.waitForTimeout(3000);
 const cdp = await page.context().newCDPSession(page);
 await cdp.send("Profiler.enable");

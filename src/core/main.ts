@@ -139,13 +139,16 @@ async function start(){
   }
   // Kept out of the state, which the tests read as plain data.
   Object.defineProperty(state,'game',{value:{renderer,ride:riding,player,person,input,view,camera,world,traffic,people:crowd,motion:look.motion,shadows:(look as {shadows?:unknown}).shadows,events:game.events}})
-  let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
+  let last=0,lastDisplay=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
     const began=performance.now()
-    state.frameMs=last?now-last:0
+    // Auto quality needs the display cadence even when simulation time runs faster.
+    const display=Number(document.timeline.currentTime??now)
+    state.frameMs=lastDisplay?display-lastDisplay:0
+    lastDisplay=display
+    const dt=last?Math.min(.1,(now-last)/1000):0
     last=now
-    const dt=Math.min(.1,state.frameMs/1000)
     time+=dt
     network?.update(dt)
     Object.assign(nearby,network?.avoid(me)??me)

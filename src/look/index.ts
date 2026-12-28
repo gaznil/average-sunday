@@ -1,4 +1,4 @@
-import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
+import { AgXToneMapping, InstancedMesh, Matrix4, NoToneMapping, RenderPipeline, Sphere, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
 import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
@@ -34,6 +34,23 @@ function repairStill(renderer: unknown) {
   };
   const settled = nodes.isSettled.bind(nodes);
   nodes.isSettled = (object) => settled(object) && !(object as { getBindings(): object[] }).getBindings().some((group) => backend.has(group) && backend.get(group).forceUpdate === true);
+}
+
+// Moving batches can't use Three's cached bounding sphere. Test the current
+// transforms against each pass separately, including the sun and the reflection.
+function cullVehicles(mesh: InstancedMesh) {
+  const local = new Matrix4(), bounds = new Sphere();
+  mesh.frustumCulled = true;
+  mesh.intersectsFrustum = (frustum) => {
+    const geometry = mesh.geometry;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, local);
+      bounds.copy(geometry.boundingSphere!).applyMatrix4(local).applyMatrix4(mesh.matrixWorld);
+      if (frustum.intersectsSphere(bounds)) return true;
+    }
+    return false;
+  };
 }
 
 export interface LookQuality {
@@ -103,6 +120,8 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
 
   repairStill(renderer);
   scene.matrixWorldAutoUpdate = false;
+  const culled: Object3D[] = [], vehicles: InstancedMesh[] = [];
+  const traffic: { mesh: InstancedMesh; count: number }[] = [];
   let frame = 0, elapsed = 0;
   const alternate = query.get("alternate") !== "0";
   if (materials.mirror) {
@@ -118,14 +137,17 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
     shadows: light.kept,
     async prepare() {
       scene.updateMatrixWorld();
-      const hidden: Object3D[] = [];
       scene.traverse((object) => {
         const material = (object as Mesh).material as Material | undefined;
         if (material && (flat.has(material.name) || object.name === "rain" || small.has(object.parent?.name ?? "") || small.has(object.name) || (thin.has(material.name) && !moving.test(object.parent?.name ?? "")))) object.layers.set(NOT_MIRRORED);
         if (material?.name === "contact" || material?.name === "spill") object.castShadow = object.receiveShadow = false;
         if (material && !object.renderOrder && under[material.name]) object.renderOrder = under[material.name];
         // Things behind the camera must be prepared too, or the game stutters when the player turns round.
-        if (object.frustumCulled) hidden.push(object);
+        if (object.frustumCulled) culled.push(object);
+        else if (object instanceof InstancedMesh && /^(traffic-|Fleet |Driven |Free scooters)/.test(object.name || object.parent?.name || "")) {
+          vehicles.push(object);
+          if (object.name.startsWith("traffic-")) traffic.push({ mesh: object, count: 0 });
+        }
         object.frustumCulled = false;
       });
       if (materials.mirror) {
@@ -135,7 +157,6 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
         renderer.setRenderTarget(null);
       }
       await view.compileAsync(renderer);
-      for (const object of hidden) object.frustumCulled = true;
     },
     update(dt: number, focus: Vector3) {
       elapsed = dt;
@@ -150,7 +171,25 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       motion.update(elapsed);
       rain?.follow(motion.state.velocity);
       flecks.follow(motion.state.velocity);
-      pipeline.render();
+      // Traffic hides unoccupied riders below the street. Skip trailing hidden
+      // slots in every pass without changing the indices of paints or drivers.
+      for (const batch of traffic) {
+        const mesh = batch.mesh;
+        batch.count = mesh.count;
+        while (mesh.count && mesh.instanceMatrix.array[(mesh.count - 1) * 16 + 13] < -100) mesh.count--;
+      }
+      try {
+        pipeline.render();
+      } finally {
+        for (const batch of traffic) batch.mesh.count = batch.count;
+      }
+      // compileAsync builds shaders but the buffers are uploaded on the first
+      // actual draw. Do that while the loading screen still covers the street.
+      if (frame === 1) {
+        for (const object of culled) object.frustumCulled = true;
+        for (const mesh of vehicles) cullVehicles(mesh);
+        culled.length = vehicles.length = 0;
+      }
     },
     setQuality(q) {
       if (q.shadowSize !== undefined && q.shadowHalf !== undefined) light.setShadow(q.shadowSize, q.shadowHalf);

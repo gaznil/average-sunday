@@ -1,5 +1,21 @@
 # Handoff: start here
 
+## Live: who is building what (28 December 2026, 23:20)
+The owner's order tonight: do not do everything alone, use Astra, Sol, Sonnet, Neon; do not rush or drift; work like his notes say (references, rough, zoom in, compare, second opinion). One folder and own files per lane. Prompts: `.worktrees/lanes/p30.txt` and on.
+
+| Lane | Who | Branch, folder | Job |
+| --- | --- | --- | --- |
+| speed | Astra | `n-speed`, `core` | small map off centre (`map-view-check`), first vehicle after loading sometimes stutters (`take-check`), 52 frames a second on High |
+| sound | Sonnet | `n-sounds`, `boards` | engines and horns per kind of vehicle |
+| vehicles | Sol, starts when the photos are in `refs/photos/vehicles` | `n-cars`, `sol` | auto, three cars, two buses, carrier, two-wheelers, each from photos (`p31.txt`) |
+| places | two Sonnets | `n-list`, `astra` | list of every real place from the owner's recording: `captures/places/places-a.json`, `places-b.json` (not in git) |
+| cloth | Sonnet | `n-cloth`, `cloth` | mundus simulated in Blender |
+| plants, joining | Claude | `n-milma`, `street` | banana and palm near and far from one builder, oil drips at the petrol pumps, tea shop test without captions |
+| light | Claude | `n-light`, `look` | pictures looked at: clearly better below roofs and the big tree, little change in the open. Next: cost, then the full bake after the plants are joined |
+
+Neon cannot read the recording (its allowed commands are too few, left that way on purpose): it judges at the end, from pictures.
+Checks after the restart: online, touch and menu pass. `hotel-check keyboard` failed only because it still expected captions.
+
 ## First now (28 December 2026, evening): the owner's eighth message
 His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before the "Next, in order" list below. Tick them here as they are done.
 - [x] Changing the quality breaks the ground. Cause: three 0.187 writes still objects again after a texture is remade, but not their places (`repairStill` in `src/look/index.ts`). Check: `tools/quality-check.mjs`.

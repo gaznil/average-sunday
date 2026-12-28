@@ -54,7 +54,9 @@ Names come from OpenStreetMap (live query that day), not from the recording. Bei
 
 | Place | Where | In the game |
 | --- | --- | --- |
-| Gandhi statue and circle, AKG statue | centre, 30 m north | Yes |
+| Gandhi statue and circle | centre | Yes |
+| AKG statue: golden figure on a stepped black pedestal behind a red-brown wall with a tiled top | about (-16, -28) | **Missing** (this table said yes until 28 December; looked at again in the recording) |
+| Milma | about (36, -39) | **Wrong:** in reality an open shop in the ground floor of the long pink building, two blue boards side by side, striped awning, blue crates; ours is a booth of its own |
 | Indian Oil | 44 m east | Name only: build it |
 | Bharat Petroleum | 80 m south-west | Canopy in another place, no name: correct it |
 | NS cinema, the best known theatre here | 141 m south | **Missing** |

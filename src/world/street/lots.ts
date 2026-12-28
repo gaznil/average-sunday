@@ -8,6 +8,7 @@ import { isPath, parseMap } from "../map/parse.ts";
 import type { OsmData } from "../map/parse.ts";
 import { zebras } from "../traffic/zebra.ts";
 import { clear, groundAt, inBuilding, inRing, inViewWedge, map, surfaceAt } from "./geo.ts";
+import { bananaClump, bananaMaterial } from "./banana.ts";
 import { Batch, bar, box, contact, cylinder, lathe, matrix, paint, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import {
@@ -41,6 +42,9 @@ interface SpotObstacle {
 
 const FAR_VEG = 72;
 const FAR_TREE = 78;
+/** Banana plants the player can walk up to are built leaf by leaf. */
+const NEAR_BANANA = 48;
+const bananaLeaf = bananaMaterial();
 
 const parsedRoads = parseMap(data as OsmData).roads.filter((r) => !isPath(r) && !r.roundabout);
 
@@ -504,6 +508,11 @@ function addHedgeUnit(
 /** Banana clump (3 to 4 m tall) with pseudostems, 5 to 7 broad wind-torn leaves, and brown drooping lower leaves. */
 function addBananaClump(batch: Batch, rand: Rand, x: number, y: number, z: number, scale: number, far: boolean): void {
   const at = matrix([x, y, z], rand(0, 6.28));
+  if (Math.hypot(x, z) < NEAR_BANANA) {
+    batch.add(bananaLeaf, bananaClump(rand, scale), 1, at);
+    batch.add("contact", contact(1.8 * scale, 1.8 * scale, [x, y, z]));
+    return;
+  }
   const stemH = rand(1.65, 2.15) * scale;
   // Main pseudostem + 1 sucker stem on near clumps (pale green-tan bark).
   batch.add("bark", cylinder(0.125 * scale, 0.088 * scale, stemH, far ? 4 : 5, [0, -0.04, 0]), [1.18, 1.28, 0.72], at);

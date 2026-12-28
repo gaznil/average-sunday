@@ -1,6 +1,6 @@
 import { InstancedMesh } from 'three/webgpu'
 import type { Game } from '../../core/feature'
-import { toBar } from '../../core/bar'
+import { choice } from '../../core/settings'
 import type { Look } from '../../core/types'
 import type { LookQuality } from '../../look/index.ts'
 
@@ -33,26 +33,6 @@ export const STEPS: Record<QualityStep, QualitySpec> = {
 const ORDER: readonly QualityStep[] = ['high', 'medium', 'low']
 const STORAGE_KEY = 'sunday-quality'
 const isStep = (value: string | null): value is QualityStep => value === 'high' || value === 'medium' || value === 'low'
-
-const STYLE = `
-#quality-wrap{font:600 13px/1 system-ui}
-#quality-wrap[hidden]{display:none}
-#quality-btn{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 11px;border:0;border-radius:22px;background:#14110ee0;color:#fff;font:600 13px/1 system-ui;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
-#quality-btn:hover{background:#2a221be8}
-#quality-btn:active{transform:scale(.96)}
-#quality-btn:focus-visible,#quality-menu button:focus-visible{outline:3px solid #ffb02e;outline-offset:2px}
-#quality-btn svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#quality-btn .tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px;background:#ffb02e2b;color:#ffb02e}
-#quality-menu{position:absolute;top:50px;left:0;min-width:164px;padding:6px;border-radius:18px;background:#14110ef0;box-shadow:0 8px 24px #0008;display:flex;flex-direction:column;gap:4px}
-#quality-menu[hidden]{display:none}
-#quality-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#ffffff12;color:#fff;font:600 14px/1 system-ui;cursor:pointer;text-align:left;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background .12s}
-#quality-menu button:hover{background:#ffffff24}
-#quality-menu button[aria-checked="true"]{background:#ffb02e;color:#1d1303}
-#quality-menu small{font-size:11px;font-weight:600;opacity:.78}
-body.sunday-touch #quality-btn{height:44px;border-radius:22px;padding:0 15px 0 12px}
-@media (prefers-reduced-motion:reduce){#quality-btn,#quality-menu button{transition:none}}`
-
-const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#14110e"/><circle cx="15" cy="17" r="2.5" fill="#14110e"/></svg>'
 
 type Entry = Game['people']['entries'][number]
 const byRange = (a: Entry, b: Entry) => a.range - b.range
@@ -93,93 +73,6 @@ export function createQuality(game: Game) {
     } catch { /* Storage may be blocked in private mode. */ }
   }
 
-  // ---- UI: top-left compact pill and popover menu.
-  const style = document.createElement('style')
-  style.textContent = STYLE
-  document.head.append(style)
-
-  const wrap = document.createElement('div')
-  wrap.id = 'quality-wrap'
-  const button = document.createElement('button')
-  button.id = 'quality-btn'
-  button.type = 'button'
-  button.setAttribute('aria-haspopup', 'menu')
-  button.setAttribute('aria-expanded', 'false')
-  button.setAttribute('aria-controls', 'quality-menu')
-
-  const menu = document.createElement('div')
-  menu.id = 'quality-menu'
-  menu.setAttribute('role', 'menu')
-  menu.setAttribute('aria-label', 'Graphics quality')
-  menu.hidden = true
-
-  const choices: { value: QualityStep | 'auto'; el: HTMLButtonElement }[] = []
-  const options: { value: QualityStep | 'auto'; label: string; hint: string }[] = [
-    { value: 'auto', label: 'Auto', hint: 'Measured' },
-    { value: 'high', label: 'High', hint: 'Full' },
-    { value: 'medium', label: 'Medium', hint: 'Balanced' },
-    { value: 'low', label: 'Low', hint: 'Fast' },
-  ]
-  for (const opt of options) {
-    const item = document.createElement('button')
-    item.type = 'button'
-    item.dataset.quality = opt.value
-    item.setAttribute('role', 'menuitemradio')
-    item.innerHTML = `<span>${opt.label}</span><small>${opt.hint}</small>`
-    item.addEventListener('pointerdown', (e) => e.stopPropagation())
-    item.addEventListener('click', (e) => {
-      e.stopPropagation()
-      choose(opt.value)
-      closeMenu()
-      button.blur()
-    })
-    menu.append(item)
-    choices.push({ value: opt.value, el: item })
-  }
-
-  wrap.append(button, menu)
-  toBar('quality', wrap)
-
-  function renderUI() {
-    const spec = STEPS[step]
-    const tag = mode === 'auto' ? '<span class="tag">Auto</span>' : ''
-    button.innerHTML = `${ICON}<span>${spec.label}</span>${tag}`
-    button.setAttribute('aria-label', `Quality: ${spec.label}${mode === 'auto' ? ' (Auto)' : ''}`)
-    for (const { value, el } of choices) {
-      const checked = value === 'auto' ? mode === 'auto' : mode === 'manual' && step === value
-      el.setAttribute('aria-checked', String(checked))
-      if (value === 'auto') {
-        const small = el.querySelector('small')
-        if (small) small.textContent = mode === 'auto' ? spec.label : 'Measured'
-      }
-    }
-  }
-
-  function closeMenu() {
-    if (menu.hidden) return
-    menu.hidden = true
-    button.setAttribute('aria-expanded', 'false')
-  }
-
-  function toggleMenu() {
-    const open = menu.hidden
-    menu.hidden = !open
-    button.setAttribute('aria-expanded', String(open))
-  }
-
-  button.addEventListener('pointerdown', (e) => e.stopPropagation())
-  button.addEventListener('click', (e) => {
-    e.stopPropagation()
-    toggleMenu()
-    button.blur()
-  })
-  window.addEventListener('pointerdown', (e) => {
-    if (!menu.hidden && e.target instanceof Node && !wrap.contains(e.target)) closeMenu()
-  })
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !menu.hidden) closeMenu()
-  })
-
   function apply(next: QualityStep) {
     step = next
     const spec = STEPS[next]
@@ -193,7 +86,6 @@ export function createQuality(game: Game) {
       mirror: spec.mirror,
       blur: spec.blur,
     })
-    renderUI()
   }
 
   function choose(value: QualityStep | 'auto') {
@@ -217,13 +109,11 @@ export function createQuality(game: Game) {
 
   // Apply initial step before look.prepare() runs.
   apply(step)
+  choice<QualityStep | 'auto'>('quality', 'Picture', 'Auto keeps the game smooth on this device.',
+    [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], () => mode === 'auto' ? 'auto' : step, choose)
 
   function update(dt: number) {
     const hidden = game.params.cam !== null || game.input.holds.size > 0
-    if (wrap.hidden !== hidden) {
-      wrap.hidden = hidden
-      if (hidden) closeMenu()
-    }
 
     const spec = STEPS[step]
     if (!spec.blur) game.look.motion.blur = 0

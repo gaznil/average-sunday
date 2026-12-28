@@ -2,6 +2,7 @@
 import { toBar } from '../../core/bar'
 import { MENU_ITEMS, type Cart, type MenuItemId, type OrderStage } from './order'
 import { SPEAKER_LABEL, type ShortLine } from './talk'
+import { subtitles } from '../../core/settings'
 
 export type PromptKind = '' | 'order' | 'help'
 
@@ -524,7 +525,7 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
     const subKey = state.subtitle ? `${state.subtitle.speaker}|${state.subtitle.ml}|${state.subtitle.en}` : ''
     if (subKey !== lastSubKey) {
       lastSubKey = subKey
-      subEl.hidden = !state.subtitle
+      subEl.hidden = !state.subtitle || !subtitles()
       if (state.subtitle) {
         subWho.textContent = SPEAKER_LABEL[state.subtitle.speaker]
         subMl.textContent = state.subtitle.ml

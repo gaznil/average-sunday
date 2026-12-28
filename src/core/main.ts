@@ -15,6 +15,7 @@ import {spots} from './cameras'
 import {online} from '../online'
 import {createSpray} from '../look/spray'
 import {createMeter} from './meter'
+import {settingsHold,subtitleChoice} from './settings'
 import {features,type Game,type Live} from './feature'
 
 const query=new URLSearchParams(location.search)
@@ -77,6 +78,7 @@ async function start(){
   person.root.add(patch)
   scene.add(person.root)
   const input=controls(canvas)
+  settingsHold(input.holds);subtitleChoice()
   // The camera looks past the player and the scooter under him, but not past anything else.
   const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
   const player=walker(world,person,input,view,floor)
@@ -171,7 +173,7 @@ async function start(){
     state.scooter=s&&{x:s.x,z:s.z,yaw:s.yaw,v:s.v}
     state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
     patch.visible=riding.phase==='foot'&&!driving
-    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note)
+    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving)
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground})

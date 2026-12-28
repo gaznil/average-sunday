@@ -7,23 +7,24 @@ const STYLE=`
 #bar>.right{margin-left:auto;justify-content:flex-end}
 #bar>div>*{position:relative;flex:none;pointer-events:auto}
 #bar [hidden]{display:none!important}`
-/** From left to right on each side. */
-const PLACES={view:0,quality:1,effects:0,purse:1,wheel:2,company:3,sound:4}
-const LEFT=['view','quality']
-let sides:{left:HTMLElement,right:HTMLElement}|null=null
+/** From left to right. The left corner stays free: there the keys are shown once. */
+const PLACES={purse:1,wheel:2,company:3,settings:4}
+let side:HTMLElement|null=null
 
 function build(){
   const style=document.createElement('style'),bar=document.createElement('div')
   style.textContent=STYLE
   bar.id='bar'
-  const [left,right]=['left','right'].map(name=>{const side=document.createElement('div');side.className=name;bar.append(side);return side})
+  const right=document.createElement('div')
+  right.className='right'
+  bar.append(right)
   document.head.append(style)
   document.body.append(bar)
-  return {left,right}
+  return right
 }
 
 export function toBar(place:keyof typeof PLACES,element:HTMLElement){
-  sides??=build()
+  side??=build()
   element.style.order=String(PLACES[place])
-  sides[LEFT.includes(place)?'left':'right'].append(element)
+  side.append(element)
 }

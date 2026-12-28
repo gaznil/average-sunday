@@ -2,11 +2,11 @@
 // vertical spring-animated mango rail, large round swatches & drawn SVG silhouettes, responsive via clamp().
 export const MENU_STYLE = `
 /* Hide gameplay HUD while the start screen is open, and softly fade every element in after Play. */
-body.sunday-menu :is(#map-hud, #map-big, #quality-wrap, #view-toggle, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #calm, #meter) {
+body.sunday-menu :is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #meter) {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-body.sunday-menu-fade :is(#map-hud, #map-big, #quality-wrap, #view-toggle, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #calm, #meter) {
+body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #meter) {
   transition: opacity .72s cubic-bezier(.22, 1, .36, 1) !important;
 }
 
@@ -558,7 +558,7 @@ body.sunday-menu-fade :is(#map-hud, #map-big, #quality-wrap, #view-toggle, #comp
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.sunday-menu-fade :is(#map-hud, #map-big, #quality-wrap, #view-toggle, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #calm, #meter),
+  body.sunday-menu-fade :is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #meter),
   #menu-root,
   .menu-stage,
   .menu-cat,

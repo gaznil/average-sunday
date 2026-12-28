@@ -17,7 +17,7 @@ await run(async page=>{
     let last=0,moved=0,back=0,busy=0
     const start=performance.now()
     function tick(now){
-      if(last) rows.push([now-start,now-last,s.scale,document.querySelector('#quality-btn')?.textContent??'',s.drawCalls,s.triangles,s.position[0],s.position[2],busy])
+      if(last) rows.push([now-start,now-last,s.scale,document.querySelector('#settings [data-quality][aria-checked=true]')?.textContent??'',s.drawCalls,s.triangles,s.position[0],s.position[2],busy])
       last=now
       const c=s.scooter,t=performance.now(),a=Math.atan2(c.z,c.x)+.42,d=Math.atan2(Math.cos(a)*14.9-c.x,Math.sin(a)*14.9-c.z)-c.yaw,off=Math.atan2(Math.sin(d),Math.cos(d))
       if(!moved||Math.abs(c.v)>.4) moved=t

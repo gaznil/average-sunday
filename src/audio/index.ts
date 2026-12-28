@@ -1,6 +1,6 @@
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
-import {toBar} from '../core/bar'
+import {choice,onOff} from '../core/settings'
 import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
 import {speaker,type Voice} from './voice'
 
@@ -45,26 +45,6 @@ export function moving(name:VehicleKind):(position:Vector3,speed:number,pedals?:
 }
 
 const KEY='average-sunday.muted'
-const SPEAKER='<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>'
-const ON=SPEAKER+'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'
-const OFF=SPEAKER+'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
-
-/** The round button at the top right. */
-function muteButton(toggle:()=>void){
-  const style=document.createElement('style')
-  style.textContent=`#sound{width:44px;height:44px;border:0;border-radius:50%;padding:10px;
-    background:#0009;color:#fff;cursor:pointer}#sound:hover{background:#000c}#sound:focus-visible{outline:3px solid #ffb45c;outline-offset:2px}
-    #sound svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}`
-  const button=document.createElement('button')
-  button.id='sound';button.type='button'
-  button.addEventListener('click',toggle)
-  document.head.append(style)
-  toBar('sound',button)
-  return (muted:boolean)=>{
-    button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${muted?OFF:ON}</svg>`
-    button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound')
-  }
-}
 
 interface SundayProbe { __SUNDAY__?: { ready?: boolean } }
 
@@ -112,15 +92,15 @@ export function createAudio(camera:Camera,params:Params):Audio{
   // Every button on the page answers with a quiet click.
   window.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('button,[role=button],summary')) cue('tap')},true)
 
-  const show=muteButton(toggle)
-  function toggle(){
-    muted=!muted
+  function mute(on:boolean){
+    muted=on
     try{localStorage.setItem(KEY,muted?'1':'0')}catch{/* storage may be blocked */}
-    show(muted)
+    document.documentElement.classList.toggle('sunday-muted',muted)
     level(.15)
   }
-  show(muted)
-  window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey) toggle()})
+  document.documentElement.classList.toggle('sunday-muted',muted)
+  const show=choice('sound','Sound','',onOff,()=>muted?'off':'on',v=>mute(v==='off'))
+  window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){mute(!muted);show()}})
 
   return {voice:stream=>context&&engine?speaker(context,stream,engine.output):null,update(dt,hearing){
     // Old cues must not all sound at once when the sound starts.

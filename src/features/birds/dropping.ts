@@ -170,7 +170,7 @@ export function createDroppingController(
     threshold = rand(REPEAT_MIN_S, REPEAT_MAX_S);
     splashTimer = SPLASH_STAY_S;
 
-    // Small wet sound routed through the game's audio engine (honours #sound mute).
+    // Small wet sound routed through the game's audio engine (follows the sound setting).
     const p = game.player.p;
     cue("splat", p, 0.95);
 

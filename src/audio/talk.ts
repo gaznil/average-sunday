@@ -3,7 +3,7 @@ import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
 
 interface Source extends Point {height:number}
-const muted=()=>document.getElementById('sound')?.getAttribute('aria-label')==='Unmute sound'
+const muted=()=>document.documentElement.classList.contains('sunday-muted')
 /** A raised voice is higher, faster and louder. */
 const tone:Record<Mood,readonly[number,number]>={kind:[1,1],joking:[1.03,1.1],worried:[1.06,1.15],annoyed:[1.045,1.6]}
 

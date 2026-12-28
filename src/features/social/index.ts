@@ -13,7 +13,7 @@ function start(game:Game){
   const {player,person,input,ride,events}=game,me=player.p
   const locals=game.people.entries.map(e=>e.person)
   const scene=street(locals),cars=vehicles(game),trip=cars.trip
-  const ui=panel(game.camera,act),voice=createTalk()
+  const ui=panel(act),voice=createTalk()
   const aim=new Vector3(),eye=new Vector3(),chest=new Vector3()
   const rotation=new Quaternion(),matrix=new Matrix4(),up=new Vector3(0,1,0)
   const talkAt=new Vector3()
@@ -48,11 +48,12 @@ function start(game:Game){
     if(!allowed()) return false
     if(key==='H'&&(ride.phase==='riding'||trip.vehicle)){
       honk=true
+      ui.done('H')
       if(trip.vehicle) cue('horn',me)
       return true
     }
     if(key==='E'){
-      if(trip.vehicle){trip.give();return true}
+      if(trip.vehicle){ui.done('R');trip.give();return true}
       if(ride.phase!=='foot'||!cars.request()) return false
       announce()
       return true
@@ -67,6 +68,7 @@ function start(game:Game){
     if(!near||scene.holding||player.down) return false
     const why=key==='F'?'talk':key==='G'&&range<=1.55?'shove':null
     if(!why||!scene.start(near,why,me)) return false
+    ui.done(key)
     if(why==='shove') player.swing()
     if(why==='talk') talkAt.copy(me)
     emit(why,near,why)
@@ -162,7 +164,7 @@ function start(game:Game){
         for(const p of locals) p.gesture.mouth=voice.mouth(p.routine.id)
         if(cars.driver) cars.driver.gesture.mouth=voice.mouth('driver')
       }
-      ui.show(active?line?.who??null:null,active?line?.text??'':'',active?cars.message:'')
+      ui.show(active?line?.text??'':'',active?cars.message:'')
       let buttons=''
       if(active){
         if(trip.vehicle) buttons='RH'

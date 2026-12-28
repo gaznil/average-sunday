@@ -1,5 +1,5 @@
 // Spatial carol music & realistic acoustic percussion (Kerala drum + brass hand bells + owner songs).
-// Plays from the carol group's 3D world position via PannerNode, follows #sound mute, and drives live beat motion.
+// Plays from the carol group's 3D world position via PannerNode, follows the sound setting, and drives live beat motion.
 import type { PerspectiveCamera } from "three/webgpu";
 
 export const BEAT_STEP = 0.268; // ~112 BPM eighth-note grid (default street beat)
@@ -119,7 +119,7 @@ export function createCarolSound(): CarolSound {
   };
 
   const isMuted = (): boolean =>
-    document.getElementById("sound")?.getAttribute("aria-label") === "Unmute sound";
+    document.documentElement.classList.contains("sunday-muted");
 
   function buildNoiseBuffers(ac: AudioContext) {
     const mk = (sec: number, decayFrac: number, pink: boolean) => {
@@ -197,7 +197,7 @@ export function createCarolSound(): CarolSound {
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
   window.addEventListener("click", () => {
-    // Allow #sound button click handler to toggle aria-label first.
+    // Let the settings switch the sound first.
     queueMicrotask(syncMuteImmediate);
   }, { passive: true });
   window.addEventListener("keydown", (e) => {

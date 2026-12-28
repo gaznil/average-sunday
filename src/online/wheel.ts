@@ -1,5 +1,6 @@
 import {choices,messages,type Choice} from './protocol'
 import {toBar} from '../core/bar'
+import {knows,learn} from '../core/settings'
 
 export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>boolean){
   const style=document.createElement('style')
@@ -21,7 +22,7 @@ export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>b
   #push-player b{color:#ffb02e;margin-right:6px}
   .visitor.saying{background:white;color:#14110e;max-width:70vw;white-space:normal;border-bottom-left-radius:2px}
   body:is(.sunday-menu,.sunday-menu-fade) :is(#quick,#wave-wheel,#push-player,#my-line),
-  body.sunday-touch :is(#push-player,#quick kbd),body:has(#nearby:not([hidden])) #wave-wheel{display:none}
+  #quick.known kbd,body.sunday-touch :is(#push-player,#quick kbd),body:has(#nearby:not([hidden])) #wave-wheel{display:none}
   @media(max-height:330px),(max-width:330px){#wave-wheel{width:min(98vw,348px);height:246px;border-radius:28px}}
   @media(prefers-reduced-motion:no-preference){
     #wave-wheel,#my-line{animation:hello .14s ease-out}
@@ -39,6 +40,7 @@ export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>b
   shove.onclick=()=>{shove.blur();push()}
   box.setAttribute('aria-label','Quick messages and gestures')
   document.head.append(style);document.body.append(shove,box,line);toBar('wheel',open)
+  open.classList.toggle('known',knows('C'))
   open.hidden=box.hidden=shove.hidden=line.hidden=true
   function close(){box.hidden=true;open.setAttribute('aria-expanded','false')}
   function toggle(){
@@ -70,7 +72,7 @@ export function wheel(select:(choice:Choice)=>void,push:()=>void,available:()=>b
   window.addEventListener('keydown',e=>{
     if(e.code==='Escape') close()
     if(e.code==='KeyC'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
-      !(e.target instanceof HTMLElement&&e.target.closest('input,textarea,[contenteditable]'))) toggle()
+      !(e.target instanceof HTMLElement&&e.target.closest('input,textarea,[contenteditable]'))){learn('C');open.classList.toggle('known',knows('C'));toggle()}
   })
   let timer=0
   return {

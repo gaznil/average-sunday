@@ -17,7 +17,7 @@ async function checkLayout(page, label) {
       vh: innerHeight,
       stick: rect('#touch-stick'),
       actions: rect('#touch-actions'),
-      quality: rect('#quality-btn'),
+      quality: rect('#settings-btn'),
       buttons: ['ride', 'horn', 'view', 'talk', 'push'].map((a) => ({ action: a, rect: rect(`#touch-actions [data-action="${a}"]`) })),
     }
   })
@@ -28,7 +28,7 @@ async function checkLayout(page, label) {
   }
   inside(layout.stick, 'stick')
   inside(layout.actions, 'actions')
-  inside(layout.quality, 'quality')
+  inside(layout.quality, 'settings')
   for (const b of layout.buttons) inside(b.rect, `button ${b.action}`)
   // Stick and action cluster must not overlap.
   const overlap = layout.stick.right > layout.actions.left && layout.stick.left < layout.actions.right
@@ -188,11 +188,13 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
 async function testQualitySteps(page) {
   await page.evaluate(() => { window.__NO_RELOAD = 42 })
   const pick = async (value) => {
-    const btn = await centerOf(page, '#quality-btn')
+    const btn = await centerOf(page, '#settings-btn')
     await page.touchscreen.tap(btn.x, btn.y)
-    await page.locator(`#quality-menu [data-quality="${value}"]`).waitFor({ state: 'visible' })
-    const item = await centerOf(page, `#quality-menu [data-quality="${value}"]`)
+    await page.locator(`#settings [data-quality="${value}"]`).waitFor({ state: 'visible' })
+    const item = await centerOf(page, `#settings [data-quality="${value}"]`)
     await page.touchscreen.tap(item.x, item.y)
+    const back = await centerOf(page, '#settings .back')
+    await page.touchscreen.tap(back.x, back.y)
     await page.waitForTimeout(250)
     return page.evaluate(() => {
       const s = window.__SUNDAY__

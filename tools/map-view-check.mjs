@@ -43,7 +43,7 @@ await run(async page => {
     const pois = document.querySelectorAll('.map-poi').length
     const scooters = document.querySelectorAll('.map-scooter').length
     const north = !!document.querySelector('#map-north')
-    const viewBtn = !!document.querySelector('#view-toggle')
+    const viewBtn = !!document.querySelector('#settings [data-view=first]')
     return { map, canvases, mini: mini && { left: mini.left, bottom: innerHeight - mini.bottom, w: mini.width, h: mini.height }, pois, scooters, north, viewBtn }
   })
   assert(init.map, 'Map feature missing from window.__SUNDAY__.features')
@@ -265,7 +265,9 @@ await run(async page => {
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.player.through), 1, 'Reload did not remember first-person on foot')
 
   // Switch back to third person using the on-screen button
-  await page.locator('#view-toggle').click()
+  await page.locator('#settings-btn').click()
+  await page.locator('#settings [data-view=third]').click()
+  await page.keyboard.press('Escape')
   await page.waitForTimeout(550)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.player.through), 0, 'View button did not switch foot back to third person')
   assert.equal(await page.evaluate(() => localStorage.getItem('sunday-view-foot')), '0', 'Foot third-person choice not saved')
@@ -297,7 +299,9 @@ await run(async page => {
   assert(zoomFast.speed > 4 && zoomFast.zoom < rideStart.zoom - 0.03, 'Minimap did not zoom out with speed ' + JSON.stringify({ rideStart, zoomFast }))
 
   // Button toggles scooter view to third person, V toggles back to first person
-  await page.locator('#view-toggle').click()
+  await page.locator('#settings-btn').click()
+  await page.locator('#settings [data-view=third]').click()
+  await page.keyboard.press('Escape')
   await page.waitForTimeout(650)
   assert.equal(await page.evaluate(() => window.__SUNDAY__.game.ride.through), 0, 'View button did not switch scooter to third person')
   assert.equal(await page.evaluate(() => localStorage.getItem('sunday-view-ride')), '0', 'Scooter third-person not saved')

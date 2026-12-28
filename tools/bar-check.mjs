@@ -6,7 +6,7 @@ const SIZES=[['wide',1920,1080],['laptop',1280,640],['phone',390,844],['turned',
 await run(async page=>{
   const bad=[]
   // Everything a player can have at once, also what only shows online or in the tea shop.
-  const show=()=>page.evaluate(()=>{for(const id of ['quick','hotel-purse','calm']){const e=document.getElementById(id);if(e) e.hidden=false}})
+  const show=()=>page.evaluate(()=>{for(const id of ['quick','hotel-purse']){const e=document.getElementById(id);if(e) e.hidden=false}})
   const look=()=>page.evaluate(()=>{
     const seen=[...document.querySelectorAll('#bar>div>*,#minimap,#map-expand,#map-north,#map-banner,#meter:not(.off),#use:not(.far),#keys')].filter(e=>e.checkVisibility({checkOpacity:true}))
       .map(e=>{const r=e.getBoundingClientRect();return {id:e.id,l:r.left,t:r.top,r:r.right,b:r.bottom}})
@@ -26,7 +26,7 @@ await run(async page=>{
     for(const [name,width,height] of SIZES){
       await page.setViewportSize({width,height});await show()
       // Phones have their own layout.
-      await page.evaluate(on=>document.body.classList.toggle('sunday-touch',on),/phone|turned/.test(name));if(/phone|turned/.test(name)) await page.evaluate(()=>{document.getElementById('calm').hidden=true});await page.waitForTimeout(250);await show()
+      await page.evaluate(on=>document.body.classList.toggle('sunday-touch',on),/phone|turned/.test(name));await page.waitForTimeout(250);await show()
       const {out,seen}=await look()
       bad.push(...out.map(o=>`${name} ${riding?'riding':'on foot'}: ${o}`))
       console.log(name,riding?'riding':'on foot',seen.join(' '))

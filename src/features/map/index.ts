@@ -3,6 +3,7 @@ import { MathUtils } from 'three/webgpu'
 import type { Feature, Game, Live } from '../../core/feature.ts'
 import { loadMapModel, locationAt, type MapPlace, type PoiKind } from './data.ts'
 import { drawStaticMap, MAP_CSS, MAP_EXTENT, PX_PER_M, worldToCanvasX, worldToCanvasY } from './render.ts'
+import { knows, learn } from '../../core/settings.ts'
 import { createView } from './view.ts'
 import { walkIns } from '../../world/buildings/shells.ts'
 import { SHOP_NAMES } from '../../world/buildings/names.ts'
@@ -14,7 +15,10 @@ const STYLE = `
 #map-hud[hidden]{display:none}
 #map-banner{max-width:calc(var(--mini-size) + 48px);padding:0 4px;display:flex;flex-direction:column;gap:2px;color:#fff;
   text-shadow:0 1px 4px rgba(0,0,0,.92),0 0 12px rgba(0,0,0,.62);opacity:1;transition:opacity .28s ease}
-#map-banner.fade{animation:mapBannerIn .38s ease}
+/* The name of a road comes when it changes, and goes. */
+#map-banner.fade{animation:mapBannerIn .38s ease,mapBannerOut .9s ease 6s forwards}
+@keyframes mapBannerOut{to{opacity:0}}
+#map-expand.known{display:none}
 @keyframes mapBannerIn{from{opacity:.15;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 #map-road{color:#ffb02e;font:700 13px/1.22 system-ui;letter-spacing:.015em}
 #map-road:empty,#map-place:empty{display:none}
@@ -329,6 +333,7 @@ function createMapFeature(game: Game): Live {
   expandBtn.title = 'Open map (M)'
   expandBtn.setAttribute('aria-label', 'Open full map (M)')
   expandBtn.innerHTML = '<kbd>M</kbd>'
+  expandBtn.classList.toggle('known', knows('M'))
 
   mini.append(tilt, northEl, expandBtn)
   hud.append(banner, mini)
@@ -526,6 +531,8 @@ function createMapFeature(game: Game): Live {
     e.preventDefault()
     e.stopPropagation()
     e.stopImmediatePropagation()
+    learn('M')
+    expandBtn.classList.toggle('known', knows('M'))
     setOpen(!open)
   }, { capture: true })
 

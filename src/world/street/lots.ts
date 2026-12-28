@@ -1979,7 +1979,7 @@ export function createLots(ctx: Context): Part {
       palmCount++;
       continue;
     }
-    if (bananaCount < 30 && lotAllowed(x, z, 0.95, true) && farFrom(placedBananas, x, bzOr(z), 4.6) && farFromAllWalls(x, z, 0.9)) {
+    if (bananaCount < 30 && lotAllowed(x, z, 0.95, true) && farFrom(placedBananas, x, z, 4.6) && farFromAllWalls(x, z, 0.9)) {
       addBananaClump(batch, crownShade, rand, x, groundAt(x, z), z, rand(0.90, 1.12), d > FAR_VEG);
       placedBananas.push([x, z]);
       bananaCount++;

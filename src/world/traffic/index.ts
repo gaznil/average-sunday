@@ -1,4 +1,4 @@
-﻿import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, SphereGeometry, Vector3 } from "three/webgpu";
+﻿import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, Vector3 } from "three/webgpu";
 import type { Material } from "three/webgpu";
 import { attribute, float, mix, normalView, positionGeometry, positionViewDirection, pow, smoothstep, texture, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -6,8 +6,10 @@ import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { car } from "../street/car.ts";
 import { busSignGeometry, busSignTexture, goods, privateBus } from "../street/fleet.ts";
-import { bar, box, contact, cylinder, lathe, matrix as atPlace, prepare, random } from "../street/kit.ts";
+import { contact, lathe, matrix as atPlace, prepare, random } from "../street/kit.ts";
 import type { Point3, Tint } from "../street/kit.ts";
+import { seatedFigure } from "../street/seated.ts";
+import type { SeatedPose } from "../street/seated.ts";
 import { autoBody, scooterParts } from "../street/vehicles.ts";
 import { createDrive, SIZE } from "./drive.ts";
 import type { Zebra } from "./zebra.ts";
@@ -116,35 +118,69 @@ export interface Traffic extends Part {
 
 // Moving and parked vehicles use the same paintwork batches. Only moving entries have headlight cards.
 type Shape = "auto" | "bus" | "hatch" | "sedan" | "carrier";
-type Pose = "rest" | "drive" | "hold";
-type Seat = { at: Point3; pose: Pose; tint: Tint; turn?: number };
+type LegacyPose = "rest" | "drive" | "hold";
+type BorrowableVehicle = Vehicle & { borrowed?: boolean };
+type Seat = {
+  at: Point3;
+  pose: SeatedPose;
+  seed: number;
+  khaki?: boolean;
+  mirror?: boolean;
+  turn?: number;
+  sway?: boolean;
+  driver?: boolean;
+};
 type FleetEntry = {
-  shape: Shape; tint: Tint; seats: Seat[]; transform: Matrix4; close: boolean; hero?: boolean;
+  shape: Shape;
+  tint: Tint;
+  seats: Seat[];
+  transform: Matrix4;
+  close: boolean;
+  hero?: boolean;
+  parked?: boolean;
+  vehicle?: BorrowableVehicle;
 };
 const SHAPES: Shape[] = ["auto","bus","hatch","sedan","carrier"];
 const RANGE: Record<Shape,number> = {auto:15,bus:19,hatch:15,sedan:15,carrier:15};
 
-const SHIRTS: Tint[] = [[.76,.39,.17],[.24,.5,.67],[.68,.77,.65],[.59,.23,.28],[.83,.81,.69],[.35,.43,.23]];
 const HOLD: Point3 = [.153,.488,.172];
-const shirt = (n: number) => SHIRTS[n % SHIRTS.length];
+const BUS_SEATS: readonly [number, number, SeatedPose, number, boolean][] = [
+  [-.88, 2.95, "grab", 4, false],
+  [.88, 1.90, "doze", 0, false],
+  [-.86, .85, "phone", 5, false],
+  [.58, -.22, "grab", 1, true],
+  [-.88, -.22, "doze", 3, true],
+  [-.86, -2.36, "phone", 2, false],
+  [-.88, -3.42, "grab", 4, true],
+  [.55, -4.76, "phone", 1, false],
+  [-.48, -4.76, "doze", 5, true],
+];
+
 function seatsFor(shape: Shape, i: number, parked: boolean): Seat[] {
   if (shape === "auto") return [
-    {at:[0,.708,.063],pose:parked?"rest":"drive",tint:shirt(parked?0:i+2),turn:parked?-.14:0},
+    {at:[0,.708,.063],pose:"handlebar",seed:parked?0:i*7+1,khaki:true,driver:true},
     ...(parked ? [] : [
-      {at:[.267,.705,-.873],pose:"rest",tint:shirt(i+3),turn:.11} satisfies Seat,
-      ...(i % 2 ? [] : [{at:[-.265,.701,-.895],pose:"rest",tint:shirt(i+4),turn:-.17} satisfies Seat]),
+      {at:[.267,.705,-.873],pose:i%3===0?"phone":i%3===1?"doze":"grab",seed:i*11+3,turn:.08} satisfies Seat,
+      ...(i % 2 ? [] : [{at:[-.265,.701,-.895],pose:i%4===0?"doze":"phone",seed:i*13+5,mirror:true,turn:-.09} satisfies Seat]),
     ]),
   ];
   if (shape === "bus") return [
-    {at:[-.74,1.615,4.30],pose:parked?"rest":"drive",tint:[.48,.62,.76]},
-    {at:[.84,1.56,-3.42],pose:"rest",tint:[.68,.56,.34],turn:-.62},
-    {at:[1.056,1.612,2.88],pose:"hold",tint:shirt(3)},
-    {at:[1.055,1.612,-1.32],pose:"hold",tint:shirt(1)},
-    ...[[-.88,2.95],[.88,1.90],[-.86,.85],[.58,-.22],[-.88,-.22],[-.86,-2.36],[-.88,-3.42],[.55,-4.76],[-.48,-4.76]]
-      .map(([x,z],n): Seat => ({at:[x,1.545,z],pose:"rest",tint:shirt(n+i),turn:(n%3-1)*.18})),
+    {at:[-.74,1.615,4.30],pose:"wheel",seed:i*6+0,driver:true},
+    {at:[.84,1.56,-3.42],pose:"phone",seed:i*6+2,khaki:true,turn:-.58},
+    {at:[1.056,1.612,2.88],pose:"window",seed:i*6+3,sway:true},
+    {at:[1.055,1.612,-1.32],pose:"window",seed:i*6+1,sway:true},
+    ...BUS_SEATS.map(([x,z,pose,arch,mirror],n): Seat => ({
+      at:[x,1.545,z],pose,seed:arch+(i+n+1)*6,mirror,turn:((n%3)-1)*.10,
+    })),
   ];
-  return [{at:[-.364,shape === "carrier" ? 1.047 : .724,shape === "carrier" ? .907 : .065],
-    pose:parked?"rest":"drive",tint:shirt(i+1),turn:parked?.17:0}];
+  return [{
+    at:[-.364,shape === "carrier" ? 1.047 : .724,shape === "carrier" ? .907 : .065],
+    pose:parked?"phone":"wheel",
+    seed:shape==="carrier"?2:i*5+(shape==="sedan"?1:3),
+    khaki:shape==="carrier",
+    turn:parked?.08:0,
+    driver:true,
+  }];
 }
 
 function vehicleGeometry(shape: Shape, far: boolean) {
@@ -161,31 +197,138 @@ function vehicleGeometry(shape: Shape, far: boolean) {
   return {body,glass};
 }
 
-/** One seated adult built around the hip, with interchangeable arm poses. */
-export function cabinFigure(pose: Pose): BufferGeometry {
-  const parts: BufferGeometry[] = [];
-  const add: Add = (surface,g,tint=1) => void parts.push(dress(surface,g,tint));
-  const skin: Tint = [1.04,.51,.30];
-  const limb = (a: Point3,b: Point3,w: number) => bar(a,b,w);
-  add("paint", lathe([[.118,0],[.151,.037],[.149,.23],[.137,.345],[.077,.377]],7)
-    .scale(1,1,.69).rotateX(-.058), OWN);
-  add("rubber", box(.247,.14,.213,[0,-.022,.03]), 1.78);
-  for(const s of [-1,1]){
-    const elbow: Point3 = [s*.169,.213,.108];
-    const hand: Point3 = pose === "drive" ? [s*.188,.268,.37] :
-      pose === "hold" && s>0 ? HOLD : [s*.096,.035,.245];
-    add("paint", limb([s*.121,.315,.001],elbow,.112), OWN);
-    add("wallGrey", limb(elbow,hand,.066), skin);
-    add("wallGrey", box(.069,.048,.085,hand), skin);
-    add("rubber", limb([s*.077,-.032,.008],[s*.109,-.112,.292],.125), 1.52);
-    add("rubber", limb([s*.109,-.115,.281],[s*.117,-.31,.339],.096), 1.35);
-    add("metalDark", box(.095,.075,.157,[s*.117,-.303,.389]), .76);
+/** Seated adult figure geometry (exported for offline vehicle checks; defaults to far LOD). */
+export function cabinFigure(pose: LegacyPose, far = true): BufferGeometry {
+  const mapped: SeatedPose = pose === "drive" ? "handlebar" : pose === "hold" ? "window" : "doze";
+  const g = seatedFigure({
+    pose: mapped,
+    seed: pose === "drive" ? 0 : pose === "hold" ? 3 : 1,
+    far,
+    khaki: pose === "drive",
+  }).toNonIndexed();
+  const count = g.getAttribute("position").count;
+  g.setAttribute("own", new BufferAttribute(new Float32Array(count * 3).fill(1), 3));
+  return g;
+}
+
+/**
+ * Single-draw-call indexed mesh holding all seated people for one LOD (near or far).
+ * Colours, roughness UVs and own-mask are written once at startup; static parked seats
+ * transform once, and only moving or swaying figures update per frame.
+ */
+function seatedBatch(object: Group, coat: Material, templates: BufferGeometry[], name: string) {
+  let totalVerts = 0;
+  let totalIndices = 0;
+  const slots = templates.map((g) => {
+    const pos = g.getAttribute("position").array as Float32Array;
+    const nrm = g.getAttribute("normal").array as Float32Array;
+    const col = g.getAttribute("color").array as Float32Array;
+    const uvArr = g.getAttribute("uv").array as Float32Array;
+    const idx = g.index!.array;
+    const vOff = totalVerts;
+    totalVerts += pos.length / 3;
+    totalIndices += idx.length;
+    return { pos, nrm, col, uv: uvArr, idx, vOff, baked: false };
+  });
+
+  const posArr = new Float32Array(totalVerts * 3);
+  const nrmArr = new Float32Array(totalVerts * 3);
+  const colArr = new Float32Array(totalVerts * 3);
+  const uvOut = new Float32Array(totalVerts * 2);
+  const ownArr = new Float32Array(totalVerts * 3).fill(1);
+  const idxArr = totalVerts > 65535 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+
+  for (const s of slots) {
+    colArr.set(s.col, s.vOff * 3);
+    uvOut.set(s.uv, s.vOff * 2);
+    posArr.set(s.pos, s.vOff * 3);
+    nrmArr.set(s.nrm, s.vOff * 3);
   }
-  add("wallGrey",cylinder(.046,.051,.089,7,[0,.355,.019]),skin);
-  add("wallGrey",new SphereGeometry(1,8,5).scale(.09,.114,.088).translate(0,.496,.027),skin);
-  add("rubber",new SphereGeometry(1,6,3,0,Math.PI*2,0,1.38).scale(.096,.121,.094).translate(0,.515,.017),.6);
-  add("wallGrey",box(.038,.045,.029,[0,.491,.114]),skin);
-  return mergeGeometries(parts);
+
+  const geometry = new BufferGeometry();
+  const posAttr = new BufferAttribute(posArr, 3).setUsage(DynamicDrawUsage);
+  const nrmAttr = new BufferAttribute(nrmArr, 3).setUsage(DynamicDrawUsage);
+  const idxAttr = new BufferAttribute(idxArr, 1).setUsage(DynamicDrawUsage);
+  geometry.setAttribute("position", posAttr);
+  geometry.setAttribute("normal", nrmAttr);
+  geometry.setAttribute("color", new BufferAttribute(colArr, 3));
+  geometry.setAttribute("uv", new BufferAttribute(uvOut, 2));
+  geometry.setAttribute("own", new BufferAttribute(ownArr, 3));
+  geometry.setIndex(idxAttr);
+  geometry.setDrawRange(0, 0);
+
+  const mesh = new Mesh(geometry, coat);
+  mesh.name = name;
+  // Lift geometry +1 m locally and shift mesh -1 m so paintwork's low-Y road-mud blend stays 0 on people.
+  mesh.position.y = -1;
+  mesh.frustumCulled = false;
+  mesh.castShadow = mesh.receiveShadow = false;
+  mesh.layers.set(NOT_MIRRORED);
+  object.add(mesh);
+
+  const activeOrder = new Int32Array(slots.length).fill(-1);
+  let prevCount = 0;
+  let cursor = 0;
+  let geoDirty = false;
+  let idxDirty = false;
+
+  return {
+    begin() {
+      cursor = 0;
+      geoDirty = false;
+      idxDirty = false;
+    },
+    put(slotIndex: number, at: Matrix4, dynamic: boolean) {
+      const slot = slots[slotIndex];
+      if (dynamic || !slot.baked) {
+        slot.baked = true;
+        geoDirty = true;
+        const e = at.elements;
+        const e0 = e[0], e1 = e[1], e2 = e[2];
+        const e4 = e[4], e5 = e[5], e6 = e[6];
+        const e8 = e[8], e9 = e[9], e10 = e[10];
+        const e12 = e[12], e13 = e[13] + 1, e14 = e[14];
+        const sp = slot.pos, sn = slot.nrm;
+        let o = slot.vOff * 3;
+        for (let i = 0; i < sp.length; i += 3) {
+          const x = sp[i], y = sp[i + 1], z = sp[i + 2];
+          posArr[o] = e0 * x + e4 * y + e8 * z + e12;
+          posArr[o + 1] = e1 * x + e5 * y + e9 * z + e13;
+          posArr[o + 2] = e2 * x + e6 * y + e10 * z + e14;
+          const nx = sn[i], ny = sn[i + 1], nz = sn[i + 2];
+          nrmArr[o] = e0 * nx + e4 * ny + e8 * nz;
+          nrmArr[o + 1] = e1 * nx + e5 * ny + e9 * nz;
+          nrmArr[o + 2] = e2 * nx + e6 * ny + e10 * nz;
+          o += 3;
+        }
+      }
+      if (activeOrder[cursor] !== slotIndex) {
+        activeOrder[cursor] = slotIndex;
+        idxDirty = true;
+      }
+      cursor++;
+    },
+    end() {
+      if (cursor !== prevCount) {
+        prevCount = cursor;
+        idxDirty = true;
+      }
+      if (idxDirty) {
+        let n = 0;
+        for (let k = 0; k < cursor; k++) {
+          const slot = slots[activeOrder[k]];
+          const src = slot.idx, base = slot.vOff;
+          for (let j = 0; j < src.length; j++) idxArr[n++] = src[j] + base;
+        }
+        geometry.setDrawRange(0, n);
+        idxAttr.needsUpdate = true;
+      }
+      if (geoDirty) {
+        posAttr.needsUpdate = true;
+        nrmAttr.needsUpdate = true;
+      }
+    },
+  };
 }
 
 type CabinStats = {near:number; far:number; people:number; holding:number; glassTriangles:number; hero:"near"|"far"; hullTriangles:number};
@@ -287,13 +430,21 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
   const busSigns = busCount && typeof document !== "undefined"
     ? batchMesh(object, busSignGeometry(), busSignMaterial(evening), busCount, "Fleet bus signs", false)
     : null;
-  const groups = new Map<Pose, ReturnType<typeof colourBatch>>();
-  for (const pose of ["rest","drive","hold"] as const) {
-    const capacity = entries.reduce((sum,e)=>sum+e.seats.filter(s=>s.pose===pose).length,0);
-    const group = colourBatch(object,cabinFigure(pose),coat,capacity,`Cabin ${pose}`,false);
-    group.mesh.layers.set(NOT_MIRRORED);
-    groups.set(pose,group);
+  // Build every seated figure's near and far geometry once, packed into 2 draw calls total.
+  const seatSlots = new Map<Seat, number>();
+  const nearTemplates: BufferGeometry[] = [];
+  const farTemplates: BufferGeometry[] = [];
+  for (const entry of entries) {
+    for (const seat of entry.seats) {
+      seatSlots.set(seat, nearTemplates.length);
+      const opts = { pose: seat.pose, seed: seat.seed, khaki: seat.khaki, mirror: seat.mirror };
+      nearTemplates.push(seatedFigure({ ...opts, far: false }));
+      farTemplates.push(seatedFigure({ ...opts, far: true }));
+    }
   }
+  const nearPeople = seatedBatch(object, coat, nearTemplates, "Cabin people near");
+  const farPeople = seatedBatch(object, coat, farTemplates, "Cabin people far");
+
   const glass = glazing(object,variants.reduce((sum,v)=>sum+v.list.length*v.glass.getAttribute("position").count,0));
   const frustum = new Frustum(), projection = new Matrix4(), local = new Matrix4(), world = new Matrix4(), sphere = new Sphere();
   const stats: CabinStats = {near:0,far:0,people:0,holding:0,glassTriangles:0,hero:"far",hullTriangles:0};
@@ -308,8 +459,9 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           camera.coordinateSystem,camera.reversedDepth);
       }
       glass.begin();
+      nearPeople.begin();
+      farPeople.begin();
       let signCount = 0;
-      for(const batch of groups.values()) batch.begin();
       for(const variant of variants){
         const {shape,list,near,far}=variant;
         near.begin();
@@ -320,28 +472,44 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           // The menu lowers the original moving instance matrix to clear its portrait corridor.
           if(m[13] < -100) continue;
           const dx=m[12]-camera.position.x, dz=m[14]-camera.position.z;
+          const distSq=dx*dx+dz*dz;
           const threshold=RANGE[shape]+(entry.close?1:0);
           sphere.radius=shape==="bus"?5.58:2.38;
           sphere.center.set(m[12],shape==="bus"?1.55:.85,m[14]);
-          entry.close=detail && dx*dx+dz*dz<threshold*threshold && frustum.intersectsSphere(sphere);
+          const inView=!detail || frustum.intersectsSphere(sphere);
+          entry.close=detail && distSq<threshold*threshold && inView;
           if(entry.hero && entry.close) stats.hero="near";
           const batch=entry.close?near:far;
           batch.put(entry.transform,entry.tint);
           stats.hullTriangles+=batch.mesh.geometry.getAttribute("position").count/3;
-          if(!entry.close){stats.far++;continue;}
+          const borrowed=!!entry.vehicle?.borrowed;
+          if(!entry.close){
+            stats.far++;
+            // Far vehicles render far figures (~250 tris each) when in view and within 95 m.
+            if(inView && distSq < 95*95){
+              for(const seat of entry.seats){
+                if(seat.driver && borrowed) continue;
+                const [x,y,z]=seat.at;
+                local.makeRotationY(seat.turn??0).setPosition(x,y,z);
+                farPeople.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked);
+              }
+            }
+            continue;
+          }
           if(shape==="bus" && busSigns) busSigns.setMatrixAt(signCount++,entry.transform);
           stats.near++;
           glass.put(variant.glass,entry.transform);
           for(const seat of entry.seats){
+            if(seat.driver && borrowed) continue;
             const [x,y,z]=seat.at;
-            if(seat.pose==="hold"){
+            if(seat.sway){
               const sway=Math.sin(time*2.05+i*.73+z)*.057;
               local.makeRotationZ(sway);
               const c=local.elements[0], s=local.elements[1];
               local.setPosition(x+HOLD[0]*(1-c)+HOLD[1]*s,y+HOLD[1]*(1-c)-HOLD[0]*s,z);
               stats.holding++;
             }else local.makeRotationY(seat.turn??0).setPosition(x,y,z);
-            groups.get(seat.pose)!.put(world.multiplyMatrices(entry.transform,local),seat.tint);
+            nearPeople.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked || !!seat.sway);
             stats.people++;
           }
         }
@@ -353,7 +521,8 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
         if(signCount) busSigns.instanceMatrix.needsUpdate=true;
       }
       stats.glassTriangles=glass.end();
-      for(const batch of groups.values()) batch.end();
+      nearPeople.end();
+      farPeople.end();
     },
     read:()=>({...stats}),
   };
@@ -369,7 +538,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   }, [.6,.45,.36]);
   const entries: FleetEntry[] = [];
   const addParked = (shape: Shape, p: typeof autorickshaw, tint: Tint, occupied: boolean, hero = false) => {
-    entries.push({shape,tint,seats:occupied?seatsFor(shape,0,true):[],hero,
+    entries.push({shape,tint,seats:occupied?seatsFor(shape,0,true):[],hero,parked:true,
       transform:atPlace([p.x,p.y??0,p.z],p.yaw),close:false});
   };
   addParked("auto",autorickshaw,1,true,true);
@@ -380,10 +549,10 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
 
   const groups = [...new Set(CROWD)].map(name => {
     const list=all.filter(v=>v.kind===name);
-    const street = name === "scooter" ? null : list.map((_,i) => {
+    const street = name === "scooter" ? null : list.map((v,i) => {
       const shape: Shape = name === "car" ? i%2 ? "sedan" : "hatch" : name;
       const entry: FleetEntry = {shape,tint:i%3===1?SILVER:WHITE,seats:seatsFor(shape,i,false),
-        transform:new Matrix4(),close:false};
+        transform:new Matrix4(),close:false,vehicle:v as BorrowableVehicle};
       entries.push(entry);
       return entry;
     });

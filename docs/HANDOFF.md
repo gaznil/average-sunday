@@ -20,7 +20,16 @@ His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before t
 ## Newest (28 December 2026, 16:05): read this first, the list below it is older
 - **Goal in the owner's words:** [OWNER-NOTES.md](OWNER-NOTES.md), messages 4 to 6: circled things are only examples, fix everything; benchmark is polished games; use the keywords. Honest state of each keyword: [LOOK.md](LOOK.md), "Honest check".
 - **Done since:** vehicles stay detailed to 90 m (`tools/traffic/approach.mjs` shows it); big rain tree over the auto stand (`standTree.ts`) with shade (`look/shade.ts`), finer leaves on all trees, five autos, scooter moved off the island; birds repaired (joints were bent after placing: never use `positionNode` for that on instanced things); **clear afternoon sun is the standard light** (`MOODS.sunny`; `?time=evening` is the old one).
-- **Next, in order:** speed back (see below); ground cover; Milma with smokers (`.worktrees/lanes/p24.txt`; `src/features/milma/` does not exist yet); clear coat, rounder cars; house fronts; kerb corner; connect `poop` to `street-reaction`; the rest of the older list.
+- **Next, in order (state 28 December, 18:50):**
+  - [x] Ground cover: `src/world/street/verge.ts`, limits in `tools/street/check.mjs`.
+  - [x] Milma: booth, benches, buying tea and cigarettes, no GPay (`src/features/milma/`, `tools/milma-check.mjs`). An outside judge gave the first version 5/10 for the booth and 3/10 for the people; the second round fixed most of the booth.
+  - [ ] **Milma's people are still weak:** mundus like balloons, two faces too pale. Two rounds are used up, so change the approach: simulate the cloth once in Blender on the seated and the standing body, store the shape (replaces `dressSeat` in `milma/tailoring.ts`), then use it for all people. The banana plant beside the benches (`street/lots.ts`) looks like paper.
+  - [ ] **Light worked out ahead on Colab** (sky light and bounce for houses, ground, people, vehicles): an agent builds it on branch `n-light`, folder `.worktrees/look`, only in `src/look/` and `tools/light/`.
+  - [ ] Speed back (see below); clear coat, rounder cars; house fronts; kerb corner; the rest of the older list.
+  - [x] `poop` connected to `street-reaction`.
+- **Checks:** pass: types, map, street, people, quality, milma, hotel room, knock, look-round, settings, audio, small-life, bar, `ride1`, `stuck`. Online passed 13 steps, then ran into the 280 s limit of the queue: repeat with more time. Being repeated: take, map-view, touch, menu (they failed while the computer had no memory left). Not measured: speed after all this.
+- **Test queue:** `tools/chip.mjs` signs its lock again every 4 s and drops one older than 45 s; before, Codex could not see our process and took the lock away.
+- **Disk:** 0.3 GB free at 18:50, because the Windows page file grew to 13.7 GB. Look before starting builders or a build.
 - **After that:** [brief 22](briefs/22-entrance.md), loading screen, entrance, player dashboard. The owner said: queue, do not drift.
 - **Tried:** ambient occlusion (3 ms) and bloom (6 ms) hardly show, so they are off; `?ao=1&bloom=1` turns them on. Shadows on the ground were hidden by the wet-road glare limit in `materials.ts`; it now depends on wetness.
 - **Checked 16:12:** 6 offline checks, `ride1`, `stuck`, `fight-check` pass. Riding on High, charger in: **48.5 frames a second, 1.21 million triangles, 19 of 1196 pictures slow** (51.3 before the tree, the sun and the detailed vehicles). `dist` is built from this state.

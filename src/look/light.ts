@@ -47,7 +47,7 @@ interface Mood {
 export const MOODS: Record<TimeOfDay, Mood> = {
   // Half past three on a December Sunday, after a shower: clear sun from the south-west, long soft shadows, blue sky with big clouds.
   sunny: {
-    sky: "kloofendal_48d_partly_cloudy_puresky", skyTint: [1, 1, 1], viewTint: [0.94, 1, 1.05], skyContrast: 1, shoulder: 9, horizon: 1.15, skySunU: 0.595, azimuth: 238, elevation: 33, sun: "#ffe9c8", sunPower: 4.6, skyPower: 0.62, fillPower: 0.62, fill: "#a9c4e8",
+    sky: "kloofendal_48d_partly_cloudy_puresky", skyTint: [1, 1, 1], viewTint: [0.94, 1, 1.05], skyContrast: 1, shoulder: 9, horizon: 1.15, skySunU: 0.595, azimuth: 238, elevation: 33, sun: "#ffe2b8", sunPower: 5.2, skyPower: 0.62, fillPower: 0.5, fill: "#a9c4e8",
     bounce: "#a58a68", bouncePower: 0.26, hazeFar: "#a9bfd2", hazeSun: "#f0dcb8", haze: 0.0036, exposure: 1.05,
   },
   evening: {

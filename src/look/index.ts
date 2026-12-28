@@ -1,5 +1,7 @@
 import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
-import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
+import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import type { Context, Look } from "../core/types.ts";
@@ -64,7 +66,21 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   const view: Node = pass(scene, camera);
   const motion = createMotion(camera, view.getTextureNode(), view.getTextureNode("depth"));
   const plain = !allowBlur;
-  const shown: Node = renderOutput(plain ? view.getTextureNode() : motion.node, AgXToneMapping, renderer.outputColorSpace);
+  let lit: Node = plain ? view.getTextureNode() : motion.node;
+  if (query.get("ao") === "1") {
+    // Soft dark where things meet: below cars, in corners, under sills. Half size, then smoothed over its own grain.
+    const touch: Node = ao(view.getTextureNode("depth"), null as never, camera);
+    touch.resolutionScale = 0.5;
+    touch.radius.value = 0.9;
+    touch.samples.value = 8;
+    const from: Node = touch.getTextureNode(), step2: Node = vec2(2).div(screenSize);
+    const sum: Node = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => from.sample(screenUV.add(step2.mul(vec2(x, y)))).r as Node).reduce((a, b) => a.add(b)).mul(0.25);
+    // The sun shines into corners too, so bright places lose less.
+    const light: Node = dot(lit.rgb, vec3(0.2126, 0.7152, 0.0722));
+    lit = vec4(lit.rgb.mul(mix(float(1), sum, smoothstep(0.35, 1.6, light).mul(-0.5).add(0.9))), 1);
+  }
+  if (query.get("bloom") === "1") lit = vec4(lit.rgb.add((bloom(lit, 0.16, 0.45, 1.1) as Node).rgb), 1);
+  const shown: Node = renderOutput(lit, AgXToneMapping, renderer.outputColorSpace);
   // The picture is drawn a little smaller than the window. This brings the edges back before the browser enlarges it. 0 is strongest, 2 is off.
   const strength = Number(query.get("sharpen") ?? 0.35);
   const smooth: Node = strength < 2 ? sharpen(fxaa(shown) as Node, float(strength)) : fxaa(shown);

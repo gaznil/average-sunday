@@ -262,11 +262,13 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     if (spec.puddles) {
       // Towards the low sun, wet ground shines past white and loses its grain. Press the glare down softly, darker parts stay as they are.
       const lit: Node = (output as Node).rgb, light: Node = dot(lit, vec3(0.2126, 0.7152, 0.0722)).max(1e-4);
-      const over: Node = light.sub(GLARE.from).max(0);
+      // Dry ground does not glare: there the sun may show, or its shadows disappear.
+      const from: Node = mix(float(0.6), float(GLARE.from), weather.wet);
+      const over: Node = light.sub(from).max(0);
       // The limit follows the stones, or a road towards the sun turns into a flat sheet of sand. On the road no soft noise here: it reads as smudges.
       const worn: Node = spec === SPECS.asphalt ? stones.mul(0.6) : wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3);
-      const room: Node = worn.mul(GLARE.room);
-      (material as Node).outputNode = vec4(lit.mul(canopy(noise)).mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
+      const room: Node = worn.mul(mix(float(0.9), float(GLARE.room), weather.wet));
+      (material as Node).outputNode = vec4(lit.mul(canopy(noise)).mul(light.min(from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
     }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
     if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));

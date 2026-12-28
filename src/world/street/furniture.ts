@@ -188,7 +188,7 @@ export function createFurniture(ctx: Context): Part {
   }
 
   // Wayside stalls (bunk shops): a small closed box on legs, one shuttered open with goods, a sheet roof.
-  for (const stall of stalls) {
+  for (const stall of stalls.slice(1)) {
     const at = place(stall), add = into(at);
     const roof: SurfaceName = stall.tint === "blue" ? "tarpBlue" : "shutter";
     const body: SurfaceName = stall.tint === "blue" ? "metalBlue" : "wood";

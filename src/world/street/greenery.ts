@@ -6,6 +6,7 @@ import type { Point3, Tint } from "./kit.ts";
 import { bushRows, lateriteWalls, officeWalls, palms, roadTrees } from "./placements.ts";
 import { selectShadeTrees } from "./lots.ts";
 import { createRainTree } from "./tree.ts";
+import { foliage } from "./foliage.ts";
 
 type Rand = ReturnType<typeof random>;
 
@@ -115,7 +116,9 @@ export function createGreenery(ctx: Context): Part {
   ];
   const tints: Tint[] = trees.map((_, i) => treePalette[i % treePalette.length]);
   for (const mesh of createRainTree(ctx, true).object.children as Mesh[]) {
-    put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, mesh.name === "leaves" ? tints : undefined);
+    const leaves = mesh.name === "leaves";
+    const copies = put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, leaves ? tints : undefined);
+    if (leaves) copies.material = foliage(ctx);
   }
 
   const { trunk, top } = palm();

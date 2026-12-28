@@ -102,6 +102,7 @@ const staticProps: SpotObstacle[] = [
   ...palms.map(([x, z]) => ({ x, z, r: 1.6 })),
   ...freeScooters.map((p) => ({ x: p.x, z: p.z, r: 4.2 })),
   ...stalls.map((p) => ({ x: p.x, z: p.z, r: 2.8 })),
+  { x: 32, z: -35.7, r: 3.3 }, // benches beside Milma
   ...autoStand.map((p) => ({ x: p.x, z: p.z, r: 2.4 })),
   ...cars.map((p) => ({ x: p.x, z: p.z, r: 2.8 })),
   ...roadPoles.map((p) => ({ x: p.x, z: p.z, r: 1.3 })),

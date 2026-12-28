@@ -189,9 +189,9 @@ export function createFurniture(ctx: Context): Part {
 
   // Wayside stalls (bunk shops): a small closed box on legs, one shuttered open with goods, a sheet roof.
   for (const stall of stalls) {
+    if (stall.tint === "blue") continue; // Built with its counter and benches by Milma.
     const at = place(stall), add = into(at);
-    const roof: SurfaceName = stall.tint === "blue" ? "tarpBlue" : "shutter";
-    const body: SurfaceName = stall.tint === "blue" ? "metalBlue" : "wood";
+    const roof = "shutter", body = "wood";
     for (const x of [-0.95, 0.95]) for (const z of [-0.55, 0.55]) add("metalDark", box(0.08, 0.3, 0.08, [x, 0.15, z]));
     add(body, box(2.1, 0.8, 1.3, [0, 0.7, 0]), 0.8);
     add(body, box(2.1, 1.15, 0.08, [0, 1.65, -0.61]), 0.7);

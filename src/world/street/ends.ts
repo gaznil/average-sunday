@@ -11,6 +11,7 @@ import { buildRoads } from "../map/roads.ts";
 import { routes } from "../traffic/routes.ts";
 import { groundAt, inBuilding, surfaceAt } from "./geo.ts";
 import { crown } from "./greenery.ts";
+import { foliage } from "./foliage.ts";
 import { Batch, bar, box, contact, cylinder, instances, matrix, paint, prepare, quad, random, type Point3, type Tint } from "./kit.ts";
 
 const CHECK = 141;
@@ -310,6 +311,7 @@ function horizon(ctx: Context) {
   batch.build(ctx.look, group);
 
   for (const child of group.children) {
+    if (child instanceof Mesh && child.name === "leaves") child.material = foliage(ctx);
     child.layers.set(1);
     child.castShadow = child.receiveShadow = false;
   }

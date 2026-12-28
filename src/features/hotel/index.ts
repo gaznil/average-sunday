@@ -14,7 +14,7 @@ import {room} from './room'
 import {props,steam} from './props'
 import {people} from './people'
 import {cameras} from './camera'
-import {createPurse} from './purse'
+import {playerPurse} from './purse'
 import {createOrderMachine,MENU_ITEMS,type MenuItemId} from './order'
 import {createHotelUI,type PromptKind} from './menu'
 import type {ShortLine} from './talk'
@@ -77,7 +77,7 @@ export default {
     const seatQuat=new T.Quaternion().setFromRotationMatrix(seatMat)
     const calmMotion=matchMedia('(prefers-reduced-motion:reduce)')
 
-    const purse=createPurse()
+    const purse=playerPurse()
     const machine=createOrderMachine()
     let inShop=false,nearCounter=false,nearHelp=false
     let activePrompt:PromptKind=''

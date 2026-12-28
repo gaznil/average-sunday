@@ -370,6 +370,7 @@ export async function createModels(load:Source,rain:boolean) {
         for(const prop of accessory(person,id,rain)) pieces.push(withFabricAttributes(prop,atlas));
         const merged=mergeGeometries(pieces)!;
         if (fit) {
+          merged.userData.wrapStart=clothStart;
           merged.userData.clothProbes=clothProbes(merged,id,fit,clothSides(lod==="low"),clothStart);
         }
         return merged;

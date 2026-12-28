@@ -1,9 +1,10 @@
 import * as T from 'three/webgpu'
+import {attribute, vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Collider, Look} from '../../core/types'
 import {NOT_MIRRORED} from '../../look/light'
 import {groundAt} from '../../world/street/geo'
-import {box, bar, contact, cylinder, random} from '../../world/street/kit'
+import {box, bar, contact, cylinder, quad, random} from '../../world/street/kit'
 import {stalls} from '../../world/street/placements'
 import {artCells, paint} from './art'
 
@@ -28,12 +29,13 @@ export function buildBooth(look: Look) {
   group.rotation.y = yaw
   const canvas = document.createElement('canvas')
   canvas.width = 1024
-  canvas.height = 512
+  canvas.height = 1024
   paint(canvas.getContext('2d')!)
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const material = new T.MeshStandardNodeMaterial({map, vertexColors: true, roughness: .87, side: T.DoubleSide})
+  material.emissiveNode = vec3(1.2, .78, .29).mul(attribute('milmaGlow', 'float'))
   const glassMaterial = new T.MeshStandardNodeMaterial({
     vertexColors: true, roughness: .26, transparent: true, opacity: .14, depthWrite: false, side: T.DoubleSide,
   })
@@ -43,7 +45,7 @@ export function buildBooth(look: Look) {
   const blue = '#28638d', steel = '#a5a9a3', trim = '#55534b', dark = '#252824'
   const packetColours = ['#b63333', '#d49b2c', '#6e9b43', '#b96531', '#6778b1', '#c693a0', '#dbccb3']
   const tint = new T.Color()
-  function put(geo: T.BufferGeometry, colour: string, cell: keyof typeof artCells = 'plain', dest = opaque) {
+  function put(geo: T.BufferGeometry, colour: string, cell: keyof typeof artCells = 'plain', dest = opaque, glow = 0) {
     geo.clearGroups()
     if (!geo.index) geo.setIndex(Array.from({length: geo.getAttribute("position").count}, (_, i) => i))
     const count = geo.getAttribute('position').count
@@ -64,11 +66,13 @@ export function buildBooth(look: Look) {
       rgb[i * 3 + 1] *= shade * inside
       rgb[i * 3 + 2] *= shade * inside
     }
+    geo.setAttribute('milmaGlow', new T.BufferAttribute(new Float32Array(count).fill(glow), 1))
     geo.setAttribute('color', new T.BufferAttribute(rgb, 3))
     dest.push(geo)
   }
-  const block = (w: number, h: number, d: number, x: number, y: number, z: number, colour: string) =>
-    put(box(w, h, d, [x, y, z]), colour)
+  const block = (w: number, h: number, d: number, x: number, y: number, z: number, colour: string,
+    cell: keyof typeof artCells = 'plain') =>
+    put(new T.BoxGeometry(w, h, d).translate(x, y, z), colour, cell)
   const pane = (w: number, h: number, x: number, y: number, z: number, cell: keyof typeof artCells, colour = '#ffffff') =>
     put(new T.PlaneGeometry(w, h).translate(x, y, z), colour, cell)
   const round = (top: number, bottom: number, h: number, x: number, y: number, z: number, colour: string, sides = 10) =>
@@ -91,21 +95,28 @@ export function buildBooth(look: Look) {
     return m
   }
 
-  block(3.6, .12, 2.36, 0, .015, 0, '#878070')
+  block(3.65, .19, 2.50, 0, .003, .014, '#d2cbbb', 'cement')
+  block(2.58, .09, .29, -.48, .020, 1.26, '#b7ae9b', 'cement')
   block(3.56, 2.27, .08, 0, 1.18, -1.13, '#302f2a')
   block(.07, 2.24, 2.31, -1.76, 1.18, 0, '#39596a')
   block(.07, 1.33, 2.31, 1.76, .72, 0, '#42647a')
   block(3.74, .86, .074, 0, 2.61, 1.26, '#656052')
   pane(3.66, .8, 0, 2.61, 1.30, 'sign')
+  block(.058, .85, 1.24, -1.83, 2.61, .67, '#987660', 'iron')
+  put(new T.PlaneGeometry(1.18, .78).rotateY(-Math.PI / 2).translate(-1.862, 2.61, .67), '#f8f4ed', 'sign')
   // Sloping zinc with actual folds along the eave.
   const roof = new T.PlaneGeometry(3.94, 2.55, 132, 1).rotateX(-Math.PI / 2)
   const roofPos = roof.getAttribute('position')
   for (let i = 0; i < roofPos.count; i++) {
     const x = roofPos.getX(i), z = roofPos.getZ(i)
-    roofPos.setXYZ(i, x, 2.31 - z * .075 + Math.cos(x * 105) * .014, z + .01)
+    roofPos.setXYZ(i, x, 2.65 - z * .32 + Math.cos(x * 105) * .014, z + .01)
   }
   roof.computeVertexNormals()
-  put(roof, '#8b8d82')
+  put(roof, '#bcb1a5', 'iron')
+  block(3.54, .72, .07, 0, 2.59, -1.11, '#3c3731', 'iron')
+  for (const x of [-1.76, 1.76])
+    put(quad([x, 2.255, 1.13], [x, 2.255, -1.13], [x, 3.012, -1.13], [x, 2.293, 1.13]), '#454341')
+  block(3.66, .080, .061, 0, 2.293, 1.168, '#6e6654', 'iron')
   block(3.64, .078, .075, 0, 2.17, 1.17, blue)
   for (const x of [-1.75, 1.75]) for (const z of [-1.08, 1.16]) {
     round(.035, .039, 2.18, x, .055, z, blue)
@@ -118,23 +129,22 @@ export function buildBooth(look: Look) {
   pane(2.38, .77, -.50, .53, 1.074, 'counter', '#e7dfd6')
   block(2.42, .085, .025, -.50, .13, 1.081, '#4e4e43')
 
-  const caseX = -1.08, caseZ = .88
-  block(.96, .045, .4, caseX, 1.065, caseZ, trim)
-  for (const x of [caseX - .47, caseX + .47]) for (const z of [caseZ - .19, caseZ + .19])
-    block(.024, .395, .025, x, 1.28, z, steel)
-  for (const z of [caseZ - .19, caseZ + .19]) block(.96, .026, .023, caseX, 1.478, z, steel)
-  for (const x of [caseX - .47, caseX + .47]) {
-    block(.023, .026, .4, x, 1.478, caseZ, steel)
-    put(new T.PlaneGeometry(.38, .38).rotateY(Math.PI / 2).translate(x, 1.28, caseZ), '#bbccca', 'plain', glass)
+  const caseX = -1.12, caseZ = .85, frame = '#9a7258'
+  block(1.04, .053, .45, caseX, 1.068, caseZ, frame, 'wood')
+  for (const x of [caseX - .50, caseX + .50]) {
+    for (const z of [caseZ - .21, caseZ + .21]) block(.038, .82, .039, x, 1.485, z, frame, 'wood')
+    put(new T.PlaneGeometry(.416, .79).rotateY(Math.PI / 2).translate(x, 1.49, caseZ), '#c2d0cd', 'plain', glass)
   }
-  window(.93, .38, caseX, 1.28, caseZ + .193)
-  put(new T.PlaneGeometry(.93, .38).rotateX(-Math.PI / 2).translate(caseX, 1.476, caseZ), '#a8c4c5', 'plain', glass)
-  for (let i = 0; i < 84; i++) {
-    const x = rand(-1.49, -.68), z = rand(.73, 1.027)
-    const y = 1.105 + .13 * Math.sin((x + 1.5) * 12) ** 2 * rand(0, 1)
-    const fritter = new T.IcosahedronGeometry(1, 0)
-      .scale(rand(.04, .071), rand(.025, .044), rand(.033, .052)).rotateY(rand(0, 6)).translate(x, y, z)
-    put(fritter, ['#a85c22', '#c98532', '#a25527', '#d29748'][i % 4])
+  for (const y of [1.412, 1.895]) block(1.036, .037, .445, caseX, y, caseZ, frame, 'wood')
+  window(.971, .785, caseX, 1.481, caseZ + .212)
+  for (let i = 0; i < 41; i++) {
+    const x = rand(-1.56, -.68), z = rand(.70, 1.008)
+    const y = i < 24 ? rand(1.112, 1.14) : rand(1.446, 1.472)
+    const turn = rand(-1.1, 1.1)
+    const food = i < 24
+      ? new T.TorusGeometry(rand(.027, .034), rand(.010, .014), 4, 8).rotateX(-1.25)
+      : new T.IcosahedronGeometry(1, 0).scale(rand(.060, .090), .018, .029)
+    put(food.rotateY(turn).translate(x, y, z), ['#b77331', '#cf9237', '#b77123', '#dda44f'][i % 4])
   }
 
   for (let i = 0; i < 4; i++) {
@@ -149,35 +159,47 @@ export function buildBooth(look: Look) {
     block(.124, .034, .142, x, y, .98, packetColours[i])
     pane(.116, .029, x, y, 1.052, 'packet', packetColours[i])
   }
-  put(new T.PlaneGeometry(.30, .20).rotateZ(-.065).translate(.39, 1.26, 1.08), '#fff1d8', 'cash')
-  block(.075, .017, .009, .39, 1.36, 1.085, '#b7a782')
+  put(new T.PlaneGeometry(.25, .17).rotateZ(-.045).translate(-.786, 1.697, caseZ + .217), '#fff5dc', 'cash')
+  for (const x of [-.895, -.676]) block(.042, .024, .004, x, 1.777, caseZ + .220, '#bcaa77')
 
-  // A fridge with a deep door frame and real packets behind its glazing.
-  const fx = 1.34, fz = .4
-  block(.68, 1.93, .56, fx, 1.01, fz - .32, '#8e9691')
-  block(.61, 1.50, .02, fx, 1.12, fz - .025, '#293f48')
-  for (const x of [fx - .313, fx + .313]) block(.053, 1.88, .24, x, 1.01, fz + .06, '#b8bcb4')
-  for (const y of [.23, 1.90]) block(.66, .17, .26, fx, y, fz + .06, '#b8bcb4')
-  for (let row = 0; row < 4; row++) {
-    const y = .41 + row * .365
-    block(.58, .023, .22, fx, y, fz + .06, '#9ba8a4')
-    for (let i = 0; i < 5; i++) {
-      const x = fx - .23 + i * .11, h = rand(.10, .20), colour = packetColours[(i + row * 2) % 7]
-      block(.098, h, .095, x, y + h / 2, fz + .05, colour)
-      pane(.092, h * .82, x, y + h / 2, fz + .099, 'packet', colour)
-    }
+  function bottle(x: number, y: number, z: number, tall: number, c: string) {
+    const profile = [[.032, 0], [.044, .018], [.044, tall * .67], [.024, tall * .79],
+      [.018, tall * .82], [.018, tall * .95], [.023, tall * .955], [.023, tall]]
+    put(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 6).translate(x, y, z), c)
+    pane(.071, tall * .33, x, y + tall * .40, z + .044, 'bottle', '#ebe2cd')
+    round(.023, .023, .014, x, y + tall - .01, z, '#99988a', 6)
   }
-  window(.566, 1.5, fx, 1.08, fz + .182)
-  block(.027, .24, .038, fx - .26, 1.00, fz + .209, '#3c4d55')
+
+  const fx = 1.34, fz = .61
+  block(.73, .95, .54, fx, .53, fz - .15, '#747c77', 'iron')
+  block(.76, .78, .48, fx, 1.38, fz - .18, '#babbb0', 'iron')
+  block(.662, .633, .019, fx, 1.385, fz + .063, '#293a3a')
+  for (const x of [fx - .352, fx + .352]) block(.048, .76, .15, x, 1.38, fz + .13, steel, 'iron')
+  for (const y of [1.023, 1.744]) block(.73, .063, .16, fx, y, fz + .132, '#d3d1bd', 'iron')
+  for (let row = 0; row < 2; row++) {
+    const y = 1.09 + row * .308
+    block(.64, .022, .131, fx, y, fz + .132, steel)
+    for (let i = 0; i < 5; i++) bottle(fx - .242 + i * .120, y + .01, fz + .144, rand(.192, .266),
+      ['#526854', '#4c6a56', '#7b5f37', '#608c80', '#7f5140'][(i + row) % 5])
+  }
+  window(.65, .676, fx, 1.384, fz + .216)
+  block(.021, .164, .03, fx - .293, 1.43, fz + .238, '#3c4d55')
 
   for (let row = 0; row < 3; row++) {
     const y = .74 + row * .45
     block(2.94, .055, .29, -.11, y, -.92, '#564637')
-    for (let i = 0; i < 16; i++) {
-      const x = -1.49 + i * .172, h = rand(.09, .27)
+    for (let i = 0; i < 15; i++) {
+      const x = -1.47 + i * .183, h = rand(.09, .27)
       const colour = packetColours[(i + row * 3) % 7]
-      if (i % 3) block(rand(.066, .145), h, .096, x, y + h / 2, -.87, colour)
-      else round(.029, .035, h, x, y + .028, -.85, colour, 7)
+      if (i % 4 === 0) bottle(x, y + .026, -.84, h, colour)
+      else if (i % 4 === 1) {
+        round(.038, .041, h * .7, x, y + .026, -.84, '#716243', 8)
+        round(.043, .043, .018, x, y + h * .7 + .025, -.84, ['#766448', '#6c3025'][row % 2], 8)
+        pane(.066, h * .38, x, y + h * .45, -.796, 'bottle', '#a39883')
+      } else {
+        block(.108, h, .096, x, y + h / 2 + .026, -.87, colour)
+        pane(.095, h * .89, x, y + h / 2 + .026, -.819, 'packet', colour)
+      }
     }
   }
   // Steel urn with a rolled rim, lid and tap; a shallow cigarette display behind the seller.
@@ -195,7 +217,7 @@ export function buildBooth(look: Look) {
   }
 
   for (let strip = 0; strip < 5; strip++) {
-    const x = [-1.53, -1.40, .43, .56, .68][strip]
+    const x = [-1.66, -1.54, 1.49, 1.61, 1.72][strip]
     block(.009, .51, .008, x, 1.93, 1.12, '#87775e')
     for (let i = 0; i < 4 + strip % 2; i++) {
       const y = 2.117 - i * .117, z = 1.133 + rand(-.015, .015)
@@ -211,7 +233,7 @@ export function buildBooth(look: Look) {
     put(bar(prev, next, .009), dark)
     if (i % 2) {
       round(.012, .012, .037, x, y - .039, 1.247, dark)
-      put(new T.SphereGeometry(.027, 8, 5).scale(.76, 1.2, .76).translate(x, y - .056, 1.247), '#fff0bd')
+      put(new T.SphereGeometry(.027, 8, 5).scale(.76, 1.2, .76).translate(x, y - .056, 1.247), '#fff0bd', 'plain', opaque, .93)
     }
     prev = next
   }
@@ -221,8 +243,8 @@ export function buildBooth(look: Look) {
     const c = ['#254f9a', '#3465ae', '#3d74b9'][Math.floor(rand(0, 3))]
     block(w, .022, d, x, y + .012, z, c)
     for (const sy of [.044, h - .024, h]) {
-      for (const sz of [-1, 1]) block(w, .016, .019, x, y + sy, z + sz * d / 2, c)
-      for (const sx of [-1, 1]) block(.019, .016, d, x + sx * w / 2, y + sy, z, c)
+      for (const sz of [-1, 1]) block(w, .016, .019, x, y + sy, z + sz * d / 2, c, 'crate')
+      for (const sx of [-1, 1]) block(.019, .016, d, x + sx * w / 2, y + sy, z, c, 'crate')
     }
     for (let i = 0; i <= 8; i++) for (const sz of [-1, 1])
       block(.014, h - .027, .017, x - w / 2 + i * w / 8, y + h / 2, z + sz * d / 2, c)
@@ -236,17 +258,19 @@ export function buildBooth(look: Look) {
   }
   for (let i = 0; i < 2; i++) {
     const x = -1.49 + i * .36, z = 1.33 - i * .067
-    const red = i ? '#763b2e' : '#9b5535'
-    round(.146, .14, .48, x, .02, z, red, 14)
-    round(.081, .146, .09, x, .5, z, red, 14)
-    round(.103, .103, .043, x, .016, z, '#664837')
+    const red = i ? '#70665d' : '#a15137'
+    const tank = [[.107, .025], [.142, .062], [.149, .12], [.149, .434], [.138, .515], [.098, .553], [.056, .566]]
+    put(new T.LatheGeometry(tank.map(([r, h]) => new T.Vector2(r, h)), 18).translate(x, 0, z), red, 'iron')
+    put(new T.CylinderGeometry(.116, .116, .055, 14, 1, true).translate(x, .030, z), '#81634e', 'iron')
+    put(new T.TorusGeometry(.077, .009, 6, 16).rotateX(Math.PI / 2).translate(x, .653, z), '#977057', 'iron')
     round(.025, .029, .05, x, .584, z, steel)
     for (const dx of [-.054, .054]) block(.025, .064, .082, x + dx, .610, z, red)
-    block(.132, .022, .082, x, .647, z, red)
+    block(.048, .014, .061, x, .626, z, '#77675b', 'iron')
+    round(.031, .03, .014, x, .644, z, '#947251', 8)
     for (let j = 0; j < 13; j++) {
       const a = rand(0, Math.PI * 2), r = .145
-      put(box(rand(.007, .035), rand(.006, .037), .004, [0, 0, r]).rotateY(a)
-        .translate(x, rand(.06, .42), z), '#654d3f')
+      put(new T.PlaneGeometry(rand(.009, .040), rand(.007, .08)).rotateY(a)
+        .translate(x + Math.sin(a) * r, rand(.12, .40), z + Math.cos(a) * r), '#7f5738', 'iron')
     }
     solid(.30, .64, .28, x, .32, z)
   }
@@ -262,12 +286,21 @@ export function buildBooth(look: Look) {
   tea(.47, 1.046, .67)
   for (const [i, bench] of benches.entries()) {
     const {x, y, z} = bench
-    const c = i ? '#a39b89' : '#787465'
-    block(1.55, .092, .38, x, y + .395, z, c)
-    for (const dx of [-.53, .53]) block(.19, .36, .31, x + dx, y + .18, z, c)
+    const c = i ? '#a5a69c' : '#9c9e90'
+    const slab = new T.BoxGeometry(1.55, .092, .38, 8, 1, 2)
+    const edge = slab.attributes.position
+    for (let v = 0; v < edge.count; v++) {
+      const x = edge.getX(v), y = edge.getY(v), z = edge.getZ(v)
+      const chip = y > 0 && (Math.abs(x) > .77 || Math.abs(z) > .185)
+        ? .012 * Math.max(0, Math.sin(83 * x + 41 * z)) : 0
+      edge.setXYZ(v, x * (1 - chip * 3), y - chip, z * (1 - chip * 4))
+    }
+    slab.computeVertexNormals()
+    put(slab.translate(x, y + .395, z), c, 'cement')
+    for (const dx of [-.53, .53]) block(.19, .36, .31, x + dx, y + .18, z, c, 'cement')
     for (let j = 0; j < 46; j++) {
       const dx = rand(-.72, .72), dz = rand(-.17, .17)
-      block(rand(.013, .09), .001, rand(.003, .014), x + dx, y + .442, z + dz, j % 3 ? '#8d8373' : '#6e695d')
+      put(new T.PlaneGeometry(rand(.013, .09), rand(.003, .014)).rotateX(-Math.PI / 2).translate(x + dx, y + .442, z + dz), j % 3 ? '#838278' : '#514f45', 'cement')
     }
     solid(1.55, .44, .38, x, y + .22, z)
     tea(x + (i ? -.69 : .07), y + .443, z + .082)
@@ -299,6 +332,8 @@ export function buildBooth(look: Look) {
   block(3.78, .077, 2.52, 0, 2.26, 0, '#77766a')
   block(3.74, .86, .074, 0, 2.61, 1.26, '#656052')
   pane(3.66, .8, 0, 2.61, 1.30, 'sign')
+  block(.058, .85, 1.24, -1.83, 2.61, .67, '#987660', 'iron')
+  put(new T.PlaneGeometry(1.18, .78).rotateY(-Math.PI / 2).translate(-1.862, 2.61, .67), '#f8f4ed', 'sign')
   const far = mesh(opaque, material, 'Milma distant booth')
   far.visible = false
   group.add(near, far)

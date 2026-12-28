@@ -4,7 +4,7 @@ import {subtitles} from '../../core/settings'
 import {talk} from '../../audio/talk'
 import {characters} from '../../people/characters'
 import {lines, type Topic} from '../../people/dialogue'
-import {createPurse} from '../hotel/purse'
+import {playerPurse} from '../hotel/purse'
 import {benches, buildBooth, freeSeat, pointAt, site, yaw} from './booth'
 import {makeMenu, prices, type Stage} from './menu'
 import {buildPeople, type Order} from './people'
@@ -28,10 +28,10 @@ function metrics(root: T.Object3D) {
   return {draws, triangles}
 }
 
-function start(game: Game) {
-  const people = buildPeople(game)
+async function start(game: Game) {
+  const people = await buildPeople(game)
   const seller = people.crowd.at(-1)!
-  let purse = createPurse()
+  const purse = playerPurse()
   let stage: Stage = 'idle', order: Order | null = null, seated = false
   let nearCounter = false, nearSeat = false, nearby = true, activeVisuals = true
   let message = '', line = '', lineUntil = 0
@@ -70,8 +70,6 @@ function start(game: Game) {
       usedAt = time
       stage = 'using'
     } else if (nearCounter && stage === 'idle') {
-      // Reopen the existing persisted purse whenever a transaction begins.
-      purse = createPurse()
       game.input.holds.add('milma')
       stage = 'order'
       speak(seller, 'milma', sellerGreeting)
@@ -91,7 +89,6 @@ function start(game: Game) {
         speak(seller, 'cash', lines.cash[0][refused++ % 2])
         return
       }
-      purse = createPurse()
       if (!purse.spend(prices[order])) {
         message = 'Too little cash'
         return

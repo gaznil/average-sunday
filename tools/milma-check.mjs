@@ -22,7 +22,7 @@ await run(async page => {
   assert.ok(await move(page, first.approach), 'Counter pavement is walkable')
   await page.waitForFunction(() => window.__SUNDAY__.features.milma.nearCounter, null, {timeout: 4000})
   const near = await state(page)
-  assert.ok(near.visible && near.draws <= 6 && near.triangles < 45_000, JSON.stringify(near))
+  assert.ok(near.visible && near.draws <= 6 && near.triangles < 48_000, JSON.stringify(near))
   assert.ok(await page.evaluate(async () => {
     const {place, features} = window.__SUNDAY__
     const [x, , z] = features.milma.approach
@@ -49,6 +49,8 @@ await run(async page => {
   assert.equal(paid.order, 'both')
   assert.equal(paid.bought, 1)
   assert.equal(paid.balance, near.balance - 30)
+  assert.equal(await page.evaluate(() => window.__SUNDAY__.features.hotel.order.purse), paid.balance,
+    'The tea shop sees the purchase immediately in the same game')
   assert.equal(await page.evaluate(key => Number(localStorage.getItem(key)), storageKey), paid.balance)
 
   await page.keyboard.press('e')
@@ -79,4 +81,4 @@ await run(async page => {
   assert.ok(await page.evaluate(() => performance.now()) < 60_000, 'Milma browser check ran over 60 seconds')
   console.log('PASS · solid counter, GPay refused, shared purse debited, speech requested, standing and seated use, leaving')
   console.log('Visible geometry ·', near.draws, 'batches,', near.triangles, 'triangles near, one batch beyond 45 m')
-}, {online: 0, scale: .65, quality: 'low', mirror: 0, off: 'menu,hotel,hoardings,christmas,birds'})
+}, {online: 0, scale: .65, quality: 'low', mirror: 0, off: 'menu,hoardings,christmas,birds'})

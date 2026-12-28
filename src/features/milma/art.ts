@@ -5,7 +5,12 @@ export const artCells = {
   sign: [4, 4, 992, 230],
   counter: [4, 240, 650, 260],
   cash: [662, 240, 344, 234],
-  packet: [666, 480, 68, 28],
+  packet: [4, 520, 128, 164],
+  bottle: [140, 520, 124, 144],
+  cement: [270, 520, 240, 240],
+  iron: [520, 520, 240, 240],
+  crate: [770, 520, 240, 240],
+  wood: [4, 770, 260, 240],
 } as const
 
 export function paint(g: CanvasRenderingContext2D) {
@@ -64,14 +69,43 @@ export function paint(g: CanvasRenderingContext2D) {
     g.fillStyle = '#fff8ea'
     g.textAlign = 'center'
     g.font = '900 104px "Arial Rounded MT Bold", "Trebuchet MS", sans-serif'
-    g.fillText('milma', w * .50, 158)
+    g.fillText('milma', w * .50, 166)
+    // Front-facing cow, drawn here as a solid silhouette and broad ears.
+    g.save()
+    g.translate(w * .5, 63)
+    g.beginPath()
+    g.arc(0, 0, 32, 0, Math.PI * 2)
+    g.fill()
+    g.fillStyle = '#2d738f'
+    g.beginPath()
+    g.moveTo(-13, -12)
+    g.quadraticCurveTo(-24, -17, -25, -22)
+    g.quadraticCurveTo(-29, -11, -18, -6)
+    g.quadraticCurveTo(-31, -10, -27, 1)
+    g.quadraticCurveTo(-23, 9, -13, 4)
+    g.quadraticCurveTo(-13, 21, 0, 23)
+    g.quadraticCurveTo(13, 21, 13, 4)
+    g.quadraticCurveTo(23, 9, 27, 1)
+    g.quadraticCurveTo(31, -10, 18, -6)
+    g.quadraticCurveTo(29, -11, 25, -22)
+    g.quadraticCurveTo(24, -17, 13, -12)
+    g.quadraticCurveTo(0, -18, -13, -12)
+    g.fill()
+    g.fillStyle = '#faf0d7'
+    for (const x of [-9, 9]) {
+      g.beginPath()
+      g.arc(x, 1, 2.5, 0, Math.PI * 2)
+      g.arc(x * .54, 15, 2, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.restore()
     g.font = '600 32px "Nirmala UI", sans-serif'
-    g.fillText('പാലും ചായയും', w * .50, 203)
+    g.fillText('നമുക്ക് വളരാം', w * .50, 203)
     g.textAlign = 'right'
     g.font = '600 18px sans-serif'
-    g.fillText('CALTEX MILK BOOTH', w - 24, 144)
+    g.fillText('DEALER CODE  ·  8214', w - 24, 144)
     g.font = '14px sans-serif'
-    g.fillText('RETAIL DEALER', w - 24, 166)
+    g.fillText('DEALER  ·  MALABAR CORNER', w - 24, 166)
     weather(w, h, 390)
   })
   draw('counter', (w, h) => {
@@ -101,13 +135,44 @@ export function paint(g: CanvasRenderingContext2D) {
     weather(w, h, 90)
   })
   draw('packet', (w, h) => {
-    fill('#fef4de', 0, 0, w, h)
-    fill('#aaa19d', 0, 0, w, 3)
-    fill('#bbb1a3', 0, h - 3, w, 3)
-    fill('#fff', w * .17, 5, w * .62, 8)
-    g.fillStyle = '#d0b89d'
-    g.beginPath()
-    g.ellipse(w * .55, h * .63, 13, 6, -.1, 0, Math.PI * 2)
-    g.fill()
+    fill('#fff5e5', 0, 0, w, h)
+    fill('#938578', 0, 0, w, 11)
+    fill('#b9aba1', 0, h - 12, w, 12)
+    fill('#4d392a', 7, 25, w - 14, 34)
+    g.fillStyle = '#fff6dd'
+    g.font = 'bold 24px serif'
+    g.fillText('KADAL', 24, 51)
+    g.fillStyle = '#906339'
+    for (const [x, y, a] of [[43, 95, -.4], [76, 88, .3], [65, 111, -.2]]) {
+      g.beginPath()
+      g.ellipse(x, y, 26, 10, a, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.font = 'bold 15px sans-serif'
+    g.fillText('CRISPS', 34, 141)
+    weather(w, h, 70)
+  })
+  draw('bottle', (w, h) => {
+    fill('#f4ecd9', 0, 0, w, h)
+    fill('#2d6558', 0, 28, w, 70)
+    g.fillStyle = '#f8eddc'
+    g.font = 'bold 26px serif'
+    g.fillText('THIRA', 19, 69)
+    g.font = '13px sans-serif'
+    g.fillText('LIME SODA', 27, 87)
+    fill('#ad8c56', 0, 104, w, 5)
+  })
+  for (const [cell, base, stain] of [
+    ['cement', '#8d8b80', '#35362d'], ['iron', '#878174', '#7f3d24'],
+    ['crate', '#e1e4df', '#899499'], ['wood', '#815b3d', '#382e25'],
+  ] as const) draw(cell, (w, h) => {
+    fill(base, 0, 0, w, h)
+    for (let i = 0; i < 840; i++) {
+      g.globalAlpha = rand(.07, .27)
+      fill(i % 3 ? stain : '#e0d7c6', rand(0, w), rand(0, h),
+        rand(.5, cell === 'wood' ? 55 : 11), rand(.4, cell === 'iron' ? 33 : 4))
+    }
+    g.globalAlpha = 1
+    weather(w, h, 120)
   })
 }

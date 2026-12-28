@@ -87,3 +87,10 @@ export function createPurse(storage: PurseStorage | null = defaultStorage()): Pu
     },
   }
 }
+
+let shared: Purse | undefined
+
+/** The player's live balance for every shop in this game session. */
+export function playerPurse(): Purse {
+  return shared ??= createPurse()
+}

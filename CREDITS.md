@@ -32,12 +32,8 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Bali night dog insects geckos frogs2 | plymrphx | [freesound.org/s/244765](https://freesound.org/s/244765/) | CC0 | Cut and levelled: insects |
 | Rice Patty Frogs 20 s. | john9 | [freesound.org/s/215174](https://freesound.org/s/215174/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: frogs |
 | Medium Crowd Walla | IENBA | [freesound.org/s/867051](https://freesound.org/s/867051/) | CC0 | Cut and levelled: murmur (low-passed in the game) |
-| IND_RICKSHAW_TAILPIPE_ENGINE_RUN | StephenSaldanha | [freesound.org/s/121886](https://freesound.org/s/121886/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: auto-idle (the parked autorickshaw and passing ones) |
 | Auto Rickshaw - Fumble, Start, Drive Away | kalhan | [freesound.org/s/261067](https://freesound.org/s/261067/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: auto-pass |
 | Bus passing by | Ryding | [freesound.org/s/110130](https://freesound.org/s/110130/) | CC0 | Cut and levelled: bus-pass |
-| BEEP BEEP | Anzbot | [freesound.org/s/563346](https://freesound.org/s/563346/) | CC0 | Cut and levelled: horn1 |
-| Honking, single, multiple soft and angry in MS | The_Sound_Side | [freesound.org/s/886312](https://freesound.org/s/886312/) | CC0 | Cut and levelled: horn2 |
-| Car Horn Honk 01 - Single, Distant | Brett+Butter | [freesound.org/s/553150](https://freesound.org/s/553150/) | CC0 | Cut and levelled: horn3 |
 | kaak | Calcuttan | [freesound.org/s/136259](https://freesound.org/s/136259/) | CC0 | Cut and levelled: crow1-4 |
 | Cup Glasses And Cutlery Clinks | IENBA | [freesound.org/s/848942](https://freesound.org/s/848942/) | CC0 | Cut and levelled: clink1-3 |
 | Spoon Stirring Glass | Solar01 | [freesound.org/s/665189](https://freesound.org/s/665189/) | CC0 | Cut and levelled: clink4 |
@@ -45,19 +41,36 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Footsteps on concrete | florianreichelt | [freesound.org/s/459964](https://freesound.org/s/459964/) | CC0 | Cut and levelled: step-paving1-4 |
 | Soil Steps | Phil25 | [freesound.org/s/208102](https://freesound.org/s/208102/) | CC0 | Cut and levelled: step-soil1-4 |
 | Isolated footstep sounds on extremely wet grass | serøutōnin--deprivəd | [freesound.org/s/854489](https://freesound.org/s/854489/) | CC0 | Cut and levelled: step-grass1-4 |
-| Aprilla SR-50 ( scooter sound ) | dif1891 | [freesound.org/s/591372](https://freesound.org/s/591372/) | CC0 | Cut and levelled: me-idle (evened out), start |
-| Vespa Driving | derjuli | [freesound.org/s/448130](https://freesound.org/s/448130/) | CC0 | Cut, levelled and evened out: me-pull |
-| moped-start-go-return-stop.WAV | ahnoj | [freesound.org/s/127592](https://freesound.org/s/127592/) | CC0 | Cut and levelled: scooter-eng (evened out), stop |
-| car idle 1 blyth 21 6 12.flac | TRP | [freesound.org/s/577503](https://freesound.org/s/577503/) | CC0 | Cut, levelled and evened out: car-eng |
-| bus coach ext diesel truck engine idle throaty.flac | kyles | [freesound.org/s/453415](https://freesound.org/s/453415/) | CC0 | Cut, levelled and evened out: bus-eng |
-| 13FMikovaA_simson klakson.wav | 13FPanska_Mikova_Adela | [freesound.org/s/378351](https://freesound.org/s/378351/) | CC0 | Cut and levelled: hornme1 |
-| 13FMikovaA_jawa klakson.wav | 13FPanska_Mikova_Adela | [freesound.org/s/378336](https://freesound.org/s/378336/) | CC0 | Cut and levelled: hornme2 |
+| Aprilla SR-50 ( scooter sound ) | dif1891 | [freesound.org/s/591372](https://freesound.org/s/591372/) | CC0 | Cut and levelled: start |
+| moped-start-go-return-stop.WAV | ahnoj | [freesound.org/s/127592](https://freesound.org/s/127592/) | CC0 | Cut and levelled: stop |
 | 11_Scooter braking-1.wav | 16HPanskaResatko_Matej | [freesound.org/s/497971](https://freesound.org/s/497971/) | CC0 | Cut and levelled: brake |
 | helmet motorbike put on a head | cupido-1 | [freesound.org/s/614199](https://freesound.org/s/614199/) | CC0 | Cut and levelled: helmet |
 | Kickstand Open Close | carlychristensen | [freesound.org/s/244953](https://freesound.org/s/244953/) | CC0 | Cut and levelled: kick-up, kick-down |
 | FOLEY_Pouring tea into glass.wav | WilliamJMeyer | [freesound.org/s/439587](https://freesound.org/s/439587/) | CC0 | Cut and levelled: pour |
+| Auto Rickshaw - Start Lever (One), Idling, Gain Change, Engine Off | kalhan | [freesound.org/s/261055](https://freesound.org/s/261055/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-auto-idle |
+| IND_RICKSHAW_TAILPIPE_ENGINE_RUN | StephenSaldanha | [freesound.org/s/121886](https://freesound.org/s/121886/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-auto-run |
+| Automatic Scooter Engine | Kang_Alpin | [freesound.org/s/676835](https://freesound.org/s/676835/) | CC0 | Cut and levelled: v-scooter-idle, v-scooter-run |
+| BulletJuneEdited192012 (Royal Enfield Bullet) | Calcuttan | [freesound.org/s/158738](https://freesound.org/s/158738/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-moto-idle |
+| 350cc bike firing | rsn267 | [freesound.org/s/274962](https://freesound.org/s/274962/) | CC0 | Cut and levelled: v-moto-run |
+| car idle 1 blyth 21 6 12 | TRP | [freesound.org/s/577503](https://freesound.org/s/577503/) | CC0 | Cut and levelled: v-car-idle |
+| auto5 (Ford Escort, on board) | escortmarius | [freesound.org/s/141459](https://freesound.org/s/141459/) | CC0 | Cut and levelled: v-car-run |
+| school bus truck ext idle engine close1 | kyles | [freesound.org/s/451667](https://freesound.org/s/451667/) | CC0 | Cut and levelled: v-bus-idle |
+| 20190219_092425_IN_Bus (bus in India) | kevp888 | [freesound.org/s/468438](https://freesound.org/s/468438/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-bus-run |
+| bus coach ext diesel truck engine idle throaty | kyles | [freesound.org/s/453415](https://freesound.org/s/453415/) | CC0 | Cut and levelled: v-ksrtc-idle |
+| Old Bus Engine | Pedaling Prince | [freesound.org/s/275694](https://freesound.org/s/275694/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Cut and levelled: v-ksrtc-run |
+| school bus truck int idle start, drive | kyles | [freesound.org/s/451700](https://freesound.org/s/451700/) | CC0 | Cut and levelled: v-truck-idle, v-truck-run |
+| bus coach ext pull up brake air release idle | kyles | [freesound.org/s/454420](https://freesound.org/s/454420/) | CC0 | Cut and levelled: v-air-brake |
+| Cng auto rickshaw | Balaram_Mahalder | [freesound.org/s/723808](https://freesound.org/s/723808/) | CC0 | Cut and levelled: v-horn-auto1 (high-pass) |
+| Trembling electric rickshaw with funny horn (Jaipur) | SoundEnsemble | [freesound.org/s/508975](https://freesound.org/s/508975/) | CC0 | Cut and levelled: v-horn-auto2 (high-pass) |
+| 13FMikovaA_simson klakson | 13FPanska_Mikova_Adela | [freesound.org/s/378351](https://freesound.org/s/378351/) | CC0 | Cut and levelled: v-horn-scooter |
+| MZ ETZ250 motorcycle horn | Silbad | [freesound.org/s/414264](https://freesound.org/s/414264/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-moto |
+| car horn honking | 99021905683 | [freesound.org/s/571348](https://freesound.org/s/571348/) | CC0 | Cut and levelled: v-horn-car (high-pass) |
+| BUS sleeper melodic funny horn | SoundEnsemble | [freesound.org/s/508540](https://freesound.org/s/508540/) | CC0 | Cut and levelled: v-horn-bus1 (high-pass) |
+| Klakson Telolet (Indonesian bus horn) | redafs | [freesound.org/s/371450](https://freesound.org/s/371450/) | CC0 | Cut and levelled: v-horn-bus2 |
+| bus_india (Jaipur) | Anton | [freesound.org/s/22721](https://freesound.org/s/22721/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-bus3 (high-pass) |
+| Bus Truck Horn Blast | DominikBraun | [freesound.org/s/504565](https://freesound.org/s/504565/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-truck |
 
-Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
+Vehicle engines and horns are recordings (`src/audio/vehicles.ts` mixes them). Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
 
 ## Movement recordings
 The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,

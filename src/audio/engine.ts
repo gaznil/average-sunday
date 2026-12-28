@@ -5,21 +5,22 @@ import {createRider} from './me.ts'
 import {createMix} from './mix.ts'
 import {createStartMorning,START_FILES} from './start.ts'
 import {makeSounds} from './synth.ts'
+import {AIR_BRAKE,drive,honk,KINDS,layers,newMotion,VEHICLE_HORNS,VEHICLE_LOOPS,type Motion,type VehicleKind} from './vehicles.ts'
 
 export {START_FILES} from './start.ts'
+export type {VehicleKind} from './vehicles.ts'
 
 /** Engine sounds, which loop. */
-export const LOOPS=['auto-idle','me-idle','me-pull','scooter-eng','car-eng','bus-eng']
+export const LOOPS:string[]=VEHICLE_LOOPS
 /** Long sounds of the place, played in pieces from here and there so that no repeat is heard. */
 const BEDS=['rain','tin','leaves','drips','traffic','insects','frogs','murmur']
 const four=(name:string)=>[1,2,3,4].map(i=>name+i)
 const GROUNDS=['asphalt','paving','soil','grass'] as const
-export const FILES:string[]=[...BEDS,...LOOPS,'auto-pass','bus-pass','horn1','horn2','horn3','hornme1','hornme2',
+export const FILES:string[]=[...BEDS,...LOOPS,'auto-pass','bus-pass',...VEHICLE_HORNS,AIR_BRAKE,
   'start','stop','brake','helmet','kick-up','kick-down','pour',...four('crow'),...four('clink'),...GROUNDS.flatMap(g=>four('step-'+g))]
 export const REST_FILES:string[]=FILES.filter(name=>!START_FILES.includes(name))
 
 export interface Point { x:number, y:number, z:number }
-export type VehicleKind='auto'|'car'|'bus'|'scooter'
 /** One moving vehicle. `fresh` is set each frame it reports in. `gas` and `brake` (0 to 1) are known only for a scooter somebody rides. */
 export interface Vehicle { kind:VehicleKind, x:number, y:number, z:number, speed:number, gas?:number, brake?:number, fresh:boolean, age:number }
 /** Single sounds the game asks for. Without a place they sound right at the ear. */
@@ -81,14 +82,10 @@ export function seamless(ctx:BaseAudioContext,buffer:AudioBuffer){
 }
 
 interface Spot { panner:PannerNode, at:Point }
-interface Voice { spot:Spot, source:AudioBufferSourceNode, gain:GainNode, filter:BiquadFilterNode, far:number, closing:number, horn:number }
-/** Each kind with its own recording. `weight` lifts the low end in dB, `ref` is how far it carries. */
-const ENGINES:Record<VehicleKind,{name:string,cut:number,gain:number,weight:number,ref:number,horn:[string,number]}>={
-  auto:{name:'auto-idle',cut:8000,gain:.5,weight:0,ref:3,horn:['horn1',1]},
-  car:{name:'car-eng',cut:5000,gain:.55,weight:2,ref:3,horn:['horn3',1]},
-  bus:{name:'bus-eng',cut:5500,gain:.75,weight:7,ref:5,horn:['horn2',.8]},
-  scooter:{name:'scooter-eng',cut:7000,gain:.35,weight:0,ref:2.5,horn:['hornme1',1.08]},
-}
+interface Layer { source:AudioBufferSourceNode, gain:GainNode }
+interface Voice { spot:Spot, idle:Layer, run:Layer, filter:BiquadFilterNode, shelf:BiquadFilterNode, far:number, closing:number }
+/** A vehicle that stood this long has switched its engine off. */
+const OFF_AFTER=100
 const SEGMENT=7,FADE=1.5
 const curve=(f:(a:number)=>number)=>Float32Array.from({length:33},(_,i)=>f(i/32*Math.PI/2))
 const FADE_IN=curve(Math.sin),FADE_OUT=curve(Math.cos)
@@ -214,18 +211,24 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
   const talk=gainNode(.34,filterNode('lowpass',1500,stallSpot.panner))
   scatter('murmur',talk)
   const parkedAutoGain=gainNode(.3,spot(high(autorickshaw,.5),2,1.5,vehicleMix).panner)
-  let parkedAutoLoop=loop('auto-idle',parkedAutoGain)
+  let parkedAutoLoop=loop(KINDS.auto.idle,parkedAutoGain)
 
   function hydrate(){
     morning.hydrate()
-    if(!parkedAutoLoop) parkedAutoLoop=loop('auto-idle',parkedAutoGain)
+    if(!parkedAutoLoop) parkedAutoLoop=loop(KINDS.auto.idle,parkedAutoGain)
   }
 
   // One-shots, at uneven times.
   const next={crow:between(1,5),clink:between(.5,3),pour:between(2,8),pass:between(6,14),horn:between(4,10),mood:0}
-  let clock=0,caws=0,perch:Point={x:0,y:0,z:0},call='crow1',horned=0
+  let clock=0,caws=0,perch:Point={x:0,y:0,z:0},call='crow1'
   const passing:{spot:Spot,angle:number,turn:number,left:number}[]=[]
   const voices=new Map<Vehicle,Voice>()
+  const motions=new Map<Vehicle,Motion>()
+  function motion(v:Vehicle){
+    let m=motions.get(v)
+    if(!m) motions.set(v,m=newMotion(v.speed,random))
+    return m
+  }
   let vehiclesHeard=-1e9
 
   function events(){
@@ -285,30 +288,38 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     for(const v of vehicles){
       v.age=v.fresh?0:v.age+dt
       v.fresh=false
+      if(v.age>=.3) continue
+      // Buses let their air go as they stop.
+      if(drive(motion(v),v.kind,v.speed,v.gas,dt)&&distance(v,ear)<45) shotAt(AIR_BRAKE,v,4,between(.3,.45),vehicleMix,between(.93,1.06),7000)
     }
     const live=[...vehicles].filter(v=>v.age<.3&&distance(v,ear)<70)
     // Mine is the ridden scooter I am sitting on; others that report pedals belong to other riders.
     const mine=live.find(v=>v.gas!==undefined&&(at?level2(v,at)<1:distance(v,ear)<9))??null
-    const audible=new Set(live.filter(v=>v!==mine).sort((a,b)=>distance(a,ear)-distance(b,ear)).slice(0,4))
+    const running=live.filter(v=>v!==mine&&motion(v).still<OFF_AFTER)
+    const audible=new Set(running.sort((a,b)=>distance(a,ear)-distance(b,ear)).slice(0,4))
     if(audible.size) vehiclesHeard=clock
     for(const [vehicle,voice] of voices){
       if(audible.has(vehicle)) continue
-      glide(voice.gain.gain,0,.08)
-      voice.source.onended=()=>{voice.gain.disconnect();voice.filter.disconnect();drop(voice.spot)}
-      voice.source.stop(ctx.currentTime+.4)
+      for(const layer of [voice.idle,voice.run]){
+        glide(layer.gain.gain,0,.08)
+        layer.source.stop(ctx.currentTime+.4)
+      }
+      voice.run.source.onended=()=>{
+        voice.idle.gain.disconnect();voice.run.gain.disconnect();voice.shelf.disconnect();voice.filter.disconnect();drop(voice.spot)
+      }
       voices.delete(vehicle)
     }
     for(const vehicle of audible){
-      const kind=ENGINES[vehicle.kind]
+      const kind=KINDS[vehicle.kind]
       const far=distance(vehicle,ear)
       let voice=voices.get(vehicle)
       if(!voice){
+        if(!buffers.has(kind.idle)||!buffers.has(kind.run)) continue
         const s=spot({x:vehicle.x,y:vehicle.y,z:vehicle.z},kind.ref,1.4,vehicleMix)
-        const filter=filterNode('lowpass',kind.cut,s.panner),shelf=filterNode('lowshelf',180,filter),gain=gainNode(0,shelf)
+        const filter=filterNode('lowpass',kind.cut,s.panner),shelf=filterNode('lowshelf',180,filter)
         shelf.gain.value=kind.weight
-        const source=loop(kind.name,gain)
-        if(!source){drop(s);filter.disconnect();continue}
-        voice={spot:s,source,gain,filter,far,closing:0,horn:0}
+        const layer=(name:string):Layer=>{const gain=gainNode(0,shelf);return {gain,source:loop(name,gain)!}}
+        voice={spot:s,idle:layer(kind.idle),run:layer(kind.run),filter,shelf,far,closing:0}
         voices.set(vehicle,voice)
       }
       voice.spot.at={x:vehicle.x,y:vehicle.y+.6,z:vehicle.z}
@@ -317,24 +328,31 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       if(dt>0) voice.closing+=((voice.far-far)/dt-voice.closing)*Math.min(1,dt*8)
       voice.far=far
       const bend=1+1.5*Math.max(-20,Math.min(20,voice.closing))/343
-      const speed=Math.min(14,Math.abs(vehicle.speed))
-      glide(voice.source.playbackRate,(.9+speed/28)*bend,.08)
-      glide(voice.gain.gain,kind.gain*(.55+speed/30),.15)
+      const sound=layers(motion(vehicle),vehicle.kind,clock)
+      for(const [layer,to] of [[voice.idle,sound.idle],[voice.run,sound.run]] as const){
+        glide(layer.source.playbackRate,to.rate*bend,.06)
+        glide(layer.gain.gain,kind.gain*to.level,.07)
+      }
       // The air takes the high tones first.
       glide(voice.filter.frequency,Math.max(500,kind.cut/(1+far/13)),.1)
     }
-    // Now and then one of those near sounds its horn.
+    // Now and then one of those near sounds its horn, never one on top of another.
     if(clock>next.horn){
       next.horn=clock+2
       const near=[...audible].filter(v=>distance(v,ear)>5&&distance(v,ear)<35&&Math.abs(v.speed)>1)
-      if(near.length&&clock-horned>9){
-        const v=pick(near),[name,rate]=ENGINES[v.kind].horn
-        shotAt(name,v,8,between(.3,.5),vehicleMix,rate*between(.96,1.04),6000)
-        horned=clock
-        next.horn=clock+between(8,22)
+      if(near.length){
+        const v=pick(near)
+        blow(v,v,between(.32,.55),vehicleMix)
+        next.horn=clock+between(7,19)
       }
     }
     return mine
+  }
+  /** The horn of one vehicle, from where it is. */
+  function blow(v:Vehicle,at:Point,level:number,to:AudioNode){
+    const s=spot(at,8,1.2,to),muffle=filterNode('lowpass',7000,s.panner)
+    const last=honk(ctx,buffers,v.kind,motion(v).horn,muffle,level,random)
+    if(last) last.addEventListener('ended',()=>{muffle.disconnect();drop(s)});else{muffle.disconnect();drop(s)}
   }
 
   const under=(ground:SurfaceName)=>ground==='asphalt'||ground==='marking'?'asphalt':ground==='soil'||ground==='laterite'?'soil':ground==='grass'||ground==='leaves'?'grass':'paving'
@@ -381,7 +399,12 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     else if(name==='start'){sound('start',.6,.5);if(mine) rider.start(1.35)}
     else if(name==='stop'){sound('stop',.55);if(mine) rider.stop()}
     else if(name==='bump') sound(made.bump[variant%3],.25+.55*Math.max(0,Math.min(1,strength)))
-    else if(name==='horn') sound(variant%3===2?'hornme2':'hornme1',.6,0,between(.98,1.02))
+    else if(name==='horn'){
+      // The horn of whichever vehicle is at that place.
+      const v=at&&[...vehicles].find(v=>level2(v,at)<1.5)
+      if(at&&distance(at,ear)>9){if(v) blow(v,at,.6,buses.me)}
+      else honk(ctx,buffers,v?.kind??'scooter',v?motion(v).horn:0,buses.me,.55,random)
+    }
     else if(name==='tap') shot(made.tap[variant%2],buses.me,.45)
     else if(name==='join') shot(made.join,buses.me,.3)
     else if(name==='leave') shot(made.leave,buses.me,.3)

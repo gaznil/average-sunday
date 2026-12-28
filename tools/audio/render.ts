@@ -1,6 +1,7 @@
 /** Runs in the browser for check.mjs: renders parts of the soundscape offline and measures them. */
 import {createEngine,FILES,load,LOOPS,type CueEvent,type Feet,type Frame,type Vehicle} from '../../src/audio/engine'
 import {createRider} from '../../src/audio/me'
+import {AIR_BRAKE,KINDS,VEHICLE_HORNS,type VehicleKind} from '../../src/audio/vehicles'
 import {makeSounds} from '../../src/audio/synth'
 
 const RATE=32000,STEP=.025
@@ -120,7 +121,7 @@ async function place(){
 async function throttle(){
   const run=async(tone:boolean)=>{
     const mine:Vehicle={kind:'scooter',x:-6,y:.6,z:34,speed:5,fresh:false,age:1,gas:0,brake:0}
-    return mono(await render({seconds:6,swap:(b,ctx)=>{if(tone){b.set('me-pull',sine(ctx,100));b.delete('me-idle')}},setup:(engine,vehicles)=>{
+    return mono(await render({seconds:6,swap:(b,ctx)=>{if(tone){b.set('v-scooter-run',sine(ctx,100));b.delete('v-scooter-idle')}},setup:(engine,vehicles)=>{
       vehicles.add(mine);engine.buses.place.gain.value=0
       return t=>{mine.gas=t>=2&&t<4?1:0;mine.speed=5+mine.gas*1.5;mine.fresh=true;return {}}
     }}))
@@ -141,7 +142,7 @@ async function throttle(){
 /** A bus drives past 5 m from the ear. */
 async function bus(){
   const v:Vehicle={kind:'bus',x:0,y:.6,z:0,speed:9,fresh:false,age:1}
-  const d=mono(await render({seconds:8,swap:(b,ctx)=>{b.set('bus-eng',sine(ctx,200,.3));b.delete('horn2')},setup:(engine,vehicles)=>{
+  const d=mono(await render({seconds:8,swap:(b,ctx)=>{b.set('v-bus-run',sine(ctx,200,.3));b.set('v-bus-idle',ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate));for(const h of VEHICLE_HORNS) b.delete(h)},setup:(engine,vehicles)=>{
     vehicles.add(v);engine.buses.place.gain.value=0
     return t=>{v.x=-42+t*9;v.z=35;v.fresh=true;return {}}
   }}))
@@ -274,7 +275,23 @@ async function startCompare(){
   }
 }
 
-Object.assign(window,{parts:{ride,place,throttle,bus,cues,loops,startCompare}})
+/** One vehicle 4 m away: idle 0 to 3 s, pulls away to 6 s, holds to 9 s, stops, idles to 12 s. */
+async function kind(name:VehicleKind){
+  const v:Vehicle={kind:name,x:-6,y:0,z:34,speed:.5,fresh:false,age:1}
+  const out=await render({seconds:12,setup:(engine,vehicles)=>{
+    vehicles.add(v);engine.buses.place.gain.value=0
+    return t=>{
+      v.speed=t<.05?.5:t<3?0:t<6?(t-3)*7/3:t<9?7:t<10.2?7*(10.2-t)/1.2:0
+      v.fresh=true
+      return {}
+    }
+  }})
+  const ctx=new OfflineAudioContext(1,1,RATE),buffers=await load(ctx)
+  const horns=KINDS[name].horns.map(h=>({name:h.name,wav:wav([buffers.get(h.name)!.getChannelData(0),buffers.get(h.name)!.getChannelData(0)])}))
+  return {wav:wav(out),horns,brake:KINDS[name].air?buffers.has(AIR_BRAKE):false}
+}
+
+Object.assign(window,{kind,parts:{ride,place,throttle,bus,cues,loops,startCompare}})
 
 /** The game's own slot, for the button and key test. */
 async function controls(){

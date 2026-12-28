@@ -12,7 +12,7 @@ as close to the exact real place as we can get. Target: playable by the morning 
 
 ### Done: joined on `realism-1` and pushed
 Scooter, view toggle and map, junction with signals and pump, start screen with own character, people who talk and scuffle, hoardings, phone controls, Christmas. Joined in the morning (07:16 to 07:32): the tea shop with ordering food (brief 19, both parts), shop fronts, KSRTC stand and landmarks (brief 20), the new town bus, autorickshaw and cars, and online for all of it (avatars, quick messages, pushing with consent, shared vehicles).
-**Speed after all joins:** riding on High 43 frames a second (99.6% of frames in time, 258 draw calls, 902,000 triangles). Eight visible players online: 53. Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
+**Speed after all joins:** riding on High 40 frames a second (99.3% of frames in time, 270 draw calls, 1.03 million triangles), Medium 51 (measured before the trees). Eight visible players online: 53. Always compare with `--with "off=menu&quality=high"`; without `off=menu` the start screen stays open and the number is false.
 
 ### The outside judge, 28 December 07:35 (Gemini, given only pictures, not told whose they are)
 | | Ours | Rival |
@@ -29,26 +29,30 @@ The lead agrees with the order. **The bar is not reached yet.** What to do, most
 3. Light: clear sun with dark contact shadows under wheels, feet and tables. Our light is flat; his is a sunny morning.
 4. Autorickshaw proportions, bus wheels with depth and dirt.
 
-### Half done: each on its own branch, not joined
+**Since that judgement (08:10):** drivers and passengers are real figures now (`src/world/street/seated.ts`), and the first round of trees, hedges and lot walls is joined (`src/world/street/lots.ts`). Both passed the checks. The judge has not seen them yet. On phones the small map covered the thumb stick, so nobody could walk: fixed.
+
+### Half done: on its own branch, not joined
 | Job | Branch | Folder in `.worktrees/` | Prompt | State |
 | --- | --- | --- | --- | --- |
-| Green lots and shade trees (point 2) | `n-places` | `boards` | `p19.txt` | Gemini, started 07:36 |
-| Seated people (point 1) | `n-vehicles` | `look` | `p20.txt` | Gemini, started 07:36 |
+| Greenery, round two | `n-places` | `boards` | `p21.txt` | compiles, all offline checks pass, **left out on purpose**: grass tufts and hoarding hedges are better, but the mango crowns came out thin, and the lots at (-40,-28) and (-45,45) are still bare. Take the tufts, bring back round one's crowns |
 
 ### Restarting a job
 Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scripts, `log/`.
 - In PowerShell from the main folder, only if the job is not running:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 green boards gemini-4-neon-high high p19.txt` (or `seated look gemini-4-neon-high high p20.txt`). For Codex use `gpt-6.2-sol` or `gpt-6.3-astra` as the model.
-- Codex's allowance is back at 10:01 on 28 December. Gemini's five-hour allowance starts again at 08:49.
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .worktrees/lanes/go.ps1 green2 boards gemini-4-neon-high high p21.txt`. For Codex use `gpt-6.2-sol` or `gpt-6.3-astra` as the model.
+- Codex's allowance is back at 10:01 on 28 December. Gemini's five-hour allowance ran out at 08:08 and starts again at 08:49.
 - A finished job writes `log/<job>.done` and saves and pushes its branch by itself. `save.sh <folder> <job>` does the same by hand. Two jobs at a time is safe.
 - If the scripts are gone: open the job's branch in any agent and give it the matching point of the list above, and this file.
 
 ### Next steps, in order
-1. Join the two half-done jobs if they pass and look better in pictures; at most two rounds, then leave them out.
-2. Points 3 and 4 of the judge's list, then the judge again with new pictures (`.worktrees/lanes/judge/`).
+1. Greenery: as described above, a new approach (not a third round of the same).
+2. Tea shop guests, then points 3 and 4 of the judge's list, then the judge again with new pictures (`.worktrees/lanes/judge/`).
 3. Speed on High back to 50 or more: the wet-road mirror and the big shadow are what Medium leaves out, look there first.
 4. Make the buttons and panels on the screen one style.
 5. The pull request from `realism-1` to `main` is not merged. Merging and going live need the owner's own yes.
+
+### Playing it
+Double-click `play.cmd` in the main folder: http://127.0.0.1:5195, with online play between two windows on the same computer. It serves the last build: run `npx vite build` after changes. The pull request is number 2.
 
 ### How to join
 In the main folder on `realism-1`: `git merge --no-ff n-<job> -m "Join: <job>"`, then `npx tsc --noEmit`, the job's own check, look at the pictures, `git push`.

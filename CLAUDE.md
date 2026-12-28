@@ -3,7 +3,7 @@
 **First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it.** Then [docs/ROADMAP.md](docs/ROADMAP.md); work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: [brief 21](docs/briefs/21-owner-feedback.md), what the owner found when playing the night build. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). The night build of 28 December is joined on `realism-1`, not live. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
+Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: [brief 21](docs/briefs/21-owner-feedback.md), what the owner found when playing the night build. Its part A is built and joined, last checks open. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). The night build of 28 December is joined on `realism-1`, not live. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).

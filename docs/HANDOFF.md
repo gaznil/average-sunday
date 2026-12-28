@@ -1,10 +1,12 @@
 # Handoff: start here
 
-## Now (28 December 2026, midday): start with these
-1. The owner has played the night build. Read [the exact words](OWNER-NOTES.md), then [brief 21](briefs/21-owner-feedback.md). That is the work now, part A first.
-2. Nothing of brief 21 is built yet. Branch: `realism-1`, pull request 2, not merged, not live.
-3. The night section below says how to start builders, join and check. Its "Next steps" are now part of brief 21.
-4. Do not leave `play.cmd` running during tests: the online check failed beside it and passed without it.
+## Now (28 December 2026, 14:30): start with these
+1. Read [the owner's exact words](OWNER-NOTES.md), then [brief 21](briefs/21-owner-feedback.md). **Part A is built and joined** on `realism-1` (pull request 2, not merged, not live). What was decided on the way stands in the brief under "Calls to review".
+2. **Left in part A:** repeat the checks that failed only because the laptop ran on battery or because the test was out of date (all fixed, not yet repeated): `online/check`, `bar-check`, `moving-check 40 7`, `touch-check`, `map-view-check`, `hotel-check`, `menu-check`, `eyes-check`. Then `lag.mjs` with the charger in, `shake-check.mjs` against the old code (`.worktrees/phone` stands on f28d7e5 for that, put it back on `n-phone` afterwards: `git checkout -f n-phone`), `same-view.mjs` for the picture beside the owner's own, and a judge who did not build it.
+3. Passed after the join: types, all 6 offline checks, `take-check`, `social-browser`, `traffic/vehicles`.
+4. Speed before the join, charger in: 44.6 to 51.3 pictures a second on High while riding, slow ones from 52 to 9 of about 1,000. Not yet measured after the join.
+5. Then the rest of brief 21 in its order. For the voices a usable open model is found (brief 21, B).
+6. Do not run tests while the owner plays (`play.cmd`, port 5195): they share the graphics chip, and the online check uses the same port and rebuilds `dist`. On battery everything is about three times slower and speed numbers are worthless.
 
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.

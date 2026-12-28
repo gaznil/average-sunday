@@ -5,7 +5,12 @@ import {dirname,join,resolve} from 'node:path'
 
 const main=dirname(resolve(execFileSync('git',['rev-parse','--git-common-dir'],{encoding:'utf8'}).trim()))
 const LOCK=join(main,'.worktrees','.chip')
-const alive=pid=>{try{process.kill(pid,0);return true}catch(e){return e.code==='EPERM'}}
+/** A number can be given to another program after a test was cut off, so it must also be a node process. */
+const alive=pid=>{
+  try{process.kill(pid,0)}catch(e){if(e.code!=='EPERM') return false}
+  if(process.platform!=='win32') return true
+  try{return /node\.exe/i.test(execFileSync('tasklist',['/FI',`PID eq ${pid}`,'/NH','/FO','CSV'],{encoding:'utf8'}))}catch{return true}
+}
 /** Waits for its turn, at most `minutes`. Gives back the function that lets the next one in. */
 export async function chip(minutes=20){
   const end=Date.now()+minutes*6e4
@@ -23,6 +28,6 @@ export async function chip(minutes=20){
     if(owner&&!alive(owner)){rmSync(LOCK,{recursive:true,force:true});continue}
     if(Date.now()>end) throw Error('The graphics chip stayed busy (process '+owner+')')
     if(!told){told=true;console.error('waiting for the graphics chip')}
-    await new Promise(r=>setTimeout(r,700))
+    await new Promise(r=>setTimeout(r,1500))
   }
 }

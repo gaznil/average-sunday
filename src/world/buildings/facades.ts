@@ -4,14 +4,13 @@ import { interiorFor } from "./interiorArt.ts";
 import { addShopInterior } from "./storefront.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
-import type { Point3 } from "../street/kit.ts";
 import { openShop, shopLight } from "../street/openShop.ts";
 import { BOX_LEDGE, facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
 import { GOLDEN_DISH_ID, walkIns } from "./shells.ts";
 import { addGroundWires, bayCountFor, bayKindFor, boardDimensions, dressGroundBay, interiorForBay } from "./bays.ts";
-import { buildingScheme, hashSeed, SE_CORNER_ID, seededRand, weatheredPlaster } from "./paints.ts";
+import { buildingScheme, drawFramedWindow, dressSideWall, hashSeed, SE_CORNER_ID, seededRand, weatheredPlaster } from "./paints.ts";
 import type { ColourScheme, Weathering } from "./paints.ts";
 import { dressUpperFloor } from "./upper.ts";
 
@@ -35,6 +34,8 @@ export interface WallStyle {
   near45?: boolean;
   near60?: boolean;
   within100?: boolean;
+  within130?: boolean;
+  closeNeighbour?: boolean;
   scheme?: ColourScheme;
 }
 
@@ -53,6 +54,7 @@ function dressLegacyWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ran
       (_x, y) => shade(wallTint * (1 - 0.36 * Math.max(0, Math.min(1, (y - (high - streak)) / streak)))));
   };
   const opening = (a: number, b: number, low: number, high: number, depth: number, shutter = false) => {
+    if (b - a < 0.01 || high - low < 0.01 || depth < 0.01) return;
     face(shutter ? "shutter" : "window", a, b, low, high, -depth, shutter ? shade(0.85) : rand(0.52, 0.93));
     add(surface, quad([a, low, 0], [a, low, -depth], [a, high, -depth], [a, high, 0]), shade(0.63));
     add(surface, quad([b, low, -depth], [b, low, 0], [b, high, 0], [b, high, -depth]), shade(0.66));
@@ -288,15 +290,10 @@ function dressFarRoadWall(
       if (winW < 0.45) continue;
       const wa = cx - winW / 2, wb = cx + winW / 2;
       const winSeed = hashSeed(wall.buildingId, floor * 37 + i, 23);
-      // Window frame in dark/trim colour
-      face("metalDark", wa - 0.05, wb + 0.05, winLow - 0.04, winHigh + 0.04, 0.016, 0.65);
-      // Lighter sky-tinted glass (never a black hole!)
-      const glassTint: Point3 = winSeed % 4 === 0 ? [1.32, 1.24, 1.02] : [1.12, 1.34, 1.54];
-      face("glass", wa, wb, winLow, winHigh, 0.025, glassTint);
-      // Center mullion on wider windows
-      if (winW > 1.05) {
-        face("metalDark", cx - 0.018, cx + 0.018, winLow, winHigh, 0.032, 1.25);
-      }
+      drawFramedWindow(front, wa, wb, winLow, winHigh, 0.016, winSeed, {
+        panes: winW > 1.05 ? 2 : 1,
+        transom: false,
+      });
       // Crisp light concrete sill below each window
       face("concrete", wa - 0.09, wb + 0.09, winLow - 0.09, winLow - 0.02, 0.045, 0.88);
     }
@@ -342,8 +339,32 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ra
 
   const streetFront = wall.facesRoad || signs.length > 0 || isSeCornerSide;
 
-  // Non-road walls (and short return walls < 1.65 m): zero extra detail geometry — clean weathered plaster + second-colour parapet!
-  if (!streetFront || width < 1.65) {
+  // Non-road outer walls longer than 2.5 m within 130 m (clear of close neighbours): cheap side windows.
+  if (!streetFront) {
+    if (width > 2.5 && style.within130 && !style.closeNeighbour) {
+      dressSideWall(front, {
+        buildingId: wall.buildingId,
+        wallIndex,
+        width,
+        height,
+        floors,
+        roofBand,
+        surface: scheme.surface,
+        primary: scheme.primary,
+        trim: scheme.trim,
+        weather,
+      });
+      return;
+    }
+    weatheredPlaster(front, scheme.surface, 0, width, 0, height - roofBand, 0, weather, false);
+    if (roofBand > 0.04) {
+      face("wallWhite", 0, width, height - roofBand, height, 0, scaleTint(scheme.trim, 0.88));
+    }
+    return;
+  }
+
+  // Short return walls (< 1.65 m): clean weathered plaster + second-colour parapet.
+  if (width < 1.65) {
     weatheredPlaster(front, scheme.surface, 0, width, 0, height - roofBand, 0, weather, false);
     if (roofBand > 0.04) {
       face("wallWhite", 0, width, height - roofBand, height, 0, scaleTint(scheme.trim, 0.88));

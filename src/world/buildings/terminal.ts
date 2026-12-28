@@ -1,7 +1,7 @@
 import { privateBus } from "../street/fleet.ts";
 import { bar, box, contact, matrix, quad } from "../street/kit.ts";
 import type { Point3 } from "../street/kit.ts";
-import { facade } from "./geometry.ts";
+import { cleanGeometry, facade } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { TERMINAL, terminalPoint } from "./terminalLayout.ts";
@@ -54,11 +54,13 @@ export function dressTerminal(batch: GeometryBatch, atlas: ReturnType<typeof mak
     const p = terminalPoint(u, v);
     const busAt = matrix([p.x, 0, p.z], yaw + (i === 0 ? Math.PI / 2 : -Math.PI / 2));
     privateBus((name, geometry, tint = 1) => {
+      const clean = cleanGeometry(geometry);
+      if (!clean) return;
       if (name === "paint") {
         // The existing body uses RGB for its blue panels and a scalar for the pale waist stripes.
         tint = typeof tint === "number" ? [0.97, 0.78, 0.49] : [0.58, 0.055, 0.034];
       }
-      batch.add(name === "rubber" ? "metalDark" : name, geometry, name === "rubber" ? 0.42 : tint, busAt);
+      batch.add(name === "rubber" ? "metalDark" : name, clean, name === "rubber" ? 0.42 : tint, busAt);
     });
     batch.add("contact", contact(2.95, 10.9), 1, busAt);
     const w = 5.69, d = 1.60;

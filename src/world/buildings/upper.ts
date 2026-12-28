@@ -3,7 +3,7 @@ import { cylinder, move, quad } from "../street/kit.ts";
 import type { Point3 } from "../street/kit.ts";
 import { BOX_LEDGE, BOX_OVERHANG, BOX_POST, BOX_STEP, BOX_WALL, scaleTint } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
-import { hashSeed, recessBox, seededRand, weatheredPlaster } from "./paints.ts";
+import { drawFramedWindow, hashSeed, recessBox, weatheredPlaster } from "./paints.ts";
 import type { ColourScheme, FrontFacade, Weathering } from "./paints.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 
@@ -142,14 +142,13 @@ export function dressUpperFloor(input: UpperFloorInput): void {
   const storey = top - bottom;
   const floorType = forceType ?? upperTypeFor(buildingId, floor, floors, civil);
   const floorSeed = hashSeed(buildingId, wallIndex * 19 + floor, 83);
-  const rand = seededRand(buildingId, wallIndex * 19 + floor, 97);
   const proj = Math.min(0.76, Math.max(0.32, distanceToRoad - 0.75));
   const railH = Math.min(0.95, storey * 0.30);
 
   // --- TYPE 6: Blue or green reflective glass curtain front ---
   if (floorType === "glassFront") {
     const greenGlass = hashSeed(buildingId, 101) % 2 === 0;
-    const glassTint: Point3 = greenGlass ? [0.44, 1.38, 1.12] : [0.48, 1.24, 2.15];
+    const glassTint: Point3 = greenGlass ? [0.68, 1.06, 0.94] : [0.64, 0.92, 1.22];
     const spandrelH = Math.min(0.68, storey * 0.22);
     const bandTop = top - 0.20;
     const bandLow = bottom + spandrelH;
@@ -158,15 +157,13 @@ export function dressUpperFloor(input: UpperFloorInput): void {
     const edgePad = Math.min(0.28, width * 0.05);
     front.face(scheme.surface, 0, edgePad, bandLow, bandTop, 0, scaleTint(scheme.primary, 0.90));
     front.face(scheme.surface, width - edgePad, width, bandLow, bandTop, 0, scaleTint(scheme.primary, 0.90));
-    front.face("glass", edgePad, width - edgePad, bandLow, bandTop, 0.025, glassTint);
-    if (near45) {
-      const panes = Math.max(2, Math.round((width - 2 * edgePad) / 1.35));
-      for (let k = 0; k <= panes; k++) {
-        const u = edgePad + ((width - 2 * edgePad) * k) / panes;
-        front.face("metalDark", u - 0.022, u + 0.022, bandLow, bandTop, 0.036, 1.55);
-      }
-      front.face("metalDark", edgePad, width - edgePad, bandLow + (bandTop - bandLow) * 0.54, bandLow + (bandTop - bandLow) * 0.58, 0.038, 1.55);
-    }
+    const panes = Math.max(2, Math.round((width - 2 * edgePad) / 1.35));
+    drawFramedWindow(front, edgePad, width - edgePad, bandLow, bandTop, 0.016, floorSeed, {
+      panes,
+      frameTint: [0.76, 0.80, 0.84],
+      transom: near45,
+      baseTint: floorSeed % 4 === 0 ? undefined : glassTint,
+    });
     front.part("concrete", width, 0.11, 0.16, [width / 2, top - 0.055, 0.04], 0.78, BOX_LEDGE);
     return;
   }
@@ -204,7 +201,16 @@ export function dressUpperFloor(input: UpperFloorInput): void {
       const winW = Math.min(0.95, bay * 0.32);
       front.face("wallWhite", x - bay * 0.22 - doorW / 2, x - bay * 0.22 + doorW / 2, railLow, Math.min(corrTop - 0.15, bottom + 2.15), backZ + 0.015, [0.40, 0.24, 0.14]);
       if (bay > 2.2) {
-        front.face("glass", x + bay * 0.20 - winW / 2, x + bay * 0.20 + winW / 2, bottom + 0.95, Math.min(corrTop - 0.22, bottom + 2.05), backZ + 0.015, [0.95, 1.15, 1.30]);
+        drawFramedWindow(
+          front,
+          x + bay * 0.20 - winW / 2,
+          x + bay * 0.20 + winW / 2,
+          bottom + 0.95,
+          Math.min(corrTop - 0.22, bottom + 2.05),
+          backZ + 0.012,
+          floorSeed + i * 7,
+          { panes: winW > 0.72 ? 2 : 1, transom: false },
+        );
       }
       if (near45 && (floorSeed + i) % 4 === 1) {
         drawPotPlant(front, i * bay + 0.34, railLow, proj - 0.18, floorSeed + i);
@@ -226,16 +232,14 @@ export function dressUpperFloor(input: UpperFloorInput): void {
 
     const depth = near45 ? 0.16 : 0.08;
     recessBox(front, scheme.surface, pad, width - pad, sillY, headY, depth, scheme.primary);
-    front.face("glass", pad, width - pad, sillY, headY, -depth, [0.95, 1.16, 1.32]);
+    const panels = Math.max(2, Math.round((width - 2 * pad) / (near45 ? 1.05 : 1.45)));
+    drawFramedWindow(front, pad, width - pad, sillY, headY, -depth, floorSeed, {
+      panes: panels,
+      frameTint: [0.82, 0.84, 0.87],
+      transom: true,
+    });
     front.part("concrete", width - 2 * pad + 0.26, 0.095, near45 ? 0.52 : 0.34, [width / 2, headY + 0.09, near45 ? 0.22 : 0.14], scaleTint(scheme.trim, 0.92), BOX_LEDGE);
     front.part("concrete", width - 2 * pad + 0.16, 0.07, 0.20, [width / 2, sillY - 0.035, 0.06], 0.80, BOX_LEDGE);
-
-    const panels = Math.max(2, Math.round((width - 2 * pad) / (near45 ? 0.95 : 1.35)));
-    for (let k = 1; k < panels; k++) {
-      const u = pad + ((width - 2 * pad) * k) / panels;
-      front.face("metalDark", u - 0.02, u + 0.02, sillY, headY, -depth + 0.03, 1.65);
-    }
-    front.face("metalDark", pad, width - pad, headY - 0.30, headY - 0.26, -depth + 0.035, 1.55);
     if (near45) {
       if (width > 3.2 && (floorSeed % 2 === 0)) {
         drawAcBox(front, width - pad - 0.55, sillY - 0.40, scheme.primary);
@@ -286,11 +290,10 @@ export function dressUpperFloor(input: UpperFloorInput): void {
     if (floorType === "woodShutters") {
       const depth = near45 ? 0.18 : 0.08;
       recessBox(front, scheme.surface, a, b, sillY, headY, depth, scheme.primary);
-      if (baySeed % 2 === 0) {
-        front.face("glass", a, b, sillY, headY, -depth, [0.98, 1.18, 1.34]);
-      } else {
-        front.face("window", a, b, sillY, headY, -depth, rand(0.65, 0.92));
-      }
+      drawFramedWindow(front, a, b, sillY, headY, -depth, baySeed, {
+        frameTint: [0.64, 0.48, 0.32],
+        transom: near45,
+      });
       const woodTint: Point3 = baySeed % 3 === 0 ? [0.24, 0.46, 0.48] : baySeed % 3 === 1 ? [0.46, 0.26, 0.14] : [0.36, 0.22, 0.13];
       const leafW = Math.min(0.42, w * 0.34);
       const closed = baySeed % 4 === 0;
@@ -317,9 +320,10 @@ export function dressUpperFloor(input: UpperFloorInput): void {
     const hasBayBalcony = forceType !== undefined || (baySeed % 4 !== 0) || count === 1;
     if (!hasBayBalcony) {
       const winLow = bottom + storey * 0.30;
+      const winDepth = near45 ? 0.16 : 0.08;
       weatheredPlaster(front, scheme.surface, a, b, sillY, winLow, 0, weather, false);
-      recessBox(front, scheme.surface, a, b, winLow, headY, near45 ? 0.16 : 0.08, scheme.primary);
-      front.face("glass", a, b, winLow, headY, near45 ? -0.16 : -0.08, [0.96, 1.16, 1.32]);
+      recessBox(front, scheme.surface, a, b, winLow, headY, winDepth, scheme.primary);
+      drawFramedWindow(front, a, b, winLow, headY, -winDepth, baySeed, { transom: near45 });
       front.part("concrete", w + 0.22, 0.085, near45 ? 0.42 : 0.24, [x, headY + 0.09, near45 ? 0.17 : 0.09], 0.84, BOX_LEDGE);
       if (near45 && baySeed % 3 === 1) drawAcBox(front, x, winLow - 0.38, scheme.primary);
       continue;
@@ -327,7 +331,7 @@ export function dressUpperFloor(input: UpperFloorInput): void {
 
     const depth = near45 ? 0.20 : 0.09;
     recessBox(front, scheme.surface, a, b, sillY, headY, depth, scheme.primary);
-    front.face("glass", a, b, sillY, headY, -depth, [0.92, 1.12, 1.28]);
+    drawFramedWindow(front, a, b, sillY, headY, -depth, baySeed, { transom: true });
     // Concrete sunshade (chajja) over every balcony opening
     front.part("concrete", w + 0.24, 0.085, near45 ? 0.44 : 0.28, [x, headY + 0.09, near45 ? 0.19 : 0.11], scaleTint(scheme.trim, 0.92), BOX_OVERHANG);
 
@@ -349,12 +353,17 @@ export function dressUpperFloor(input: UpperFloorInput): void {
         front.face("shutter", ba, winA, winLow, winHigh, proj, tinTint);
         front.face("shutter", winB, bb, winLow, winHigh, proj, tinTint);
         front.face("shutter", ba, bb, winHigh, encTop, proj, scaleTint(tinTint, 0.92));
-        front.face("glass", winA, winB, winLow, winHigh, proj - 0.05, [0.90, 1.10, 1.26]);
+        drawFramedWindow(front, winA, winB, winLow, winHigh, proj - 0.048, baySeed + 3, {
+          panes: winB - winA > 0.8 ? 2 : 1,
+          transom: false,
+        });
       } else {
         front.face("shutter", ba, bb, slabTop, encTop, proj, tinTint);
       }
-      front.add("shutter", quad([ba, slabTop, 0], [ba, slabTop, proj], [ba, encTop, proj], [ba, encTop, 0]), scaleTint(tinTint, 0.78));
-      front.add("shutter", quad([bb, slabTop, proj], [bb, slabTop, 0], [bb, encTop, 0], [bb, encTop, proj]), scaleTint(tinTint, 0.82));
+      if (encTop > slabTop + 0.02) {
+        front.add("shutter", quad([ba, slabTop, 0], [ba, slabTop, proj], [ba, encTop, proj], [ba, encTop, 0]), scaleTint(tinTint, 0.78));
+        front.add("shutter", quad([bb, slabTop, proj], [bb, slabTop, 0], [bb, encTop, 0], [bb, encTop, proj]), scaleTint(tinTint, 0.82));
+      }
       if (near45 && winHigh > winLow + 0.2) {
         front.add("shutter", quad([winA - 0.08, winHigh + 0.02, proj + 0.32], [winB + 0.08, winHigh + 0.02, proj + 0.32], [winB + 0.08, winHigh + 0.15, proj], [winA - 0.08, winHigh + 0.15, proj]), scaleTint(tinTint, 1.05));
       }
@@ -369,8 +378,10 @@ export function dressUpperFloor(input: UpperFloorInput): void {
       front.part("concrete", balW + 0.04, 0.08, 0.14, [x, railTop - 0.04, proj - 0.04], scaleTint(scheme.trim, 0.96), BOX_LEDGE);
       if (near45) {
         // Side returns (2 quads) + cheap front-face jali fins (saves ~80 tris per bay vs solid boxes)
-        front.add(scheme.surface, quad([ba, slabTop, 0], [ba, slabTop, proj], [ba, railTop, proj], [ba, railTop, 0]), scaleTint(scheme.primary, 0.80));
-        front.add(scheme.surface, quad([bb, slabTop, proj], [bb, slabTop, 0], [bb, railTop, 0], [bb, railTop, proj]), scaleTint(scheme.primary, 0.84));
+        if (railTop > slabTop + 0.02) {
+          front.add(scheme.surface, quad([ba, slabTop, 0], [ba, slabTop, proj], [ba, railTop, proj], [ba, railTop, 0]), scaleTint(scheme.primary, 0.80));
+          front.add(scheme.surface, quad([bb, slabTop, proj], [bb, slabTop, 0], [bb, railTop, 0], [bb, railTop, proj]), scaleTint(scheme.primary, 0.84));
+        }
         const slots = Math.max(3, Math.min(5, Math.round(balW / 0.48)));
         for (let k = 0; k <= slots; k++) {
           const u = ba + (balW * k) / slots;

@@ -1,6 +1,6 @@
-import { quad, random } from "../street/kit.ts";
+import { cylinder, quad, random } from "../street/kit.ts";
 import type { Point3 } from "../street/kit.ts";
-import { facade, scaleTint } from "./geometry.ts";
+import { BOX_LEDGE, facade, scaleTint } from "./geometry.ts";
 import type { WallSurface } from "./geometry.ts";
 
 export type FrontFacade = ReturnType<typeof facade>;
@@ -254,4 +254,174 @@ export function recessBox(
     front.add(surface, quad([a, low, 0], [b, low, 0], [b, low, -depth], [a, low, -depth]), scaleTint(base, 0.80));
   }
   front.add(surface, quad([a, high, -depth], [b, high, -depth], [b, high, 0], [a, high, 0]), scaleTint(base, 0.46));
+}
+
+const CURTAIN_COLOURS: readonly Point3[] = [
+  [0.92, 0.84, 0.66], // Warm cream
+  [0.84, 0.50, 0.36], // Terracotta
+  [0.88, 0.76, 0.46], // Ochre
+  [0.72, 0.82, 0.74], // Soft sage
+];
+
+/** Sky-grey to blue glass tint varying per pane, or warm lamp glow for lit rooms. */
+export function windowPaneTint(seed: number, paneIndex: number, warm: boolean): Point3 {
+  const rand = seededRand(seed, paneIndex, 131);
+  if (warm) return [rand(1.12, 1.30), rand(0.92, 1.06), rand(0.62, 0.76)];
+  const grey = rand(0, 1);
+  const bright = rand(0.80, 1.04);
+  return [
+    bright * (0.76 + 0.18 * grey),
+    bright * (0.90 + 0.08 * grey),
+    bright * (1.18 - 0.14 * grey),
+  ];
+}
+
+export interface FramedWindowOptions {
+  panes?: number;
+  frameTint?: Point3;
+  transom?: boolean;
+  allowWarm?: boolean;
+  /** Optional override tint (e.g. cool blue/green glass front); varied slightly per pane. */
+  baseTint?: Point3;
+}
+
+/**
+ * Upper-floor window using the lit/reflective "window" surface (never black "glass"),
+ * with a visible perimeter frame + mullions from a single backing quad, pane-to-pane
+ * sky-grey/blue tint variation, and ~1 in 4 warm lit with an interior curtain.
+ */
+export function drawFramedWindow(
+  front: FrontFacade,
+  a: number,
+  b: number,
+  low: number,
+  high: number,
+  z: number,
+  seed: number,
+  opts: FramedWindowOptions = {},
+) {
+  const w = b - a, h = high - low;
+  if (w < 0.25 || h < 0.25) return;
+  const frameBorder = Math.min(0.055, w * 0.10, h * 0.10);
+  const frameTint = opts.frameTint ?? [0.85, 0.87, 0.88];
+  const warm = (opts.allowWarm ?? true) && (seed % 4 === 0);
+
+  // Single lighter frame quad behind the glass panes forms the outer border and vertical mullions.
+  front.face("wallWhite", a, b, low, high, z, frameTint);
+
+  const innerA = a + frameBorder;
+  const innerB = b - frameBorder;
+  const innerLow = low + frameBorder;
+  const innerHigh = high - frameBorder;
+  const innerW = innerB - innerA;
+  const panes = Math.max(1, opts.panes ?? (innerW > 1.45 ? 3 : innerW > 0.68 ? 2 : 1));
+  const gap = panes > 1 ? Math.min(0.044, innerW * 0.06) : 0;
+  const paneW = (innerW - gap * (panes - 1)) / panes;
+
+  for (let p = 0; p < panes; p++) {
+    const pa = innerA + p * (paneW + gap);
+    const pb = pa + paneW;
+    const tint = opts.baseTint
+      ? scaleTint(opts.baseTint, seededRand(seed, p, 149)(0.86, 1.12))
+      : windowPaneTint(seed, p, warm);
+    front.face("window", pa, pb, innerLow, innerHigh, z + 0.012, tint);
+  }
+
+  // About 1 in 4 upper windows gets a visible cloth curtain behind the transom.
+  if (warm && innerW > 0.36) {
+    const curtainW = innerW * (0.28 + (seed % 3) * 0.05);
+    const onLeft = (seed & 1) === 0;
+    const ca = onLeft ? innerA : innerB - curtainW;
+    const cb = onLeft ? innerA + curtainW : innerB;
+    front.face("wallWhite", ca, cb, innerLow, innerHigh, z + 0.017, CURTAIN_COLOURS[seed % CURTAIN_COLOURS.length]);
+  }
+
+  if ((opts.transom ?? true) && h > 1.05) {
+    const ty = innerHigh - Math.min(0.34, h * 0.24);
+    front.face("wallWhite", a, b, ty - 0.020, ty + 0.020, z + 0.022, scaleTint(frameTint, 0.94));
+  }
+}
+
+export interface SideWallInput {
+  buildingId: number;
+  wallIndex: number;
+  width: number;
+  height: number;
+  floors: number;
+  roofBand: number;
+  surface: WallSurface;
+  primary: Point3;
+  trim: Point3;
+  weather: Weathering;
+}
+
+const SIDE_WIN_PROFILES: readonly [wRatio: number, wMax: number, lowFrac: number, highFrac: number][] = [
+  [0.52, 1.44, 0.32, 0.72], // Wide twin window
+  [0.42, 1.12, 0.28, 0.74], // Classic medium Kerala window
+  [0.32, 0.80, 0.40, 0.72], // Compact ventilator/stair window
+];
+
+/**
+ * Cheap Kerala non-road outer wall (within 130 m, width > 2.5 m, clear of close neighbours):
+ * weathered plaster, floor lines in the second colour, one drain pipe, and per storey/bay
+ * 10-triangle windows (frame quad + glass quad 3 cm out + 3-face flat sun shade), ~1 in 6 left out.
+ */
+export function dressSideWall(front: FrontFacade, input: SideWallInput) {
+  const { buildingId, wallIndex, width, height, floors, roofBand, surface, primary, trim, weather } = input;
+  const { add, face, part } = front;
+  const bodyTop = Math.max(0.1, height - roofBand);
+  const storey = bodyTop / floors;
+
+  weatheredPlaster(front, surface, 0, width, 0, bodyTop, 0, weather, false);
+  if (roofBand > 0.04) {
+    face("wallWhite", 0, width, bodyTop, height, 0, scaleTint(trim, 0.88));
+  } else if (height > 0.6) {
+    face("wallWhite", 0, width, height - 0.18, height - 0.02, 0.010, scaleTint(trim, 0.90));
+  }
+
+  // Floor line bands in the second colour.
+  for (let floor = 1; floor < floors; floor++) {
+    const y = floor * storey;
+    face("wallWhite", 0, width, y - 0.14, y + 0.02, 0.010, scaleTint(trim, 0.90));
+  }
+
+  // One vertical rain downpipe near an end pier (8 tris).
+  if (height > 0.8) {
+    const pipeX = hashSeed(buildingId, wallIndex, 211) % 2 === 0 ? 0.20 : width - 0.20;
+    add("wallGrey", cylinder(0.040, 0.040, height - 0.42, 4, [pipeX, 0.18, 0.065], true), scaleTint(primary, 0.68));
+  }
+
+  const count = Math.max(1, Math.round(width / 3.8));
+  const bay = width / count;
+  const sizeBase = hashSeed(buildingId, wallIndex, 43) % SIDE_WIN_PROFILES.length;
+  const frameTint: Point3 = [0.91, 0.90, 0.86];
+
+  for (let floor = 0; floor < floors; floor++) {
+    const bottom = floor * storey;
+    for (let i = 0; i < count; i++) {
+      const winSeed = hashSeed(buildingId, wallIndex * 37 + floor * 13 + i, 29);
+      // Leave out roughly 1 in 6 windows so side walls feel lived-in rather than stamped.
+      if (winSeed % 6 === 0) continue;
+
+      const profileIdx = (sizeBase + (floor === 0 ? 1 : 0) + (winSeed % 5 === 0 ? 1 : 0)) % SIDE_WIN_PROFILES.length;
+      const [wRatio, wMax, lowFrac, highFrac] = SIDE_WIN_PROFILES[profileIdx];
+      const cx = (i + 0.5) * bay;
+      const halfW = Math.min(bay * wRatio, wMax) * 0.5;
+      const wa = Math.max(0.42, cx - halfW);
+      const wb = Math.min(width - 0.42, cx + halfW);
+      const winW = wb - wa;
+      if (winW < 0.42) continue;
+
+      const rawLow = bottom + storey * lowFrac;
+      const winLow = floor === 0 ? Math.max(0.95, rawLow) : rawLow;
+      const winHigh = Math.min(bottom + storey - 0.30, bottom + storey * highFrac);
+      if (winHigh - winLow < 0.45) continue;
+
+      // 2 quads per window (lighter frame behind + glass plane 3 cm in front of wall) + 3-face sun shade = 10 tris.
+      const warm = winSeed % 4 === 0;
+      face("wallWhite", wa - 0.06, wb + 0.06, winLow - 0.06, winHigh + 0.06, 0.014, frameTint);
+      face("window", wa, wb, winLow, winHigh, 0.030, windowPaneTint(winSeed, i, warm));
+      part("concrete", winW + 0.22, 0.075, 0.34, [(wa + wb) * 0.5, winHigh + 0.095, 0.17], 0.85, BOX_LEDGE);
+    }
+  }
 }

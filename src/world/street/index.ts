@@ -5,6 +5,7 @@ import { createFleet } from "./fleet.ts";
 import { createFurniture } from "./furniture.ts";
 import { createGreenery } from "./greenery.ts";
 import { createGround } from "./ground.ts";
+import { createLots } from "./lots.ts";
 import { createPillar } from "./pillar.ts";
 import * as at from "./placements.ts";
 import { createPoles } from "./poles.ts";
@@ -38,6 +39,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createGround(ctx), world, "ground"),
       place(createWalls(ctx), world, "walls"),
       place(createGreenery(ctx), world, "greenery"),
+      place(createLots(ctx), world, "lots"),
       place(createFleet(ctx), world, "fleet"),
       place(createFurniture(ctx), world, "furniture"),
     ],

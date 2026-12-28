@@ -4,6 +4,7 @@ import { clear, groundAt, inBuilding, inViewWedge, surfaceAt } from "./geo.ts";
 import { Batch, contact, instances, matrix, prepare, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { bushRows, lateriteWalls, officeWalls, palms, roadTrees } from "./placements.ts";
+import { selectShadeTrees } from "./lots.ts";
 import { createRainTree } from "./tree.ts";
 
 type Rand = ReturnType<typeof random>;
@@ -100,12 +101,19 @@ export function createGreenery(ctx: Context): Part {
   const patchAt = (x: number, z: number, size: number) => shadows.add("contact", contact(size, size), 1, matrix([x, groundAt(x, z), z]));
 
   // Rain trees: one lighter copy of the hero tree, turned, scaled and tinted.
-  const trees = roadTrees.map(([x, z, size, turn]) => {
+  const trees = [...roadTrees, ...selectShadeTrees()].map(([x, z, size, turn]) => {
     patchAt(x, z, 3.2 * size);
     colliders.push({ center: [x, 1.8, z], half: [0.6 * size, 1.8, 0.6 * size] });
     return matrix([x, groundAt(x, z) - 0.06, z], turn, 0, 0, size);
   });
-  const tints: Tint[] = trees.map((_, i) => ([[1, 1, 1], [0.8, 0.9, 0.75], [1.15, 1.08, 0.8]] as Point3[])[i % 3]);
+  const treePalette: Point3[] = [
+    [1, 1, 0.94],
+    [0.76, 0.90, 0.68],
+    [1.16, 1.10, 0.78],
+    [0.84, 0.92, 0.74],
+    [1.06, 1.02, 0.78],
+  ];
+  const tints: Tint[] = trees.map((_, i) => treePalette[i % treePalette.length]);
   for (const mesh of createRainTree(ctx, true).object.children as Mesh[]) {
     put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, mesh.name === "leaves" ? tints : undefined);
   }

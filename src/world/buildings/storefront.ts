@@ -4,13 +4,15 @@ import type { GeometryBatch } from "./geometry.ts";
 import type { Interior } from "./interiorArt.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 
-const counters = {
+const counters: Record<Interior, { width: number; offset: number; height: number; colour: string }> = {
   bakery: { width: 0.52, offset: -0.19, height: 0.62, colour: "#8f9a80" },
   pharmacy: { width: 0.76, offset: -0.05, height: 0.86, colour: "#9fae9d" },
   cafe: { width: 0.29, offset: 0.30, height: 0.68, colour: "#ac8a65" },
-  office: { width: 0.49, offset: -0.18, height: 0.74, colour: "#a99a76" },
+  textile: { width: 0.62, offset: -0.12, height: 0.76, colour: "#9c724c" },
+  hardware: { width: 0.46, offset: 0.16, height: 0.74, colour: "#7d7466" },
+  mobile: { width: 0.58, offset: -0.08, height: 0.84, colour: "#4a74a8" },
+  provisions: { width: 0.44, offset: -0.22, height: 0.72, colour: "#a4956e" },
   bank: { width: 0.23, offset: -0.33, height: 0.72, colour: "#9faea3" },
-  dairy: { width: 0.43, offset: -0.23, height: 0.70, colour: "#a4956e" },
 };
 
 /** Local +Z faces the street. Every surface uses the same material as the sign boards. */

@@ -1,21 +1,20 @@
 import { random } from "../street/kit.ts";
 
-export const INTERIOR_TYPES = ["bakery", "pharmacy", "cafe", "office", "bank", "dairy"] as const;
+export const INTERIOR_TYPES = [
+  "bakery", "pharmacy", "cafe", "textile", "hardware", "mobile", "provisions", "bank",
+] as const;
 export type Interior = typeof INTERIOR_TYPES[number];
 
 export function interiorFor(category: string): Interior {
-  switch (category) {
-    case "Bakery": return "bakery";
-    case "Pharmacy": return "pharmacy";
-    case "Restaurant":
-    case "Hotel": return "cafe";
-    case "Bank":
-    case "ATM": return "bank";
-    case "Dairy":
-    case "Juice shop":
-    case "Booth": return "dairy";
-    default: return "office";
-  }
+  const c = category.toLowerCase();
+  if (c.includes("bak")) return "bakery";
+  if (c.includes("pharm") || c.includes("medic")) return "pharmacy";
+  if (c.includes("rest") || c.includes("hotel") || c.includes("tea") || c.includes("coffee")) return "cafe";
+  if (c.includes("textile") || c.includes("cloth") || c.includes("tailor") || c.includes("foot")) return "textile";
+  if (c.includes("hardw") || c.includes("cycle") || c.includes("plumb")) return "hardware";
+  if (c.includes("mobil") || c.includes("elec") || c.includes("optic") || c === "building") return "mobile";
+  if (c.includes("provis") || c.includes("fruit") || c.includes("dairy") || c.includes("juice") || c.includes("booth") || c.includes("store")) return "provisions";
+  return "bank";
 }
 
 type Brush = ReturnType<typeof brush>;
@@ -99,6 +98,9 @@ function pharmacy({ rect }: Brush) {
     rect("#494e49", 74, y + 4, 364, 3);
   }
   for (const x of [71, 191, 314, 435]) rect("#ded2b1", x, 92, 7, 148);
+  // Green medical cross emblem on upper side wall
+  rect("#2d9d62", 86, 56, 26, 8);
+  rect("#2d9d62", 95, 47, 8, 26);
   rect("#a2ad9f", 90, 248, 335, 27);
   rect("#e5d7b9", 82, 241, 349, 7);
 }
@@ -136,25 +138,167 @@ function cafe({ rect, shape, oval }: Brush) {
   }
 }
 
-function office({ rect, shape }: Brush) {
-  const rand = random(615);
-  rect("#786e55", 102, 84, 304, 138);
-  for (const y of [126, 166, 206]) {
-    rect("#4e554c", 113, y - 32, 282, 33);
-    for (let x = 119; x < 389;) {
-      const w = rand(6, 16), h = rand(14, 31);
-      rect(["#988b66", "#b4a27e", "#b48a63", "#71867e", "#c7b48e"][Math.floor(rand(0, 5))], x, y - h, w, h);
-      rect("#dacdb3", x + 1, y - h + 6, w - 2, 4);
-      x += w + 2;
+/** Kerala cloth / textile shop: folded saree & fabric cubbies, hanging draped sarees and kasavu mundus. */
+function textile({ rect, shape }: Brush) {
+  // Warm teakwood cubby frame across back wall
+  rect("#6a462c", 74, 72, 364, 154);
+  const fabrics = [
+    "#b83242", "#d89c2e", "#226c6a", "#8a2c5a", "#e6d8b4",
+    "#325288", "#c85630", "#3a7a4a", "#d67a8a", "#e4c268",
+  ];
+  // 4 rows x 5 cubbies of neat horizontal folded cloth stacks (distinct from vertical books!)
+  for (let row = 0; row < 4; row++) {
+    const y0 = 78 + row * 36;
+    for (let col = 0; col < 5; col++) {
+      const x0 = 82 + col * 70;
+      rect("#4a301e", x0, y0, 62, 30);
+      // 4 horizontal folded saree layers per cubby with gold zari borders
+      for (let k = 0; k < 4; k++) {
+        const cloth = fabrics[(row * 5 + col * 3 + k) % fabrics.length];
+        const fy = y0 + 2 + k * 7;
+        rect(cloth, x0 + 3, fy, 56, 6);
+        if ((col + k) % 2 === 0) rect("#e8c86a", x0 + 3, fy + 4, 56, 1.5);
+      }
     }
-    rect("#bcaa7e", 110, y, 292, 4);
+    rect("#9e7248", 74, y0 + 30, 364, 5);
   }
-  rect("#777b65", 98, 228, 232, 45);
-  rect("#535f57", 109, 245, 205, 29);
-  shape("#baa882", [95, 226], [112, 212], [306, 212], [340, 226], [340, 232], [95, 232]);
-  for (const x of [127, 139, 151]) rect("#ddd0aa", x, 212 - x % 10, 31, 3);
-  rect("#4e5955", 263, 194, 24, 24);
-  rect("#667b70", 265, 196, 20, 16);
+  // Draped hanging sarees on flanking display rails
+  for (const [hx, col, zari] of [
+    [98, "#c42e3e", "#f0cf70"],
+    [134, "#1e6e72", "#e8c86a"],
+    [376, "#e8dcc0", "#d8a836"],
+    [412, "#8e2d5c", "#f0cf70"],
+  ] as const) {
+    shape(col, [hx - 14, 86], [hx + 14, 86], [hx + 18, 206], [hx - 16, 206]);
+    rect(zari, hx - 16, 188, 34, 8);
+    rect("#ffffff28", hx - 4, 88, 6, 114);
+  }
+  // Wide cloth-measuring counter with an unrolled silk bolt
+  rect("#8a623c", 96, 224, 320, 48);
+  rect("#d6ba8c", 90, 218, 332, 8);
+  shape("#c93848", [180, 218], [268, 218], [282, 238], [168, 238]);
+  rect("#ecc866", 174, 231, 102, 4);
+  // Subtle lighting variation
+  for (let i = 0; i < 6; i++) rect("#543620", 80 + i * 70, 72, 4, 154);
+}
+
+/** Kerala hardware shop: tool pegboard, coiled hoses, PVC pipes, paint tins & stacked plastic buckets. */
+function hardware({ rect, oval }: Brush) {
+  // Steel pegboard panel with hanging wrenches, saws & coiled rope/hose
+  rect("#5c6368", 82, 74, 236, 118);
+  rect("#3b4146", 88, 80, 224, 106);
+  // Tool silhouettes hanging neatly on the pegboard
+  for (let i = 0; i < 7; i++) {
+    const tx = 102 + i * 28;
+    rect("#b8bec2", tx, 94, 5, 34 + (i % 3) * 8);
+    oval("#b8bec2", tx + 2.5, 92, 6, 4);
+    rect("#d45c2c", tx - 1, 126 + (i % 2) * 4, 7, 14);
+  }
+  // Coiled orange and blue garden hoses hanging on hooks
+  for (const [cx, cy, col] of [[246, 134, "#d46c26"], [286, 138, "#2a6ea8"]] as const) {
+    oval(col, cx, cy, 18, 22);
+    oval("#3b4146", cx, cy, 10, 14);
+    oval(col, cx, cy + 2, 14, 18);
+    oval("#3b4146", cx, cy + 2, 8, 11);
+  }
+  // Standing grey PVC & GI pipes bundled on the right wall
+  for (let i = 0; i < 6; i++) {
+    const px = 342 + i * 14;
+    rect(i % 2 ? "#adb6bc" : "#89949c", px, 64 + (i % 3) * 14, 9, 178 - (i % 3) * 14);
+    rect("#d8dfe355", px + 2, 64 + (i % 3) * 14, 2, 160);
+  }
+  // Shelves of paint tins (red, yellow, blue, green)
+  rect("#725842", 82, 198, 236, 6);
+  const tins = ["#c9362c", "#e0b02c", "#2c68a4", "#2e7a48", "#d86e28", "#dcd6c6"];
+  for (let i = 0; i < 8; i++) {
+    const tx = 92 + i * 28;
+    rect(tins[i % tins.length], tx, 172, 22, 26);
+    rect("#dfe2e0", tx, 170, 22, 3);
+    rect("#f2ece0", tx + 3, 179, 16, 10);
+  }
+  // Stacked colourful plastic buckets on floor left & counter center
+  for (const [bx, col] of [[104, "#c8362e"], [144, "#2466a8"], [184, "#dfb028"]] as const) {
+    rect(col, bx, 222, 28, 34);
+    rect("#ffffff38", bx + 4, 226, 5, 26);
+    rect("#2e3032", bx - 2, 220, 32, 4);
+  }
+  rect("#6a5b48", 224, 222, 186, 48);
+  rect("#9e8e74", 218, 216, 198, 7);
+}
+
+/** Kerala mobile & electronics shop: cool backlit blue/white display wall, phone boxes & glass counter. */
+function mobile({ rect, shape }: Brush) {
+  // Crisp light wall with bright blue & orange telecom header band
+  rect("#1b4f96", 72, 66, 368, 28);
+  rect("#e67c22", 310, 66, 130, 28);
+  rect("#eef4fa", 90, 76, 160, 8);
+  rect("#fff2d8", 328, 76, 92, 8);
+  // Left & right backlit glass showcase cabinets with smartphone boxes
+  for (const sx of [82, 266]) {
+    rect("#42586c", sx, 102, 164, 118);
+    rect("#dce8f2", sx + 6, 108, 152, 106);
+    for (const sy of [142, 176, 208]) {
+      rect("#8fa6b8", sx + 6, sy, 152, 3);
+      for (let k = 0; k < 5; k++) {
+        const bx = sx + 14 + k * 28;
+        const boxCol = ["#223446", "#e8eef4", "#2864a8", "#d96e26", "#2c3238"][(k + sy) % 5];
+        rect(boxCol, bx, sy - 24, 20, 22);
+        rect("#92c4ea", bx + 3, sy - 20, 14, 10);
+      }
+    }
+    shape("#ffffff3a", [sx + 10, 108], [sx + 46, 108], [sx + 110, 214], [sx + 74, 214]);
+  }
+  // Sleek blue & glass front service counter
+  rect("#1e5498", 94, 228, 324, 46);
+  rect("#b6d4ec", 104, 214, 304, 16);
+  rect("#e8f2fa", 90, 210, 332, 5);
+  // Phone demo stands on glass top
+  for (let i = 0; i < 5; i++) {
+    rect("#222830", 136 + i * 54, 200, 12, 14);
+    rect("#5cb8f0", 138 + i * 54, 202, 8, 10);
+  }
+}
+
+/** Kerala provision / grocery & fruit store: burlap rice sacks, hanging snack packets, bananas & jars. */
+function provisions({ rect, oval }: Brush) {
+  const rand = random(523);
+  // Rustic grocery shelving with jars, oil tins & spice boxes
+  rect("#785c42", 80, 92, 352, 118);
+  const goods = ["#c9402e", "#e0b02c", "#2e7e46", "#3068a4", "#e4dac0", "#c86c28"];
+  for (const y of [130, 166, 202]) {
+    rect("#4e3e30", 86, y - 30, 340, 30);
+    for (let x = 92; x < 414;) {
+      const w = rand(14, 26), h = rand(16, 26);
+      const col = goods[Math.floor(rand(0, goods.length))];
+      rect(col, x, y - h, w, h);
+      rect("#f4ecd6", x + 2, y - h + 5, w - 4, 6);
+      x += w + rand(4, 8);
+    }
+    rect("#b49064", 80, y, 352, 5);
+  }
+  // Hanging colourful masala/chips sachet strips across upper front
+  const sachets = ["#d63228", "#ecc024", "#288642", "#2862b4"];
+  for (let s = 0; s < 5; s++) {
+    const sx = 104 + s * 64;
+    for (let k = 0; k < 4; k++) {
+      rect(sachets[(s + k) % sachets.length], sx, 56 + k * 24, 20, 18);
+      rect("#fff4d0", sx + 4, 62 + k * 24, 12, 5);
+    }
+  }
+  // Hanging yellow/green Kerala banana bunches on right
+  for (const [bx, col] of [[368, "#e6b828"], [408, "#7aa434"]] as const) {
+    rect("#4a4238", bx, 46, 3, 30);
+    oval(col, bx + 1, 90, 18, 16);
+    oval(col, bx + 1, 112, 14, 15);
+    oval("#5c4420", bx + 1, 126, 6, 4);
+  }
+  // Plump burlap rice & dal sacks standing across the floor
+  for (let i = 0; i < 4; i++) {
+    const sx = 112 + i * 72;
+    oval("#b89c6c", sx, 246, 28, 30);
+    oval("#9c8256", sx, 256, 26, 22);
+    oval(i % 2 ? "#f0ead8" : "#c86834", sx, 224, 18, 8);
+  }
 }
 
 function bank({ rect, shape }: Brush) {
@@ -177,33 +321,14 @@ function bank({ rect, shape }: Brush) {
   rect("#96a398", 160, 225, 77, 24);
 }
 
-function dairy({ rect, oval }: Brush) {
-  rect("#a29371", 96, 100, 304, 132);
-  for (const y of [141, 177]) {
-    rect("#7b7f64", 97, y - 29, 301, 29);
-    for (let x = 105; x < 380; x += 27) {
-      rect("#e2dbc1", x, y - 20 - x % 4, 21, 20 + x % 4);
-      rect(x % 2 ? "#a9a779" : "#91a79a", x + 2, y - 11, 17, 5);
-    }
-    rect("#cfb891", 92, y, 312, 5);
-  }
-  for (const [x, y, paint] of [[110, 230, "#927850"], [245, 219, "#76866a"], [281, 192, "#9b704f"]] as const) {
-    rect("#4e5649", x, y - 6, 83, 34);
-    for (let i = 0; i < 7; i++) {
-      const fx = x + 9 + i * 10, fy = y - 6 - i % 4;
-      oval(i % 3 ? "#d69945" : "#979c56", fx, fy, 8, 7);
-      oval(i % 3 ? "#e6b361" : "#b1b171", fx - 2, fy - 2, 4, 3);
-    }
-    rect(paint, x - 3, y, 89, 5);
-    rect(paint, x - 3, y + 15, 89, 7);
-    rect(paint, x - 3, y + 25, 89, 6);
-    for (const dx of [0, 40, 78]) rect(paint, x + dx, y, 7, 31);
-  }
-}
-
-const rooms = { bakery, pharmacy, cafe, office, bank, dairy };
-const wallColours = { bakery: "#cea57d", pharmacy: "#c4c7ae", cafe: "#c7ac80",
-  office: "#c6ba96", bank: "#ddd6be", dairy: "#c7ba8f" };
+const rooms: Record<Interior, (b: Brush) => void> = {
+  bakery, pharmacy, cafe, textile, hardware, mobile, provisions, bank,
+};
+const wallColours: Record<Interior, string> = {
+  bakery: "#cea57d", pharmacy: "#c4c7ae", cafe: "#c7ac80",
+  textile: "#d4be96", hardware: "#b8b4a4", mobile: "#cfdce4",
+  provisions: "#cbb88c", bank: "#ddd6be",
+};
 
 /** Painted perspective from street eye height. Real recess geometry surrounds this view. */
 export function paintInterior(g: CanvasRenderingContext2D, kind: Interior) {
@@ -222,8 +347,8 @@ export function paintInterior(g: CanvasRenderingContext2D, kind: Interior) {
   rooms[kind](brush(g));
 
   const light = g.createRadialGradient(256, 35, 11, 256, 74, 238);
-  light.addColorStop(0, kind === "bank" || kind === "pharmacy" ? "#fff5d856" : "#fff2bd70");
-  light.addColorStop(0.45, kind === "bank" ? "#fff1c51d" : "#ffdb9727");
+  light.addColorStop(0, kind === "bank" || kind === "pharmacy" || kind === "mobile" ? "#fff5d856" : "#fff2bd70");
+  light.addColorStop(0.45, kind === "bank" || kind === "mobile" ? "#fff1c51d" : "#ffdb9727");
   light.addColorStop(1, "#ffdb9700");
   rect(light, 0, 0, 512, 320);
   rect("#626458", 135, 29, 242, 7);

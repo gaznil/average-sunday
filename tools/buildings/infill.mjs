@@ -57,7 +57,12 @@ for (const [setback, near, far] of [[2.2, 26, 128], [5, 26, 128], [10, 30, 135],
     }
   }
 }
+// The surveyed west extension occupies the old invented corner lot.
+const { pinkRing } = await import("../../src/world/buildings/pinkLayout.ts");
 const n = (v) => +v.toFixed(2);
 const rows = made.map((m) => ({ levels: m.levels, ring: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [n(m.x + (m.ux * m.w * i) / 2 - (m.uz * m.d * j) / 2), n(m.z + (m.uz * m.w * i) / 2 + (m.ux * m.d * j) / 2)]) }));
-writeFileSync(target, HEAD + "[\n" + rows.map((r) => "  " + JSON.stringify(r) + ",").join("\n") + "\n];\n");
-console.log(`${rows.length} buildings`, made.map((m) => `${m.x.toFixed(0)},${m.z.toFixed(0)}/${m.levels}`).join(" "));
+const pinkOutline = pinkRing.map(({x, z}) => [x, z]);
+const kept = rows.map(row => row.ring.some(([x, z]) => inRing(x, z, pinkOutline))
+  ? { levels: 0, ring: [] } : row);
+writeFileSync(target, HEAD + "[\n" + kept.map((r) => "  " + JSON.stringify(r) + ",").join("\n") + "\n];\n");
+console.log(`${kept.filter(row => row.ring.length).length} buildings`, made.map((m) => `${m.x.toFixed(0)},${m.z.toFixed(0)}/${m.levels}`).join(" "));

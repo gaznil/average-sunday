@@ -1,3 +1,5 @@
+import { PINK_YAW, pinkPoint } from "../buildings/pinkLayout.ts";
+
 /** The one table that says where everything stands. World metres, +X east, +Z south; yaw turns +Z towards +X. */
 export interface Placement { x: number; z: number; y?: number; yaw: number }
 
@@ -138,9 +140,11 @@ export const railings: Line[] = [
 /** Concrete blocks down the middle of the east and north roads. */
 export const dividers: Line[] = [[[37, -27.1], [62, -28.2]]];
 export const stalls: (Placement & { tint: "blue" | "tin" })[] = [
-  { x: 28, z: -37, yaw: 8 * DEG, tint: "blue" },
+  { ...pinkPoint(5.8, 2.05), yaw: PINK_YAW, tint: "blue" },
   { x: 27.4, z: 16.2, yaw: -92 * DEG, tint: "tin" },
 ];
+
+export const blueKiosk = { x: 42, z: -37.65 };
 
 // Fixtures on the central island in 2026.
 export const islandBollards = { start: -45 * DEG, spacing: 0.95, missing: [4, 12, 20] };

@@ -5,7 +5,8 @@ import type {Collider, Look} from '../../core/types'
 import {NOT_MIRRORED} from '../../look/light'
 import {groundAt} from '../../world/street/geo'
 import {box, bar, contact, cylinder, quad, random} from '../../world/street/kit'
-import {stalls} from '../../world/street/placements'
+import {scooterParts} from '../../world/street/vehicles'
+import {blueKiosk, stalls} from '../../world/street/placements'
 import {artCells, paint} from './art'
 
 const stall = stalls[0]
@@ -15,16 +16,16 @@ const rotation = new T.Matrix4().makeRotationY(yaw)
 export const pointAt = (x: number, y: number, z: number) =>
   new T.Vector3(x, y, z).applyMatrix4(rotation).add(site)
 
-function benchAt(x: number, z: number) {
+function atGround(x: number, z: number) {
   const p = new T.Vector3(x, groundAt(x, z), z).sub(site).applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
   return {x: p.x, y: p.y, z: p.z}
 }
-export const benches = [benchAt(31.7, -35.9), benchAt(33.56, -36.05)]
+export const benches = [atGround(32.15, -39.2), atGround(33.83, -38.84)]
 export const freeSeat = {x: benches[1].x + .37, y: benches[1].y + .44, z: benches[1].z + .64}
 
 export function buildBooth(look: Look) {
   const group = new T.Group()
-  group.name = 'Milma booth'
+  group.name = 'Milma shop and blue kiosk'
   group.position.copy(site)
   group.rotation.y = yaw
   const canvas = document.createElement('canvas')
@@ -42,7 +43,7 @@ export function buildBooth(look: Look) {
   glassMaterial.forceSinglePass = true
   const opaque: T.BufferGeometry[] = [], glass: T.BufferGeometry[] = [], colliders: Collider[] = []
   const rand = random(140)
-  const blue = '#28638d', steel = '#a5a9a3', trim = '#55534b', dark = '#252824'
+  const steel = '#a5a9a3', trim = '#55534b', dark = '#252824'
   const packetColours = ['#b63333', '#d49b2c', '#6e9b43', '#b96531', '#6778b1', '#c693a0', '#dbccb3']
   const tint = new T.Color()
   function put(geo: T.BufferGeometry, colour: string, cell: keyof typeof artCells = 'plain', dest = opaque, glow = 0) {
@@ -52,6 +53,7 @@ export function buildBooth(look: Look) {
     const uv = geo.getAttribute('uv') ?? new T.BufferAttribute(new Float32Array(count * 2), 2)
     geo.setAttribute('uv', uv)
     const rgb = new Float32Array(count * 3)
+    const base = geo.getAttribute('color')
     const [x, y, w, h] = artCells[cell]
     tint.set(colour)
     const p = geo.getAttribute('position')
@@ -59,12 +61,12 @@ export function buildBooth(look: Look) {
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(i, (x + 1 + (cell === "plain" ? .5 : uv.getX(i)) * (w - 2)) / canvas.width,
         1 - (y + 1 + (cell === "plain" ? .5 : 1 - uv.getY(i)) * (h - 2)) / canvas.height)
-      const inside = p.getY(i) > .15 && Math.abs(p.getX(i)) < 1.73
-        ? T.MathUtils.lerp(.48, 1, T.MathUtils.smoothstep(p.getZ(i), -.9, .91)) : 1
+      const interior = p.getY(i) > .15 && p.getY(i) < 2.7 && p.getX(i) > -2.75 && p.getX(i) < 3.6
+      const inside = interior ? T.MathUtils.lerp(.38, .9, T.MathUtils.smoothstep(p.getZ(i), -3.2, 1.33)) : 1
       tint.toArray(rgb, i * 3)
-      rgb[i * 3] *= shade * inside
-      rgb[i * 3 + 1] *= shade * inside
-      rgb[i * 3 + 2] *= shade * inside
+      rgb[i * 3] *= shade * inside * (base?.getX(i) ?? 1)
+      rgb[i * 3 + 1] *= shade * inside * (base?.getY(i) ?? 1)
+      rgb[i * 3 + 2] *= shade * inside * (base?.getZ(i) ?? 1)
     }
     geo.setAttribute('milmaGlow', new T.BufferAttribute(new Float32Array(count).fill(glow), 1))
     geo.setAttribute('color', new T.BufferAttribute(rgb, 3))
@@ -95,38 +97,71 @@ export function buildBooth(look: Look) {
     return m
   }
 
-  block(3.65, .19, 2.50, 0, .003, .014, '#d2cbbb', 'cement')
-  block(2.58, .09, .29, -.48, .020, 1.26, '#b7ae9b', 'cement')
-  block(3.56, 2.27, .08, 0, 1.18, -1.13, '#302f2a')
-  block(.07, 2.24, 2.31, -1.76, 1.18, 0, '#39596a')
-  block(.07, 1.33, 2.31, 1.76, .72, 0, '#42647a')
-  block(3.74, .86, .074, 0, 2.61, 1.26, '#656052')
-  pane(3.66, .8, 0, 2.61, 1.30, 'sign')
-  block(.058, .85, 1.24, -1.83, 2.61, .67, '#987660', 'iron')
-  put(new T.PlaneGeometry(1.18, .78).rotateY(-Math.PI / 2).translate(-1.862, 2.61, .67), '#f8f4ed', 'sign')
-  // Sloping zinc with actual folds along the eave.
-  const roof = new T.PlaneGeometry(3.94, 2.55, 132, 1).rotateX(-Math.PI / 2)
-  const roofPos = roof.getAttribute('position')
-  for (let i = 0; i < roofPos.count; i++) {
-    const x = roofPos.getX(i), z = roofPos.getZ(i)
-    roofPos.setXYZ(i, x, 2.65 - z * .32 + Math.cos(x * 105) * .014, z + .01)
+  // The shell opening is at z = -2.05. The shop continues behind the old counter position.
+  block(6.27, .15, 5.43, .37, -.025, -1.46, '#a19c89', 'cement')
+  block(6.25, 2.83, .12, .37, 1.40, -4.14, '#544b46', 'cement')
+  block(.15, 2.82, 4.03, -2.75, 1.40, -2.16, '#645a55', 'cement')
+  block(.17, 2.82, 4.03, 3.54, 1.40, -2.16, '#66615a', 'cement')
+  block(6.28, .12, 3.51, .38, 2.79, -2.39, '#5d5750', 'cement')
+  for (const [x, w, cell] of [[-1.44, 2.48, 'sign'], [1.79, 3.72, 'ice']] as const) {
+    const left = cell === 'sign'
+    const front = left ? 1.15 : 1.29, drop = left ? .055 : 0
+    block(w, .79, .097, x, 3.05, -.58, '#494f4d', 'iron')
+    pane(w - .06, .73, x, 3.05, -.523, cell)
+    block(w + .02, .043, .11, x, 2.65, -.57, '#3a4241')
+
+    const depth = front + .63
+    const awning = new T.PlaneGeometry(w + .03, depth, Math.ceil(w / .042), 2).rotateX(-Math.PI / 2)
+    const roof = awning.getAttribute('position')
+    for (let i = 0; i < roof.count; i++) {
+      const u = roof.getX(i), z = roof.getZ(i)
+      roof.setXYZ(i, u + x, 2.46 - drop - z * .25 + Math.cos(u * 105) * .019, z + front - depth / 2)
+    }
+    awning.computeVertexNormals()
+    put(awning, '#89857d', 'iron')
+    const eave = 2.46 - drop - depth * .125
+    block(w, .039, .051, x, eave - .019, front, '#48463e', 'iron')
+    const count = Math.round(w / .13), step = w / count
+    for (let j = 0; j < count; j++) {
+      const a = x - w / 2 + j * step
+      for (let k = 0; k < 4; k++) {
+        const t = k / 4, next = (k + 1) / 4
+        const bottom = (f: number) => eave - .057 - .045 * Math.sin(Math.PI * f)
+        put(quad([a + t * step, bottom(t), front + .019], [a + next * step, bottom(next), front + .019],
+          [a + next * step, eave, front + .012], [a + t * step, eave, front + .012]),
+        j % 2 ? '#525c5a' : '#bfb8a4')
+      }
+    }
   }
-  roof.computeVertexNormals()
-  put(roof, '#bcb1a5', 'iron')
-  block(3.54, .72, .07, 0, 2.59, -1.11, '#3c3731', 'iron')
-  for (const x of [-1.76, 1.76])
-    put(quad([x, 2.255, 1.13], [x, 2.255, -1.13], [x, 3.012, -1.13], [x, 2.293, 1.13]), '#454341')
-  block(3.66, .080, .061, 0, 2.293, 1.168, '#6e6654', 'iron')
-  block(3.64, .078, .075, 0, 2.17, 1.17, blue)
-  for (const x of [-1.75, 1.75]) for (const z of [-1.08, 1.16]) {
-    round(.035, .039, 2.18, x, .055, z, blue)
-    round(.043, .047, .15, x, .055, z, '#704a34')
+  for (const x of [-2.64, 1.02, 3.42]) {
+    block(.071, 2.26, .082, x, 1.15, 1.17, '#718e85')
+    block(.094, .28, .106, x, .13, 1.17, '#49685d', 'iron')
+    put(bar([x, 2.19, 1.17], [x, 2.64, -.66], .047), '#6d7970')
   }
-  // Keep the seller's bay solid and the pavement in front open.
-  solid(3.55, 2.2, 2.32, 0, 1.12, 0)
+  // Concrete pole splits the two boards, with a pair of folded notices.
+  put(bar([-.11, .04, 1.18], [.08, 5.91, 1.02], .174), '#8b8980')
+  block(.21, .31, .035, -.064, 1.99, 1.28, '#b4b2a4', 'iron')
+  block(.19, .25, .032, -.06, 2.28, 1.274, '#cbc6b5', 'iron')
+  block(.20, .042, .20, -.04, 2.44, 1.16, '#56544a')
+  solid(.18, 3.5, .19, -.10, 1.75, 1.17)
+  solid(6.20, 2.80, .20, .37, 1.40, -4.10)
+  for (const x of [-2.74, 3.53]) solid(.15, 2.8, 4.03, x, 1.40, -2.16)
+
+  // Right-hand serving bay with a concrete counter and deep storage shelving.
+  block(2.39, .96, .61, 2.28, .50, .46, '#84877f', 'cement')
+  block(2.46, .083, .68, 2.28, .99, .46, '#b7b9ac', 'cement')
+  for (const y of [.72, 1.18, 1.66, 2.13]) {
+    block(4.92, .058, .43, .39, y, -3.75, '#66574a', 'wood')
+    for (let i = 0; i < 16; i++) {
+      const h = rand(.13, .32)
+      block(rand(.14, .25), h, .155, -1.74 + i * .28, y + h / 2, -3.65, packetColours[i % 7], 'packet')
+    }
+  }
+  solid(2.42, 1.0, .61, -.50, .50, .77)
+  solid(2.43, 1.0, .64, 2.28, .50, .46)
   block(2.42, .89, .6, -.5, .52, .77, '#35779d')
   block(2.48, .082, .65, -.5, 1.002, .77, '#57544c')
-  pane(2.38, .77, -.50, .53, 1.074, 'counter', '#e7dfd6')
+  pane(2.38, .77, -.50, .53, 1.074, 'counter', '#b6af9e')
   block(2.42, .085, .025, -.50, .13, 1.081, '#4e4e43')
 
   const caseX = -1.12, caseZ = .85, frame = '#9a7258'
@@ -316,26 +351,79 @@ export function buildBooth(look: Look) {
       put(box(.012, .009, .009, [.018, 0, 0]).rotateY(turn).translate(x, y, z), '#9a613b')
     }
   }
-  const fixed = mesh(opaque.splice(0), material, 'Milma architecture and stock')
-  const glazing = mesh(glass, glassMaterial, 'Milma glazing')
-  const near = new T.Group()
-  const contacts = [contact(3.9, 2.70, [0, -.021, .03]), contact(.96, .55, [-1.35, -.012, 1.34]),
-    contact(1.02, .99, [1.49, -.012, 1.29])]
+  const kiosk = atGround(blueKiosk.x, blueKiosk.z)
+  const {x: kx, y: ky, z: kz} = kiosk
+  block(1.71, 1.98, 1.32, kx, ky + 1.09, kz, '#366c98')
+  block(1.75, .11, 1.38, kx, ky + .13, kz, '#40514e', 'iron')
+  for (const x of [-.82, .82]) for (const z of [-.61, .61])
+    block(.083, 1.98, .083, kx + x, ky + 1.09, kz + z, '#334755')
+  for (const y of [.48, 1.07, 1.61, 2.04]) {
+    block(1.75, .044, .068, kx, ky + y, kz + .671, '#374d5e')
+    block(.054, .047, 1.37, kx - .86, ky + y, kz, '#405662')
+  }
+  for (const [x, colour] of [[-.39, '#2e5d86'], [.397, '#8aa6ae']] as const) {
+    block(.745, 1.84, .032, kx + x, ky + 1.105, kz + .685, colour)
+    for (let i = 0; i < 24; i++)
+      block(.018, 1.77, .011, kx + x - .345 + i * .0301, ky + 1.10, kz + .705, colour)
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = kx + rand(-.76, .76)
+    pane(rand(.012, .057), rand(.022, .15), x, ky + rand(.18, .34), kz + .713, 'iron', '#605e51')
+  }
+  block(.23, .042, .036, kx, ky + 1.08, kz + .72, '#666757', 'iron')
+  for (let i = 0; i < 35; i++) {
+    const x = kx - .96 + i * .056
+    put(quad([x, ky + 2.10, kz + .78], [x + .056, ky + 2.10, kz + .78],
+      [x + .056, ky + 2.27, kz - .77], [x, ky + 2.27, kz - .77]), i % 3 ? '#8b8880' : '#a29a8e', 'iron')
+  }
+  solid(1.74, 2.04, 1.38, kx, ky + 1.03, kz)
+
+  const signX = kx + 1.095, signZ = kz + .46
+  block(.058, 2.39, .067, signX, ky + 1.19, signZ, '#4e5551')
+  block(.74, .65, .056, signX, ky + 2.12, signZ + .018, '#77796b', 'iron')
+  pane(.70, .61, signX, ky + 2.12, signZ + .051, 'kiosk')
+  round(.273, .25, .61, 2.91, .018, 1.1, '#2c659e', 16)
+  for (const y of [.11, .48, .62]) round(.278, .278, .028, 2.91, y, 1.1, '#3f73a5', 16)
+
+  // Old concrete patches end before the clear strip of pavement.
+  for (const [x, z, w] of [[-.96, 1.65, 2.8], [1.49, 1.63, 1.9], [kx - .10, kz - .19, 1.86]]) {
+    put(quad([x - w * .48, .009, z + .51], [x + w * .54, .009, z + .40],
+      [x + w * .53, .009, z - .55], [x - w * .50, .009, z - .57]), '#9a9381', 'cement')
+    for (let i = 0; i < 6; i++) {
+      const u = x + rand(-w * .38, w * .38), v = z + rand(-.36, .36)
+      put(quad([u - .09, .011, v + .01], [u + .14, .011, v - .034],
+        [u + .18, .011, v - .08], [u - .09, .011, v]), '#605c51')
+    }
+  }
+  const contacts = [contact(6.45, 3.2, [.34, -.012, -.07]), contact(2.08, 1.68, [kx, ky - .010, kz]),
+    contact(.71, .71, [2.91, -.010, 1.1])]
+  const detailedScooter = scooterParts(), compactScooter = scooterParts(true)
+  for (const [wx, wz, heading, colour, model] of [
+    [40.35, -38.88, 2.12, '#40484b', detailedScooter],
+    [44.03, -37.87, 2.55, '#53585b', detailedScooter],
+    [45.21, -37.76, 2.81, '#7a6a64', compactScooter],
+  ] as const) {
+    const {x, y, z} = atGround(wx, wz)
+    const turn = heading - yaw
+    for (const [part, geo] of model) {
+      const g = geo.clone().rotateY(turn).translate(x, y, z)
+      for (const attribute of Object.keys(g.attributes)) {
+        if (!['position', 'normal', 'uv', 'color'].includes(attribute)) g.deleteAttribute(attribute)
+      }
+      const c = part === 'paint' ? colour : part === 'wallWhite' ? '#f5f3e9' :
+        part === 'trimRed' ? '#aa342f' : part === 'rubber' ? '#4b4b47' : '#6f7775'
+      put(g, c)
+    }
+    contacts.push(contact(.92, 2.18).rotateY(turn).translate(x, y - .010, z))
+    colliders.push({center: [x, y + .52, z], half: [.29, .50, .86], yaw: turn})
+  }
+  for (const model of [detailedScooter, compactScooter]) for (const geo of model.values()) geo.dispose()
   for (const {x, y, z} of benches) contacts.push(contact(1.8, .78, [x, y - .012, z]))
+  const fixed = mesh(opaque, material, 'Milma architecture and stock')
+  const glazing = mesh(glass, glassMaterial, 'Milma glazing')
   const patches = new T.Mesh(mergeGeometries(contacts)!, look.surface('contact'))
   patches.layers.set(NOT_MIRRORED)
-  near.add(fixed, glazing, patches)
+  group.add(fixed, glazing, patches)
   contacts.forEach(g => g.dispose())
-  block(3.56, 1.13, 2.32, 0, .60, 0, '#3b6982')
-  block(3.56, 1.16, .07, 0, 1.72, -1.14, dark)
-  block(.08, 1.16, 2.32, -1.75, 1.72, 0, '#436778')
-  block(3.78, .077, 2.52, 0, 2.26, 0, '#77766a')
-  block(3.74, .86, .074, 0, 2.61, 1.26, '#656052')
-  pane(3.66, .8, 0, 2.61, 1.30, 'sign')
-  block(.058, .85, 1.24, -1.83, 2.61, .67, '#987660', 'iron')
-  put(new T.PlaneGeometry(1.18, .78).rotateY(-Math.PI / 2).translate(-1.862, 2.61, .67), '#f8f4ed', 'sign')
-  const far = mesh(opaque, material, 'Milma distant booth')
-  far.visible = false
-  group.add(near, far)
-  return {group, near, far, colliders}
+  return {group, colliders}
 }

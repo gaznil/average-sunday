@@ -11,6 +11,8 @@ export const artCells = {
   iron: [520, 520, 240, 240],
   crate: [770, 520, 240, 240],
   wood: [4, 770, 260, 240],
+  ice: [272, 770, 738, 176],
+  kiosk: [275, 954, 222, 66],
 } as const
 
 export function paint(g: CanvasRenderingContext2D) {
@@ -65,48 +67,77 @@ export function paint(g: CanvasRenderingContext2D) {
   }
   draw('plain', (w, h) => fill('#fff', 0, 0, w, h))
   draw('sign', (w, h) => {
-    wave(w, h, .24)
-    g.fillStyle = '#fff8ea'
+    fill('#d8dbd0', 0, 0, w, h)
+    fill('#304b7b', 0, h - 35, w, 35)
+    g.fillStyle = '#537ba9'
+    g.beginPath()
+    g.moveTo(w * .71, 0)
+    g.lineTo(w, 0)
+    g.lineTo(w, h - 35)
+    g.lineTo(w * .79, h - 35)
+    g.quadraticCurveTo(w * .92, h * .46, w * .71, 0)
+    g.fill()
+    g.fillStyle = '#2c638b'
     g.textAlign = 'center'
-    g.font = '900 104px "Arial Rounded MT Bold", "Trebuchet MS", sans-serif'
-    g.fillText('milma', w * .50, 166)
-    // Front-facing cow, drawn here as a solid silhouette and broad ears.
-    g.save()
-    g.translate(w * .5, 63)
-    g.beginPath()
-    g.arc(0, 0, 32, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = '#2d738f'
-    g.beginPath()
-    g.moveTo(-13, -12)
-    g.quadraticCurveTo(-24, -17, -25, -22)
-    g.quadraticCurveTo(-29, -11, -18, -6)
-    g.quadraticCurveTo(-31, -10, -27, 1)
-    g.quadraticCurveTo(-23, 9, -13, 4)
-    g.quadraticCurveTo(-13, 21, 0, 23)
-    g.quadraticCurveTo(13, 21, 13, 4)
-    g.quadraticCurveTo(23, 9, 27, 1)
-    g.quadraticCurveTo(31, -10, 18, -6)
-    g.quadraticCurveTo(29, -11, 25, -22)
-    g.quadraticCurveTo(24, -17, 13, -12)
-    g.quadraticCurveTo(0, -18, -13, -12)
-    g.fill()
-    g.fillStyle = '#faf0d7'
-    for (const x of [-9, 9]) {
+    g.font = '800 98px "Nirmala UI", sans-serif'
+    g.fillText('\u0d2e\u0d3f\u0d7d\u0d2e', w * .40, 122, w * .57)
+    g.font = 'bold 49px "Trebuchet MS", sans-serif'
+    g.fillText('milma', w * .40, 174)
+    weather(w, h, 475)
+  })
+  draw('ice', (w, h) => {
+    const blue = g.createLinearGradient(0, 0, w, h)
+    blue.addColorStop(0, '#4a8fb3')
+    blue.addColorStop(.55, '#73acc4')
+    blue.addColorStop(1, '#4f8ea7')
+    g.fillStyle = blue
+    g.fillRect(0, 0, w, h)
+    function scoop(x: number, y: number, rx: number, ry: number, light: string, shade: string) {
+      const colour = g.createRadialGradient(x - rx * .38, y - ry * .39, 4, x, y, rx)
+      colour.addColorStop(0, light)
+      colour.addColorStop(1, shade)
+      g.fillStyle = colour
       g.beginPath()
-      g.arc(x, 1, 2.5, 0, Math.PI * 2)
-      g.arc(x * .54, 15, 2, 0, Math.PI * 2)
+      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
       g.fill()
     }
-    g.restore()
-    g.font = '600 32px "Nirmala UI", sans-serif'
-    g.fillText('നമുക്ക് വളരാം', w * .50, 203)
-    g.textAlign = 'right'
-    g.font = '600 18px sans-serif'
-    g.fillText('DEALER CODE  ·  8214', w - 24, 144)
-    g.font = '14px sans-serif'
-    g.fillText('DEALER  ·  MALABAR CORNER', w - 24, 166)
-    weather(w, h, 390)
+    for (const [i, x] of [88, 248, 609].entries()) {
+      g.save()
+      g.translate(x, 94)
+      g.rotate([-.17, .15, -.11][i])
+      scoop(-10, -26, 41, 34, ['#e38b7c', '#faf0bf', '#c5cb8d'][i], ['#a34447', '#bc9e65', '#677849'][i])
+      scoop(20, -9, 31, 25, '#f6e5bc', '#bb985c')
+      g.fillStyle = ['#c59965', '#bea08a', '#9daa84'][i]
+      g.beginPath()
+      g.moveTo(-39, 6)
+      g.lineTo(49, 6)
+      g.lineTo(30, 60)
+      g.lineTo(-22, 60)
+      g.closePath()
+      g.fill()
+      g.fillStyle = ['#a44a4c', '#9e5147', '#557551'][i]
+      g.fillRect(-36, 14, 79, 13)
+      g.restore()
+    }
+    scoop(420, 87, 60, 59, '#f1f0c9', '#9fbfa4')
+    g.textAlign = 'center'
+    g.fillStyle = '#3c746d'
+    g.font = 'bold 22px Georgia, serif'
+    g.fillText('milma', 420, 86)
+    g.font = 'bold 11px sans-serif'
+    g.fillText('ICE CREAM', 420, 109)
+    weather(w, h, 540)
+  })
+  draw('kiosk', (w, h) => {
+    fill('#d9d9c2', 0, 0, w, h)
+    fill('#7c9a86', 0, h * .68, w, h * .32)
+    g.textAlign = 'center'
+    g.fillStyle = '#36594c'
+    g.font = '800 29px "Nirmala UI", sans-serif'
+    g.fillText('\u0d1a\u0d3e\u0d2f', w * .5, 34)
+    g.font = 'bold 12px sans-serif'
+    g.fillText('TEA & SNACKS', w * .5, 57)
+    weather(w, h, 44)
   })
   draw('counter', (w, h) => {
     wave(w, h, .50)

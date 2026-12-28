@@ -42,7 +42,9 @@ async function start(game: Game) {
   const foot = () => !game.params.cam && game.state.ready && game.ride.phase === 'foot' && game.player.body.isEnabled()
   const available = () => foot() && !game.input.holds.size
   const choosing = () => stage === 'order' || stage === 'pay'
-  const nearCost = metrics(booth.near), crowdCost = metrics(people.group), farCost = metrics(booth.far)
+  const shopCost = metrics(booth.group), crowdCost = metrics(people.group)
+  const row = game.scene.getObjectByName('Pink row')
+  const rowCost = row && metrics(row)
 
   function speak(who: typeof seller, topic: Topic, text: string) {
     calls++
@@ -123,8 +125,7 @@ async function start(game: Game) {
       const eye = game.camera.position
       const visual = (game.params.cam ? (eye.x - site.x) ** 2 + (eye.z - site.z) ** 2 : d2) <= radius ** 2
       if (visual !== activeVisuals) {
-        booth.near.visible = people.group.visible = activeVisuals = visual
-        booth.far.visible = !visual
+        people.group.visible = activeVisuals = visual
       }
       if (d2 > 100 && !visual && !nearby) return
 
@@ -181,8 +182,8 @@ async function start(game: Game) {
     },
     read() {
       return {stage, order, seated, nearCounter, nearSeat, balance: purse.balance, calls, lastTopic, refused, bought,
-        visible: activeVisuals, draws: activeVisuals ? nearCost.draws + crowdCost.draws : farCost.draws,
-        triangles: activeVisuals ? nearCost.triangles + crowdCost.triangles : farCost.triangles,
+        visible: activeVisuals, draws: shopCost.draws + (activeVisuals ? crowdCost.draws : 0),
+        triangles: shopCost.triangles + (activeVisuals ? crowdCost.triangles : 0), shop: shopCost, row: rowCost,
         approach: approach.toArray(), seat: bench.toArray()}
     },
   }

@@ -23,7 +23,6 @@ export const PLACE_FRONTS = new Map<number, FrontPlan>([
   [532563629, { style: "civil", paint: [1, 0.83, 0.57], trim: [0.46, 0.14, 0.063] }],
   [9720630, { style: "lattice", paint: [0.91, 0.71, 0.43], trim: [0.43, 0.20, 0.095] }],
   [884260855, { style: "coffee", paint: [1, 0.74, 0.48], trim: [0.53, 0.11, 0.068] }],
-  [1130887114, { style: "bank", paint: [0.39, 0.53, 0.64], trim: [0.16, 0.28, 0.37] }],
   [1382333130, { style: "electronics", paint: [0.83, 0.76, 0.6], trim: [0.41, 0.09, 0.046] }],
   [801580975, { style: "green", paint: [0.33, 0.71, 0.43], trim: [0.17, 0.39, 0.23] }],
   [796363236, { style: "pink", paint: [0.92, 0.52, 0.54], trim: [0.58, 0.23, 0.23] }],

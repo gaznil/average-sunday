@@ -16,6 +16,8 @@ import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
 import { CINEMA } from "./placeArt.ts";
 import { CINEMA_FINISH, dressPlaceFront, PLACE_FRONTS } from "./placeFronts.ts";
+import { PINK_ROW_ID } from "./pinkLayout.ts";
+import { dressPinkRow } from "./pinkRow.ts";
 import { distanceToShell, flatRoof, pitchedRoof } from "./roofs.ts";
 import type { Shell, Wall } from "./shells.ts";
 import { dressTerminal } from "./terminal.ts";
@@ -59,6 +61,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     },
   });
   const atlas = makeSignAtlas();
+  const pinkRow = new Batch();
   // Append the old picture to the sign batch last. Shorten its draw range up close.
   const last: (() => void)[] = [];
   let vertices = 0;
@@ -145,6 +148,7 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
 
   for (const meta of metas) {
     const { shell, civil, goldenDish, near45, storey, band, wallHeight } = meta;
+    if (shell.buildingId === PINK_ROW_ID) continue;
     const outer = shell.rings[0].length;
     const plan = PLACE_FRONTS.get(shell.buildingId);
     for (let index = 0; index < outer; index++) {
@@ -310,6 +314,13 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
     } = meta;
     const outer = shell.rings[0].length;
     const centre = shell.rings[0].reduce((p, q) => ({ x: p.x + q.x / outer, z: p.z + q.z / outer }), { x: 0, z: 0 });
+    if (shell.buildingId === PINK_ROW_ID) {
+      const bankSign = SHOP_NAMES.findIndex(sign => sign.wall[0] === PINK_ROW_ID);
+      dressPinkRow({ add(key, geometry, tint, transform) {
+        (key === atlas.material ? shared : pinkRow).add(key, geometry, tint, transform);
+      } }, shell, atlas, bankSign);
+      continue;
+    }
     const batch = region(centre.x, centre.z);
 
     for (const [index, wall] of shell.walls.entries()) {
@@ -365,6 +376,9 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
   if (clutter) object.add(clutter);
   for (const append of last) append();
   shared.build(ctx.look, object);
+  const pink = pinkRow.build(ctx.look);
+  pink.name = "Pink row";
+  object.add(pink);
   const labels = ["Northwest", "Northeast", "Southwest", "Southeast"];
   quarters.forEach((batch, index) => {
     const group = batch.build(ctx.look);

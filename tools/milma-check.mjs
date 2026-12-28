@@ -22,12 +22,18 @@ await run(async page => {
   assert.ok(await move(page, first.approach), 'Counter pavement is walkable')
   await page.waitForFunction(() => window.__SUNDAY__.features.milma.nearCounter, null, {timeout: 4000})
   const near = await state(page)
-  assert.ok(near.visible && near.draws <= 6 && near.triangles < 48_000, JSON.stringify(near))
+  assert.ok(near.visible && near.draws <= 6, JSON.stringify(near))
+  const {row} = near
+  assert.ok(row?.triangles > 0, 'The pink row is present')
+  // The SBI board is already in the shared sign atlas batch.
+  const triangles = row.triangles + near.shop.triangles + 2
+  const draws = row.draws + near.shop.draws
+  assert.ok(draws <= 6 && triangles <= 45_000, JSON.stringify({row, shop: near.shop}))
   assert.ok(await page.evaluate(async () => {
     const {place, features} = window.__SUNDAY__
     const [x, , z] = features.milma.approach
-    return !place(x - .28, z - 1.9, 8)
-  }), 'Booth collides with the player')
+    return !place(x, z - 1.17, 0)
+  }), 'The serving counter collides with the player')
 
   const spoken = speechPaths.map(path => page.waitForResponse(r => r.url().endsWith(path), {timeout: 8000}).catch(() => null))
   await page.keyboard.press('e')
@@ -76,9 +82,11 @@ await run(async page => {
 
   assert.ok(await move(page, [0, 0, 17.4]), 'Can leave for the junction')
   await page.waitForFunction(() => !window.__SUNDAY__.features.milma.visible, null, {timeout: 4000})
-  assert.equal((await state(page)).draws, 1)
+  const far = await state(page)
+  assert.deepEqual(far.shop, near.shop)
+  assert.equal(far.draws, near.shop.draws, 'Only the crowd leaves the scene at a distance')
   for (const response of await Promise.all(spoken)) assert.ok(response?.ok(), 'Recorded voice was requested successfully')
   assert.ok(await page.evaluate(() => performance.now()) < 60_000, 'Milma browser check ran over 60 seconds')
   console.log('PASS · solid counter, GPay refused, shared purse debited, speech requested, standing and seated use, leaving')
-  console.log('Visible geometry ·', near.draws, 'batches,', near.triangles, 'triangles near, one batch beyond 45 m')
+  console.log('Pink row, Milma and kiosk:', triangles, 'triangles,', draws, 'batches plus the shared sign atlas')
 }, {online: 0, scale: .65, quality: 'low', mirror: 0, off: 'menu,hoardings,christmas,birds'})

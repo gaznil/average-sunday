@@ -14,7 +14,6 @@ const spots = [
   { id: 1061452991, wall: 6, along: 0.21, set: "cart" },
   { id: 1130886810, wall: 3, along: 0.72, set: "tea" },
   { id: 796363236, wall: 2, along: 0.24, set: "produce" },
-  { id: 1130887114, wall: 2, along: 0.22, set: "seat" },
   { id: 9427627, wall: 0, along: 0.72, set: "tea" },
 ] as const;
 

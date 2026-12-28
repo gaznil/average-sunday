@@ -3,6 +3,7 @@ import { MeshBuilder, signedArea } from '../map/mesh.ts';
 import type { MeshData } from '../map/mesh.ts';
 import { closestPoint, isPath } from '../map/parse.ts';
 import type { Footprint, MapData, Point } from '../map/parse.ts';
+import { MILMA_OPENING, PINK_FRONT, PINK_ROOF, PINK_ROW_ID, pinkPoint, pinkRing } from './pinkLayout.ts';
 import { MEASURED } from './measured.ts';
 import { TERMINAL, terminalCollision } from './terminalLayout.ts';
 
@@ -48,11 +49,13 @@ export function buildShells(data: MapData): Shell[] {
   const segments = data.roads.filter(road => !isPath(road)).flatMap(road =>
     road.points.slice(1).map((b, i) => ({ a: road.points[i], b, half: road.width / 2 })));
 
-  return data.buildings.map(building => {
-    const rings = orientedRings(building);
+  // A retired generated lot reserves its index without producing a shell.
+  return data.buildings.filter(building => building.rings[0]?.length >= 3).map(building => {
+    const pink = building.id === PINK_ROW_ID;
+    const rings = pink ? [pinkRing] : orientedRings(building);
     const area = rings.reduce((sum, ring) => sum + signedArea(ring), 0);
     const measured = building.id !== GOLDEN_DISH_ID && building.levels === undefined ? MEASURED[building.id] : undefined;
-    const height = measured !== undefined
+    const height = pink ? PINK_ROOF : measured !== undefined
       ? Math.max(3.0, measured)
       : (building.levels ?? floorsFor(building.id, area)) * 3.4;
     const mesh = new MeshBuilder(), footprint = new MeshBuilder();
@@ -74,7 +77,12 @@ export function buildShells(data: MapData): Shell[] {
           distanceToRoad = edgeDistance;
           facesRoad = ring === rings[0] && dx * outwardNormal.x + dz * outwardNormal.z > centerDistance * 0.25;
         }
-        if (walkIns.get(building.id) !== walls.length) mesh.wall(a, b, 0, height);
+        if (pink && walls.length === PINK_FRONT) {
+          const { left, right, height: head } = MILMA_OPENING;
+          mesh.wall(a, pinkPoint(right), 0, height);
+          mesh.wall(pinkPoint(right), pinkPoint(left), head, height);
+          mesh.wall(pinkPoint(left), b, 0, height);
+        } else if (walkIns.get(building.id) !== walls.length) mesh.wall(a, b, 0, height);
         walls.push({ buildingId: building.id, a, b, height, outwardNormal, facesRoad, distanceToRoad });
       }
     }

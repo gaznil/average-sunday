@@ -4,66 +4,66 @@ import {characters,type Own} from './characters.ts'
 // or one group for all. Kannur Malayalam, English behind the bar.
 const shared = {
   bump: [
-    ["സാരമില്ല, പോയ്ക്കോ.|It is all right, go on.","നിനക്ക് ബേദനിച്ചാ?|Are you hurt?"],
-    ["ഡാൻസ് പഠിക്ക്വാ?|Learning to dance?","എന്റെ കാലിന് ടിക്കറ്റ് എടുത്തിനാ?|Got a ticket for my foot?"],
-    ["അയ്യോ, എന്റെ കാല്!|Oh, my foot!","ഇപ്പോ ബീണേനെ!|I nearly fell!"],
-    ["നോക്കി നടക്കെടാ!|Look where you walk!","റോഡ് നിന്റെ തറവാടാ?|Is this your family's road?"]
+    ["ആ, സാരൂല്ല.|It is all right.","സാരൂല്ല, നീ പോയ്ക്കോ.|It is all right, go on."],
+    ["ഏട നോക്കീറ്റാ നടക്ക്ന്നേ?|Where are you looking when you walk?","മെല്ലെ, ഏടക്കാ ഇത്ര തെരക്ക്?|Slowly, what is the hurry?"],
+    ["ഉയ്യെന്റപ്പാ, മെല്ലെ!|Oh my, slowly!","അയ്യോ, ഇപ്പോ ബീണേനെ!|Oh, I nearly fell!"],
+    ["നോക്കി നടക്കെടാ!|Look where you walk!","കണ്ണ് കാണുന്നില്ലേ?|Can you not see?"]
   ],
   block: [
-    ["ഒന്ന് മാറ്വോ മോനേ?|Would you move a little?","ഞാൻ ഇതിലേ പോട്ടെ.|Let me go this way."],
-    ["ഈട പുതിയ ബസ്സ് സ്റ്റോപ്പാ?|Is this a new bus stop?","ഗേറ്റ് പാസ്സ് ബേണാ?|Do I need a pass?"],
-    ["ബഴി അടച്ചിനാ?|Is the way closed?","ബസ്സ് പോവും, മാറ്!|I will miss my bus, move!"],
-    ["ബഴീന്ന് മാറെടോ!|Get out of the way!","തൂണ് പോലെ നിക്കണ്ട!|Do not stand there like a post!"]
+    ["ഒന്ന് മാറ്വോ?|Would you move a little?","ഒന്ന് പോട്ടെ.|Let me pass."],
+    ["ഈടത്തന്നെ നിക്ക്വാ?|Are you going to stand right here?","ഒന്ന് ബഴി താ.|Give me some room."],
+    ["ബസ്സ് പോവും, ഒന്ന് മാറ്.|I will miss my bus, move a little.","എനക്ക് തെരക്കുണ്ട്.|I am in a hurry."],
+    ["ബഴീന്ന് മാറ്!|Out of the way!","എന്താ, മാറൂലേ?|What, will you not move?"]
   ],
   horn: [
-    ["കേട്ടു കേട്ടു, പോയ്ക്കോ.|I heard you, go on.","ഞാൻ മാറിക്കോളാ.|I will step aside."],
-    ["മങ്ങലത്തിന്റെ ബാൻഡാ?|Is it a wedding band?","ഹോണ്‍ ഉണ്ട്, ബ്രേക്ക് ഉണ്ടാ?|There is a horn. Is there a brake?"],
-    ["ഉയ്യന്റപ്പാ, പേടിച്ചു!|Oh my, what a fright!","എന്താ, തീ പിടിച്ചിനാ?|What, is there a fire?"],
-    ["ചെവി പൊട്ടും, നിർത്തെടാ!|My ears! Stop it!","ഹോണ്‍ നിന്റെ ബായേല് ബെക്ക്!|Put that horn in your own mouth!"]
+    ["ആ, മാറാ.|Yes, I am moving.","പോയ്ക്കോ, പോയ്ക്കോ.|Go on, go on."],
+    ["കേട്ടു, കേട്ടു!|I heard you!","എന്തിനാ ഇങ്ങനെ അടിക്ക്ന്നേ?|Why honk like that?"],
+    ["ഉയ്യെന്റപ്പാ, പേടിച്ചു പോയി!|Oh my, that scared me!","എന്താ, എന്താ?|What, what?"],
+    ["ഹോണടി നിർത്തെടാ!|Stop honking!","ചെവി പൊട്ടിപ്പോവും!|My ears will burst!"]
   ],
   close: [
-    ["മെല്ലെ മോനേ, മെല്ലെ.|Slowly, son, slowly.","ബളവാ, നോക്കി പോ.|There is a bend, take care."],
-    ["ലിഫ്റ്റ് തര്ന്നാ?|Giving me a lift?","വിമാനം ആണാ ഇത്?|Is this an aeroplane?"],
-    ["അയ്യോ, ഇപ്പോ തട്ടിയേനെ!|Oh, you nearly hit me!","ബ്രേക്ക്! ബ്രേക്ക്!|Brake! Brake!"],
-    ["ആളെ കൊല്ല്വാ നീ?|Are you trying to kill somebody?","ലൈസൻസ് ഏടന്ന് കിട്ടി?|Where did you get that licence?"]
+    ["മെല്ലെ പോ മോനേ.|Go slowly, son.","നോക്കി പോ.|Go carefully."],
+    ["ഏടക്കാ ഈ പാച്ചില്?|Where are you racing to?","മെല്ലെ പോയാലും എത്തും.|You will get there slowly too."],
+    ["അയ്യോ, ഇപ്പോ ഇടിച്ചേനെ!|Oh, you nearly hit me!","ഏയ്, ഏയ്, നിർത്ത്!|Hey, hey, stop!"],
+    ["ആളെ കൊല്ല്വാ നീ?|Are you trying to kill somebody?","നോക്കി ഓടിക്കെടാ!|Look where you drive!"]
   ],
   talk: [
     ["എന്തെല്ലാ ബിശേഷം?|How are things?","സുഖല്ലേ?|All well?"],
-    ["ഞായറാഴ്ചയും പാച്ചിലാ?|Running about on a Sunday too?","ബഴി തെറ്റിയാ?|Lost your way?"],
-    ["എന്തേ, എന്താ പറ്റിയേ?|What is it, what happened?","ആരെയാ നോക്ക്ന്നേ?|Who are you looking for?"],
-    ["എന്താ? ബേഗം പറ.|What? Say it quick.","ഇപ്പോ സമയം ഇല്ല.|I have no time now."]
+    ["ഏട പോയിറ്റാ ബര്ന്നേ?|Where are you coming from?","കൊറേ ആയല്ലാ കണ്ടിറ്റ്!|Long time no see!"],
+    ["എന്താ, എന്ത് പറ്റി?|What is it, what happened?","ആരെയാ നോക്ക്ന്നേ?|Who are you looking for?"],
+    ["എന്താ, പറ.|What is it?","എനക്ക് കൊറച്ച് തെരക്കുണ്ട്.|I am a bit busy."]
   ],
   tea: [
-    ["ആ, ഒരു ചായ ആവാ.|Yes, a tea would be nice.","പഴംപൊരിയും കൂട്ടി കഴിക്ക്.|Have a banana fritter with it."],
-    ["പൈശ നീ കൊടുക്ക്വോ?|Are you paying?","രണ്ട് ചായ, ഒരു കഥ.|Two teas and one story."],
-    ["ഗ്ലാസ് ചൂടാ, സൂക്ഷിക്ക്.|The glass is hot, careful.","റോഡ് നോക്കി കടക്ക്.|Mind the road when you cross."],
-    ["ഇപ്പോ ബേണ്ട.|Not now.","ഞാൻ കുടിച്ചിനി.|I have had mine."]
+    ["ആ, ഒരു ചായ ആവാ.|Yes, a tea would be nice.","ബാ, കുടിക്കാ.|Come, let us have one."],
+    ["നീ ബാങ്ങിത്തര്വോ?|Are you buying?","ചായ ആണെങ്കില് ഞാൻ റെഡി.|If it is tea, I am ready."],
+    ["ഇപ്പോ ബേണ്ട, പോവാൻ ഉണ്ട്.|Not now, I have to go.","ഇപ്പോ കുടിച്ചേ ഉള്ളൂ.|I just had one."],
+    ["ഇപ്പോ ബേണ്ട.|Not now.","ബേണ്ട, ഞാൻ കുടിച്ചിനി.|No, I have had mine."]
   ],
   bye: [
-    ["പിന്നെ കാണാ!|See you later!","നന്നായി പോ.|Go well."],
-    ["പൈശ തരാണ്ട് പോവ്വാ?|Leaving without paying?","നീ ബല്യ തിരക്കുകാരൻ!|What a busy person you are!"],
-    ["റോഡ് നോക്കണേ.|Watch the road.","മയ ബരും, ബേഗം പോ.|Rain is coming, go quickly."],
-    ["ആ, പോ പോ.|Yes, go, go.","ശരി, എനക്ക് പണി ഉണ്ട്.|Right, I have work to do."]
+    ["ശരി, പിന്നെ കാണാ.|Right, see you later.","ആ, എന്നാ ശരി.|All right then."],
+    ["ഇത്ര പെട്ടെന്ന് പോവ്വാ?|Going so soon?","എന്നാ പോയ്ക്കോ.|Off you go then."],
+    ["നോക്കി പോണേ.|Go carefully.","ശരി, മെല്ലെ പോ.|Okay, go slowly."],
+    ["ആ, ശരി ശരി.|Yes, okay.","എന്നാ ശരി, പോ.|Right, go."]
   ],
-  laugh: [["കബഡി കളിക്ക്വാ?|Playing kabaddi?","അത്രേ ഉള്ളൂ നിന്റെ ശക്തി?|Is that all the strength you have?","ചോറ് തിന്നിറ്റ് ബാ!|Eat some rice and come back!","ഇക്കിളി ആക്കല്ലേ!|Do not tickle me!","എന്റെ കൊച്ചുമോൻ ഇതിലും നന്നായി തള്ളും.|My grandson pushes harder than that.","പൊളിച്ചു മോനേ, ഒന്നൂടെ!|Great, son, once more!"]],
-  shove: [["എന്താടാ, ചൊറയാ?|What, looking for trouble?","തൊട്ട് കളി ബേണ്ട!|Keep your hands off!","പോടാ തെണ്ടീ!|Get lost, you good-for-nothing!","കയ്യെടുക്കെടാ!|Take your hand away!","ഭ്രാന്താണോ നിനക്ക്?|Are you mad?","മര്യാദക്ക് നിന്നോ!|Behave yourself!"]],
-  hold: [["ബിട്, ബിട്! മതി!|Let go, let go! Enough!","രണ്ടാളും നിർത്ത്!|Stop it, both of you!","ഞായറാഴ്ചയായിറ്റ് കലമ്പ് ബേണ്ട!|No fighting on a Sunday!","പോലീസ് ബര്ന്ന്ണ്ട്!|The police are coming!","പോട്ടെ ചെങ്ങായീ, ബിട്ടേക്ക്.|Let it go, friend.","നാട്ടാര് കാണ്ന്ന്ണ്ട്!|Everybody is watching!"]],
-  take: [["എടാ, എന്റെ ബണ്ടി!|Hey, my vehicle!","കള്ളൻ! പിടിച്ചോ!|Thief! Catch him!","ഏടയാ കൊണ്ടോന്നേ?|Where are you taking it?","ചോറ് അതിലാ, നിർത്തെടാ!|My lunch is in there, stop!","നിന്നെ ഞാൻ ബിടൂല!|I will not let you get away!","താക്കോല് താടാ!|Give me the keys!"]],
-  give: [["ഇനി തൊട്ടാ കാണാ!|Touch it again and you will see!","ബണ്ടിക്ക് ഒന്നും പറ്റീറ്റില്ലല്ലാ?|Nothing broken, I hope?","പെട്രോളിന്റെ പൈശ?|And the money for the petrol?","ചോയിച്ചാ തര്വായിരുന്നു.|You could have asked."]],
-  dare: [["ബാടാ, ധൈര്യം ഉണ്ടെങ്കില്!|Come on, if you dare!","ഒന്നൂടെ തൊട്ട് നോക്ക്!|Touch me once more and see!","നിനക്ക് കിട്ടാനുള്ളത് ഞാൻ തരാ!|I will give you what you deserve!","ആരാന്നാ നിന്റെ ബിചാരം?|Who do you think you are?","മോന്ത ഞാൻ തിരിക്കും!|I will turn your face round!"]],
-  hit: [["ഇന്നാ പിടിച്ചോ!|Here, take that!","ഇത് പലിശ!|That is the interest!","മതിയായാ?|Had enough?","ഒന്നൂടെ ബേണാ?|Want one more?"]],
-  hurt: [["ആഹ്! എന്റമ്മേ!|Ah! Oh mother!","അയ്യോ, നടു പോയി!|Oh, my back!","ഉയ്യന്റപ്പാ!|Oh my!","കൈ, കൈ!|My arm, my arm!","ആരെങ്കിലും പിടിക്കപ്പാ!|Somebody help me up!"]],
-  chase: [["നിക്കെടാ ആട!|Stop right there!","പാഞ്ഞിറ്റ് ഏട പോവ്വാ?|Where will you run to?","പിടിച്ചോ ഓനെ!|Catch him!","നിന്നെ ഞാൻ കാണിച്ചു തരാടാ!|I will show you!","കീഞ്ഞ് പായ്ന്നോ, പേടിത്തൊണ്ടാ!|Running off, you coward!"]],
-  flee: [["എന്നെ ബിട്! ഞാൻ ഒന്നും ചെയ്തില്ല!|Leave me! I did nothing!","അയ്യോ, രക്ഷിക്കണേ!|Oh, help me!","ഞാൻ പോയി, ഞാൻ പോയി!|I am gone, I am gone!","ഓന് ഭ്രാന്താ!|He is mad!"]],
-  call: [["എടാ, എല്ലാരും ഈട ബാ!|Hey, everybody come here!","ഓടി ബാ, ഓൻ അടിക്ക്ന്ന്!|Come quickly, he is hitting me!","സ്റ്റാൻഡിലുള്ളോരെ ബിളിക്ക്!|Call the men from the stand!","ഇതൊന്ന് നോക്കിയേ!|Come and look at this!"]],
-  won: [["ഇനി മിണ്ടരുത്!|Not another word!","പോയി മോത്ത് ബെള്ളം ഒയിക്ക്.|Go and pour water on your face.","മതി, പാവം.|Enough, poor thing.","ഇത്രേ ഉള്ളൂ നീ!|That is all you are!"]],
-  calm: [["പോട്ടെ, ബിട്ടു.|All right, forget it.","ചായ കുടിക്കാ, കലമ്പ് ബേണ്ട.|Let us have tea, no more quarrel.","ഇനി ആവർത്തിക്കരുത്.|Do not do it again.","പോ, ബീട്ടില് പോ.|Go, go home."]],
-  struck: [["എടാ! ആളെ കാണുന്നില്ലേ നിനക്ക്?|Hey! Can you not see a person?","ഇറങ്ങെടാ ബണ്ടീന്ന്!|Get out of that vehicle!","എന്റെ കാല് പോയേനെ!|I nearly lost my leg!","നിക്കെടാ ആട, പോവല്ലേ!|Stop there, do not drive off!","ബണ്ടി ഓടിക്കാൻ അറിയില്ലേല് നടന്ന് പോടാ!|If you cannot drive, walk!"]],
-  crash: [["അയ്യോ! ആളെ ഇടിച്ചു!|Oh no! He hit somebody!","ബണ്ടി നിർത്തെടാ!|Stop the vehicle!","എന്തെങ്കിലും പറ്റിയാ?|Are you hurt?","നമ്പറ് നോക്കി ബെച്ചോ!|Note down the number!"]],
-  poop: [["ഹ ഹ! തലേല് തൂറി!|Ha ha! Right on the head!","ഭാഗ്യാ മോനേ, ലോട്ടറി എടുക്ക്!|That is luck, son, buy a lottery ticket!","ഈ മരത്തിന്റെ ചോട്ടില് ആരെങ്കിലും നിക്ക്വോ?|Who stands under this tree?","ഷാംപൂ ഫ്രീ!|Free shampoo!","അയ്യേ! തൊടല്ലേ എന്നെ!|Ugh! Do not touch me!","ഇന്നലെ എനക്കും കിട്ടി.|I got mine yesterday.","ബാ, പൈപ്പ് ആടയാ.|Come, the tap is over there."]],
-  milma: [["ചായയാ, സിഗരറ്റാ?|Tea or cigarette?","മോനേ, എന്താ ബേണ്ടേ?|What will it be, son?","ചൂട് ചായ, ഇപ്പോ എടുത്തതാ.|Hot tea, just made.","ബിസ്ക്കറ്റും ഉണ്ട് കേട്ടാ.|There are biscuits as well."]],
-  cash: [["ജി പേ ഇല്ല മോനേ, പൈശ!|No GPay, son, cash!","ഫോണ് കീശേല് ബെക്ക്, നോട്ട് എടുക്ക്.|Put the phone away, take out a note.","നെറ്റ് ഇല്ല, സ്കാനറ് കേടാ, മൊതലാളിക്ക് ഇഷ്ടും അല്ല.|No net, scanner broken, and the boss hates it.","ചില്ലറ ഉണ്ടാ? അല്ലെങ്കില് മിഠായി തരും.|Got change? If not you get sweets.","ജി പേ കാണിക്കാണ്ട് പോ, ബാക്കി കടക്കാരും ഇല്ല.|Do not show me GPay, none of us take it."]],
-  smoke: [["ഇരിക്ക് ചെങ്ങായീ, സ്ഥലം ഉണ്ട്.|Sit, friend, there is room.","തീപ്പെട്ടി ഉണ്ടാ?|Got a match?","ഇത് അവസാനത്തേതാ. എല്ലാ ദിവസും പറയും.|This is my last one. I say so every day.","ഓള് കണ്ടാ കയിഞ്ഞു കാര്യം.|If my wife sees me I am finished.","ഡോക്ടറ് നിർത്താൻ പറഞ്ഞു. ഡോക്ടറ് മാറി.|The doctor said stop. I changed doctors.","ചായേം പൊകേം, ഞായറാഴ്ച കയിഞ്ഞു.|Tea and a smoke, and Sunday is gone."]]
+  laugh: [["എന്താടാ, കളിക്ക്വാ?|What, are you playing?","പോടാ ആടുന്ന്!|Get away, you!","നീ ആള് കൊള്ളാലാ!|You are something!","മതി, മതി കളിച്ചത്.|Enough playing.","നിനക്ക് ബേറെ പണി ഒന്നും ഇല്ലേ?|Have you nothing else to do?"]],
+  shove: [["എന്താടാ, എന്താ?|What? What is it?","തൊട്ട് കളിക്കല്ലേ!|Keep your hands off!","കയ്യെടുക്കെടാ!|Take your hand away!","നിനക്കെന്താ, ഭ്രാന്താ?|Are you mad?","എന്താ നിന്റെ പ്രശ്നം?|What is your problem?","പോടാ തെണ്ടീ!|Get lost, you good-for-nothing!"]],
+  hold: [["ബിട്, ബിട്! മതി!|Let go, let go! Enough!","നിർത്ത്, രണ്ടാളും നിർത്ത്!|Stop it, both of you!","പോട്ടെ, ബിട്ടേക്ക്.|Let it go.","എന്താ ഈട പ്രശ്നം?|What is going on here?","ആള്ക്കാര് കാണ്ന്ന്ണ്ട്!|People are watching!","അടിക്കല്ലേ, അടിക്കല്ലേ!|Do not hit, do not hit!"]],
+  take: [["എടാ, എന്റെ ബണ്ടി!|Hey, my vehicle!","ഏയ്! ഇറങ്ങെടാ!|Hey! Get out!","കള്ളൻ! പിടിക്ക് ഓനെ!|Thief! Catch him!","ഏട കൊണ്ടോവ്വാ ബണ്ടി?|Where are you taking it?","നിർത്തെടാ! നിർത്ത്!|Stop! Stop!","താക്കോല് താടാ!|Give me the keys!"]],
+  give: [["ഇനി തൊട്ടാ കാണാ!|Touch it again and you will see!","ബണ്ടിക്ക് എന്തെങ്കിലും പറ്റിയാ?|Did anything happen to it?","ചോയിച്ചാ പോരേ?|Could you not just ask?","ഇനി ഇങ്ങനെ ചെയ്യല്ലേ.|Do not do that again."]],
+  dare: [["ബാടാ, ബാ!|Come on!","ഒന്നൂടെ തൊട്ട് നോക്ക്!|Touch me once more and see!","ആരോടാ കളിക്ക്ന്നേ നീ?|Who do you think you are playing with?","നിനക്ക് കിട്ടണാ?|Do you want some?","ഞാൻ കാണിച്ച് തരാടാ!|I will show you!"]],
+  hit: [["ഇന്നാ, പിടിച്ചോ!|Here, take that!","മതിയാ നിനക്ക്?|Enough for you?","ഇനി കളിക്ക്വോ?|Will you do it again?","ഒന്നൂടെ ബേണാ?|Want one more?"]],
+  hurt: [["ആഹ്, എന്റമ്മേ!|Ah, oh mother!","അയ്യോ, അയ്യോ!|Oh, oh!","ഉയ്യെന്റപ്പാ!|Oh my!","അയ്യോ, എന്റെ കാല്!|Oh, my leg!","അയ്യോ, നടു പോയി!|Oh, my back!"]],
+  struck: [["എടാ! കണ്ണ് കാണുന്നില്ലേ നിനക്ക്?|Hey! Can you not see?","ഇറങ്ങെടാ ബണ്ടീന്ന്!|Get out of that vehicle!","നിർത്തെടാ ബണ്ടി!|Stop the vehicle!","നോക്കി ഓടിച്ചൂടേ നിനക്ക്?|Can you not look when you drive?","എന്നെ കൊല്ലാൻ നോക്ക്വാ?|Are you trying to kill me?"]],
+  crash: [["അയ്യോ! ആളെ ഇടിച്ചു!|Oh no! He hit somebody!","ബണ്ടി നിർത്തെടാ!|Stop the vehicle!","എന്തെങ്കിലും പറ്റിയാ?|Are you hurt?","നമ്പറ് നോക്കിക്കോ!|Look at the number!"]],
+  chase: [["നിക്കെടാ ആട!|Stop right there!","പിടിക്ക് ഓനെ!|Catch him!","ഏടക്കാടാ പായ്ന്നേ?|Where are you running to?","നിന്നെ ഞാൻ ബിടൂല!|I will not let you go!"]],
+  flee: [["എന്നെ ഒന്നും ചെയ്യല്ലേ!|Do not hurt me!","അയ്യോ, അടിക്കല്ലേ!|Oh, do not hit me!","ഞാൻ പോയ്ക്കോളാ!|I am going!","ആരെങ്കിലും ബാ!|Somebody come!"]],
+  call: [["എടാ, ഈട ബാ!|Hey, come here!","ഓടി ബാ, ഓടി ബാ!|Come quickly!","ഇത് കണ്ടാ ഇങ്ങള്?|Did you see that?","പോലീസിനെ ബിളിക്ക്!|Call the police!"]],
+  won: [["മതി, മതി.|Enough.","ഇനി ബരല്ലേ ഇങ്ങോട്ട്!|Do not come here again!","എണീറ്റ് പോടാ!|Get up and go!"]],
+  calm: [["പോട്ടെ, ബിട്ടു.|All right, forget it.","ഇനി ഇങ്ങനെ ചെയ്യല്ലേ കേട്ടാ.|Do not do it again, all right?","ശരി, പോ നീ.|All right, go."]],
+  poop: [["ഹ ഹ! തലേല് തൂറി!|Ha ha! Right on the head!","അയ്യേ! പോയി കഴുകിക്കോ.|Ugh! Go and wash.","പണി കിട്ടിയല്ലാ!|You got it!","ഈ മരത്തിന്റെ ചോട്ടില് നിക്കല്ലേ.|Do not stand under this tree.","ഇന്നലെ എനക്കും കിട്ടി.|I got mine yesterday."]],
+  milma: [["ചായയാ, സിഗരറ്റാ?|Tea or cigarette?","എന്താ ബേണ്ടേ?|What will it be?","ചൂട് ചായ ഉണ്ട്.|There is hot tea.","ബിസ്ക്കറ്റ് ബേണാ?|Would you like a biscuit?"]],
+  cash: [["ജി പേ ഇല്ല, പൈശ താ.|No GPay, give me cash.","ജി പേ ബേണ്ട, ക്യാഷ് മതി.|Not GPay, cash only.","ചില്ലറ ഉണ്ടാ?|Have you got change?","നെറ്റ് ഇല്ല, പൈശ ആയിറ്റ് താ.|No net here, pay in cash."]],
+  smoke: [["ഇരിക്ക്, സ്ഥലം ഉണ്ട്.|Sit, there is room.","തീപ്പെട്ടി ഉണ്ടാ?|Got a match?","ഇത് നിർത്തണം എന്ന്ണ്ട്.|I do mean to give this up.","ഒരു ചായ കൂടി പറയട്ടെ?|Shall I order one more tea?"]]
 }
 export type Topic = keyof typeof shared
 export type Mood = 'kind'|'joking'|'worried'|'annoyed'

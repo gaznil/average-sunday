@@ -100,3 +100,6 @@ export function createTalk(base='/assets/voice/'){
       for(const p of playing.values()) place(p)
     }}
 }
+
+/** One voice player for the street and the tea shop. The street moves the listener each frame. */
+export const talk=createTalk()

@@ -8,6 +8,8 @@ model, listing, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 sys.path.insert(0, str(model))
 from indic_tiny_tts.export.onnx_infer import TinyTTSOnnx  # noqa: E402
 
+winget = Path(os.environ.get("LOCALAPPDATA", ""), "Microsoft/WinGet/Packages")
+ffmpeg = os.environ.get("FFMPEG") or next((str(f) for f in winget.glob("Gyan.FFmpeg*/*/bin/ffmpeg.exe")), "ffmpeg")
 tts = TinyTTSOnnx.from_pretrained(str(model), threads=int(sys.argv[4]) if len(sys.argv) > 4 else 2)
 rate, todo = tts.sample_rate, json.loads(listing.read_text(encoding="utf-8"))
 out.mkdir(parents=True, exist_ok=True)
@@ -23,7 +25,7 @@ for n, line in enumerate(todo):
         fade = np.linspace(0, 1, 240, dtype=np.float32)
         wav[:240] *= fade
         wav[-240:] *= fade[::-1]
-        subprocess.run([os.environ.get("FFMPEG", "ffmpeg"), "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-",
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-",
                         "-af", "highpass=f=85", "-c:a", "libmp3lame", "-b:a", "40k", str(file)],
                        input=wav.astype(np.float32).tobytes(), check=True)
     if n % 40 == 0:

@@ -87,3 +87,23 @@ overall ui like i asked in improvement. and refer the ref i send
 
 i read your next in order queue so do next? in new chat save this or i will use other agent this limit is hit or i have anpther caude ac with pro i can login here and continue right?
 ```
+
+## Ninth message, 28 December 2026 (evening), while the work on the eighth was going on
+
+```text
+vehicles sounds are not good, horns and all also and also we need diff, vehicles too each perfectly builded vehicles not just builded, you can refer real images of each products and refine using any agents till its perfect if codex need to connect to another ac its limit is reached tell me i'll connect i have another ac. and also
+
+i'll notice small details like one treee or the water in the road looks fak, take your time. if a question comesup, make best call and flag it so i can review it at the end.
+start by studying references i know you didnt done clearly, and get a rough version working, zoom in and compare to your reference. fix whatever looks off, look again
+
+when you think you are done, treat that as your first draft and get a second opinion from another agent or i'll get one and bring back not for another full pass,
+At the end tell me what still feels rough and what you couldnt check.
+
+dont forget you have agents to complete works, antigravity, claude, codex look dont forget what i said earlier
+```
+
+Straight after it:
+
+```text
+dont drift from current tasks add in queue and fing along the way
+```

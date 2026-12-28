@@ -5,7 +5,7 @@ import type {Walker} from '../../people/routines'
 import type {Vehicle} from '../../world/traffic/drive'
 import R from '@dimforge/rapier3d-compat'
 import {cue} from '../../audio'
-import {createTalk} from '../../audio/talk'
+import {talk} from '../../audio/talk'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
 import {KNOCK,SCOOTER} from '../../core/ride'
@@ -14,7 +14,7 @@ function start(game:Game){
   const {player,person,input,ride,events}=game,me=player.p
   const locals=game.people.entries.map(e=>e.person)
   const scene=street(locals),cars=vehicles(game),trip=cars.trip
-  const ui=panel(act),voice=createTalk()
+  const ui=panel(act),voice=talk
   const aim=new Vector3(),eye=new Vector3(),chest=new Vector3()
   const rotation=new Quaternion(),matrix=new Matrix4(),up=new Vector3(0,1,0)
   const talkAt=new Vector3()

@@ -2,13 +2,14 @@ import * as T from 'three/webgpu'
 import type {Feature} from '../../core/feature'
 import {spots} from '../../core/cameras'
 import {cue} from '../../audio'
+import {talk} from '../../audio/talk'
 import {map} from '../../world/street/geo'
 import {walkIns} from '../../world/buildings/shells'
 import {SHOP_NAMES} from '../../world/buildings/names'
 import {NOT_MIRRORED} from '../../look/light'
 import {buildServed} from './served'
 import {textureBytes} from './art'
-import {kit,palette} from './kit'
+import {guestX,guestZ,kit,makerX,makerZ,palette} from './kit'
 import {room} from './room'
 import {props,steam} from './props'
 import {people} from './people'
@@ -84,6 +85,12 @@ export default {
     let purseFlash=0,lastPurseSeq=purse.changeSeq
     let postSub:ShortLine|null=null,postSubTimer=0
     let helpCooldown=0
+    // Where each voice comes from: the maker stands, the guest sits.
+    const mouths={
+      maker:{...new T.Vector3(makerX,0,makerZ).applyMatrix4(hotel.matrixWorld),height:1.7},
+      guest:{...new T.Vector3(guestX,0,guestZ).applyMatrix4(hotel.matrixWorld),height:1.3},
+    }
+    let said:ShortLine|null=null
     let camBlend=0,visualGlassLevel=1
     let savedHeading=0,savedPitch=0
     let wasUiActive=false
@@ -322,6 +329,10 @@ export default {
           visualGlassLevel=T.MathUtils.damp(visualGlassLevel,machine.glassLevel,10,dt)
           served.update(machine,visualGlassLevel,dt)
         }
+
+        const saying=machine.activeLine??machine.shortLine??postSub
+        if(saying&&saying!==said) void talk.say('hotel '+saying.speaker,saying.ml,'kind',mouths[saying.speaker])
+        said=saying
 
         // Active prompt only when idle on foot in the room with no other holds.
         activePrompt=allowedIdle()?(nearCounter?'order':nearHelp&&helpCooldown<=0?'help':''):''

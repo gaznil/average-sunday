@@ -2,12 +2,18 @@
 
 ## First now (28 December 2026, evening): the owner's eighth message
 His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before the "Next, in order" list below. Tick them here as they are done.
-- [ ] Changing the quality breaks the ground (soil and asphalt fight, flashing, white specks) and going back to Auto does not repair it. Code: `src/features/touch/quality.ts`, `setQuality` in `src/look/index.ts`.
-- [ ] Look around with the mouse while driving an auto, car or bus (`src/features/social/vehicle.ts`).
-- [ ] No captions when people talk, neither Malayalam nor the small English line (`src/features/social/speech.ts`, `src/features/hotel/talk.ts`).
-- [ ] Clean screen like professional games: quality, speed effects and sound move into one Settings panel in the menu; key hints (V, C, H, E, M, N) show once, then go.
-- [ ] Hitting people with a scooter or vehicle: real fall, face, anger, some fight back, lines.
-- [ ] Rewrite the lines that nobody would really say (`src/people/characters.ts`, `dialogue.ts`); new recordings are needed for changed lines.
+- [x] Changing the quality breaks the ground. Cause: three 0.187 writes still objects again after a texture is remade, but not their places (`repairStill` in `src/look/index.ts`). Check: `tools/quality-check.mjs`.
+- [x] Look around with the mouse while driving an auto, car or bus. Check: `tools/people/look-round-check.mjs`.
+- [x] No captions when people talk; "Subtitles" in Settings turns them on.
+- [x] Clean screen: one Settings panel (gear or Esc, `src/core/settings.ts`); key hints go after two uses. Check: `tools/settings-check.mjs`.
+- [x] Hitting people: they brace, are thrown, lie, get up, shout or chase. Children are never hit. Check: `tools/people/knock-check.mjs scooter|car|child`.
+- [x] Lines rewritten (`characters.ts`, `dialogue.ts`, `hotel/talk.ts`) and recorded; the tea shop has voices too. New recordings: `node tools/voices/list.mjs > lines.json`, then `speak.py`. **Nobody who speaks Kannur Malayalam has listened yet: the owner should.**
+
+### Queued by the owner's ninth message (28 December, evening), after the tasks above
+- [ ] **Vehicle sounds:** engines and all horns are not good. Study real recordings of each kind (auto, scooter, car, town bus, KSRTC, lorry), then replace; `src/audio/`, `public/assets/sound`, `tools/fetch_sounds.py`.
+- [ ] **Different vehicles, each built properly:** real models seen in Kannur, each from its own photos (openly licensed ones in the repo, others only to look at). Rough version, zoom in, compare, fix, look again. `src/world/traffic/index.ts`. Goes together with "clear coat, rounder cars" below.
+- [ ] **Water on the road looks fake**, and single trees: he notices small things.
+- Way of working he asked for: references first; at "done" treat it as a first draft and get a second opinion from another agent (Antigravity, Claude, Codex; he can connect a second Codex account when the limit is reached: ask him then). Decide open questions yourself and flag them; at the end say what is still rough and what could not be checked.
 
 ## Newest (28 December 2026, 16:05): read this first, the list below it is older
 - **Goal in the owner's words:** [OWNER-NOTES.md](OWNER-NOTES.md), messages 4 to 6: circled things are only examples, fix everything; benchmark is polished games; use the keywords. Honest state of each keyword: [LOOK.md](LOOK.md), "Honest check".

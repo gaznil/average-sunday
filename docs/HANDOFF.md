@@ -52,6 +52,7 @@ Everything is in `.worktrees/lanes/` on the laptop (not on GitHub): prompts, scr
 5. The pull request from `realism-1` to `main` is not merged. Merging and going live need the owner's own yes.
 
 ### Playing it
+First load on the laptop: 25 seconds. Two windows share one graphics chip and are slow; test online with the first window made small.
 Double-click `play.cmd` in the main folder: http://127.0.0.1:5195, with online play between two windows on the same computer. It serves the last build: run `npx vite build` after changes. The pull request is number 2.
 
 ### How to join

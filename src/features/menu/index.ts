@@ -209,6 +209,18 @@ export default {
       flyStartYaw = game.person.root.rotation.y
       // Face the player cleanly into Caltex Junction so the camera glides straight behind their shoulders.
       game.player.place(heroPos.x, heroPos.y, heroPos.z, playHeading)
+      // Online everybody starts here: step aside if somebody already stands on the spot.
+      const others = game.network?.read().others ?? []
+      const taken = (x: number, z: number) => others.some(o => Math.hypot(o.x - x, o.z - z) < 1.1)
+      if (taken(heroPos.x, heroPos.z)) {
+        const turn = Math.random() * Math.PI * 2
+        for (let i = 0; i < 16; i++) {
+          const r = i < 8 ? 1.5 : 2.4, a = turn + i * Math.PI / 4
+          const x = heroPos.x + Math.sin(a) * r, z = heroPos.z + Math.cos(a) * r
+          if (taken(x, z) || surfaceAt(x, z) !== 'footpath' && !inRing(x, z, apron)) continue
+          if (game.place(x, z, T.MathUtils.radToDeg(playHeading))) break
+        }
+      }
       game.input.look.heading = playHeading
       game.input.look.pitch = .13
       game.input.look.idle = 99

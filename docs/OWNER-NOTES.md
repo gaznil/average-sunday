@@ -119,3 +119,17 @@ Straight after it:
 ```text
 dont drift do inqueue
 ```
+
+Also in the tenth message's hour:
+
+```text
+yes delete the riv folder and continue and google maps we are screenshoting and looking and using or understanding how realplaces is thats the purpose of the google maps itself then we build ours e=with that
+```
+
+## Eleventh message, 28 December 2026 (evening), while the ground was being worked on
+
+```text
+note: if the rendering is compromising or quality is low because of my low gpu orno graphics card issue you can use google colab it can render. keep in mind dont drift
+```
+
+What that means here: the game itself is drawn live on the player's computer, so Colab cannot speed it up. It can do heavy work once, ahead of time: baked light and shade, textures, Blender models, voices.

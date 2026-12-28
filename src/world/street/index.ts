@@ -7,6 +7,7 @@ import { createFurniture } from "./furniture.ts";
 import { createGreenery } from "./greenery.ts";
 import { createGround } from "./ground.ts";
 import { createLots } from "./lots.ts";
+import { createNorthwest } from "./northwest.ts";
 import { createPillar } from "./pillar.ts";
 import * as at from "./placements.ts";
 import { createPoles } from "./poles.ts";
@@ -46,6 +47,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createLots(ctx), world, "lots"),
       place(createFleet(ctx), world, "fleet"),
       place(createFurniture(ctx), world, "furniture"),
+      place(createNorthwest(ctx), world, "northwest"),
     ],
     replacesBuildings: [532550301, at.indianOilCanopyId],
   };

@@ -2,6 +2,7 @@ import { PlaneGeometry } from "three/webgpu";
 import type { Collider, Context, Part } from "../../core/types.ts";
 import { groundAt, surfaceAt } from "./geo.ts";
 import { Batch, bar, box, contact, matrix, random } from "./kit.ts";
+import { FRONT } from "./northwestLayout.ts";
 import { lateriteWalls, officeWalls } from "./placements.ts";
 import type { Line } from "./placements.ts";
 
@@ -136,7 +137,17 @@ export function createWalls(ctx: Context): Part {
     colliders.push({ center: [mid[0], h / 2, mid[1]], half: [w / 2, h / 2, t / 2], yaw });
 
   let cell = 0;
-  for (const line of officeWalls) {
+  // The statue garden has a low wall and a red one of its own (northwest.ts): no painted panels along its front.
+  const same = (a: number[], b: number[]) => a[0] === b[0] && a[1] === b[1];
+  const garden = (from: number[], to: number[]) => FRONT.some((b, i) => i > 0 && ((same(FRONT[i - 1], from) && same(b, to)) || (same(FRONT[i - 1], to) && same(b, from))));
+  const painted = officeWalls.flatMap((line) => line.slice(1).reduce<Line[]>((runs, to, i) => {
+    const from = line[i], last = runs[runs.length - 1];
+    if (garden(from, to)) return runs;
+    if (last && last[last.length - 1] === from) last.push(to);
+    else runs.push([from, to]);
+    return runs;
+  }, []));
+  for (const line of painted) {
     panels(line, 3.1, (at, w, mid, yaw, y) => {
       const side = roadSide(mid[0], mid[1], yaw), high = rand(1.86, 1.96);
       batch.add("concrete", box(w, high, 0.18, [0, high / 2, 0]), rand(0.8, 1), at);
@@ -159,8 +170,8 @@ export function createWalls(ctx: Context): Part {
       batch.add("contact", contact(0.9, 0.9), 1, at);
     }
   }
-  // Iron gates across two of the gaps.
-  for (const [a, b] of [[officeWalls[0][3], officeWalls[1][0]], [officeWalls[3][3], officeWalls[4][0]]]) {
+  // An iron gate across one of the gaps.
+  for (const [a, b] of [[officeWalls[0][3], officeWalls[1][0]]]) {
     const dx = b[0] - a[0], dz = b[1] - a[1], w = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx);
     const at = matrix([(a[0] + b[0]) / 2, 0.015, (a[1] + b[1]) / 2], yaw);
     for (let x = -w / 2 + 0.24; x < w / 2 - 0.15; x += 0.14) batch.add("metalDark", box(0.025, 1.55, 0.025, [x, 0.87, 0]), 0.8, at);

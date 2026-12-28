@@ -9,6 +9,7 @@ import type { OsmData } from "../map/parse.ts";
 import { zebras } from "../traffic/zebra.ts";
 import { clear, groundAt, inBuilding, inRing, inViewWedge, map, surfaceAt } from "./geo.ts";
 import { bananaClump, bananaMaterial } from "./banana.ts";
+import { inNorthWest } from "./northwestLayout.ts";
 import { palmCrown } from "./palm.ts";
 import { Batch, bar, box, contact, cylinder, lathe, matrix, paint, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
@@ -229,7 +230,7 @@ function lotAllowed(x: number, z: number, clearRadius: number, tall: boolean, pr
   if (tall && inViewWedge(x, z)) return false;
   if (inAkgGarden(x, z) || inForecourt(x, z) || inPavedBay(x, z)) return false;
   if (nearZebra(x, z) || inLandmarkOrTerminal(x, z, Math.max(1.4, clearRadius))) return false;
-  if (inShopFront(x, z, 0.55)) return false;
+  if (inShopFront(x, z, 0.55) || inNorthWest(x, z, clearRadius)) return false;
   if (nearPeople(x, z, Math.max(1.4, clearRadius + 0.6))) return false;
   if (nearStaticProps(x, z, propPad)) return false;
   return clear(x, z, clearRadius);
@@ -935,7 +936,7 @@ export function createLots(ctx: Context): Part {
   collectWallClutter(lateriteWalls);
 
   const clutterFootClear = (cx: number, cz: number): boolean => {
-    if (nearCenter(cx, cz) || inAkgGarden(cx, cz) || inForecourt(cx, cz, 1.2) || inPavedBay(cx, cz)) return false;
+    if (inNorthWest(cx, cz) || nearCenter(cx, cz) || inAkgGarden(cx, cz) || inForecourt(cx, cz, 1.2) || inPavedBay(cx, cz)) return false;
     if (nearZebra(cx, cz) || inShopFront(cx, cz, 0.4) || nearPeople(cx, cz, 1.7) || nearStaticProps(cx, cz, 0.3)) return false;
     if (inBuilding(cx, cz, 0.45) || surfaceAt(cx, cz) || inRing(cx, cz, apron)) return false;
     for (const [dx, dz] of [[0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]] as const) {

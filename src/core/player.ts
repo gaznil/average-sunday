@@ -46,7 +46,8 @@ export function controls(canvas:HTMLCanvasElement){
 }
 export type Controls=ReturnType<typeof controls>
 
-export function walker(world:R.World,{root,animate,eyes,head}:Actor,input:Controls,view:Chase,floor:Floor){
+export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor:Floor){
+  const {root,animate,eyes}=actor
   const p=new T.Vector3(0,0,-17.4)
   // Sweep the torso above step height. Probe vertically at the feet so the
   // many tiny triangles across a kerb cannot catch the character on a seam.
@@ -171,7 +172,8 @@ export function walker(world:R.World,{root,animate,eyes,head}:Actor,input:Contro
         const bobX=Math.sin(stridePhase)*T.MathUtils.lerp(.013,.022,pace)*walkAmt*bobScale
         const bobRoll=Math.sin(stridePhase)*T.MathUtils.lerp(.007,.013,pace)*walkAmt*bobScale
         const fpPitch=T.MathUtils.clamp(look.pitch,-.95,1.32)
-        head.getWorldPosition(headPos)
+        // Asked for every time: another character brings another head.
+        actor.head.getWorldPosition(headPos)
         const eyeY=T.MathUtils.clamp(headPos.y+.08,p.y+1.56,p.y+1.68)+bobY
         // Eye height slightly forward of the neck so looking down shows chest, arms, legs and shoes without seeing an open collar.
         const fwd=.12+.045*T.MathUtils.smoothstep(fpPitch,.4,1.2)

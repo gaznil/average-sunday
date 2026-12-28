@@ -134,7 +134,7 @@ async function start(){
     if(place(me.x+Math.sin(a)*r,me.z+Math.cos(a)*r)) break
   }
   // Kept out of the state, which the tests read as plain data.
-  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,world,traffic,people:crowd,motion:look.motion,events:game.events}})
+  Object.defineProperty(state,'game',{value:{ride:riding,player,person,input,view,camera,world,traffic,people:crowd,motion:look.motion,events:game.events}})
   let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){

@@ -1136,7 +1136,8 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
   const yawBone = (b: T.Bone, angle: number) => rotateBoneWorld(b, 0, 1, 0, angle)
   const roll = (b: T.Bone, angle: number) => rotateBoneWorld(b, 0, 0, 1, angle)
 
-  const whole: T.SkinnedMesh[] = [], limbs: T.SkinnedMesh[] = []
+  /** What the own eyes see: on foot everything below the neck, in the saddle only arms, hands and legs. */
+  const whole: T.SkinnedMesh[] = [], limbs: T.SkinnedMesh[] = [], saddle: T.SkinnedMesh[] = []
   root.traverse(o => { if (isSkinned(o)) whole.push(o) })
   const gloves = uniform(0), dressed = new Map<T.Material, T.Material>()
   let gloveLevel = 0
@@ -1166,7 +1167,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
     }
     mesh.material = dressed.get(old)!
   }
-  function makeLimbs(targets: T.SkinnedMesh[]) {
+  function makeLimbs(targets: T.SkinnedMesh[], into: T.SkinnedMesh[]) {
     // Exclude neck and head (plus all facial/eye/jaw descendants of head), never the clavicles or torso.
     const excluded=new Set<T.Object3D>([neck])
     head.traverse(o=>excluded.add(o))
@@ -1176,7 +1177,9 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       if(headMesh.test(matName)||headMesh.test(mesh.name)) continue
       const g=mesh.geometry,bones=g.getAttribute('skinIndex'),weights=g.getAttribute('skinWeight'),index=g.index
       const cut=mesh.skeleton.bones.map(b=>excluded.has(b))
-      const drop=(i:number)=>{let sum=0;for(let k=0;k<4;k++) if(cut[bones.getComponent(i,k)]) sum+=weights.getComponent(i,k);return sum>.15}
+      // A rider's lens sits over the hips, behind the chest: shirt, jacket, collar and scarf would hang right in front of it.
+      const chest=mesh.skeleton.bones.map(b=>into===saddle&&/Spine[12]|Clavicle/.test(b.name))
+      const drop=(i:number)=>{let sum=0,torso=0;for(let k=0;k<4;k++){const b=bones.getComponent(i,k),w=weights.getComponent(i,k);if(cut[b]) sum+=w;if(chest[b]) torso+=w}return sum>.15||torso>.4}
       const n=index?index.count:g.getAttribute('position').count,at=(i:number)=>index?index.getX(i):i,list:number[]=[]
       for(let i=0;i<n;i+=3){const t=[at(i),at(i+1),at(i+2)];if(!t.some(drop)) list.push(...t)}
       if(!list.length) continue
@@ -1187,13 +1190,13 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       limb.bind(mesh.skeleton, mesh.bindMatrix)
       limb.frustumCulled = false; limb.receiveShadow = true; limb.castShadow = false; limb.visible = false
       mesh.parent!.add(limb)
-      limbs.push(limb)
+      into.push(limb)
     }
   }
 
   function rebuildLimbs() {
-    for (const l of limbs) { l.geometry.dispose(); l.removeFromParent() }
-    limbs.length = 0
+    for (const l of [...limbs, ...saddle]) { l.geometry.dispose(); l.removeFromParent() }
+    limbs.length = saddle.length = 0
   }
 
   function triggerReaction(kind: StudioReaction) {
@@ -1213,10 +1216,11 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
     react: triggerReaction,
     get gloved(): number { return gloveLevel },
     set gloved(k: number) { gloveLevel = k; gloves.value = k },
-    eyes(on: boolean, bodyMeshes = whole) {
-      if (on && !limbs.length) makeLimbs(bodyMeshes)
+    eyes(on: boolean, bodyMeshes = whole, riding = false) {
+      if (on && !limbs.length) { makeLimbs(bodyMeshes, limbs); makeLimbs(bodyMeshes, saddle) }
       for (const m of bodyMeshes) m.layers.set(on ? SHADOW_ONLY : 0)
-      for (const m of limbs) m.visible = on
+      for (const m of limbs) m.visible = on && !riding
+      for (const m of saddle) m.visible = on && riding
     },
     animate(dt: number, g: Gait) {
       const fast = T.MathUtils.smoothstep(g.speed, WALK + .25, RUN - .7)
@@ -1431,7 +1435,7 @@ export async function actor() {
   let activeHelmetMesh: T.SkinnedMesh | null = null
   let activeSource: BodySource | null = null
   let glovedVal = 0
-  let eyesOn = false
+  let eyesOn = false, inSaddle = false
   let helmetShown = false
   let studioOn = false
   let dressSeq = 0
@@ -1475,7 +1479,7 @@ export async function actor() {
       if (activeGarmentKey !== garmentKey) {
         activeBodyMesh.geometry = bodyGeom
         activeRig.rebuildLimbs()
-        if (eyesOn) activeRig.eyes(true, [activeBodyMesh])
+        if (eyesOn) activeRig.eyes(true, [activeBodyMesh], inSaddle)
         activeGarmentKey = garmentKey
       }
       syncHeadwear()
@@ -1539,7 +1543,7 @@ export async function actor() {
     activeCapMesh = capMesh
     activeHelmetMesh = helmetMesh
     activeSource = source
-    if (eyesOn) rig.eyes(true, [bodyMesh])
+    if (eyesOn) rig.eyes(true, [bodyMesh], inSaddle)
     syncHeadwear()
   }
 
@@ -1604,9 +1608,10 @@ export async function actor() {
     react(kind: StudioReaction) {
       activeRig?.react(kind)
     },
-    eyes(on: boolean) {
+    eyes(on: boolean, riding = false) {
       eyesOn = on
-      if (activeRig && activeBodyMesh) activeRig.eyes(on, [activeBodyMesh])
+      inSaddle = riding
+      if (activeRig && activeBodyMesh) activeRig.eyes(on, [activeBodyMesh], riding)
       syncHeadwear()
     },
     previewHelmet(show: boolean) {

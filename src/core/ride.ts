@@ -33,12 +33,24 @@ const GRIP=5.8
 /** A kerb is taken at a walking pace. */
 const KERB=2.4
 const HALF={x:.29,y:.46,z:.92},MIDDLE=.8
+/** How a vehicle drives: half its size for touching things, axles, and what the engine and the bar can do. Without one it is a scooter. */
+export interface Shape {
+  half:{x:number,y:number,z:number}
+  /** Between the axles, and from the middle to the rear one (negative). */
+  base:number;rear:number
+  top:number;gas:number;brake:number;reverse:number
+  /** The most the front wheels turn, radians, and the sideways pull it dares, m/s2. */
+  lock:number;grip:number
+}
+const SCOOTER:Shape={half:HALF,base:BASE,rear:REAR,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock:.62,grip:GRIP}
 const REACH=1.5
 /** How much of a lean the rider's head takes back. */
 const LEVEL=.65
 const SEAT=new T.Vector3(...HIPS)
 /** How far the rider looks down on the road, and how wide. */
 const DOWN=.2,WIDE=66
+/** What may hold a rider who opens the throttle, in words. */
+const WHY={person:'Somebody is in front · H to honk',vehicle:'Blocked by traffic · S to back up',wall:'Something is in the way · S to back up',edge:'The road is closed here · turn round'}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 
 export interface Scooter {
@@ -51,6 +63,7 @@ export interface Scooter {
   /** Seconds since somebody left it, and whether it stands where the next rider could not get out. */
   left:number
   boxed:boolean
+  shape?:Shape
 }
 export type Phase='foot'|'on'|'riding'|'off'
 
@@ -166,7 +179,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const m=new T.Matrix4(),turn=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),at=new T.Vector3(),one=new T.Vector3(1,1,1),none=new T.Matrix4().makeScale(0,0,0)
   const poseOf=(s:Scooter,out:T.Matrix4)=>out.compose(at.set(s.x,s.y,s.z),q.setFromEuler(e.set(s.pitch,s.yaw,s.lean,'YXZ')),one)
   /** The bar shivers in the hands: the engine when standing, the road when moving. */
-  const shiver=(s:Scooter)=>s!==mine||calm?0:(Math.sin(seconds*67)+Math.sin(seconds*41.3+1)*.8+Math.sin(seconds*19.1+2)*.9)*(.0011+.0075*Math.min(1,Math.abs(s.v)/TOP))
+  const shiver=(s:Scooter)=>s!==mine||calm?0:(Math.sin(seconds*67)+Math.sin(seconds*41.3+1)*.8+Math.sin(seconds*19.1+2)*.9)*(.0006+.0012*Math.min(1,Math.abs(s.v)/TOP))
   const pivot=new T.Matrix4().makeTranslation(HEADSET),inversePivot=pivot.clone().invert(),steered=new T.Matrix4()
   const steering=(s:Scooter)=>steered.copy(pivot).multiply(turn.makeRotationAxis(AXIS,s.steer*.6+shiver(s))).multiply(inversePivot)
   const turned=new T.Matrix4(),bar=new T.Matrix4(),dialAt=new T.Matrix4().compose(DIAL.at,LEAN_BACK,one),axles=[
@@ -215,7 +228,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   // ---- State.
   let phase:Phase='foot',mine:Scooter|null=null,clock=0,leaving=false,note='',noteFor=0
-  let engine=0,push=0,down=1,moved=0,jolt=0
+  let engine=0,push=0,down=1,moved=0,jolt=0,waiting=0,held:keyof typeof WHY|''=''
   let pitchV=0,leanV=0,bob=0,bobV=0,through=0,lastYaw=0,ahead=0,seconds=0
   /** Through the rider's eyes, or from behind. And no shaking for those who asked for calm. */
   let first=true,calm=false
@@ -231,8 +244,14 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const from=new T.Vector3(),via=new T.Vector3(),to=new T.Vector3(),fromTurn=new T.Quaternion(),toTurn=new T.Quaternion()
 
   /** Would a scooter standing like this touch anything? Slightly smaller than the real one, so that leaning on a wall is allowed. */
-  const slim=new R.Cuboid(HALF.x-.03,HALF.y,HALF.z-.03)
-  const blocked=(s:Scooter,x:number,z:number,yaw:number)=>!!world.intersectionWithShape({x,y:s.y+MIDDLE,z},quat(yaw),slim,undefined,undefined,s.body,undefined,c=>c!==me.body)
+  const slims=new Map<Shape,R.Cuboid>()
+  const slimOf=(s:Scooter)=>{
+    const shape=s.shape??SCOOTER
+    let made=slims.get(shape)
+    if(!made) slims.set(shape,made=new R.Cuboid(shape.half.x-.03,shape.half.y,shape.half.z-.03))
+    return made
+  }
+  const blocked=(s:Scooter,x:number,z:number,yaw:number)=>!!world.intersectionWithShape({x,y:s.y+MIDDLE,z},quat(yaw),slimOf(s),undefined,undefined,s.body,undefined,c=>c!==me.body)
 
   /** A vehicle rolled into us, or a corner closed in: go to the nearest place that is free. */
   function unstick(s:Scooter){
@@ -248,27 +267,41 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   /** The fastest it may go so that nothing is hit: walls, vehicles, people, kerbs and the edge of the map. */
   function allowed(s:Scooter,way:number){
+    const {half,base,top,reverse}=s.shape??SCOOTER
     const v=Math.abs(s.v),fx=Math.sin(s.yaw)*way,fz=Math.cos(s.yaw)*way,look=1.2+v*.25+v*v/18
-    let cap=way>0?TOP:BACK
-    const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slim,0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
-    if(hit) cap=Math.min(cap,Math.sqrt(18*Math.max(0,hit.time_of_impact-.1))+.3)
+    let cap=way>0?top:reverse
+    held=''
+    const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slimOf(s),0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
+    if(hit){
+      cap=Math.min(cap,Math.sqrt(18*Math.max(0,hit.time_of_impact-.1))+.3)
+      if(hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
+    }
     for(const p of people){
       const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,aside=Math.abs(dx*fz-dz*fx)
-      if(ahead>0&&ahead<look+2&&aside<.72) cap=Math.min(cap,Math.sqrt(15*Math.max(0,ahead-HALF.z-.75)))
+      if(ahead>0&&ahead<look+half.z+1.1&&aside<half.x+.43){
+        const free=ahead-half.z-.75
+        cap=Math.min(cap,Math.sqrt(15*Math.max(0,free)))
+        if(free<.05) held='person'
+      }
     }
     for(const d of [.2,.2+v*.2,.2+v*.42,.2+v*.62]){
-      const under=floor(s.x+fx*(BASE/2+d),s.y+.34,s.z+fz*(BASE/2+d))
+      const under=floor(s.x+fx*(base/2+d),s.y+.34,s.z+fz*(base/2+d))
       if(under&&Math.abs(under.y-s.y)>.07) cap=Math.min(cap,KERB)
     }
     const out=Math.hypot(s.x,s.z)
-    if(s.x*fx+s.z*fz>0) cap=Math.min(cap,Math.sqrt(12*Math.max(0,EDGE-6-out)))
+    if(s.x*fx+s.z*fz>0){
+      // The end of the map slows a rider down, but always leaves enough to turn round. Nobody gets past the edge itself.
+      const left=EDGE-6-out
+      cap=Math.min(cap,out>EDGE-1.5?0:Math.max(1.6,Math.sqrt(12*Math.max(0,left))))
+      if(left<3) held='edge'
+    }
     return cap
   }
 
   function step(s:Scooter,dt:number){
     const way=Math.sign(s.v)||1
     // The rear wheel follows, the front one leads.
-    const spin=s.v/BASE*Math.tan(s.steer)
+    const {base:BASE,rear:REAR}=s.shape??SCOOTER,spin=s.v/BASE*Math.tan(s.steer)
     const rx=s.x-Math.sin(s.yaw)*REAR+Math.sin(s.yaw)*s.v*dt,rz=s.z-Math.cos(s.yaw)*REAR+Math.cos(s.yaw)*s.v*dt
     const yaw=wrap(s.yaw+spin*dt)
     const want={x:rx+Math.sin(yaw)*REAR-s.x,y:0,z:rz+Math.cos(yaw)*REAR-s.z}
@@ -293,6 +326,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
 
   function ground(s:Scooter,dt:number){
+    const {base:BASE}=s.shape??SCOOTER
     const fx=Math.sin(s.yaw)*BASE/2,fz=Math.cos(s.yaw)*BASE/2
     const a=floor(s.x+fx,s.y+.4,s.z+fz)?.y??s.y,b=floor(s.x-fx,s.y+.4,s.z-fz)?.y??s.y
     // A kerb under one of the wheels.
@@ -310,11 +344,12 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
 
   function drive(s:Scooter,dt:number){
+    const {base:BASE,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock,grip:GRIP}=s.shape??SCOOTER
     const gas=leaving?0:Math.max(0,input.forward),back=leaving?0:Math.max(0,-input.forward)
     const brake=leaving||input.down('Space')
     pedals.gas=gas;pedals.brake=Math.abs(s.v)>.3&&(brake||back&&s.v>0)?1:0
     unstick(s)
-    const before=s.v,most=Math.min(.62,Math.atan(BASE*GRIP/Math.max(.01,s.v*s.v)))
+    const before=s.v,most=Math.min(lock,Math.atan(BASE*GRIP/Math.max(.01,s.v*s.v)))
     // The bar turns more slowly at speed. Right is a smaller yaw.
     s.steer=T.MathUtils.damp(s.steer,-(leaving?0:input.right)*most,T.MathUtils.lerp(6.5,3.2,Math.min(1,Math.abs(s.v)/TOP)),dt)
     s.steer=T.MathUtils.clamp(s.steer,-Math.max(most,Math.abs(s.steer)-3*dt),Math.max(most,Math.abs(s.steer)-3*dt))
@@ -333,6 +368,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const bank=-Math.atan(s.v*s.v*Math.tan(s.steer)/BASE/9.81)*1.08-down*.05
     for(let left=dt;left>1e-6;left-=.008){const h=Math.min(left,.008);leanV+=((bank-s.lean)*62-leanV*12.5)*h;s.lean+=leanV*h}
     engine=T.MathUtils.damp(engine,Math.abs(s.v)+gas*1.5,5,dt)
+    // Throttle open and still not moving: say why, so nobody thinks the game hangs.
+    waiting=gas>.2&&Math.abs(s.v)<.25?waiting+dt:0
+    if(waiting>.8&&held) say(WHY[held])
   }
 
   // ---- Getting on and off.
@@ -398,7 +436,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     pedals.gas=pedals.brake=0
     cue('stop',s);cue('stand-down',s)
     s.boxed=[1,-1].every(way=>{
-      const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:Math.sin(s.yaw)*way,y:0,z:Math.cos(s.yaw)*way},slim,0,1.5,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
+      const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:Math.sin(s.yaw)*way,y:0,z:Math.cos(s.yaw)*way},slimOf(s),0,1.5,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
       return !!hit
     })
     to.set(spot.x,spot.y,spot.z)
@@ -425,7 +463,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     body.head.getWorldPosition(h.position).add(at.set(0,.058,.02).applyQuaternion(h.quaternion))
   }
 
-  const eye=new T.Vector3(),facing=new T.Quaternion()
+  const eye=new T.Vector3(),facing=new T.Quaternion(),lens=new T.Vector3()
+  /** Height of the lens over the ground: that of this person's own eyes, or a tall one looks out of his own chest. */
+  let tall=EYE.y,seer:T.Bone|null=null
   // The grips slope outwards and back. Fingers lie across them.
   const holds=GRIPS.map((p,i)=>{
     const x=new T.Vector3(.13,-.0095,i?.078:-.078).normalize(),y=new T.Vector3(0,1,0)
@@ -515,6 +555,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       return phase==='foot'&&scooter?{scooter,range,ready:range<REACH}:null
     },
     /** For the tests: is there room to get off, and does the scooter touch anything? */
+    get held(){return held},
     footing:()=>mine&&footing(mine),
     touching:()=>!!mine&&blocked(mine,mine.x,mine.z,mine.yaw),
     drive,
@@ -616,21 +657,22 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const want=first&&(phase==='riding'||phase==='on'&&t>.45)?1:0
       through=T.MathUtils.clamp(through+Math.sign(want-through)*dt/.42,Math.min(want,through),Math.max(want,through))
       const part=T.MathUtils.smootherstep(through,0,1)
-      actor.eyes(part>.5);hat.layers.set(part>.5?SHADOW_ONLY:0)
+      actor.eyes(part>.5,true);hat.layers.set(part>.5?SHADOW_ONLY:0)
       if(part>0){
-        const rough=calm?0:wet?.startsWith('asphalt')?1:2.4,speed=Math.abs(s.v)
-        // Engine tremble when standing, then the road: several beats that never line up.
-        const hum=calm?0:.00045,road=rough*fast*.0042
-        // The body gives way slowly to the road: a wide, lazy sway under the quick shake.
-        const sway=calm?0:fast*(Math.sin(seconds*2.3)+Math.sin(seconds*3.7+1)*.7),heave=calm?0:fast*(Math.sin(seconds*5.1)+Math.sin(seconds*8.3+2)*.8)
-        const sx=Math.sin(seconds*61)*hum+(Math.sin(seconds*23.1)+Math.sin(seconds*37.7+1))*road*.35+sway*.0085
-        const sy=Math.sin(seconds*73+2)*hum+(Math.sin(seconds*29.3)+Math.sin(seconds*47.9+3)+Math.sin(seconds*13.7))*road*.5+heave*.0052
+        // No invented shaking: neck and eyes smooth out the road. Only what the springs really do is seen: kerbs, bumps and braking.
+        const speed=Math.abs(s.v)
+        actor.head.getWorldPosition(lens).applyMatrix4(turn.copy(seated).invert())
+        const height=T.MathUtils.clamp(lens.y+.1,EYE.y,1.66)
+        tall=through<.1||seer!==actor.head?height:T.MathUtils.damp(tall,height,2,dt)
+        seer=actor.head
+        const glance=T.MathUtils.smoothstep(L.pitch,.3,.62)
         ahead=T.MathUtils.damp(ahead,T.MathUtils.clamp(s.steer*(.25+.75*Math.min(1,speed/5)),-.3,.3)*(L.idle>1.1?1.15:0),3.6,dt)
         // The head stays more upright than the scooter, so the bar tips in front of the eyes and the horizon tips a little.
-        eye.copy(EYE);eye.x+=sx;eye.y+=sy+(calm?bob*.25:bob)
-        eye.z+=T.MathUtils.clamp(-push*.006,-.04,.055)
+        eye.copy(EYE);eye.y=tall+bob*(calm?.2:.5)
+        // Who looks down on the lap bends the neck forward.
+        eye.z+=T.MathUtils.clamp(-push*.004,-.025,.035)+glance*.2
         eye.applyQuaternion(q.setFromEuler(e.set(s.pitch*.6,s.yaw,s.lean*.72,'YXZ')));eye.x+=s.x;eye.y+=s.y;eye.z+=s.z
-        facing.setFromEuler(e.set(s.pitch*.45+sy*1.4,s.yaw+ahead-wrap(L.heading-behind),0,'YXZ')).multiply(q.setFromEuler(e.set(0,Math.PI,-s.lean*(calm?.2:.36)+sx*1.1,'YXZ')))
+        facing.setFromEuler(e.set(s.pitch*(calm?.2:.4),s.yaw+ahead-wrap(L.heading-behind),0,'YXZ')).multiply(q.setFromEuler(e.set(0,Math.PI,-s.lean*(calm?.2:.36),'YXZ')))
           .multiply(q.setFromEuler(e.set(-T.MathUtils.clamp(DOWN+(L.pitch-.13)*1.5,-.5,.85),0,0)))
         view.onboard(at.set(s.x,s.y+1.3,s.z),eye,facing,WIDE+fast*13,part)
       }

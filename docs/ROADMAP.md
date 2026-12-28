@@ -14,6 +14,8 @@ Steps 1 to 4 are done and approved by the owner (step 4 on 27 December 2026). A 
 | 6 | Live | Opens from the public address on a computer and a phone. The phone needs touch controls, which do not exist yet |
 
 ## Now
+**28 December 2026:** the night build is joined and played by the owner. Now: [brief 21](briefs/21-owner-feedback.md), part A first; read [the owner's words](OWNER-NOTES.md). Below is the record before that.
+
 Step 5 works and passes its checks on the owner's laptop, but the owner did not approve it (27 December 2026): the quality is too weak to go live. Now: a **quality batch** (riding, movement, motion blur, picture) against the owner's
 reference videos, described in [HANDOFF.md](HANDOFF.md). Step 6 waits for it. The workflow check is done: we keep our own, see [WORKFLOW.md](WORKFLOW.md).
 

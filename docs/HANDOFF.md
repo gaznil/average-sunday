@@ -1,5 +1,11 @@
 # Handoff: start here
 
+## Now (28 December 2026, midday): start with these
+1. The owner has played the night build. Read [the exact words](OWNER-NOTES.md), then [brief 21](briefs/21-owner-feedback.md). That is the work now, part A first.
+2. Nothing of brief 21 is built yet. Branch: `realism-1`, pull request 2, not merged, not live.
+3. The night section below says how to start builders, join and check. Its "Next steps" are now part of brief 21.
+4. Do not leave `play.cmd` running during tests: the online check failed beside it and passed without it.
+
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.
 

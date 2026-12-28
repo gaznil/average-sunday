@@ -1,7 +1,7 @@
 # Average Sunday: guide for AI agents
 
-Read [CLAUDE.md](CLAUDE.md) (rules) and [docs/HANDOFF.md](docs/HANDOFF.md) (live state, next step, checks, how to restart jobs) first. Then work only on the current step in [docs/ROADMAP.md](docs/ROADMAP.md).
-These two files are enough to take over as lead, whichever agent you are.
+First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it. Then read [CLAUDE.md](CLAUDE.md) (rules) and [docs/HANDOFF.md](docs/HANDOFF.md) (live state, next step, checks, how to restart jobs). Then work only on the current step in [docs/ROADMAP.md](docs/ROADMAP.md).
+These three files are enough to take over as lead, whichever agent you are.
 
 ## STATUS
 The state is in [CLAUDE.md](CLAUDE.md) under STATUS and in [docs/HANDOFF.md](docs/HANDOFF.md).

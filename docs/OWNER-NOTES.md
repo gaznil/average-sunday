@@ -1,0 +1,22 @@
+# The owner's words, 28 December 2026 (read this first, word for word)
+
+The owner played the night build and wrote this. It is copied exactly, typing slips included. Every new chat reads the whole text before anything else. The plan made from it is [brief 21](briefs/21-owner-feedback.md); where the two differ, these words count.
+
+Pictures sent with it: [first person on the scooter](feedback/2026-12-28-first-person.jpg), [third person at the circle](feedback/2026-12-28-third-person.jpg).
+
+```text
+the first person have issue, 
+the talking need voice dont just text on screen possible?
+the diolougues and all like gta 6
+and also the render or quality came only when near the object for some things, eg: for bus when far it look a dummy 3d bu, when near qulity changes, should be consistent. and hands of the charector, costues need varieties and jwelleries and also all faces look low quality is that the max level? and also the costumes fitting like we pasted o the charector should feel realism and also should possible to hijack any vehicle. and let them call shit words and they chase or fight vary for charectors and when pushing the charector reaction or movement or falling feels low quality. when pushing time we cant run we need to fight. too i got a chance to take one car means its not e to take the car or any other vehicle, only showing sometimes. and also when riding its shaking and laggy. sometime dont moving
+and multiplayer live? how can peaple join ? if live? and also possible to do jum all movements.when nearby crows fly, these type of tiny things. and nearby carol peaple i can ask for a music or beat or like that and i can share the music to play.
+there is a windy sound every time till started in the game and its weak like old radio. for quality maxxing maybe there is tools for getting realism in games and all loo github or tools i earlier listed or threeads peaple said and use that for faster perfect quality and smooth in web and if can mobile also without losing any quality too.
+this is the main things there is a lot of smaller details, the places are not accurate and a lot only one shop is available to enter. and also a lot of things that can be improved after live ,so dont do here we can start a new chat and need faster. 
+i'll notice small details like one treee or the water in the road looks fak, take your time. if a question comesup, make best call and flag it so i can review it at the end.
+start by studying references i know you didnt done clearly, and get a rough version working, zoom in and compare to your reference. fix whatever looks off, look again
+
+when you think you are done, treat that as your first draft and get a second opinion from another agent or i'll get one and bring back not for another full pass, 
+At the end tell me what still feels rough and what you couldnt check. 
+
+note this words even if we start new chats, new chat also should read this exact words
+```

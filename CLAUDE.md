@@ -1,9 +1,9 @@
 # Average Sunday: guide for AI agents
 
-Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
+**First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it.** Then [docs/ROADMAP.md](docs/ROADMAP.md); work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: realism batch 1, [brief 17](docs/briefs/17-realism-1.md), scooter first. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). The night build of 28 December is joined on `realism-1`, not live. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
+Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: [brief 21](docs/briefs/21-owner-feedback.md), what the owner found when playing the night build. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). The night build of 28 December is joined on `realism-1`, not live. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Realism batches 1 and 2, then live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+Brief 21 part A, live with the owner's yes, then the rest of brief 21. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

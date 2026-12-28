@@ -1,38 +1,22 @@
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {MeshoptSimplifier} from 'meshoptimizer/simplifier'
-import {solveLimb} from '../../people/feet'
+import {mundu, type Detail} from './mundu'
+import type {Cloth, Dye} from './pose'
 
 export const tailoringReady = MeshoptSimplifier.ready
 const point = new T.Vector3()
 const {smoothstep, lerp} = T.MathUtils
 
-export function trimBody(body: T.BufferGeometry, bones: readonly T.Bone[], seat: boolean, cream: boolean) {
-  const {position, normal, role, skinIndex, skinWeight, sewn, colour} = body.attributes
+/** Rolled sleeves; and below the waist of a man in a mundu, nothing of the street body is left. */
+export function trimBody(body: T.BufferGeometry, bones: readonly T.Bone[], wrapped: boolean) {
+  const {position, normal, role, skinIndex, skinWeight, sewn} = body.attributes
   const forearms = ['L', 'R'].map(side => {
     const elbow = bones.find(b => b.name === 'Bip01_' + side + '_Forearm')!.getWorldPosition(new T.Vector3())
     const wrist = bones.find(b => b.name === 'Bip01_' + side + '_Hand')!.getWorldPosition(new T.Vector3())
     return {elbow, axis: wrist.sub(elbow)}
   })
-  const fabric = new T.Color('#ded6bd')
   for (let v = 0; v < position.count; v++) {
-    if (cream && v >= (body.userData.wrapStart as number)) {
-      const stripe = colour.getX(v) > colour.getY(v) * 2.4 ? .89 : .63
-      colour.setXYZ(v, fabric.r * stripe, fabric.g * stripe, fabric.b * stripe)
-    }
-    if (sewn.getX(v) === 2 && position.getY(v) > .21) {
-      const joint = bones[skinIndex.getX(v)]
-      if (joint.name.endsWith('_Calf')) {
-        const ankle = joint.children.find(b => b.name.endsWith('_Foot'))!.getWorldPosition(new T.Vector3())
-        const k = joint.getWorldPosition(new T.Vector3()).sub(ankle)
-        point.fromBufferAttribute(position, v).sub(ankle)
-        const t = point.dot(k) / k.lengthSq()
-        const axisPoint = k.multiplyScalar(t)
-        point.sub(axisPoint).multiplyScalar(1 + .34 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))))
-          .add(axisPoint).add(ankle)
-        position.setXYZ(v, point.x, point.y, point.z)
-      }
-    }
     if (sewn.getX(v) !== 0 || role.getY(v) > .05) continue
     let arm = 0
     for (let j = 0; j < 4; j++) {
@@ -56,11 +40,19 @@ export function trimBody(body: T.BufferGeometry, bones: readonly T.Bone[], seat:
       normal.setXYZ(v, radial.x, radial.y, radial.z)
     }
   }
-  if (seat) {
-    const end = body.userData.wrapStart as number, old = body.index!, keep: number[] = []
+  if (wrapped) {
+    const end = (body.userData.wrapStart as number | undefined) ?? position.count
+    const waist = bones.find(b => b.name === 'Bip01_Pelvis')!.getWorldPosition(point).y + .035
+    const hidden = (v: number) => {
+      let arm = 0
+      for (let j = 0; j < 4; j++)
+        if (/Forearm|Hand|Finger/.test(bones[skinIndex.getComponent(v, j)].name)) arm += skinWeight.getComponent(v, j)
+      return arm < .3 && position.getY(v) < waist
+    }
+    const old = body.index!, keep: number[] = []
     for (let i = 0; i < old.count; i += 3) {
-      const a = old.getX(i), b = old.getX(i + 1), c = old.getX(i + 2)
-      if (a < end && b < end && c < end) keep.push(a, b, c)
+      const face = [old.getX(i), old.getX(i + 1), old.getX(i + 2)]
+      if (face.every(v => v < end && sewn.getX(v) === 0) && !face.every(hidden)) keep.push(...face)
     }
     body.setIndex(keep)
   }
@@ -105,54 +97,94 @@ export function whiskers(bones: readonly T.Bone[], grey: boolean) {
   return mergeGeometries(patches)!
 }
 
-export function dressSeat(root: T.Object3D, bones: readonly T.Bone[], inverses: readonly T.Matrix4[],
-  ground: number, face: number, folded: boolean) {
-  const find = (n: string) => bones.find(b => b.name === 'Bip01_' + n)!
-  const hips = find('Pelvis')
-  const legs = ['L', 'R'].map(side => find(side + '_Foot'))
-  const horizontal = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), face)
-  for (const foot of legs) {
-    const target = foot.parent!.getWorldPosition(new T.Vector3())
-    target.add(new T.Vector3(0, 0, .028).applyQuaternion(horizontal))
-    target.y = ground + .081 * root.scale.x
-    solveLimb(foot, target, 1)
-    const bindFacing = new T.Quaternion().setFromRotationMatrix(inverses[bones.indexOf(foot)].clone().invert())
-    foot.quaternion.copy(foot.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(horizontal).multiply(bindFacing))
+/** The bare legs and sandalled feet that show under a mundu, on the straight body. */
+export function legs(bones: readonly T.Bone[]) {
+  const where = (name: string) => bones.find(b => b.name === 'Bip01_' + name)!.getWorldPosition(new T.Vector3())
+  const joint = (name: string) => bones.findIndex(b => b.name === 'Bip01_' + name)
+  const skin = new T.Color('#fff9eb'), leather = new T.Color('#312b27')
+  const flesh = (g: T.BufferGeometry, bone: number) => {
+    const out = rigid(g, bone, () => skin)
+    ;(out.getAttribute('sewn').array as Float32Array).fill(2)
+    return out
   }
-  root.updateMatrixWorld(true)
-  const locks = legs.flatMap(foot => [foot, foot.parent as T.Bone, foot.parent!.parent as T.Bone])
-    .map(bone => ({bone, pose: bone.quaternion.clone()}))
-  const centre = hips.getWorldPosition(new T.Vector3())
-  const joint = bones.indexOf(hips)
-  const toBind = inverses[joint].clone().invert().multiply(hips.matrixWorld.clone().invert())
-  const knee = legs[0].parent!.getWorldPosition(new T.Vector3()).lerp(legs[1].parent!.getWorldPosition(new T.Vector3()), .5)
-  knee.sub(centre).applyQuaternion(horizontal.clone().invert())
-  const rows = [
-    [.092, -.124, .113, .177],
-    [.032, -.154, Math.max(.20, knee.z * .68), .222],
-    [-.035, -.159, knee.z + .105, .249],
-    [knee.y - .026, -.119, knee.z + .113, .245],
-    [knee.y - (folded ? .080 : .174), -.030, knee.z + .103, .237],
-    [knee.y - (folded ? .099 : .194), -.025, knee.z + .099, .233],
-  ]
-  const sides = 36
-  const geo = new T.PlaneGeometry(1, 1, sides, rows.length - 1)
-  const p = geo.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const row = Math.floor(i / (sides + 1)), a = i % (sides + 1) * Math.PI * 2 / sides
-    const [y, back, front, width] = rows[row]
-    const fold = Math.sin(a * 9 + row * .46) * (.004 + row * .0015)
-    point.set(Math.sin(a) * (width + fold), y + Math.sin(a * 3) * .013,
-      (front + back) / 2 + Math.cos(a) * ((front - back) / 2 + fold))
-    point.applyQuaternion(horizontal).add(centre).applyMatrix4(toBind)
-    p.setXYZ(i, point.x, point.y, point.z)
-  }
-  geo.computeVertexNormals()
-  const base = new T.Color(folded ? '#e4dcc7' : '#c9c1ad')
-  const stripe = new T.Color(folded ? '#746548' : '#475560')
-  const cloth = rigid(geo, joint, i => {
-    const row = Math.floor(i / (sides + 1))
-    return (row === rows.length - 2 ? stripe : base).clone().multiplyScalar(.91 + .09 * Math.sin(i % (sides + 1) * 1.56))
+  const up = new T.Vector3(0, 1, 0)
+  const parts = ['L', 'R'].flatMap(side => {
+    const hip = where(side + '_Thigh'), knee = where(side + '_Calf'), ankle = where(side + '_Foot')
+    const limb = (from: T.Vector3, to: T.Vector3, radii: readonly (readonly [number, number])[]) => {
+      const axis = to.clone().sub(from)
+      return new T.LatheGeometry(radii.map(([r, t]) => new T.Vector2(r, t * axis.length())), 9)
+        .applyQuaternion(new T.Quaternion().setFromUnitVectors(up, axis.normalize())).translate(from.x, from.y, from.z)
+    }
+    const foot = joint(side + '_Foot'), sole = ankle.y - .083, z = ankle.z + .075
+    const boot = (g: T.BufferGeometry, colour: T.Color) => rigid(g, foot, () => colour)
+    const toes = flesh(new T.SphereGeometry(1, 10, 6).scale(.049, .037, .118).translate(ankle.x, sole + .047, z), foot)
+    return [
+      flesh(limb(knee, hip, [[.047, -.02], [.051, .12], [.062, .42], [.068, .66]]), joint(side + '_Thigh')),
+      flesh(limb(ankle, knee, [[.031, 0], [.035, .2], [.049, .58], [.051, .74], [.043, .9], [.047, 1.02]]), joint(side + '_Calf')),
+      toes,
+      boot(new T.BoxGeometry(.098, .016, .23).translate(ankle.x, sole + .011, z), leather),
+      boot(new T.CylinderGeometry(.054, .054, .026, 10, 1, true).rotateX(Math.PI / 2).scale(.92, .61, 1)
+        .translate(ankle.x, sole + .055, z + .035), leather),
+    ]
   })
-  return {cloth, locks}
+  const out = mergeGeometries(parts)!
+  parts.forEach(g => g.dispose())
+  return out
+}
+
+/**
+ * The draped mundu, laid on a posed man and taken back to the straight body so that his skeleton carries it.
+ * Seated it rides on the hips; standing, its lower part also follows the legs a little.
+ */
+export function wrap(root: T.Object3D, bones: readonly T.Bone[], inverses: readonly T.Matrix4[],
+  cloth: Cloth, dye: Dye, detail: Detail, seated: boolean) {
+  const find = (n: string) => bones.findIndex(b => b.name === 'Bip01_' + n)
+  const hips = find('Pelvis')
+  const shape = mundu(cloth, detail, dye)
+  const geo = shape.geometry
+  const centre = bones[hips].getWorldPosition(new T.Vector3())
+  const turn = root.getWorldQuaternion(new T.Quaternion())
+  // A taller or shorter man than the one it was draped on gets it in proportion.
+  const bindHip = new T.Vector3().setFromMatrixPosition(inverses[hips].clone().invert())
+  const size = root.scale.x * bindHip.y / shape.pelvis
+  const matrices = bones.map((b, i) => b.matrixWorld.clone().multiply(inverses[i]))
+  const knee = bones[find('L_Calf')].getWorldPosition(new T.Vector3()).y
+  const chain = [hips, find('L_Thigh'), find('R_Thigh'), find('L_Calf'), find('R_Calf')]
+  const p = geo.attributes.position, normal = geo.attributes.normal
+  const ids = new Uint16Array(p.count * 4), weights = new Float32Array(p.count * 4)
+  const blend = new T.Matrix4(), turned = new T.Matrix3(), local = new T.Vector3(), n = new T.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    local.fromBufferAttribute(p, i)
+    point.copy(local).multiplyScalar(size).applyQuaternion(turn).add(centre)
+    let share = [1, 0, 0, 0]
+    let used = [hips, 0, 0, 0]
+    if (!seated) {
+      const loose = smoothstep(-local.y, 0, .34)
+      const left = .5 + .5 * smoothstep(Math.abs(local.x), 0, .12) * Math.sign(local.x)
+      // Bip01 faces +Z, so the left leg is on the +X side.
+      const low = smoothstep(knee - point.y, -.06, .12)
+      const leg = low < .5 ? [chain[1], chain[2]] : [chain[3], chain[4]]
+      used = [hips, leg[0], leg[1], 0]
+      share = [1 - loose * .85, loose * .85 * left, loose * .85 * (1 - left), 0]
+    }
+    blend.elements.fill(0)
+    for (let j = 0; j < 4; j++) {
+      ids[i * 4 + j] = used[j]
+      weights[i * 4 + j] = share[j]
+      for (let e = 0; e < 16; e++) blend.elements[e] += matrices[used[j]].elements[e] * share[j]
+    }
+    blend.invert()
+    point.applyMatrix4(blend)
+    p.setXYZ(i, point.x, point.y, point.z)
+    turned.setFromMatrix4(blend)
+    n.fromBufferAttribute(normal, i).applyQuaternion(turn).applyMatrix3(turned).normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
+  }
+  const count = p.count
+  geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(count * 2).fill(.032), 2))
+  geo.setAttribute('skinIndex', new T.BufferAttribute(ids, 4))
+  geo.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
+  geo.setAttribute('role', new T.BufferAttribute(new Float32Array(count * 3), 3))
+  geo.setAttribute('sewn', new T.BufferAttribute(new Float32Array(count).fill(1), 1))
+  return geo
 }

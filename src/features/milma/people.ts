@@ -4,20 +4,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Game} from '../../core/feature'
 import {talk} from '../../audio/talk'
 import {NOT_MIRRORED} from '../../look/light'
-import {groundAt} from '../../world/street/geo'
 import {reach, relaxArms} from '../../world/traffic/rider'
-import {benches, pointAt, yaw} from './booth'
-import {dressSeat, tailoringReady, trimBody, whiskers} from './tailoring'
+import {yaw} from './booth'
+import {patrons, posePatron, straightBones} from './pose'
+import {legs, tailoringReady, trimBody, whiskers, wrap} from './tailoring'
 
 const {smoothstep} = T.MathUtils
-const patrons = [
-  {x: benches[0].x - .48, z: benches[0].z + .06, face: .64, sit: 0, body: 3, shirt: '#536478', id: 'bus queue 1', use: 'smoke'},
-  {x: benches[0].x + .46, z: benches[0].z + .07, face: -.61, sit: 0, body: 4, shirt: '#bb9970', id: 'tea customer 1', use: 'tea'},
-  {x: benches[1].x - .39, z: benches[1].z + .055, face: -.55, sit: 1, body: 3, shirt: '#526354', id: 'awning conversation 1', use: 'smoke'},
-  {x: .88, z: 1.76, face: .92, sit: -1, body: 4, shirt: '#914548', id: 'bus queue 4', use: 'smoke'},
-  {x: 1.71, z: 2.23, face: -2.1, sit: -1, body: 1, shirt: '#a7aba0', id: 'office guard', use: 'tea'},
-  {x: -.19, z: .11, face: .04, sit: -1, body: 0, shirt: '#ded4b8', id: 'milma', use: ''},
-] as const
 export type Order = 'tea' | 'smoke' | 'both'
 
 function rigBatch(game: Game) {
@@ -27,42 +19,22 @@ function rigBatch(game: Game) {
     const {actor} = game.people.entries.find(({person}) => !person.routine.child && !person.routine.prop && person.routine.body === p.body)!
     const source = actor.mesh.material as T.MeshStandardNodeMaterial
     source.maskNode?.traverse(node => { if (node instanceof T.TextureNode) atlas = node.value })
-    const root = actor.root.clone()
-    root.visible = true
-    const copy = actor.skeleton.bones.map(bone => root.getObjectByName(bone.name) as T.Bone)
-    root.position.set(0, 0, 0)
-    root.rotation.set(0, 0, 0)
-    root.scale.setScalar(1)
-    new T.Skeleton(copy, actor.skeleton.boneInverses).pose()
-    root.updateMatrixWorld(true)
-    const sitting = p.sit >= 0, selling = p.id === 'milma'
+    const posed = posePatron(actor, i, (x, z) => game.floor(x, .25, z)?.y)
+    const {root, mixer, locks, bone, at} = posed, copy = posed.bones
+    const sitting = p.sit >= 0
+    const straight = straightBones(actor)
     const body = actor.geometries.mid.clone()
-    trimBody(body, copy, sitting, i === 3)
-    const beard = i !== 1 ? whiskers(copy, i === 2 || i === 4) : null
+    trimBody(body, straight, true)
+    const beard = i !== 1 ? whiskers(straight, i === 2 || i === 4) : null
     const meshParts = beard ? [body, beard] : [body]
-    const bone = (name: string) => root.getObjectByName('Bip01_' + name) as T.Bone
-    const mixer = new T.AnimationMixer(root)
-    const clip = T.AnimationClip.findByName(actor.clips, sitting ? 'sit_chair_idle' : 'idle_breathe')!
-    const action = mixer.clipAction(clip).play()
-    action.time = clip.duration * (i * .37 % 1)
-    action.timeScale = sitting ? .32 : .65 + .08 * i
-    const at = pointAt(p.x, 0, p.z)
-    // A seated hip is over the slab. Probe the pavement in front of the bench, not the slab.
-    const paved = pointAt(p.x, 0, p.z + (sitting ? .64 : 0))
-    const ground = groundAt(paved.x, paved.z)
-    const floor = game.floor(paved.x, .25, paved.z)?.y ?? ground
-    at.y = selling ? at.y + .075 : sitting ? Math.max(ground, floor) + .008 : floor
-    root.scale.setScalar(actor.scale * [.99, 1, .96, .98, .94, 1.02][i])
-    root.rotation.set(0, yaw + p.face, 0)
-    root.position.copy(at)
-    mixer.update(0)
-    if (sitting) {
-      const pelvis = bone('Pelvis').getWorldPosition(new T.Vector3())
-      root.position.y += pointAt(p.x, benches[p.sit].y, p.z).y + .528 - pelvis.y
-    } else root.position.y -= actor.sole
-    root.updateMatrixWorld(true)
-    const seat = sitting ? dressSeat(root, copy, actor.skeleton.boneInverses, at.y, yaw + p.face, i === 1) : null
-    if (seat) meshParts.push(seat.cloth)
+    const under = legs(straight)
+    const cloth = wrap(root, copy, actor.skeleton.boneInverses, p.cloth, p.dye, 'near', sitting)
+    const checks = (g: T.BufferGeometry, value: number) =>
+      g.setAttribute('milmaChecks', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(value), 1))
+    meshParts.forEach(g => checks(g, i === 0 ? .29 : i === 2 ? .21 : .04))
+    checks(under, 0)
+    checks(cloth, p.dye === 'blue' ? .34 : 0)
+    meshParts.push(under, cloth)
     const geometry = mergeGeometries(meshParts)!
     meshParts.forEach(g => g.dispose())
     const skinIndex = geometry.getAttribute('skinIndex')
@@ -71,7 +43,6 @@ function rigBatch(game: Game) {
     }
     const depth = new Float32Array(skinIndex.count).fill(p.id === 'milma' ? .64 : 1)
     geometry.setAttribute('milmaLight', new T.BufferAttribute(depth, 1))
-    geometry.setAttribute('milmaChecks', new T.BufferAttribute(new Float32Array(skinIndex.count).fill(i === 0 ? .29 : i === 2 ? .21 : .04), 1))
     const shades = {
       milmaSkin: ['#654638', '#875740', '#694230', '#744630', '#78533d', '#694c3c'][i],
       milmaShirt: p.shirt,
@@ -86,7 +57,7 @@ function rigBatch(game: Game) {
     inverses.push(...actor.skeleton.boneInverses)
     pieces.push(geometry)
     const jaw = bone('LMouthBottom')
-    return {root, mixer, locks: seat?.locks, head: bone('Head'), hand: bone('R_Hand'), jaw, jawRest: jaw.position.y,
+    return {root, mixer, locks, head: bone('Head'), hand: bone('R_Hand'), jaw, jawRest: jaw.position.y,
       id: p.id, use: p.use, source: {x: at.x, y: at.y, z: at.z, height: sitting ? 1.30 : 1.69}, face: yaw + p.face}
   })
   if (!atlas) throw Error('Milma crowd needs the street people atlas')
@@ -106,7 +77,7 @@ function rigBatch(game: Game) {
   const dyed = mix(mix(dyedShirt, skin.mul(tone.mul(1.12).add(.63)), skinMask.mul(.87)),
     hair.mul(tone.mul(.85).add(.62)), hairMask.mul(.96).max(role.y.clamp(0, 1).mul(positionGeometry.y.smoothstep(1.67, 1.745)).mul(.87)))
   const sewn = attribute('sewn', 'float'), fabric = attribute('colour', 'vec3')
-  const clothed = mix(mix(dyed, fabric.mul(.93), sewn.min(1)), fabric.mul(skin).mul(1.12), sewn.smoothstep(1, 2))
+  const clothed = mix(mix(dyed, fabric.mul(.93).mul(weave.oneMinus()), sewn.min(1)), fabric.mul(skin).mul(1.12), sewn.smoothstep(1, 2))
   material.colorNode = mix(clothed, skin.mul(tone.mul(.7).add(.91)), role.x.sub(1).clamp(0, 1).mul(sewn.oneMinus().clamp(0, 1)))
     .mul(attribute('milmaLight', 'float'))
   material.maskNode = texel.a.greaterThan(.35)

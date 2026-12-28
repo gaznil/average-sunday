@@ -3,8 +3,8 @@ import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { clear, groundAt, inBuilding, inViewWedge, surfaceAt } from "./geo.ts";
 import { Batch, contact, instances, matrix, prepare, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
-import { bushRows, lateriteWalls, officeWalls, palms, roadTrees } from "./placements.ts";
-import { selectShadeTrees } from "./lots.ts";
+import { bushRows, lateriteWalls, officeWalls, palms, rainTree, roadTrees } from "./placements.ts";
+import { createCrownShadeMaterial, makeCrownShadePatch, selectShadeTrees } from "./lots.ts";
 import { createRainTree } from "./tree.ts";
 
 type Rand = ReturnType<typeof random>;
@@ -92,6 +92,7 @@ export function createGreenery(ctx: Context): Part {
   const object = new Group();
   const colliders: Collider[] = [];
   const shadows = new Batch();
+  const crownShade = createCrownShadeMaterial();
   const put = (name: string, g: BufferGeometry, surface: SurfaceName, transforms: ReturnType<typeof matrix>[], tints?: Tint[]) => {
     const mesh = instances(g, ctx.look.surface(surface), transforms, tints);
     mesh.name = name;
@@ -99,10 +100,18 @@ export function createGreenery(ctx: Context): Part {
     return mesh;
   };
   const patchAt = (x: number, z: number, size: number) => shadows.add("contact", contact(size, size), 1, matrix([x, groundAt(x, z), z]));
+  const shadeUnderCrown = (cx: number, cz: number, rx: number, rz: number, segs: number) =>
+    shadows.add(crownShade, makeCrownShadePatch(cx, cz, rx, rz, segs));
 
-  // Rain trees: one lighter copy of the hero tree, turned, scaled and tinted.
+  // Hero rain tree soft ground shadow under its overhanging crown.
+  shadeUnderCrown(rainTree.x + Math.sin(rainTree.yaw + 3.8) * 1.0, rainTree.z + Math.cos(rainTree.yaw + 3.8) * 1.0, 8.2, 7.6, 3);
+
+  // Rain trees: one lighter copy of the hero tree, turned, scaled and tinted, with a soft darker ground patch under every crown.
   const trees = [...roadTrees, ...selectShadeTrees()].map(([x, z, size, turn]) => {
-    patchAt(x, z, 3.2 * size);
+    patchAt(x, z, 2.2 * size);
+    const ox = Math.sin(turn + 3.8) * 0.9 * size;
+    const oz = Math.cos(turn + 3.8) * 0.9 * size;
+    shadeUnderCrown(x + ox, z + oz, 7.4 * size, 6.8 * size, 3);
     colliders.push({ center: [x, 1.8, z], half: [0.6 * size, 1.8, 0.6 * size] });
     return matrix([x, groundAt(x, z) - 0.06, z], turn, 0, 0, size);
   });
@@ -120,9 +129,12 @@ export function createGreenery(ctx: Context): Part {
 
   const { trunk, top } = palm();
   const stands = palms.map(([x, z, height]) => {
+    const yaw = rand(0, 6.3);
+    const scale = height / 10;
     patchAt(x, z, 1.1);
+    shadeUnderCrown(x + Math.cos(yaw) * 1.3 * scale, z - Math.sin(yaw) * 1.3 * scale, 3.8 * scale, 3.8 * scale, 2);
     colliders.push({ center: [x, 2, z], half: [0.22, 2, 0.22] });
-    return matrix([x, 0, z], rand(0, 6.3), rand(-0.05, 0.05), rand(-0.05, 0.05), height / 10);
+    return matrix([x, 0, z], yaw, rand(-0.05, 0.05), rand(-0.05, 0.05), scale);
   });
   put("palm-trunk", trunk, "bark", stands);
   put("palm-fronds", top, "grass", stands, stands.map(() => rand(0.6, 0.9)));
@@ -162,12 +174,17 @@ export function createGreenery(ctx: Context): Part {
     const k = rand(0.6, 1);
     far.push([k, k, k * rand(0.8, 1.1)]);
   };
-  for (let i = 0; i < 96; i++) treetop(rand(152, 165), (i / 96) * Math.PI * 2);
-  for (let i = 0; i < 80; i++) treetop(rand(170, 190), ((i + 0.5) / 80) * Math.PI * 2);
-  for (let i = 0; i < 90 && belt.length < 172; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
-  const horizon = put("belt", crown(random(9), 30, 6.5, 5, 5, 6), "leaves", belt, far);
+  for (let i = 0; i < 76; i++) treetop(rand(152, 165), (i / 76) * Math.PI * 2);
+  for (let i = 0; i < 60; i++) treetop(rand(170, 190), ((i + 0.5) / 60) * Math.PI * 2);
+  for (let i = 0; i < 60 && belt.length < 136; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
+  const horizon = put("belt", crown(random(9), 14, 6.8, 5.2, 5, 8.2), "leaves", belt, far);
   horizon.castShadow = horizon.receiveShadow = false;
 
-  shadows.build(ctx.look, object);
+  const builtShadows = shadows.build(ctx.look, new Group());
+  for (const child of [...builtShadows.children]) {
+    if (child.name === "sign") child.name = "crown-shade";
+    child.castShadow = child.receiveShadow = false;
+    object.add(child);
+  }
   return { object, colliders };
 }

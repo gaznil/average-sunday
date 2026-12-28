@@ -1,9 +1,9 @@
 import {actions,type Pose,type StreetEvent} from '../src/online/protocol'
 import {routines} from '../src/people/routines'
-import {lines,type Topic} from '../src/people/dialogue'
+import {lines,ownLines,type Topic} from '../src/people/dialogue'
 
 const locals=new Map(routines.filter(p=>!p.child).map(p=>[p.id,p]))
-const speech=new Set(Object.values(lines).flat(2))
+const speech=new Set([...Object.values(lines).flat(2),...ownLines])
 const reach:Record<string,number>={bump:2,block:2,close:3,horn:9.5,talk:2.8,tea:4,bye:4,shove:1.9,take:6,return:6}
 
 // Traffic is simulated independently. Validate the pickup against the last accepted player

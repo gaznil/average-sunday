@@ -9,6 +9,7 @@ import type { OsmData } from "../map/parse.ts";
 import { zebras } from "../traffic/zebra.ts";
 import { clear, groundAt, inBuilding, inRing, inViewWedge, map, surfaceAt } from "./geo.ts";
 import { bananaClump, bananaMaterial } from "./banana.ts";
+import { palmCrown } from "./palm.ts";
 import { Batch, bar, box, contact, cylinder, lathe, matrix, paint, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import {
@@ -42,8 +43,8 @@ interface SpotObstacle {
 
 const FAR_VEG = 72;
 const FAR_TREE = 78;
-/** Banana plants the player can walk up to are built leaf by leaf. */
-const NEAR_BANANA = 48;
+/** Leaves of banana and palm in full up to here from the circle; the player seldom stands close to one farther out. */
+const FINE_LEAF = 54;
 const bananaLeaf = bananaMaterial();
 
 const parsedRoads = parseMap(data as OsmData).roads.filter((r) => !isPath(r) && !r.roundabout);
@@ -505,84 +506,22 @@ function addHedgeUnit(
   if (withContact) batch.add("contact", contact(radius * 2.1, radius * 2.1, [x, y, z]));
 }
 
-/** Banana clump (3 to 4 m tall) with pseudostems, 5 to 7 broad wind-torn leaves, and brown drooping lower leaves. */
+/** How finely a banana or palm is built at this place. The random numbers are its own: another leaf must not move every plant after it. */
+const leafLevel = (x: number, z: number, far: boolean) => (far ? 0 : Math.hypot(x, z) < FINE_LEAF ? 2 : 1);
+
+/** Banana clump (3 to 4 m tall), see banana.ts. */
 function addBananaClump(batch: Batch, rand: Rand, x: number, y: number, z: number, scale: number, far: boolean): void {
-  const at = matrix([x, y, z], rand(0, 6.28));
-  if (Math.hypot(x, z) < NEAR_BANANA) {
-    batch.add(bananaLeaf, bananaClump(rand, scale), 1, at);
-    batch.add("contact", contact(1.8 * scale, 1.8 * scale, [x, y, z]));
-    return;
-  }
-  const stemH = rand(1.65, 2.15) * scale;
-  // Main pseudostem + 1 sucker stem on near clumps (pale green-tan bark).
-  batch.add("bark", cylinder(0.125 * scale, 0.088 * scale, stemH, far ? 4 : 5, [0, -0.04, 0]), [1.18, 1.28, 0.72], at);
-  if (!far) {
-    const sa = rand(0, 6.28);
-    const sx = Math.cos(sa) * 0.26, sz = Math.sin(sa) * 0.26;
-    batch.add(
-      "bark",
-      cylinder(0.085 * scale, 0.06 * scale, stemH * 0.68, 4, [0, -0.04, 0]).rotateZ(0.14).translate(sx, 0, sz),
-      [1.26, 1.34, 0.76],
-      at,
-    );
-  }
-
-  const pos: number[] = [], norm: number[] = [], uv: number[] = [], col: number[] = [];
-  const leafCount = far ? 5 : Math.floor(rand(5, 8)); // 5 to 7 big leaves
-  const segs = far ? 2 : 3;
-  for (let f = 0; f < leafCount; f++) {
-    const yaw = f * 2.39996 + rand(-0.32, 0.32);
-    const dx = Math.cos(yaw), dz = Math.sin(yaw);
-    const young = f === 0;
-    const dead = f === leafCount - 1 && rand() < 0.85;
-    const reach = (young ? rand(0.65, 0.95) : dead ? rand(1.1, 1.45) : rand(1.45, 2.05)) * scale;
-    const lift = (young ? rand(1.75, 2.15) : dead ? rand(0.15, 0.4) : rand(1.45, 2.05)) * scale;
-    const droop = (young ? 0.35 : dead ? 1.55 : rand(1.15, 1.65)) * scale;
-    const maxHalfW = (young ? 0.16 : rand(0.24, 0.32)) * scale;
-    const baseY = dead ? stemH * 0.76 : stemH * rand(0.9, 1.0);
-    const spine = (t: number): Point3 => [
-      dx * (0.08 + reach * t),
-      baseY + lift * t - droop * t * t,
-      dz * (0.08 + reach * t),
-    ];
-    const leafRgb: Point3 = young
-      ? [1.44, 1.50, 0.56] // bright young yellow-green unfurling leaf
-      : dead
-        ? [1.48, 0.88, 0.44] // brown dead tattered leaf low down
-        : f % 2 === 0
-          ? [rand(0.68, 0.86), rand(1.06, 1.24), rand(0.48, 0.58)] // rich tropical banana green
-          : [rand(0.84, 1.04), rand(1.08, 1.22), rand(0.52, 0.62)]; // sunlit warm olive-green
-
-    for (let s = 0; s < segs; s++) {
-      // Leave small splits between ribbons on mature/dead leaves so they read as wind-torn Kerala banana leaves.
-      const gap = young ? 0.005 : 0.042;
-      const t0 = 0.08 + (s / segs) * 0.9 + (s > 0 ? gap : 0);
-      const t1 = Math.min(0.99, 0.08 + ((s + 1) / segs) * 0.9);
-      const p0 = spine(t0), p1 = spine(t1);
-      const w0 = maxHalfW * Math.sin(Math.PI * (0.14 + 0.82 * t0));
-      const w1 = maxHalfW * Math.sin(Math.PI * (0.14 + 0.82 * t1));
-      for (const side of [-1, 1]) {
-        const tearDrop = young ? 0.16 : rand(0.26, 0.52);
-        const o0: Point3 = [p0[0] - dz * side * w0, p0[1] - w0 * tearDrop, p0[2] + dx * side * w0];
-        const o1: Point3 = [p1[0] - dz * side * w1, p1[1] - w1 * (tearDrop + 0.12), p1[2] + dx * side * w1];
-        const shade = side > 0 ? 1.0 : 0.9;
-        const rgb: Point3 = [leafRgb[0] * shade, leafRgb[1] * shade, leafRgb[2] * shade];
-        pushDoubleQuad(pos, norm, uv, col, p0, o0, o1, p1, rgb);
-      }
-    }
-  }
-  batch.add("grass", makeGeometry(pos, norm, uv, col), 1, at);
+  const own = random(1 + Math.floor(rand() * 1e6));
+  batch.add(bananaLeaf, bananaClump(own, scale, leafLevel(x, z, far)), 1, matrix([x, y, z], rand(0, 6.28)));
   batch.add("contact", contact(1.8 * scale, 1.8 * scale, [x, y, z]));
 }
 
-/** Young coconut palm (4 to 6 m total height): short curved ringed trunk and vigorous arching fronds. */
+/** Young coconut palm (4 to 6 m total height): short curved ringed trunk and arching fronds, see palm.ts. */
 function addYoungPalm(
   batch: Batch, colliders: Collider[], rand: Rand, x: number, y: number, z: number, height: number, far: boolean,
 ): void {
   const trunkH = height * rand(0.56, 0.66); // 2.3 to 3.8 m trunk -> 4 to 6 m crown top
-  const lean = rand(0.25, 0.58);
-  const turn = rand(0, 6.28);
-  const at = matrix([x, y, z], turn);
+  const lean = rand(0.25, 0.58), at = matrix([x, y, z], rand(0, 6.28)), own = random(1 + Math.floor(rand() * 1e6));
   const stem: Point3[] = [
     [0, -0.05, 0],
     [lean * 0.14, trunkH * 0.34, 0],
@@ -590,46 +529,7 @@ function addYoungPalm(
     [lean, trunkH, 0],
   ];
   batch.add("bark", tube(stem, 0.145, far ? 4 : 6, far ? 4 : 5, 0.68), rand(0.85, 1.1), at);
-
-  const pos: number[] = [], norm: number[] = [], uv: number[] = [], col: number[] = [];
-  const fronds = far ? 7 : 9;
-  const pairs = far ? 4 : 6;
-  for (let f = 0; f < fronds; f++) {
-    const a = f * 2.39996 + rand(-0.22, 0.22);
-    const dx = Math.cos(a), dz = Math.sin(a);
-    const reach = (height * 0.34) * rand(0.86, 1.14);
-    const lift = 1.45 - (f / fronds) * 1.85 + rand(-0.15, 0.15);
-    const spine = (t: number): Point3 => [
-      lean + dx * reach * t * (1 - 0.14 * t),
-      trunkH + 0.05 + lift * 1.65 * t - 1.85 * t * t,
-      dz * reach * t * (1 - 0.14 * t),
-    ];
-    const dead = f >= fronds - 2;
-    const young = f < 2;
-    const baseRgb: Point3 = dead
-      ? [1.55, 0.96, 0.48] // dry brown lower fronds
-      : young
-        ? [1.34, 1.42, 0.54] // bright young yellow-green spear fronds
-        : [rand(0.70, 0.94), rand(0.96, 1.14), rand(0.50, 0.62)]; // olive/palm green
-
-    for (let i = 0; i < pairs; i++) {
-      const t = 0.14 + (i / pairs) * 0.80;
-      const p0 = spine(t);
-      const p1 = spine(Math.min(1.02, t + 0.12));
-      const tip = spine(Math.min(1.08, t + 0.22));
-      const blade = (0.72 + height * 0.06) * Math.sin(Math.PI * (0.18 + t * 0.78));
-      for (const side of [-1, 1]) {
-        const end: Point3 = [
-          tip[0] - dz * side * blade * 0.68,
-          tip[1] - blade * rand(0.52, 0.88),
-          tip[2] + dx * side * blade * 0.68,
-        ];
-        const k = rand(0.86, 1.12);
-        pushDoubleTri(pos, norm, uv, col, p0, p1, end, [baseRgb[0] * k, baseRgb[1] * k, baseRgb[2] * k]);
-      }
-    }
-  }
-  batch.add("grass", makeGeometry(pos, norm, uv, col), 1, at);
+  batch.add(bananaLeaf, palmCrown(own, height * 0.42, leafLevel(x, z, far)).translate(lean, trunkH, 0), 1, at);
   batch.add("contact", contact(1.1, 1.1, [x, y, z]));
   colliders.push({ center: [x, y + 1.6, z], half: [0.22, 1.6, 0.22] });
 }

@@ -1,6 +1,6 @@
 import { PlaneGeometry, Vector3 } from "three/webgpu";
 import type { Collider, Context } from "../../core/types.ts";
-import { Batch, bevelBox, box, contact, cylinder, matrix, paint, quad, tube, type Point3 } from "../../world/street/kit.ts";
+import { Batch, bevelBox, box, contact, cylinder, matrix, paint, quad, random, tube, type Point3 } from "../../world/street/kit.ts";
 
 const white: Point3 = [0.76, 0.73, 0.66];
 const offWhite: Point3 = [0.66, 0.64, 0.59];
@@ -316,11 +316,14 @@ export function buildPumps(ctx: Context, batch: Batch, material: Parameters<Batc
         solid(0.11, 0.006, 1.05, [u, 0.005, v], Math.abs(u) < 1 ? yellowLine : linePaint);
       }
     }
-    for (const [ox, oz, rw, rd] of [
-      [-6.2, -1.2, 1.4, 1.9], [-6.0, 1.3, 1.3, 1.7], [-1.7, -1.3, 1.5, 2.0], [-1.6, 1.2, 1.3, 1.6],
-      [1.7, -1.1, 1.4, 1.8], [1.6, 1.3, 1.5, 1.9], [6.1, -1.2, 1.3, 1.7], [6.0, 1.2, 1.4, 1.8],
-    ] as const) {
-      shade(rw, rd, [ox, 0.004, oz]);
+    // Where engines stand, oil drips: a few wider spots, many small ones, drawn out along the way the cars roll. No two bays alike.
+    const drip = random(indian ? 71 : 72);
+    for (const [ox, oz] of [[-6.2, -1.2], [-6, 1.3], [-1.7, -1.3], [-1.6, 1.2], [1.7, -1.1], [1.6, 1.3], [6.1, -1.2], [6, 1.2]]) {
+      const used = drip(0.35, 1);
+      for (let i = 0; i < 4 + used * 9; i++) {
+        const size = i < 2 ? drip(0.22, 0.42) * used : drip(0.05, 0.17), spread = 0.16 + i * 0.045;
+        shade(size, size * drip(0.9, 2.3), [ox + drip(-1, 1) * spread, 0.004 + i * 0.0002, oz + drip(-1, 1) * spread * 1.9]);
+      }
     }
 
     if (indian) {

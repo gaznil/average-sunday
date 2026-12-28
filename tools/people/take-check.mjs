@@ -79,6 +79,10 @@ await run(async page=>{
       const v=window.__SUNDAY__.game.traffic.vehicles[id]
       return [v.x,v.z]
     },target)
+    await page.evaluate(([id,[x,z]])=>{
+      const s=window.__SUNDAY__,v=s.game.traffic.vehicles[id],t0=performance.now(),path=window.takePath=[]
+      const timer=setInterval(()=>{path.push([Math.round(performance.now()-t0),+Math.hypot(v.x-x,v.z-z).toFixed(1),+v.v.toFixed(1),+v.yaw.toFixed(2)]);if(path.length>=12)clearInterval(timer)},450)
+    },[target,start])
     await key.down('w')
     try{
       await page.waitForFunction(([id,[x,z]])=>{
@@ -88,7 +92,7 @@ await run(async page=>{
     }catch{
       const blocked=await page.evaluate(id=>{
         const s=window.__SUNDAY__,v=s.game.traffic.vehicles[id]
-        return {x:v.x,z:v.z,speed:v.v,held:s.game.ride.held,frameMs:s.frameMs}
+        return {x:v.x,z:v.z,speed:v.v,held:s.game.ride.held,frameMs:s.frameMs,msMetresSpeedYaw:window.takePath.map(p=>p.join(" "))}
       },target)
       assert.fail(`${label}: did not drive 15 m (${JSON.stringify(blocked)})`)
     }finally{await key.up('w')}

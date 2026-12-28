@@ -217,7 +217,10 @@ async function checkKeyboardAndEarlyExit(page){
   assert.equal(servedSnap.h.order.glassLevel,1,'Glass should start full')
   assert.ok(servedSnap.h.order.servedDraws>0&&servedSnap.h.order.servedDraws<=5,'Served draws must be 1..5: '+servedSnap.h.order.servedDraws)
   assert.ok(servedSnap.peakCalls<=25,'Served state exceeded 25 hotel draw calls: '+servedSnap.peakCalls)
-  assert.ok(servedSnap.subVisible&&servedSnap.h.order.line?.ml&&servedSnap.h.order.line?.en,'Expected Malayalam + English subtitle')
+  assert.ok(servedSnap.h.order.line?.ml&&servedSnap.h.order.line?.en,'Nobody says anything at the table')
+
+  // The owner wants no captions unless somebody turns them on in Settings.
+  assert.ok(!servedSnap.subVisible,'Caption shown although subtitles are off')
 
   // Take 3-4 sips/bites by E; glass level strictly decreases and >= 2 distinct lines show.
   const levels=[servedSnap.h.order.glassLevel]

@@ -34,3 +34,11 @@ still when going a little far elements show a plain 3d the realism should be con
 
 i plugged charger, do everything thats remaining. don drift read the last few  sentences from owner words i gave when starting this chat
 ```
+
+## Third message, 28 December 2026, about 15:50, while playing
+
+Pictures: [1, close, the bus is good](feedback/2026-12-28-c1-near-good.jpg), [2, a few steps back, the same bus is plain](feedback/2026-12-28-c2-few-steps-back-bus-plain.jpg), [3, what looks fake, circled in red](feedback/2026-12-28-c3-circled.jpg): the trees behind the shops, the riders and the autorickshaw, the white and the grey car, the kerb corner at the zebra crossing, the tree and hut at the right.
+
+```text
+look the diff when a slight back is still reduce quality. and also our are max 60 fpas or closer but fps only doesnt make quality each and every corners, textures of building, tiny details will be looked so quality is the goal too. look at the kerala ref . beatim them is still a goal too dont forget owners words i said when starting tg=his chat look once more if needed, and claude is closer to hit limit, so dont forget to save everything too.
+```

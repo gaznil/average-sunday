@@ -66,3 +66,7 @@ funding from NSF EIA-0196217.
 ## Studied only, not in the game
 Wikimedia Commons photos in [refs/COMMONS.md](refs/COMMONS.md) by Anoopan, Sreejithk2000, Ks.mini (CC BY-SA 3.0), Aswanthep,
 Prof tpms, Vinayaraj (CC BY-SA 4.0) and Kidu (public domain).
+
+## Voices
+
+The Malayalam speech in `public/assets/voice` is computer made, with [indic-tiny-tts-malayalam](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-malayalam) by Sulabh Katiyar (CC BY 4.0), trained on the [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) recordings by AI4Bharat (CC BY 4.0). Changes: loudness evened out, pitch and speed changed for each character.

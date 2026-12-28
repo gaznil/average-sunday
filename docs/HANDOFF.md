@@ -1,12 +1,18 @@
 # Handoff: start here
 
-## Now (28 December 2026, 14:30): start with these
-1. Read [the owner's exact words](OWNER-NOTES.md), then [brief 21](briefs/21-owner-feedback.md). **Part A is built and joined** on `realism-1` (pull request 2, not merged, not live). What was decided on the way stands in the brief under "Calls to review".
-2. **Left in part A:** repeat the checks that failed only because the laptop ran on battery or because the test was out of date (all fixed, not yet repeated): `online/check`, `bar-check`, `moving-check 40 7`, `touch-check`, `map-view-check`, `hotel-check`, `menu-check`, `eyes-check`. Then `lag.mjs` with the charger in, `shake-check.mjs` against the old code (`.worktrees/phone` stands on f28d7e5 for that, put it back on `n-phone` afterwards: `git checkout -f n-phone`), `same-view.mjs` for the picture beside the owner's own, and a judge who did not build it.
-3. Passed after the join: types, all 6 offline checks, `take-check`, `social-browser`, `traffic/vehicles`.
-4. Speed before the join, charger in: 44.6 to 51.3 pictures a second on High while riding, slow ones from 52 to 9 of about 1,000. Not yet measured after the join.
-5. Then the rest of brief 21 in its order. For the voices a usable open model is found (brief 21, B).
-6. Do not run tests while the owner plays (`play.cmd`, port 5195): they share the graphics chip, and the online check uses the same port and rebuilds `dist`. On battery everything is about three times slower and speed numbers are worthless.
+## Now (28 December 2026, 15:55): start with these
+1. Read [the owner's exact words](OWNER-NOTES.md), all three messages, then [brief 21](briefs/21-owner-feedback.md). Everything is on `realism-1` (pull request 2, not merged, **not live: that needs the owner's yes**). Quality counts as much as speed: the goal is to beat [the rival's game](RIVAL-GAME.md) in every corner and texture.
+2. **Joined and working:** part A; speech (`src/people/characters.ts` 27 people with their own lines, `dialogue.ts` shared lines, `spoken.ts`, `src/audio/talk.ts`; 450 recordings in `public/assets/voice`, which is not on GitHub: made with `tools/voices/list.mjs` and `speak.py`, model `sulabhkatiyar/indic-tiny-tts-malayalam`, CC BY 4.0, voices from AI4Bharat Rasa); people who fight back, chase, flee, call others, real falls (`feet.ts` `bodyMotion`, `social.ts`, `player.hit`), look at them with `tools/people/motion-strip.mjs`; woven checks on lungis; birds, carol songs and the new start sound (branch `n-birds`, joined, **pictures not looked at, sound not listened to**).
+3. **Left, most important first:**
+   - The same quality near and far: vehicles changed to a plain version at 15 to 19 m (`RANGE` in `src/world/traffic/index.ts`), then houses, trees, people. Prompt with the full task: `.worktrees/lanes/p26.txt`.
+   - Everything circled in picture c3: trees, cars, kerb corner, hut.
+   - The auto stand corner: big rain tree, Milma booth with smokers and benches. Prompt `p24.txt`; Codex only began it (branch `n-corner`: does not compile, `foliage.ts`, the `standTree` and `src/features/milma/` are missing).
+   - The dropping: `src/features/birds/dropping.ts` sends `poop`; the social feature listens to `street-reaction` (`reactAt` in `social.ts`). Connect them. Old still crows in `street/details.ts` must go.
+   - Getting in and out of vehicles as a movement, hands on the wheel (`p25.txt`, point 4).
+   - Checks not repeated since the joins: `captures/checks/run2.sh` runs them in turn; then `lag.mjs` with the charger in, `shake-check.mjs` old against new (`.worktrees/phone` stands on f28d7e5, afterwards `git checkout -f n-phone` there).
+   - A judge who did not build it.
+4. Codex's allowance is back at 18:01. The disk was down to 0.25 GB this afternoon: look at the free space before starting builders or tests.
+5. Do not run tests while the owner plays (`play.cmd`, port 5195). `dist` is the 14:12 build: `npx vite build` when he has closed the game, so that he sees the new things.
 
 **Decided 27 December 2026:** the first place is the real **Caltex junction (Caltex Circle / Gandhi Circle), Kannur**,
 as close to the exact real place as we can get. Target: playable by the morning of 28 December, 29 December at the latest.

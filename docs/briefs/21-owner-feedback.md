@@ -63,6 +63,7 @@ Not live yet: it runs only on the owner's laptop. When live, people open one lin
 | Birds in it | White birds and pigeons; under it now and then a dropping lands on the player's head, with a real reaction and lines from those who see it |
 | Scooter on the island, crossed out in red | The free scooter at (11.5,-22.6) does not belong there: moved to the roadside |
 | Plain 3D a little farther away | Part D, for everything: vehicles, people, trees, houses |
+| (third message) A few steps back everything gets plain; circled: trees, riders, autorickshaw, cars, kerb corner, hut | Part D first, then those objects one by one, compared with real photos |
 | Speech | Part B: every character his own lines and voice, real Kannur slang |
 
 ## Order

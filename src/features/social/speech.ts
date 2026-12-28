@@ -18,11 +18,12 @@ export function panel(camera:Camera,act:(key:string)=>void){
   @media(prefers-reduced-motion:reduce){#social button{transition:none}}`
   const root=document.createElement('section')
   root.id='social'
-  root.innerHTML='<span class="bubble" hidden></span><div><span role="status" hidden></span><footer></footer></div>'
+  root.innerHTML='<span class="bubble" hidden></span><div><span role="status" hidden></span><span role="status" hidden></span><footer></footer></div>'
   document.head.append(style);document.body.append(root)
   const bubble=root.querySelector('span')!,sub=root.querySelectorAll('span')[1],bar=root.querySelector('footer')!
+  const hint=root.querySelectorAll('span')[2]
   const point=new Vector3()
-  const choices={F:'Talk',G:'Push',H:'Horn',E:'Take',R:'Give back','1':'Tea?','2':'See you!'}
+  const choices={F:'Talk',G:'Push',H:'Horn',E:'Take',R:'Get out','1':'Tea?','2':'See you!'}
   for(const [key,title] of Object.entries(choices)){
     const button=document.createElement('button')
     button.innerHTML='<b>'+(key==='R'?'E':key)+'</b>'+title
@@ -38,7 +39,8 @@ export function panel(camera:Camera,act:(key:string)=>void){
     shown=list
     for(const button of bar.querySelectorAll('button')) button.hidden=!list.includes(button.dataset.key!)
   }
-  function show(who:Walker|null,text:string){
+  function show(who:Walker|null,text:string,message:string){
+    if(hint.textContent!==message){hint.textContent=message;hint.hidden=!message}
     if(sub.textContent!==text){
       sub.textContent=bubble.textContent=text
       sub.hidden=!text

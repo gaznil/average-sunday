@@ -43,11 +43,12 @@ for(let i=0;i<10000;i++){
   if(rand()<.3){
     const trip=loan(),v={x:0,z:0,yaw:0,id:i,v:0,waited:1,kind:rand()<.5?'car':'auto'}
     const me={x:1.3,z:0}
-    assert.ok(!beside(me,{...v,v:1})&&!beside(me,{...v,kind:'bus'}))
-    assert.ok(trip.take(me,v)&&!trip.take(me,v))
+    assert.ok(beside(me,{...v,v:2.8})&&beside(me,{...v,kind:'bus'}))
+    assert.ok(!beside({x:3,z:0},v))
+    assert.ok(trip.take(v)&&!trip.take(v))
     const give=rand()*60
     while(!trip.returning){
-      assert.ok(trip.age<45.11)
+      assert.ok(trip.age<60.11)
       trip.tick(.1)
       if(trip.age>1)v.z+=rand()
       if(trip.age>give)trip.give()

@@ -3,6 +3,7 @@ import { at, RING, routes } from "./routes.ts";
 import type { Route } from "./routes.ts";
 import { createZebra, stripes } from "./zebra.ts";
 import { createSignals, type Approach } from "./signals.ts";
+import type { Shape } from "../../core/ride.ts";
 
 export type Kind = "auto" | "car" | "scooter" | "bus" | "carrier";
 export const SIZE: Record<Kind, { length: number; half: number; pace: number }> = {
@@ -28,7 +29,36 @@ export interface Vehicle {
   /** Who holds it up right now. */
   behind: number;
   spots: { x: number; z: number }[];
+  model?: VehicleModel;
+  y?: number;
+  parked?: boolean;
+  occupied?: boolean;
+  borrowed?: boolean;
+  yielding?: boolean;
+  left?: number;
+  queued?: boolean;
+  wheels?: { steer: number; spin: number; rearSpin: number; pitch: number; lean: number };
 }
+
+export interface VehicleModel {
+  drive: Shape;
+  height: number;
+  door: number;
+  eye: [number, number, number];
+}
+
+export function footprint(a: Vehicle): void {
+  const size = a.model?.drive.half, {length,half} = SIZE[a.kind];
+  const span = size ? 2 * (size.z - size.x) : length - 2 * half;
+  const count = a.spots.length;
+  for (let i = 0; i < count; i++) {
+    const d = count > 1 ? (i / (count - 1) - 0.5) * span : 0;
+    a.spots[i].x = a.x + Math.sin(a.yaw) * d;
+    a.spots[i].z = a.z + Math.cos(a.yaw) * d;
+  }
+}
+
+const offRoute = (v: Vehicle) => v.parked || v.borrowed || v.left !== undefined;
 /** Somebody to stop for. A rider also has a width of his own and a speed, and goes round the circle like the rest. */
 export interface Walker { x: number; z: number; r?: number; v?: number; vx?: number; vz?: number }
 
@@ -47,13 +77,7 @@ function settle(a: Vehicle): void {
   const side = a.mood * (a.kind === "scooter" ? 0.9 : 0.2);
   a.x = (p.x + q.x) / 2 + Math.cos(a.yaw) * side;
   a.z = (p.z + q.z) / 2 - Math.sin(a.yaw) * side;
-  // The body as a row of circles.
-  const { length, half } = SIZE[a.kind], count = a.spots.length;
-  for (let i = 0; i < count; i++) {
-    const d = count > 1 ? (i / (count - 1) - 0.5) * (length - 2 * half) : 0;
-    a.spots[i].x = a.x + Math.sin(a.yaw) * d;
-    a.spots[i].z = a.z + Math.cos(a.yaw) * d;
-  }
+  footprint(a);
 }
 
 export function createDrive(kinds: Kind[], rand: () => number, zebra = createZebra()) {
@@ -108,12 +132,13 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     const { length, half } = SIZE[a.kind], nose = a.s + length / 2 - half;
     a.behind = -1;
     const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
-    let clear = look;
+    const clear = look;
     const side = a.mood * (a.kind === "scooter" ? 0.9 : 0.2);
     nearby = 0;
     for (const b of all) {
-      if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > look + 14 || !minds(a, b)) continue;
-      for (const spot of b.spots) if ((spot.x - a.x) * fx + (spot.z - a.z) * fz > 0) obstacle(spot.x, spot.z, SIZE[b.kind].half + 0.25, b.id);
+      if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > look + 14 || !offRoute(b) && !minds(a, b)) continue;
+      for (const spot of b.spots) if ((spot.x - a.x) * fx + (spot.z - a.z) * fz > 0)
+        obstacle(spot.x, spot.z, (b.model?.drive.half.x ?? SIZE[b.kind].half) + 0.25, b.id);
     }
     for (const w of walkers) if (Math.hypot(w.x - a.x, w.z - a.z) < look + 14) {
       obstacle(w.x, w.z, w.r ?? 1.2, -1);
@@ -149,7 +174,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     }
     return all.some((b) => {
       const r = Math.hypot(b.x, b.z);
-      if (b === a || r > RING + 3.4) return false;
+      if (b === a || offRoute(b) && Math.abs(b.v) < 1.5 || r > RING + 3.4) return false;
       const gap = (((join - Math.atan2(b.z, b.x)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       return gap * RING < 4.5 + (SIZE[a.kind].length + SIZE[b.kind].length) / 2 + b.v * 2 || gap > 2 * Math.PI - (SIZE[b.kind].length / 2 + 3) / RING;
     });
@@ -162,7 +187,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
   function exitRoom(a: Vehicle): boolean {
     let gap = a.route.length - a.route.exitClear, reserved = 0, occupied = 0;
     for (const b of all) {
-      if (a === b) continue;
+      if (a === b || offRoute(b)) continue;
       const length = SIZE[b.kind].length;
       if (b.s + length / 2 <= b.route.stop) continue;
       if (b.s - length / 2 < b.route.leaves) occupied += length + 4.6;
@@ -177,6 +202,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     demand.south = demand.west = demand.northwest = demand.north = 0;
     let empty = true;
     for (const a of all) {
+      if (offRoute(a)) continue;
       const half = SIZE[a.kind].length / 2, toStop = a.route.stop - a.s - half;
       if (toStop >= 0 && toStop < 30) demand[a.route.from] = Math.max(demand[a.route.from], a.waited + 1);
       // The current pedestrian group uses the south crossing. Other traffic may
@@ -188,7 +214,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
     zebra.clear = empty && signals.pedestrian === "green";
 
     for (const a of all) {
-      if ('borrowed' in a) continue; // The player is driving it.
+      if (offRoute(a)) continue;
       const size = SIZE[a.kind], nose = a.s + size.length / 2;
       const look = 5 + a.v * 0.7 + (a.v * a.v) / 4.4;
       let room = clearAhead(a, look, walkers) - 1.4;
@@ -198,7 +224,7 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
       const held = toStop >= 0 && toStop < look && (signals.aspect(a.route.from) !== "green" || !exitRoom(a));
       if (held) room = Math.min(room, toStop - 0.25);
       const limit = a.route.speed[Math.min(a.route.length, Math.max(0, Math.round(a.s)))] * size.pace * (1 + a.mood * 0.08);
-      const wanted = room >= look - 1.5 ? limit : Math.min(limit, Math.sqrt(4.4 * Math.max(0, room)));
+      const wanted = a.yielding ? 0 : room >= look - 1.5 ? limit : Math.min(limit, Math.sqrt(4.4 * Math.max(0, room)));
       const before = a.v;
       a.v = Math.max(wanted < before ? Math.max(wanted, before - 7 * dt) : Math.min(wanted, before + 1.7 * dt), 0);
       const travel = held ? Math.min(a.v * dt, Math.max(0, toStop - 0.05)) : a.v * dt;
@@ -214,6 +240,11 @@ export function createDrive(kinds: Kind[], rand: () => number, zebra = createZeb
         if (!free(a)) { a.route = old; a.s = s - travel; a.v = 0; }
       }
       settle(a);
+    }
+    for (const a of all) {
+      if (a.left === undefined) continue;
+      a.left += dt;
+      a.queued ||= all.some(b => !offRoute(b) && b.behind === a.id && b.v < .7);
     }
   }
   return { all, step, signals };

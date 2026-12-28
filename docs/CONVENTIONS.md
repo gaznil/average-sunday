@@ -75,6 +75,9 @@ could not be ridden away. One left on the road, or in a corner with no way out, 
 - Flat ground, grass and rain sit on layer 1, which the puddle mirror skips. Sun shadows are redrawn once per frame.
 - Shared surfaces are pinned to the world. On anything that moves they would slide, so vehicles bake colour and roughness into one mesh (`src/world/traffic/index.ts`).
 - Leaves need a cut-out mask (`maskNode`), not `alphaTest`, or the crown casts no shadow.
+- **Things that stand still are marked `static` by themselves** (`src/look/shadow.ts`) after 90 pictures without a change, and three then skips most of their work. Moving, hiding or recolouring them wakes them up. What does not: a `uniform()` whose value changes in the material of a still thing. Give it `.setGroup(renderGroup)`, or it freezes.
+- **Shadows of still things are kept** in a copy that follows the player; only movers are drawn each time. `?kept=0` switches it off to compare, `game.shadows.read()` tells what is kept.
+- **Buttons go through `toBar(place, element)`** (`src/core/bar.ts`): one row along the top. Never place a button in a corner yourself.
 
 ## Testing
 - `node tools/check-all.mjs` runs everything in the right order. `node tools/online/look.mjs [0-3]`: pictures of another player in each of the four outfits.
@@ -92,6 +95,11 @@ could not be ridden away. One left on the road, or in a corner with no way out, 
   scooter from a random start, rides a full lap, parks and gets off. `stuck` throws random keys at the scooter from 40 random places; it must always get
   out and the rider must always get off. A failure prints its seed and track: replay that part with the same seed.
 - `node tools/measure.mjs --seconds 60 --ride --with "off=menu&quality=high"`: the verdict while riding. Without `--ride` it walks; without `off=menu` the start screen stays open and the number is false.
+- `node tools/moving-check.mjs [seconds] [seed]`: random keys on foot and scooter; fails when a pressed key moves nothing for 2 s and the screen does not say why. `game.ride.held` holds the reason.
+- `node tools/eyes-check.mjs`: first person, every body with every top: nothing of himself in the way. `node tools/bar-check.mjs`: nothing on the screen lies on something else. `node tools/shadow-check.mjs`: kept shadows look like fresh ones.
+- `node tools/people/take-check.mjs`: takes, drives, leaves and retakes every kind of vehicle (`TAKE_PICTURES=1` saves pictures). `node tools/shake-check.mjs`: how much the view trembles while riding.
+- `node tools/lag.mjs [seconds] ["quality=high"]`: uneven frames as a player gets them, with the automatic picture size. `UNCAP=1` shows the time really needed. `node tools/gpu.mjs ["x,z,heading"]`: what each pass costs the graphics chip.
+- Vehicles have fixed numbers 0 to 36 (moving first, then parked). The online room checks them in `server/street.ts`: change the fleet, change it there.
 - `node tools/hotel-check.mjs [room|compare|keyboard|touch|all]`: the tea shop. `node tools/hotel-look.mjs`: pictures of a whole order. `node tools/traffic/vehicles.mjs`: bus, autorickshaw and cars. `node src/world/buildings/check-places.mjs`: landmarks and fronts.
 - The tests run at 100% Windows scaling. The owner's laptop uses 150%, so sharpness problems do not show here: `main.ts` draws in real screen pixels, at most 1920 x 1080.
 

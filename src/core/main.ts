@@ -149,6 +149,8 @@ async function start(){
     for(const part of parts) part.update?.(dt,time)
     follow(traffic.solids)
     let focus:T.Vector3
+    // In somebody's car or bus. The feature that took it moves the player and writes his state.
+    const driving=riding.phase==='foot'&&!player.body.isEnabled()
     if(params.cam){
       const [eye,target,lens=50]=spots[params.cam]
       if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix()}
@@ -156,24 +158,23 @@ async function start(){
       camera.position.set(...eye);camera.lookAt(focus)
       person.root.visible=false
     }else{
-      focus=riding.update(dt)??(remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
+      focus=riding.update(dt)??(driving?player.p:remaining>0?player.update(Math.min(dt,remaining),angle):player.update(dt))
       remaining-=dt
       person.root.visible=riding.through>.5||player.through>.5||view.reach>.55
     }
     state.heading=T.MathUtils.radToDeg(input.look.heading)
-    state.position=player.p.toArray()
+    if(!driving) state.position=player.p.toArray()
     const s=riding.mine,offer=riding.offer
     me.vx=dt?(player.p.x-me.x)/dt:0;me.vz=dt?(player.p.z-me.z)/dt:0
     me.x=player.p.x;me.z=player.p.z
-    state.phase=riding.phase
-    state.speed=s?s.v:player.speed
+    if(!driving){state.phase=riding.phase;state.speed=s?s.v:player.speed}
     state.scooter=s&&{x:s.x,z:s.z,yaw:s.yaw,v:s.v}
     state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
-    patch.visible=riding.phase==='foot'
+    patch.visible=riding.phase==='foot'&&!driving
     prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note)
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
-    audio.update(dt,{position:player.p,moved:params.cam||riding.phase!=='foot'?0:player.moved,ground:player.ground})
+    audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground})
     // What the wheels of the others throw up, near enough to be seen.
     for(const v of traffic.vehicles) if(v.v>3&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<26){
       const wide=v.kind==='bus'?1.05:v.kind==='scooter'?0:.6,rear=v.kind==='bus'?-3:v.kind==='scooter'?-.6:-1.2
@@ -182,7 +183,7 @@ async function start(){
     spray.update(dt)
     const m=look.motion,quick=s?Math.min(1,Math.abs(s.v)/12):0
     riding.calm=meter.calm
-    meter.update(riding.phase==='riding',riding.through<.5,s?.v??0)
+    meter.update(driving||riding.phase==='riding',driving||riding.through<.5,driving?state.speed:s?.v??0)
     m.bike=riding.matrix??person.root.matrixWorld
     m.blur=meter.calm||params.cam?0:s?1:.45
     m.visor=riding.through>.5&&!meter.calm?(params.rain?.75:.3*quick):0

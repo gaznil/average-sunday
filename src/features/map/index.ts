@@ -31,7 +31,7 @@ const STYLE = `
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 14px rgba(0,0,0,.32)}
 #map-me-mini{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;
   filter:drop-shadow(0 2px 5px rgba(0,0,0,.78))}
-#map-north{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#14110ef5;border:1.5px solid #ffb02e;
+#map-north{position:absolute;left:50%;top:0;width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;background:#14110ef5;border:1.5px solid #ffb02e;
   color:#ffb02e;font:800 10.5px/1 system-ui;display:grid;place-items:center;pointer-events:none;z-index:6;
   box-shadow:0 2px 8px rgba(0,0,0,.65)}
 #map-expand{position:absolute;top:-14px;right:-14px;z-index:7;width:30px;height:30px;border:1.5px solid rgba(255,176,46,.72);
@@ -109,7 +109,7 @@ const STYLE = `
 /* On phones the bottom left corner belongs to the thumb stick. */
 /* A finger opens the map by touching it. */
 body.sunday-touch #map-expand{display:none}
-body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:14px;--mini-size:104px}
+body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:21px;--mini-size:104px}
 body.sunday-touch #map-banner{max-width:170px}
 @media (prefers-reduced-motion:reduce){
   #map-banner,#map-banner.fade,#map-big,#map-expand{animation:none;transition:none}
@@ -416,9 +416,10 @@ function createMapFeature(game: Game): Live {
     mePoint.style.transform = `translate(${(cx - 1).toFixed(2)}px,${(cy - 1).toFixed(2)}px)`
 
     // North mark rides directly on the circular ring.
-    const ringR = (mini.clientWidth > 0 ? mini.clientWidth : 230) * 0.5
     const ux = -sin, uy = -cos
-    northEl.style.transform = `translate(-50%,-50%) translate(${(ux * ringR).toFixed(1)}px,${(uy * ringR).toFixed(1)}px)`
+    // In shares of the map, so that it stays on the ring when the screen turns or changes size.
+    northEl.style.left = `${(50 + ux * 50).toFixed(1)}%`
+    northEl.style.top = `${(50 + uy * 50).toFixed(1)}%`
   }
 
   function applyBigTransform(force = false): void {

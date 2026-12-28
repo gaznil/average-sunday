@@ -12,14 +12,14 @@ const SPOTS=[[0,-17.4],[13,-18],[-9,27],[57,-33],[0,24],[-25,-20],[25,17],[-60,-
 console.log('seed',seed)
 
 await run(async page=>{
-  const key=page.keyboard,held=new Set(),count={foot:0,riding:0,walls:0,said:0,talks:0,rides:0},wrong=[]
+  const key=page.keyboard,held=new Set(),count={foot:0,riding:0,driving:0,walls:0,said:0,talks:0,rides:0},wrong=[]
   const hold=async wanted=>{
     for(const k of [...held]) if(!wanted.includes(k)){await key.up(k);held.delete(k)}
     for(const k of wanted) if(!held.has(k)){await key.down(k);held.add(k)}
   }
   const see=()=>page.evaluate(()=>{
     const s=window.__SUNDAY__,g=s.game,mine=g.ride.mine
-    return {phase:s.phase,p:mine?[mine.x,mine.z]:[s.position[0],s.position[2]],v:s.speed,holds:[...g.input.holds],
+    return {phase:s.features.social?.vehicle!=null?'driving':s.phase,p:mine?[mine.x,mine.z]:[s.position[0],s.position[2]],v:s.speed,holds:[...g.input.holds],
       note:document.querySelector('#keys')?.hidden?'':document.querySelector('#keys')?.textContent??'',held:g.ride.held??'',
       focus:document.activeElement?.id||document.activeElement?.tagName,offer:!!s.offer?.ready,
       near:g.traffic.vehicles.filter(v=>Math.hypot(v.x-s.position[0],v.z-s.position[2])<5).map(v=>`${v.kind} v${v.v.toFixed(1)}`)}})
@@ -41,7 +41,7 @@ await run(async page=>{
 
   const end=Date.now()+length*1000
   while(Date.now()<end&&wrong.length<6){
-    const did=[],settled=async()=>{const from=Date.now();let s=await see();while(s.phase!=='foot'&&s.phase!=='riding'&&Date.now()-from<4000){await page.waitForTimeout(80);s=await see()}return s}
+    const did=[],settled=async()=>{const from=Date.now();let s=await see();while(!['foot','riding','driving'].includes(s.phase)&&Date.now()-from<4000){await page.waitForTimeout(80);s=await see()}return s}
     // Taking or sitting down is a movement of its own: at most 4 s.
     let s=await settled()
     if(s.phase==='foot'){
@@ -81,21 +81,22 @@ await run(async page=>{
       if(!moved){const l=tries.at(-1).last;wrong.push({where:'foot',did,at:l.p.map(n=>+n.toFixed(1)),holds:l.holds,focus:l.focus,note:l.note,near:l.near})}
       await hold([])
       if(tries.at(-1).last.holds.length) await key.press('Escape')
-    }else if(s.phase==='riding'){
-      count.riding++
+    }else if(s.phase==='riding'||s.phase==='driving'){
+      const kind=s.phase
+      count[kind]++
       const steer=pick([[],[],['a'],['d']])
       const ahead=await go(['w',...steer],2000)
-      if(ahead.reach<.4&&ahead.last.phase==='riding'){
+      if(ahead.reach<.4&&ahead.last.phase===kind){
         if(ahead.said) count.said++
         const back=await go(['s'],2000)
-        if(!ahead.said||back.reach<.25) wrong.push({where:'scooter',at:ahead.last.p.map(n=>+n.toFixed(1)),ahead:+ahead.reach.toFixed(2),back:+back.reach.toFixed(2),held:ahead.last.held,said:ahead.said,back_held:back.last.held,holds:back.last.holds,near:back.last.near})
+        if(!ahead.said||back.reach<.25) wrong.push({where:kind,did,at:ahead.last.p.map(n=>+n.toFixed(1)),ahead:+ahead.reach.toFixed(2),back:+back.reach.toFixed(2),held:ahead.last.held,said:ahead.said,back_held:back.last.held,holds:back.last.holds,near:back.last.near})
       }else if(random()<.7) await go(['w',...steer],pick([1500,3000]))
-      if(random()<.25){await go(['s'],900);await hold([]);await key.press('e');count.rides++}
+      if(random()<(kind==='driving'?.6:.25)){await go(['s'],900);await hold([]);await key.press('e');count.rides++}
     }else wrong.push({where:'between',phase:s.phase,did,at:s.p,holds:s.holds})
   }
   await hold([])
   console.log(count);for(const w of wrong) console.log(JSON.stringify(w))
   await page.screenshot({path:'captures/moving.jpg',type:'jpeg',quality:70})
   assert.equal(wrong.length,0,`${wrong.length} times a key gave no movement`)
-  console.log('moving passed: '+(count.foot+count.riding)+' tries')
+  console.log('moving passed: '+(count.foot+count.riding+count.driving)+' tries')
 })

@@ -1,9 +1,8 @@
 import type {Game} from '../core/feature'
 import type {Context} from '../core/types'
 import {actor,type Actor} from '../core/body'
-import {signalsFor,SIZE,type Vehicle} from '../world/traffic/drive'
+import {signalsFor,footprint,type Vehicle} from '../world/traffic/drive'
 import {approaches,GREEN,AMBER,ALL_RED,type Approach,type Aspect} from '../world/traffic/signals'
-import {routes} from '../world/traffic/routes'
 import type {Visitor} from './protocol'
 
 const games=new WeakMap<Context['scene'],Game>()
@@ -58,15 +57,11 @@ export function clock(game:Game){
 type Car=Vehicle&{borrowed?:boolean}
 export function cars(game:Game){
   const held=new Map<number,Car>()
+  /** It stays where that player left it. The traffic queues behind it, and clears it away later if it holds everybody up. */
   function release(v:Car){
     delete v.borrowed
-    v.v=v.waited=0
-    let best=Infinity
-    for(const r of routes) for(let i=3;i<r.length-3;i++){
-      const d=(v.x-r.x[i])**2+(v.z-r.z[i])**2
-      if(d>=best||game.traffic.vehicles.some(b=>b!==v&&Math.hypot(b.x-r.x[i],b.z-r.z[i])<(SIZE[b.kind].length+SIZE[v.kind].length)*.5+.6)) continue
-      best=d;v.route=r;v.s=i
-    }
+    v.v=v.waited=v.left=0
+    v.occupied=false
   }
   return {
     reconcile(list:Visitor[]){
@@ -78,14 +73,10 @@ export function cars(game:Game){
       const v:Car=game.traffic.vehicles[p.vehicle]
       if(!v||v.borrowed&&!held.has(v.id)) return
       held.set(v.id,v)
-      v.borrowed=true
-      v.x=p.x;v.z=p.z;v.yaw=p.yaw;v.v=p.v;v.waited=v.push=0
-      const size=SIZE[v.kind]
-      for(let i=0;i<v.spots.length;i++){
-        const d=(i/(v.spots.length-1)-.5)*(size.length-2*size.half)
-        v.spots[i].x=v.x+Math.sin(v.yaw)*d
-        v.spots[i].z=v.z+Math.cos(v.yaw)*d
-      }
+      v.borrowed=v.occupied=true
+      v.x=p.x;v.y=p.y;v.z=p.z;v.yaw=p.yaw;v.v=p.v;v.waited=v.push=0
+      delete v.left;delete v.queued
+      footprint(v)
     }
   }
 }

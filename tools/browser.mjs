@@ -26,7 +26,8 @@ export async function run(test,options={}){
     if(!query.off) delete query.off
     const search=new URLSearchParams(query).toString()
     await page.goto('http://127.0.0.1:5182/'+(search?'?'+search:''))
-    await page.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error)
+    // On battery the laptop loads three times slower.
+    await page.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error,null,{timeout:100000})
     check()
     await mkdir('captures',{recursive:true})
     await test(page)

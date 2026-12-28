@@ -236,7 +236,7 @@ export class Room {
           ws.serializeAttachment(m)
           return
         }
-        m.vehicle=event.vehicleId!;m.drivingSince=now;m.metres=3
+        m.vehicle=event.vehicleId!;m.drivingSince=now;m.metres=6
         send(ws,{type:'loan',vehicle:m.vehicle})
       }else if(!event) return bad()
       else if(event.action==='return'){

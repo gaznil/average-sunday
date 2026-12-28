@@ -33,7 +33,7 @@ await run(async page=>{
             Object.assign(other,{x:400+i*16,z:0,y:0,v:0,parked:true,left:undefined,queued:false})
             for(const p of other.spots) Object.assign(p,{x:other.x,z:other.z})
           })
-          const i=30+index*3,x=route.x[i],z=route.z[i],yaw=Math.atan2(route.x[i+1]-route.x[i-1],route.z[i+1]-route.z[i-1])
+          const i=route.x.findIndex((x,i)=>Math.hypot(x,route.z[i])<115)+index*3,x=route.x[i],z=route.z[i],yaw=Math.atan2(route.x[i+1]-route.x[i-1],route.z[i+1]-route.z[i-1])
           const slow={...route,speed:new Float32Array(route.speed.length).fill(1.4)}
           Object.assign(v,{x,z,y:0,yaw,mood:0,s:i,route:slow,parked,occupied,v:parked?0:1.4,left:undefined,queued:false})
           for(const [n,p] of v.spots.entries()){
@@ -66,6 +66,10 @@ await run(async page=>{
     if(parked) await shot(`${kind}-beside`)
     await key.press('e')
     await page.waitForFunction(id=>window.__SUNDAY__.features.social.vehicle===id,target,wait)
+      .catch(async()=>assert.fail(`${label}: not taken (${JSON.stringify(await page.evaluate(id=>{
+        const {traffic,player}=window.__SUNDAY__.game,v=traffic.vehicles[id]
+        return {social:window.__SUNDAY__.features.social,speed:v.v,yielding:v.yielding,x:v.x,z:v.z,me:[player.p.x,player.p.z]}
+      },target))})`))
     if(parked){
       await key.press('v')
       await shot(`${kind}-inside`)

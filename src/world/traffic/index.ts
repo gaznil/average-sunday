@@ -713,7 +713,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
           const wrongCar=sedanLamps && (mesh===lamps && i%2===1 || mesh===sedanLamps && i%2===0);
           const isLamp=mesh===lamps||mesh===sedanLamps;
           const hide=wrongCar||isLamp&&(v.parked||v.left!==undefined)&&!v.borrowed||
-            mesh===scooterBody&&v.borrowed||riderMeshes.includes(mesh)&&(!v.occupied||v.borrowed);
+            mesh===scooterBody&&v.borrowed||riderMeshes.includes(mesh)&&!v.occupied;
           mesh.setMatrixAt(i,hide?hidden:matrix);
         }
         street?.[i].transform.copy(matrix);

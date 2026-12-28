@@ -26,6 +26,7 @@ Small things count: one fake tree or the water on the road is noticed. Use ready
 ## B. Voices and dialogue
 - People speak aloud: Malayalam and Manglish, different voices, from where they stand, lips or jaw moving, subtitles stay. Today it is text only.
 - First test three ways with the same five lines and let the ear decide: recorded lines made beforehand with a good Malayalam speech tool, an open model, the browser's own voice (weakest, differs per device). Check licence and price for use in a public game; paid credits need the owner's yes. Files made beforehand cost nothing while playing.
+- Found 28 December, not tried yet: [indic-tiny-tts-malayalam](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-malayalam) (CC BY 4.0, so usable in the game with a credit; one woman and one man; runs on a processor without a graphics card; reads Malayalam script and also has a Manglish word list). Two voices are few: pitch and speed make more. Its base, AI4Bharat Rasa, was recorded with feelings. Not allowed: Meta's mms-tts-mal (no commercial use).
 - Dialogue like the big open-world games: short, overlapping, reacting to what the player just did, remembering him, different per character. Write it by character, not one shared list (`src/people/dialogue.ts`).
 - Swearing: the owner wants it. Real street annoyance is fine; nothing about religion, caste, sex, looks or origin, and children never take part.
 
@@ -60,3 +61,10 @@ A, then voices (B) and the fight and vehicle part of C together, D, faces and cl
 ## Calls to review
 - Fighting is now wanted, more than the "comic pushing" of [VISION](../VISION.md). Decided: fists and shoves, no weapons, no blood, no children.
 - Swearing yes, slurs no.
+- **The scooter's shake is gone completely**, not just smaller. What is left follows the road and the kerb.
+- **The world ends at police checkpoints** on all 13 roads: barrier, cones, a wall, and behind it the street goes on into haze. The barrier lifts for traffic but not for the player.
+- **The picture gets a little less sharp by itself** when the laptop falls under about 50 pictures a second (down to three quarters), and sharp again when there is room. Smooth was the complaint, so smooth wins.
+- **Small, thin and far things are left out of the wet road's reflection.** Nobody finds them there, and it saved time in every picture.
+- **Every vehicle can be taken**, also the bus, the goods carrier, two-wheelers and parked ones. It must stand or roll slowly. A left one stays there, the traffic queues, and after a while it is cleared away out of sight.
+- **When a scooter cannot move, the screen says why.** The random test found it standing against an edge with full throttle and no word about it.
+- **Buttons:** one row along the top, view and quality left, everything else right.

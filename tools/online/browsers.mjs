@@ -229,8 +229,9 @@ async function autoTrip(a,b){
     const s=window.__SUNDAY__
     for(const v of s.game.traffic.vehicles){
       if(v.kind!=='auto'||v.waited<.4||Math.abs(v.v)>.15) continue
-      for(const k of [1.35,-1.35]){
-        if(!s.place(v.x+k*Math.cos(v.yaw),v.z-k*Math.sin(v.yaw))) continue
+      const out=v.model.drive.half.x+.65,door=v.model.door
+      for(const k of [out,-out]){
+        if(!s.place(v.x+k*Math.cos(v.yaw)+door*Math.sin(v.yaw),v.z-k*Math.sin(v.yaw)+door*Math.cos(v.yaw))) continue
         v.borrowed=true
         return {id:v.id,x:v.x,z:v.z}
       }
@@ -246,6 +247,9 @@ async function autoTrip(a,b){
   },pickup)
   await Promise.all(pair.map(p=>toggle(p,'Join others')))
   await Promise.all(pair.map(together))
+  // Let go of it as if somebody had left it there: it waits, and it is free to take.
+  await a.evaluate(id=>{const v=window.__SUNDAY__.game.traffic.vehicles[id];delete v.borrowed;v.left=0},pickup.id)
+  await a.waitForFunction(id=>window.__SUNDAY__.features.social.offer===id,pickup.id)
   await a.keyboard.press('e')
   await b.waitForFunction(id=>window.__SUNDAY__.game.traffic.vehicles[id].borrowed&&
     window.__SUNDAY__.online.others[0]?.vehicle===id,pickup.id)

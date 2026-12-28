@@ -1,22 +1,25 @@
 ﻿import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, Vector3 } from "three/webgpu";
 import type { Material } from "three/webgpu";
+import { DoubleSide } from "three/webgpu";
 import { attribute, float, mix, normalView, positionGeometry, positionViewDirection, pow, smoothstep, texture, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { car } from "../street/car.ts";
-import { busSignGeometry, busSignTexture, goods, privateBus } from "../street/fleet.ts";
+import { busSignGeometry, busSignTexture, goods, privateBus, rows } from "../street/fleet.ts";
 import { contact, lathe, matrix as atPlace, prepare, random } from "../street/kit.ts";
 import type { Point3, Tint } from "../street/kit.ts";
 import { seatedFigure } from "../street/seated.ts";
 import type { SeatedPose } from "../street/seated.ts";
 import { autoBody, scooterParts } from "../street/vehicles.ts";
-import { createDrive, SIZE } from "./drive.ts";
+import { createDrive, footprint, SIZE, type VehicleModel } from "./drive.ts";
 import type { Zebra } from "./zebra.ts";
 import type { Kind, Vehicle, Walker } from "./drive.ts";
 import { loadRider } from "./rider.ts";
-import { autorickshaw, autoStand, bus, carrier, cars } from "../street/placements.ts";
+import { autorickshaw, autoStand, bus, carrier, cars, scooters } from "../street/placements.ts";
 import type { Add, Glaze } from "../street/car.ts";
+import { AXLE } from "../street/scooterSpec.ts";
+import { shell, wheel as scooterWheel } from "../street/scooterShell.ts";
 
 // deno-lint-ignore no-explicit-any
 type Node = any;
@@ -74,9 +77,6 @@ export function lights({ front, rear, reach }: Lamps, halo = 0.46): BufferGeomet
 const SHELL: [number, number][] = [[0.126, 0], [0.137, 0.02], [0.142, 0.08], [0.118, 0.15], [0.062, 0.195], [0, 0.205]];
 export const helmet = ([x, y, z]: [number, number, number], sides = 14, profile = SHELL) => lathe(profile, sides).rotateX(-0.3).scale(0.95, 1, 1.12).translate(x, y, z);
 
-/** Real heights, so that the camera stays out of a bus too. */
-const TALL: Record<Kind, number> = { auto: 1.7, car: 1.5, scooter: 1.6, bus: 3.1, carrier: 2 };
-
 const SCOOTER_COLOURS: Tint[] = [0.03, [0.3, 0.025, 0.04], [0.07, 0.14, 0.3], 0.8, 0.13];
 const SILVER: Tint = [.58,.63,.68];
 const WHITE: Tint = 1.18;
@@ -111,6 +111,8 @@ export interface Traffic extends Part {
   vehicles: readonly Vehicle[];
   /** Solid shapes to move with the vehicles, in the same order. */
   solids: Collider[];
+  /** Move the street's fixed parking colliders into the live fleet. */
+  joinParking(parts: Part[]): void;
   /** Start the cabin rendering after menu and riding cameras have moved. */
   startCabins(): { update(dt: number, time: number): void; read(): CabinStats };
 }
@@ -119,7 +121,6 @@ export interface Traffic extends Part {
 // Moving and parked vehicles use the same paintwork batches. Only moving entries have headlight cards.
 type Shape = "auto" | "bus" | "hatch" | "sedan" | "carrier";
 type LegacyPose = "rest" | "drive" | "hold";
-type BorrowableVehicle = Vehicle & { borrowed?: boolean };
 type Seat = {
   at: Point3;
   pose: SeatedPose;
@@ -138,10 +139,19 @@ type FleetEntry = {
   close: boolean;
   hero?: boolean;
   parked?: boolean;
-  vehicle?: BorrowableVehicle;
+  vehicle: Vehicle;
 };
 const SHAPES: Shape[] = ["auto","bus","hatch","sedan","carrier"];
 const RANGE: Record<Shape,number> = {auto:15,bus:19,hatch:15,sedan:15,carrier:15};
+
+const MODELS: Record<Shape | "scooter",VehicleModel> = {
+  auto: {height:1.7,door:.15,eye:[0,1.31,.15],drive:{half:{x:.65,y:.52,z:1.315},base:2,rear:.916,top:11,gas:3.6,brake:6,reverse:2,lock:.53,grip:4}},
+  hatch: {height:1.675,door:.26,eye:[-.364,1.29,-.04],drive:{half:{x:.81,y:.52,z:1.835},base:2.435,rear:1.19,top:15,gas:4.6,brake:8,reverse:2.7,lock:.52,grip:5.4}},
+  sedan: {height:1.525,door:.24,eye:[-.364,1.29,-.04],drive:{half:{x:.868,y:.52,z:2.01},base:2.45,rear:1.21,top:15,gas:4.4,brake:8,reverse:2.7,lock:.51,grip:5.4}},
+  bus: {height:3.1,door:3.55,eye:[-.74,2.34,4.12],drive:{half:{x:1.25,y:.56,z:5.25},base:6.3,rear:3.1,top:12,gas:2.6,brake:5,reverse:1.7,lock:.49,grip:3}},
+  carrier: {height:1.845,door:.95,eye:[-.364,1.58,.73],drive:{half:{x:.75,y:.52,z:1.92},base:2.1,rear:.965,top:12,gas:3.2,brake:6.6,reverse:2.3,lock:.51,grip:3.8}},
+  scooter: {height:1.16,door:-.18,eye:[0,1.52,-.27],drive:{half:{x:.36,y:.45,z:.94},base:AXLE.front-AXLE.rear,rear:-AXLE.rear,top:19.5,gas:5.2,brake:8.5,reverse:1.2,lock:.62,grip:5.8}},
+};
 
 const HOLD: Point3 = [.153,.488,.172];
 const BUS_SEATS: readonly [number, number, SeatedPose, number, boolean][] = [
@@ -183,9 +193,33 @@ function seatsFor(shape: Shape, i: number, parked: boolean): Seat[] {
   }];
 }
 
-function vehicleGeometry(shape: Shape, far: boolean) {
+type Wheel = {at: Point3; radius: number; width: number; front: boolean};
+function wheelLayout(shape: Shape): Wheel[] {
+  const {drive:{base,rear,half}}=MODELS[shape];
+  const radii={auto:.231,bus:.488,hatch:.303,sedan:.303,carrier:.273};
+  const tracks={auto:.574,bus:1.061,hatch:.709,sedan:.7665,carrier:.635};
+  const widths={auto:.12,bus:.37,hatch:.192,sedan:.192,carrier:.174};
+  const radius=radii[shape], track=tracks[shape];
+  return [false,true].flatMap(front=>(front&&shape==="auto"?[0]:[-track,track]).map(x=>({
+    at:[x,radius,front?base-rear:-rear],radius,width:Math.min(widths[shape],half.x),front,
+  })));
+}
+
+function vehicleGeometry(shape: Shape, far: boolean, splitWheels = false) {
   const parts: BufferGeometry[] = [], panes: BufferGeometry[] = [];
-  const add: Add = (surface,g,tint = 1) => void parts.push(dress(surface,g,tint));
+  const wheels=splitWheels?wheelLayout(shape).map(w=>({...w,parts:[] as BufferGeometry[]})):[];
+  const add: Add = (surface,g,tint = 1) => {
+    const part=dress(surface,g,tint);
+    if(wheels.length && ["rubber","metalDark","wallGrey"].includes(surface)){
+      g.computeBoundingBox();
+      const {min,max}=g.boundingBox!;
+      const w=wheels.find(({at:[x,y,z],radius,width})=>
+        Math.max(x-min.x,max.x-x)<width*.63 && Math.max(y-min.y,max.y-y)<radius+.001 &&
+        Math.max(z-min.z,max.z-z)<radius+.001);
+      if(w){w.parts.push(part.translate(-w.at[0],-w.at[1],-w.at[2]));return;}
+    }
+    parts.push(part);
+  };
   const glaze: Glaze | undefined = far ? undefined : (g) => void panes.push(prepare(g));
   if (shape === "auto") autoBody(add,far,glaze);
   else if (shape === "bus") privateBus(add,far,glaze);
@@ -194,7 +228,7 @@ function vehicleGeometry(shape: Shape, far: boolean) {
   const body = mergeGeometries(parts);
   const glass = panes.length ? mergeGeometries(panes) : null;
   body.computeBoundingBox();
-  return {body,glass};
+  return {body,glass,wheels:wheels.map(w=>({...w,geometry:mergeGeometries(w.parts)}))};
 }
 
 /** Seated adult figure geometry (exported for offline vehicle checks; defaults to far LOD). */
@@ -364,6 +398,26 @@ function colourBatch(object: Group,g: BufferGeometry,m: Material,capacity: numbe
   };
 }
 
+function animatedBody(object: Group, coat: Material, name: string, capacity: number, body: BufferGeometry,
+  wheels: (Pick<Wheel,"at"|"radius"|"front"> & {geometry:BufferGeometry})[]) {
+  const hull=colourBatch(object,body,coat,capacity,`${name} body`,true);
+  const rolling=wheels.map(w=>({...w,batch:colourBatch(object,w.geometry,coat,capacity,`${name} wheel`,true)}));
+  const turn=new Matrix4(), spin=new Matrix4(), world=new Matrix4();
+  return {
+    begin(){hull.begin();for(const w of rolling) w.batch.begin();},
+    put(at:Matrix4,tint:Tint,v:Vehicle){
+      hull.put(at,tint);
+      for(const w of rolling){
+        const angle=w.front?v.wheels?.spin:v.wheels?.rearSpin;
+        turn.makeRotationY(w.front?v.wheels?.steer??0:0)
+          .multiply(spin.makeRotationX((angle??0)/w.radius)).setPosition(...w.at);
+        w.batch.put(world.multiplyMatrices(at,turn),tint);
+      }
+    },
+    end(){hull.end();for(const w of rolling) w.batch.end();},
+  };
+}
+
 /** Thin real glazing in a single draw. Normals rotate with the vehicle, so grazing angles reflect more sky. */
 function glazing(object: Group, capacity: number) {
   const geometry = new BufferGeometry();
@@ -418,12 +472,17 @@ function busSignMaterial(evening: boolean): MeshStandardNodeMaterial {
 }
 
 function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camera: Context["camera"], evening: boolean) {
+  // The detailed hull can also be seen from the driver's seat.
+  const cabinCoat=coat.clone();
+  cabinCoat.side=DoubleSide;
   const variants = SHAPES.map(shape => {
     const list = entries.filter(e => e.shape === shape);
     const near = vehicleGeometry(shape,false), far = vehicleGeometry(shape,true);
+    const driven = vehicleGeometry(shape,false,true);
     return {shape,list,glass:near.glass!,
-      near:colourBatch(object,near.body,coat,list.length,`Fleet ${shape} near`,true),
+      near:colourBatch(object,near.body,cabinCoat,list.length,`Fleet ${shape} near`,true),
       far:colourBatch(object,far.body,coat,list.length,`Fleet ${shape} far`,true),
+      driven:animatedBody(object,cabinCoat,`Driven ${shape}`,list.length,driven.body,driven.wheels),
     };
   });
   const busCount = entries.filter(e => e.shape === "bus").length;
@@ -463,9 +522,10 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
       farPeople.begin();
       let signCount = 0;
       for(const variant of variants){
-        const {shape,list,near,far}=variant;
+        const {shape,list,near,far,driven}=variant;
         near.begin();
         far.begin();
+        driven.begin();
         for(let i=0;i<list.length;i++){
           const entry=list[i];
           const m=entry.transform.elements;
@@ -475,20 +535,22 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           const distSq=dx*dx+dz*dz;
           const threshold=RANGE[shape]+(entry.close?1:0);
           sphere.radius=shape==="bus"?5.58:2.38;
-          sphere.center.set(m[12],shape==="bus"?1.55:.85,m[14]);
+          sphere.center.set(m[12],m[13]+(shape==="bus"?1.55:.85),m[14]);
           const inView=!detail || frustum.intersectsSphere(sphere);
           entry.close=detail && distSq<threshold*threshold && inView;
           if(entry.hero && entry.close) stats.hero="near";
           const batch=entry.close?near:far;
-          batch.put(entry.transform,entry.tint);
+          if(entry.close&&entry.vehicle.borrowed) driven.put(entry.transform,entry.tint,entry.vehicle);
+          else batch.put(entry.transform,entry.tint);
           stats.hullTriangles+=batch.mesh.geometry.getAttribute("position").count/3;
-          const borrowed=!!entry.vehicle?.borrowed;
+          if(entry.vehicle.borrowed||entry.vehicle.left!==undefined) entry.parked=false;
+          const withoutDriver=!entry.vehicle.occupied||!!entry.vehicle.wheels;
           if(!entry.close){
             stats.far++;
             // Far vehicles render far figures (~250 tris each) when in view and within 95 m.
             if(inView && distSq < 95*95){
               for(const seat of entry.seats){
-                if(seat.driver && borrowed) continue;
+                if(seat.driver && withoutDriver) continue;
                 const [x,y,z]=seat.at;
                 local.makeRotationY(seat.turn??0).setPosition(x,y,z);
                 farPeople.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked);
@@ -500,7 +562,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           stats.near++;
           glass.put(variant.glass,entry.transform);
           for(const seat of entry.seats){
-            if(seat.driver && borrowed) continue;
+            if(seat.driver && withoutDriver) continue;
             const [x,y,z]=seat.at;
             if(seat.sway){
               const sway=Math.sin(time*2.05+i*.73+z)*.057;
@@ -515,6 +577,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
         }
         near.end();
         far.end();
+        driven.end();
       }
       if(busSigns){
         busSigns.count=signCount;
@@ -537,42 +600,83 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
     hips:[0,.93,-.32],left:[.29,1.02,.385],right:[-.29,1.02,.385],lean:.12,
   }, [.6,.45,.36]);
   const entries: FleetEntry[] = [];
+  const parking: {x:number;z:number}[]=[];
+  const scooterTints=new Map<Vehicle,Tint>();
+  function park(kind:Kind, p:typeof autorickshaw, model:VehicleModel, occupied:boolean){
+    const {x,z,y=0,yaw}=p;
+    const v:Vehicle={id:all.length,kind,x,z,y,yaw,model,parked:true,occupied,
+      route:all[0].route,s:0,v:0,push:0,mood:0,waited:0,behind:-1,
+      spots:Array.from({length:Math.ceil(model.drive.half.z/model.drive.half.x)},()=>({x,z}))};
+    footprint(v);
+    all.push(v);
+    parking.push(p);
+    return v;
+  }
   const addParked = (shape: Shape, p: typeof autorickshaw, tint: Tint, occupied: boolean, hero = false) => {
-    entries.push({shape,tint,seats:occupied?seatsFor(shape,0,true):[],hero,parked:true,
-      transform:atPlace([p.x,p.y??0,p.z],p.yaw),close:false});
+    const v=park(shape==="hatch"||shape==="sedan"?"car":shape,p,MODELS[shape],occupied);
+    entries.push({shape,tint,seats:seatsFor(shape,0,true).filter(seat=>occupied||seat.driver),hero,parked:true,
+      transform:atPlace([p.x,p.y??0,p.z],p.yaw),close:false,vehicle:v});
   };
   addParked("auto",autorickshaw,1,true,true);
   for(const p of autoStand) addParked("auto",p,1,false);
   addParked("bus",bus,1,true);
   addParked("carrier",carrier,1,false);
   for(const [i,p] of cars.entries()) addParked(i===0?"sedan":"hatch",p,p.colour==="silver"?SILVER:WHITE,i===1);
+  for(const {at,colour} of rows){
+    const x=at.elements[12],y=at.elements[13],z=at.elements[14],yaw=Math.atan2(at.elements[8],at.elements[10]);
+    scooterTints.set(park("scooter",{x,y,z,yaw},MODELS.scooter,false),colour);
+  }
+  const rand=random(61), cornerTints:Tint[]=[.13,.025,1.1,[.3,.025,.04],.08,.06];
+  for(const [i,p] of scooters.entries()){
+    const yaw=p.yaw+rand(-.12,.12),x=p.x+rand(-.05,.05),z=p.z+rand(-.05,.05);
+    rand(.07,.13); // Keep the same positions as the original parked row.
+    scooterTints.set(park("scooter",{...p,x,z,yaw},MODELS.scooter,false),cornerTints[i]);
+  }
 
   const groups = [...new Set(CROWD)].map(name => {
     const list=all.filter(v=>v.kind===name);
     const street = name === "scooter" ? null : list.map((v,i) => {
+      if(v.parked) return entries.find(e=>e.vehicle===v)!;
       const shape: Shape = name === "car" ? i%2 ? "sedan" : "hatch" : name;
+      v.model=MODELS[shape];v.occupied=true;footprint(v);
       const entry: FleetEntry = {shape,tint:i%3===1?SILVER:WHITE,seats:seatsFor(shape,i,false),
-        transform:new Matrix4(),close:false,vehicle:v as BorrowableVehicle};
+        transform:new Matrix4(),close:false,vehicle:v};
       entries.push(entry);
       return entry;
     });
-    const meshes: InstancedMesh[] = [];
+    const meshes: InstancedMesh[] = [], riderMeshes:InstancedMesh[]=[];
+    let scooterBody:InstancedMesh|undefined, scooterDrive:ReturnType<typeof animatedBody>|undefined;
     const make = (g: BufferGeometry,m: Material,shadow = false) =>
       batchMesh(object,g,m,list.length,`traffic-${name}`,shadow);
     if (name === "scooter") {
+      for(const v of list) if(!v.model){v.model=MODELS.scooter;v.occupied=true;footprint(v);}
       const parts = [...scooterParts()].map(([surface,g])=>dress(surface,g,surface==="paint"?OWN:1));
-      parts.push(dress("paint",helmet(rider.head.clone().add(new Vector3(0,.075,.02)).toArray()),OWN));
       const body = mergeGeometries(parts), paints = new Float32Array(list.length*3);
       for(let i=0;i<list.length;i++){
-        const tint=SCOOTER_COLOURS[i%SCOOTER_COLOURS.length];
+        const tint=scooterTints.get(list[i])??SCOOTER_COLOURS[i%SCOOTER_COLOURS.length];
         paints.set(typeof tint==="number"?[tint,tint,tint]:tint,i*3);
       }
       body.setAttribute("own",new InstancedBufferAttribute(paints,3));
-      meshes.push(make(body,coat,true));
+      scooterBody=make(body,coat,true);
+      meshes.push(scooterBody);
+      const looseBody:BufferGeometry[]=[];
+      const add:Add=(surface,g,tint=1)=>void looseBody.push(dress(surface,g,surface==="paint"?OWN:tint));
+      shell("parked",add,add);
+      const wheels=[false,true].map(front=>{
+        const radius=front?AXLE.frontRadius:AXLE.rearRadius,parts:BufferGeometry[]=[];
+        scooterWheel("parked",(surface,g,tint=1)=>void parts.push(dress(surface,g,tint)),radius);
+        return {at:[0,radius,front?AXLE.front:AXLE.rear] as Point3,radius,front,geometry:mergeGeometries(parts)};
+      });
+      scooterDrive=animatedBody(object,coat,"Driven scooter",list.length,mergeGeometries(looseBody),wheels);
+      const helmets=dress("paint",helmet(rider.head.clone().add(new Vector3(0,.075,.02)).toArray()),OWN);
+      helmets.setAttribute("own",new InstancedBufferAttribute(paints,3));
+      const headgear=make(helmets,coat,true);
+      meshes.push(headgear);riderMeshes.push(headgear);
       for (const m of rider.meshes) {
         const mesh=make(m.geometry,m.material,true);
         mesh.layers.set(NOT_MIRRORED);
         meshes.push(mesh);
+        riderMeshes.push(mesh);
       }
     }
     const { length, half } = SIZE[name];
@@ -581,34 +685,45 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
     const sedanLamps=name==="car"?make(lights(SEDAN_LAMPS),shine):null;
     meshes.push(patch,lamps);
     if(sedanLamps) meshes.push(sedanLamps);
-    return {list,meshes,patch,lamps,sedanLamps,street};
+    return {list,meshes,patch,lamps,sedanLamps,street,scooterBody,scooterDrive,riderMeshes};
   });
 
   const solids: Collider[] = all.map(v => {
-    const { length, half } = SIZE[v.kind];
-    return {center:[v.x,TALL[v.kind]/2,v.z],half:[half,TALL[v.kind]/2,length/2],yaw:v.yaw};
+    const {height,drive:{half}}=v.model!;
+    return {center:[v.x,(v.y??0)+(height+.21)/2,v.z],half:[half.x,(height-.21)/2,half.z],yaw:v.yaw};
   });
   const matrix=new Matrix4(), hidden=new Matrix4().makeTranslation(0,-200,0);
   const at=new Vector3(), turn=new Quaternion(), euler=new Euler(), one=new Vector3(1,1,1);
   const cabins=buildCabins(object,coat,entries,ctx.camera,ctx.params.time==="evening");
   let live=false;
   function draw(time: number): void {
-    for(const {list,meshes,lamps,sedanLamps,street} of groups){
+    for(const {list,meshes,lamps,sedanLamps,street,scooterBody,scooterDrive,riderMeshes} of groups){
+      scooterDrive?.begin();
       for(let i=0;i<list.length;i++){
-        const v=list[i], shake=Math.min(1,v.v/6)*(v.kind==="bus"?.5:1);
+        const v=list[i], shake=Math.min(1,Math.abs(v.v)/6)*(v.kind==="bus"?.5:1);
         const dip=Math.max(-.03,Math.min(.03,-v.push*.006))+Math.sin(time*7+v.id*3)*.0025*shake;
-        turn.setFromEuler(euler.set(dip,v.yaw,Math.sin(time*4.3+v.id*5)*.005*shake,"YXZ"));
-        matrix.compose(at.set(v.x,0,v.z),turn,one);
+        const suspension=v.wheels;
+        const parkedLean=v.kind==="scooter"&&!v.occupied&&!v.borrowed;
+        const roll=suspension?suspension.lean*(v.kind==="scooter"?1:.16)
+          :parkedLean?.08:Math.sin(time*4.3+v.id*5)*.005*shake;
+        turn.setFromEuler(euler.set(suspension?.pitch??dip,v.yaw,roll,"YXZ"));
+        matrix.compose(at.set(v.x,v.y??0,v.z),turn,one);
+        if(v.borrowed) scooterDrive?.put(matrix,scooterTints.get(v)??SCOOTER_COLOURS[i%SCOOTER_COLOURS.length],v);
         for(const mesh of meshes){
           const wrongCar=sedanLamps && (mesh===lamps && i%2===1 || mesh===sedanLamps && i%2===0);
-          mesh.setMatrixAt(i,wrongCar?hidden:matrix);
+          const isLamp=mesh===lamps||mesh===sedanLamps;
+          const hide=wrongCar||isLamp&&(v.parked||v.left!==undefined)&&!v.borrowed||
+            mesh===scooterBody&&v.borrowed||riderMeshes.includes(mesh)&&(!v.occupied||v.borrowed);
+          mesh.setMatrixAt(i,hide?hidden:matrix);
         }
         street?.[i].transform.copy(matrix);
       }
       for(const mesh of meshes) mesh.instanceMatrix.needsUpdate=true;
+      scooterDrive?.end();
     }
     for(let i=0;i<all.length;i++){
       solids[i].center[0]=all[i].x;
+      solids[i].center[1]=(all[i].y??0)+(all[i].wheels&&all[i].borrowed ? .8 : (all[i].model!.height+.21)/2);
       solids[i].center[2]=all[i].z;
       solids[i].yaw=all[i].yaw;
     }
@@ -617,11 +732,24 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   draw(0);
   return {
     object,vehicles:all,solids,coat,shine,
+    joinParking(parts){
+      for(const part of parts){
+        if(part.object.name!=="fleet"&&part.object.name!=="vehicles") continue;
+        part.colliders=part.colliders?.filter(({center:[x,,z]})=>!parking.some(p=>Math.hypot(p.x-x,p.z-z)<.002));
+        for(const child of [...part.object.children]){
+          if(child.name==="contact"||part.object.name==="vehicles"&&child instanceof InstancedMesh) part.object.remove(child);
+        }
+      }
+      // These transforms now belong to the same moving body batches as the traffic scooters.
+      rows.length=0;
+    },
     startCabins() {
       live=true;
       cabins.draw(0,true);
       return {
         update(_dt,time) {
+          if(all.some((v,i)=>v.wheels&&(v.x!==solids[i].center[0]||v.z!==solids[i].center[2]||v.yaw!==solids[i].yaw)))
+            draw(time);
           for(const {patch,street} of groups){
             if(street) for(let i=0;i<street.length;i++) patch.getMatrixAt(i,street[i].transform);
           }

@@ -1,15 +1,9 @@
-# Lane 5
+﻿# Street interactions and vehicle takeovers
 
-The feature loads automatically. Use `?off=social` to omit it. Before enabling vehicle loans, the joining lead adds one line in `src/world/traffic/drive.ts`, first inside `step`'s `for (const a of all)` loop. It keeps other traffic aware of the vehicle while the player steers it with `ride.drive`.
+Use E at the nearest door, E to get out, and V to switch between the cabin and the chase camera. A driver brakes when approached at up to 3.2 m/s. A stopped vehicle stays at its exit position and can be taken again. The traffic controller treats it as an obstacle and recovers it if it holds up a queue. Parked and moving vehicles share IDs, model dimensions, and collision boxes.
 
-```ts
-if ('borrowed' in a) continue;
-```
+F starts talking and walking away ends the conversation. G plays the shove over locomotion. Social interactions send the same `talk`, `shove`, `bump`, and `take` events on `game.events`.
 
-Add this line to `docs/CONVENTIONS.md` under State for tests.
+The room still receives the existing `take` and `return` actions. The room validator has to accept the added fleet IDs and reach the longer cabins before it can grant every vehicle online. Existing moving IDs stay in their original slots.
 
-> Social events on game.events are bump (bump, block, close, horn), talk (talk, tea, bye), shove (shove), and take (take, return). Detail contains id, playerId, action, x, y, z, playerX, playerZ, optional vehicleId and optional text.
-
-The crossing group's youngest member is marked as a child. Conversations expire after 12 seconds. Loans brake automatically after 45 seconds and rejoin the closest clear route sample. A returned vehicle can shift position when it rejoins. The seated traffic model represents the person now driving. The pursuing driver uses a spare crowd rig. Online delivery belongs to the networking lane.
-
-Run `npx.cmd tsc --noEmit`, `node tools/people/check.mjs` and `node tools/people/social-browser.mjs`. Before the traffic change, pass `--preview-join` to the browser test to insert the line in the browser response only. The pictures are `captures/social.jpg` and `captures/social-car.jpg`.
+Run `node tools/people/take-check.mjs` for the hidden-browser regression. Set `TAKE_PICTURES=1` to save the side and cabin pictures in `captures/`.

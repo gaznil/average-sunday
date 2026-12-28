@@ -14,7 +14,7 @@ const moods:Mood[]=['kind','annoyed','joking','worried']
 export function personality(index:number){
   return {mood:moods[index%4],temper:((index*37+17)%101)/101,heat:0,until:0,blocked:0,near:false}
 }
-export function street<T extends Local>(people:T[],random=Math.random){
+export function street<T extends Local>(people:T[],random=seededSpeech()){
   const say=dialogue(random)
   const traits=people.map(p=>personality(p.index))
   const crowd:T[]=[]
@@ -110,42 +110,40 @@ export function street<T extends Local>(people:T[],random=Math.random){
     get holding(){return fight||phase==='ask'||phase==='answer'||phase==='laugh'}}
 }
 
-export interface VehiclePoint extends Point {id:number;kind:string;yaw:number;v:number;waited:number}
-export function beside(me:Point,v:VehiclePoint){
-  if((v.kind!=='auto'&&v.kind!=='car')||Math.abs(v.v)>.25||v.waited<.35) return false
-  const dx=me.x-v.x,dz=me.z-v.z
-  const side=Math.abs(dx*Math.cos(v.yaw)-dz*Math.sin(v.yaw))
-  return side>.58&&side<2.05&&Math.abs(dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))<1.55
+function seededSpeech(){
+  let seed=20261228
+  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 }
 
-export function loan<T extends VehiclePoint>(){
+export interface VehiclePoint extends Point {
+  yaw:number;model?:{drive:{half:{x:number}};door:number}
+}
+export function doorAt(v:VehiclePoint,side:number,space=0,forward=0){
+  const across=side*((v.model?.drive.half.x??.65)+space),along=(v.model?.door??0)+forward
+  return {x:v.x+across*Math.cos(v.yaw)+along*Math.sin(v.yaw),
+    z:v.z-across*Math.sin(v.yaw)+along*Math.cos(v.yaw)}
+}
+export function beside(me:Point,v:VehiclePoint){
+  const dx=me.x-v.x,dz=me.z-v.z
+  const lateral=dx*Math.cos(v.yaw)-dz*Math.sin(v.yaw)
+  const side=Math.sign(lateral)||1,door=doorAt(v,side)
+  const range=Math.hypot(me.x-door.x,me.z-door.z)
+  const atSide=Math.abs(lateral)>=(v.model?.drive.half.x??.65)-.15
+  return range<=2?{side,door,range,atSide}:null
+}
+
+export function loan<T>(){
   let vehicle:T|null=null, age=0, returning=false
-  const driver={x:0,z:0}
-  let door=1
-  function take(me:Point,v:T){
-    if(vehicle||!beside(me,v)) return false
+  function take(v:T){
+    if(vehicle) return false
     vehicle=v; age=0; returning=false
-    door=(me.x-v.x)*Math.cos(v.yaw)-(me.z-v.z)*Math.sin(v.yaw)>0?-1:1
-    driver.x=v.x; driver.z=v.z
     return true
   }
   function tick(dt:number){
-    const v=vehicle
-    if(!v) return
-    age+=dt
-    if(age>=45) returning=true
-    if(age<.8){
-      const dist=door*1.35*age/.8
-      driver.x=v.x+dist*Math.cos(v.yaw);driver.z=v.z-dist*Math.sin(v.yaw)
-    }else{
-      const dx=v.x-driver.x,dz=v.z-driver.z,d=Math.hypot(dx,dz)
-      if(d>2.6){
-        const step=Math.min(d-2.6,dt*3.6)/d
-        driver.x+=dx*step;driver.z+=dz*step
-      }
-    }
+    if(vehicle) age+=dt
   }
-  return {take,tick,driver,get vehicle(){return vehicle},get age(){return age},
+  return {take,tick,get vehicle(){return vehicle},get age(){return age},
     get returning(){return returning},give(){if(vehicle) returning=true},
+    stay(){returning=false},
     finish(){vehicle=null;returning=false;age=0}}
 }

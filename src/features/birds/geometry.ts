@@ -1,7 +1,7 @@
 // Sculpted, anatomically distinct Kerala bird geometries (Indian House Crow, Eastern Cattle Egret, Rock Pigeon)
 // and a zero-`any` TSL WebGPU vertex-animated material for wing flapping, wrist folding, head look/peck, tail flare and leg tuck.
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, MeshStandardNodeMaterial,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, InterleavedBuffer, InterleavedBufferAttribute, MeshStandardNodeMaterial,
 } from "three/webgpu";
 import {
   abs, attribute, cos, float, mix, positionLocal, sin, step, vec3,
@@ -492,8 +492,15 @@ export function buildFlockGeometry(): BufferGeometry {
   g.setAttribute("normal", new BufferAttribute(new Float32Array(egret.norm), 3));
   g.setAttribute("color", new BufferAttribute(new Float32Array(egret.col), 3));
   g.setAttribute("aRig", new BufferAttribute(new Float32Array(egret.rig), 4));
-  g.setAttribute("aPosAlt", new BufferAttribute(new Float32Array(pigeon.pos), 3));
-  g.setAttribute("aColAlt", new BufferAttribute(new Float32Array(pigeon.col), 3));
+  // Both in one buffer: a picture may read at most 8 buffers per thing, and this one is at the limit.
+  const count = pigeon.pos.length / 3, both = new Float32Array(count * 6);
+  for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) {
+    both[i * 6 + k] = pigeon.pos[i * 3 + k];
+    both[i * 6 + 3 + k] = pigeon.col[i * 3 + k];
+  }
+  const alt = new InterleavedBuffer(both, 6);
+  g.setAttribute("aPosAlt", new InterleavedBufferAttribute(alt, 3, 0));
+  g.setAttribute("aColAlt", new InterleavedBufferAttribute(alt, 3, 3));
   g.computeBoundingSphere();
   if (g.boundingSphere) g.boundingSphere.radius += 0.65;
   return g;

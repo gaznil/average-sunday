@@ -142,7 +142,10 @@ type FleetEntry = {
   vehicle: Vehicle;
 };
 const SHAPES: Shape[] = ["auto","bus","hatch","sedan","carrier"];
-const RANGE: Record<Shape,number> = {auto:15,bus:19,hatch:15,sedan:15,carrier:15};
+// Up to here the full model with glass, lettering and people: nobody may see a vehicle turn plain while stepping back.
+const RANGE: Record<Shape,number> = {auto:90,bus:95,hatch:90,sedan:90,carrier:90};
+/** Faces and fingers of the people inside are smaller than a pixel beyond this. */
+const FACES = 21;
 
 const MODELS: Record<Shape | "scooter",VehicleModel> = {
   auto: {height:1.7,door:.15,eye:[0,1.31,.15],drive:{half:{x:.65,y:.52,z:1.315},base:2,rear:.916,top:11,gas:3.6,brake:6,reverse:2,lock:.53,grip:4}},
@@ -533,7 +536,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           if(m[13] < -100) continue;
           const dx=m[12]-camera.position.x, dz=m[14]-camera.position.z;
           const distSq=dx*dx+dz*dz;
-          const threshold=RANGE[shape]+(entry.close?1:0);
+          const threshold=RANGE[shape]+(entry.close?3:0);
           sphere.radius=shape==="bus"?5.58:2.38;
           sphere.center.set(m[12],m[13]+(shape==="bus"?1.55:.85),m[14]);
           const inView=!detail || frustum.intersectsSphere(sphere);
@@ -561,6 +564,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           if(shape==="bus" && busSigns) busSigns.setMatrixAt(signCount++,entry.transform);
           stats.near++;
           glass.put(variant.glass,entry.transform);
+          const people=distSq<FACES*FACES?nearPeople:farPeople;
           for(const seat of entry.seats){
             if(seat.driver && withoutDriver) continue;
             const [x,y,z]=seat.at;
@@ -571,7 +575,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
               local.setPosition(x+HOLD[0]*(1-c)+HOLD[1]*s,y+HOLD[1]*(1-c)-HOLD[0]*s,z);
               stats.holding++;
             }else local.makeRotationY(seat.turn??0).setPosition(x,y,z);
-            nearPeople.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked || !!seat.sway);
+            people.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked || !!seat.sway);
             stats.people++;
           }
         }

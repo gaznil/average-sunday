@@ -11,13 +11,13 @@ await run(async page=>{
     for(const d of far){
       // The lens grows with the distance, so that the thing itself stays equally large. The eye stays at its height.
       const fov=2*Math.atan(size/d)*180/Math.PI
-      await page.evaluate(([eye,to,fov])=>new Promise(done=>{
+      await page.evaluate(([eye,to,fov,near])=>new Promise(done=>{
         const s=window.__SUNDAY__,c=s.game.camera
-        window.look=()=>{c.position.set(...eye);c.lookAt(...to);if(c.fov!==fov){c.fov=fov;c.updateProjectionMatrix()}}
+        window.look=()=>{c.position.set(...eye);c.lookAt(...to);if(c.fov!==fov){c.fov=fov;c.near=near;c.updateProjectionMatrix()}}
         if(!window.hooked){const old=c.updateMatrixWorld;c.updateMatrixWorld=function(...x){window.look();old.apply(this,x)};window.hooked=1
           document.querySelectorAll('body > *').forEach(e=>{if(e.tagName!=='CANVAS'&&!e.querySelector('canvas'))e.style.display='none'})}
         let n=0;const wait=()=>++n>5?done():requestAnimationFrame(wait);wait()
-      }),[[p.x+Math.sin(a)*d,(p.y??0)+y+d*.04,p.z+Math.cos(a)*d],[p.x,(p.y??0)+y,p.z],fov])
+      }),[[p.x+Math.sin(a)*d,(p.y??0)+y+d*.04,p.z+Math.cos(a)*d],[p.x,(p.y??0)+y,p.z],fov,Math.max(.1,d-(size>2?7:3.2))]) // Whatever stands in between is cut away.
       row.push((await page.screenshot({type:'jpeg',quality:90,clip:{x:420,y:0,width:1080,height:1080}})).toString('base64'))
     }
     rows.push(row)

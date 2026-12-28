@@ -70,7 +70,9 @@ async function start(){
   const nearby={...me}
   const people=await createPeople(ctx,nearby,zebra)
   let ride:ReturnType<typeof createRide>|null=null
-  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[]),...(network?.obstacles()??[])],zebra)
+  const traffic=await createTraffic(ctx,()=>[...(ride?.phase==='foot'?[me]:[]),...(ride?.obstacles()??[]),...(network?.obstacles()??[]),
+    // Who runs, fights or lies on the road. The others keep to their ways.
+    ...people.entries.filter(e=>e.person.gesture.controlled).map(({person:{x,z}})=>({x,z,vx:0,vz:0}))],zebra)
   parts.push(people,traffic)
   await Promise.all(features.map(f=>f.feature.build?.(ctx,parts)))
   const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)

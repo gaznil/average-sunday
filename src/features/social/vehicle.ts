@@ -313,7 +313,7 @@ export function vehicles(game:Game){
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   }
   const up=new Vector3(0,1,0)
-  return {trip,get driver(){return driver},get offer(){return candidate},
+  return {trip,/** What the player drives now. */get car(){return car},get driver(){return driver},get offer(){return candidate},
     get message(){
       if(noteAge>0) return note
       if(trip.vehicle) return trip.returning?'Braking to get out':ride.note

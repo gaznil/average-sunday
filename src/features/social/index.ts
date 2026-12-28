@@ -8,6 +8,7 @@ import {cue} from '../../audio'
 import {createTalk} from '../../audio/talk'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
+import {KNOCK,SCOOTER} from '../../core/ride'
 
 function start(game:Game){
   const {player,person,input,ride,events}=game,me=player.p
@@ -82,15 +83,15 @@ function start(game:Game){
   // Where people may go while they fight, chase or run away.
   const torso=new R.Cylinder(.6,.27),upright={x:0,y:0,z:0,w:1}
   const space={me,foot:true,
-    move(p:Walker,x:number,z:number){
+    move(p:Walker,x:number,z:number,thrown=false){
       const step=Math.hypot(x-p.x,z-p.z)
       if(!step||Math.hypot(x,z)>143) return 0
       const floor=game.floor(x,p.y+.45,z)
       if(!floor||Math.abs(floor.y-p.y)>.3) return 0
       const nearer=(q:Point,room:number)=>{const d=Math.hypot(q.x-x,q.z-z);return d<room&&d<Math.hypot(q.x-p.x,q.z-p.z)}
-      if(nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))) return 0
+      if(!thrown&&nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))) return 0
       // Never in front of something that drives.
-      if(game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
+      if(!thrown&&game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
         nearer({x:s.x+Math.sin(v.yaw)*v.v*.5,z:s.z+Math.cos(v.yaw)*v.v*.5},(v.model?.drive.half.x??.65)+.75)))) return 0
       if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body)) return 0
       p.x=x;p.z=z;p.y+=(floor.y-p.y)*Math.min(1,step*6)
@@ -104,9 +105,28 @@ function start(game:Game){
   }
   // Something else happened to the player, for example a bird above him: whoever is near has something to say.
   events.addEventListener('street-reaction',e=>{
-    const {point,kind}=(e as CustomEvent<{point:Point;kind:'poop'}>).detail
+    const {point,kind}=(e as CustomEvent<{point:Point;kind:'poop'|'crash'}>).detail
     scene.react(point,kind)
   })
+  /** The player's scooter or vehicle among the people: who sees it coming, and who is knocked over. */
+  function collide(){
+    const s=cars.car??(ride.phase==='riding'?ride.mine:null)
+    if(!s||Math.abs(s.v)<=KNOCK) return
+    const {half}=s.shape??SCOOTER,way=Math.sign(s.v),ahead=s.yaw+(way<0?Math.PI:0),speed=Math.abs(s.v)
+    const sin=Math.sin(ahead),cos=Math.cos(ahead)
+    for(const p of locals){
+      const dx=p.x-s.x,dz=p.z-s.z,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
+      if(along<-half.z||along>half.z+8||aside>half.x+1.1||p.routine.child||p.routine.crossing||Math.abs(p.y-s.y)>.6) continue
+      const gap=along-half.z-.22
+      if(gap<=0&&aside<half.x+.24){
+        if(!scene.strike(p,s,ahead,speed)) continue
+        cue('bump',p,1)
+        // Whoever drives gets a fright and brakes: nobody is rolled over.
+        s.v*=half.z<1.1?.35:half.z<2.6?.36:.45
+        emit('bump',p,'bump')
+      }else if(gap>0&&gap<speed*.55&&aside<half.x+.55) scene.brace(p,s,ahead)
+    }
+  }
   function framePerson(p:Walker,dt:number){
     const a=Math.atan2(p.x-me.x,p.z-me.z)
     if((scene.phase==='ask'||scene.phase==='answer')&&player.speed===0&&!input.forward&&!input.right)
@@ -120,10 +140,11 @@ function start(game:Game){
     }
   }
   return {read:()=>({phase:scene.phase,target:scene.target?.routine.id,near:near?.routine.id,line:scene.speech?.text,
-    vehicle:trip.vehicle?.id,offer:cars.offer?.vehicle.id,message:cars.message,zoom}),
+    knocked:scene.victims.map(v=>[v.who.routine.id,v.stage]),vehicle:trip.vehicle?.id,offer:cars.offer?.vehicle.id,message:cars.message,zoom}),
     update(dt:number){
       const active=allowed()
       space.foot=ride.phase==='foot'&&!trip.vehicle
+      if(active) collide()
       scene.tick(dt,space)
       const given=cars.update(dt,active)
       if(given){
@@ -140,7 +161,7 @@ function start(game:Game){
       honk=false
       near=null;range=2.35
       for(const p of locals){
-        if(p.gesture.turn||p.gesture.controlled||scene.target||scene.speech) scene.pose(p,p.gesture)
+        if(p.gesture.turn||p.gesture.controlled||scene.target||scene.speech||scene.victims.length) scene.pose(p,p.gesture)
         if(!active||!foot||p.routine.child||p.routine.crossing&&p.going) continue
         const d=Math.hypot(me.x-p.x,me.z-p.z)
         if(d<range){range=d;near=p}

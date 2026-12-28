@@ -43,8 +43,12 @@ export interface Shape {
   /** The most the front wheels turn, radians, and the sideways pull it dares, m/s2. */
   lock:number;grip:number
 }
-const SCOOTER:Shape={half:HALF,base:BASE,rear:REAR,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock:.62,grip:GRIP}
+export const SCOOTER:Shape={half:HALF,base:BASE,rear:REAR,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock:.62,grip:GRIP}
 const REACH=1.5
+export interface Bystander {x:number,z:number,gesture?:{fall:number},routine?:{child?:boolean,crossing?:boolean}}
+/** Faster than this, a vehicle knocks an adult over. Slower, it stops in front of him. Children and the family on the crossing are never hit. */
+export const KNOCK=2.2
+const hittable=(p:Bystander)=>!!p.gesture&&!p.routine?.child&&!p.routine?.crossing
 /** How much of a lean the rider's head takes back. */
 const LEVEL=.65
 const SEAT=new T.Vector3(...HIPS)
@@ -69,7 +73,7 @@ export interface Scooter {
 export type Phase='foot'|'on'|'riding'|'off'
 
 export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<number>,me:Walker,actor:Actor,input:Controls,view:Chase,
-  traffic:Traffic,people:readonly {x:number,z:number}[],spray:ReturnType<typeof createSpray>){
+  traffic:Traffic,people:readonly Bystander[],spray:ReturnType<typeof createSpray>){
   const {scene,look}=ctx
   const taken=new Set<Scooter>(),hidden=new Set<Scooter>()
   let request:((index:number)=>void)|null=null,seat=0
@@ -278,6 +282,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       if(hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
     }
     for(const p of people){
+      // Knocked down he flies ahead; once he lies there, nobody rolls over him.
+      if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.45:v>KNOCK)) continue
       const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,aside=Math.abs(dx*fz-dz*fx)
       if(ahead>0&&ahead<look+half.z+1.1&&aside<half.x+.43){
         const free=ahead-half.z-.75

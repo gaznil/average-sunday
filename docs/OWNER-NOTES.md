@@ -66,3 +66,12 @@ thats why i gave three ref that mentions keyword to improve the quality of scene
 
 dont drift and also save evrything too we are gonna hit limit too. and dont forget the owner brief
 ```
+
+## Seventh message, 28 December 2026, with seven pictures of game start screens
+
+What the pictures show is described in [brief 22](briefs/22-entrance.md).
+
+```text
+i need a loading screen a beautiful designed one generate using astra or codex, or nb3 using geminin cli and a entrance too with start and all and design our player dashboard neatly which choose charector and all look the ref. 
+dont drift add in que to do too
+```

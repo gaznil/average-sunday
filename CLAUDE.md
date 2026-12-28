@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Brief 21 part A, live with the owner's yes, then the rest of brief 21. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+Brief 21 part A, live with the owner's yes, then the rest of brief 21, then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

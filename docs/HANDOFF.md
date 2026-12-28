@@ -3,8 +3,11 @@
 ## Newest (28 December 2026, 16:05): read this first, the list below it is older
 - **Goal in the owner's words:** [OWNER-NOTES.md](OWNER-NOTES.md), messages 4 to 6: circled things are only examples, fix everything; benchmark is polished games; use the keywords. Honest state of each keyword: [LOOK.md](LOOK.md), "Honest check".
 - **Done since:** vehicles stay detailed to 90 m (`tools/traffic/approach.mjs` shows it); big rain tree over the auto stand (`standTree.ts`) with shade (`look/shade.ts`), finer leaves on all trees, five autos, scooter moved off the island; birds repaired (joints were bent after placing: never use `positionNode` for that on instanced things); **clear afternoon sun is the standard light** (`MOODS.sunny`; `?time=evening` is the old one).
-- **Next, in order:** ambient occlusion and bloom, sun against shade; ground cover; Milma with smokers (`.worktrees/lanes/p24.txt`; `src/features/milma/` does not exist yet); clear coat, rounder cars; house fronts; kerb corner; connect `poop` to `street-reaction`; the rest of the older list.
-- **Not checked since these changes:** `check-all.mjs offline` had 2 of 6 fail, at least one from lack of memory (disk was full): repeat. Speed with sun and tree. Playing by hand. A control for the player to choose the light is missing.
+- **Next, in order:** speed back (see below); ground cover; Milma with smokers (`.worktrees/lanes/p24.txt`; `src/features/milma/` does not exist yet); clear coat, rounder cars; house fronts; kerb corner; connect `poop` to `street-reaction`; the rest of the older list.
+- **After that:** [brief 22](briefs/22-entrance.md), loading screen, entrance, player dashboard. The owner said: queue, do not drift.
+- **Tried:** ambient occlusion (3 ms) and bloom (6 ms) hardly show, so they are off; `?ao=1&bloom=1` turns them on. Shadows on the ground were hidden by the wet-road glare limit in `materials.ts`; it now depends on wetness.
+- **Checked 16:12:** 6 offline checks, `ride1`, `stuck`, `fight-check` pass. Riding on High, charger in: **48.5 frames a second, 1.21 million triangles, 19 of 1196 pictures slow** (51.3 before the tree, the sun and the detailed vehicles). `dist` is built from this state.
+- **Not checked:** phone, online, hotel, menu, start sound, voices by ear, playing by hand (`captures/checks/run2.sh` runs the first ones). A control for the player to choose the light is missing (brief 22).
 - Look with `Q="time=evening" node tools/look-at.mjs "x,y,z,tx,ty,tz"`.
 
 ## Now (28 December 2026, 15:55): start with these

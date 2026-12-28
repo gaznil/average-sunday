@@ -12,7 +12,7 @@ export function bananaMaterial(): MeshStandardNodeMaterial {
   // Fine ribs across a banana leaf, streaks along its stem. uv.x is how strong they are, uv.y counts them; far away they melt into one colour.
   const count: Node = uv().y, line: Node = count.fract().sub(0.5).abs().mul(2);
   const seen: Node = smoothstep(0.7, 0.15, fwidth(count)).mul(uv().x);
-  const color: Node = (vertexColor() as Node).rgb.mul(blend(float(1), line.mul(line).mul(0.62).add(0.76), seen));
+  const color: Node = (vertexColor() as Node).rgb.mul(blend(float(1), line.mul(line).mul(0.36).add(0.87), seen));
   material.colorNode = color;
   material.emissiveNode = color.mul(0.16);
   material.name = "banana";

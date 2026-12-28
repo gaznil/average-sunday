@@ -5,6 +5,7 @@ import { attribute, float, mix, normalView, positionGeometry, positionViewDirect
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
+import { canopy } from "../../look/shade.ts";
 import { car } from "../street/car.ts";
 import { busSignGeometry, busSignTexture, goods, privateBus, rows } from "../street/fleet.ts";
 import { contact, lathe, matrix as atPlace, prepare, random } from "../street/kit.ts";
@@ -90,7 +91,7 @@ export function paintwork(evening: boolean): { coat: MeshStandardNodeMaterial; s
   const coat = new MeshStandardNodeMaterial();
   const base: Node = vertexColor(), own: Node = attribute("own", "vec3"), kind: Node = uv();
   const mud: Node = smoothstep(0.75, 0.15, (positionGeometry as Node).y).mul(0.45);
-  coat.colorNode = vec4(mix(base.rgb.mul(mix(vec3(1), own, kind.y)), vec3(0.06, 0.045, 0.032), mud), 1);
+  coat.colorNode = vec4(mix(base.rgb.mul(mix(vec3(1), own, kind.y)), vec3(0.06, 0.045, 0.032), mud).mul(canopy()), 1);
   coat.roughnessNode = mix(kind.x, float(0.9), mud);
   coat.metalnessNode = float(0);
 

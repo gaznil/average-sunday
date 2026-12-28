@@ -115,7 +115,8 @@ export function createGreenery(ctx: Context): Part {
   ];
   const tints: Tint[] = trees.map((_, i) => treePalette[i % treePalette.length]);
   for (const mesh of createRainTree(ctx, true).object.children as Mesh[]) {
-    put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, mesh.name === "leaves" ? tints : undefined);
+    const leaves = mesh.name === "leaves";
+    put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, leaves ? tints : undefined);
   }
 
   const { trunk, top } = palm();

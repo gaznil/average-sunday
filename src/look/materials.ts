@@ -8,6 +8,7 @@ import {
 } from "three/tsl";
 import type { SurfaceName } from "../core/types.ts";
 import { rooms, spill } from "./rooms.ts";
+import { canopy } from "./shade.ts";
 import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
 
 // TSL's published types reject many valid node combinations, so shader graphs are built untyped.
@@ -265,7 +266,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
       // The limit follows the stones, or a road towards the sun turns into a flat sheet of sand. On the road no soft noise here: it reads as smudges.
       const worn: Node = spec === SPECS.asphalt ? stones.mul(0.6) : wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3);
       const room: Node = worn.mul(GLARE.room);
-      (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
+      (material as Node).outputNode = vec4(lit.mul(canopy(noise)).mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
     }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
     if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));
@@ -279,7 +280,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.vertexColors = true;
     const map: Node = texture(leafTexture(), uv());
     // A mask, not alphaTest: only the mask also cuts the leaves out of the shadow.
-    material.maskNode = map.a.greaterThan(0.45);
+    // Far away the small leaves melt into half-clear pixels; the limit goes down with them, or a tree gets bald with distance.
+    const grain: Node = uv().dFdx().length().max(uv().dFdy().length()).mul(1024).max(1).log2();
+    material.maskNode = map.a.greaterThan(grain.mul(-0.055).add(0.5).max(0.2));
     const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
     // Pulled towards a dusty olive: the picture grade makes pure green glare.
     const olive: Node = mix(map.rgb, vec3(dot(map.rgb, vec3(0.3, 0.59, 0.11))).mul(vec3(1.12, 1.05, 0.62)), 0.5);

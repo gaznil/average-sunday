@@ -11,6 +11,7 @@ import { createPillar } from "./pillar.ts";
 import * as at from "./placements.ts";
 import { createPoles } from "./poles.ts";
 import { BULBS, createTeaStall } from "./teaStall.ts";
+import { createStandTree } from "./standTree.ts";
 import { createRainTree } from "./tree.ts";
 import { createVehicles } from "./vehicles.ts";
 import { createWalls } from "./walls.ts";
@@ -40,6 +41,7 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createGround(ctx), world, "ground"),
       place(createWalls(ctx), world, "walls"),
       place(createGreenery(ctx), world, "greenery"),
+      place(createStandTree(ctx), world, "standTree"),
       place(createEnds(ctx), world, "checkpoints"),
       place(createLots(ctx), world, "lots"),
       place(createFleet(ctx), world, "fleet"),

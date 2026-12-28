@@ -11,7 +11,7 @@ import { clear, groundAt, inBuilding, inRing, inViewWedge, map, surfaceAt } from
 import { Batch, bar, box, contact, cylinder, lathe, matrix, paint, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import {
-  adBoard, apron, autoStand, bus, busStop, carrier, cars, drum, dustbin, electricPoles, freeScooters,
+  adBoard, apron, autoStand, bus, busStop, carrier, cars, drum, dustbin, electricPoles, freeScooters, standTree,
   lamps, lateriteWalls, officeWalls, palms, pumpForecourts, railings, rainTree, roadBoard, roadPoles,
   roadTrees, scooterRows, stalls, teaStall,
 } from "./placements.ts";
@@ -102,6 +102,8 @@ const staticProps: SpotObstacle[] = [
   ...palms.map(([x, z]) => ({ x, z, r: 1.6 })),
   ...freeScooters.map((p) => ({ x: p.x, z: p.z, r: 4.2 })),
   ...stalls.map((p) => ({ x: p.x, z: p.z, r: 2.8 })),
+  { x: 32, z: -35.7, r: 3.3 }, // benches beside Milma
+  { x: standTree.x, z: standTree.z, r: 3 },
   ...autoStand.map((p) => ({ x: p.x, z: p.z, r: 2.4 })),
   ...cars.map((p) => ({ x: p.x, z: p.z, r: 2.8 })),
   ...roadPoles.map((p) => ({ x: p.x, z: p.z, r: 1.3 })),

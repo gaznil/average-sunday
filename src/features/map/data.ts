@@ -2,7 +2,7 @@
 import rawData from '../../../data/osm-caltex.json' with { type: 'json' }
 import { CIRCLE_ID, closestPoint, insideRing, isPath, parseMap, project, type OsmData, type Point, type Road } from '../../world/map/parse.ts'
 import { INFILL } from '../../world/buildings/infill.ts'
-import { drum, island, rainTree, roadTrees } from '../../world/street/placements.ts'
+import { drum, island, rainTree, roadTrees, stalls } from '../../world/street/placements.ts'
 
 export type PoiKind = 'fuel' | 'food' | 'bus' | 'bank'
 export type RoadKind = 'trunk' | 'secondary' | 'local' | 'path'
@@ -203,8 +203,9 @@ export function loadMapModel(): MapModel {
 
   const greens: Point[][] = []
   const areas: MapArea[] = []
-  const rawPois: MapPoi[] = []
-  const rawPlaces: MapPlace[] = []
+  const milma = { name: 'Milma', kind: 'food' as const, priority: 5, x: stalls[0].x, z: stalls[0].z }
+  const rawPois: MapPoi[] = [{ ...milma, id: -1 }]
+  const rawPlaces: MapPlace[] = [milma]
 
   for (const el of osm.elements) {
     const tags = el.tags

@@ -42,3 +42,9 @@ Pictures: [1, close, the bus is good](feedback/2026-12-28-c1-near-good.jpg), [2,
 ```text
 look the diff when a slight back is still reduce quality. and also our are max 60 fpas or closer but fps only doesnt make quality each and every corners, textures of building, tiny details will be looked so quality is the goal too. look at the kerala ref . beatim them is still a goal too dont forget owners words i said when starting tg=his chat look once more if needed, and claude is closer to hit limit, so dont forget to save everything too.
 ```
+
+## Fourth message, 28 December 2026, while the work on the third was going on
+
+```text
+circled is examples, not only the list to fix fix evrything
+```

@@ -1,10 +1,10 @@
 // Sculpted, anatomically distinct Kerala bird geometries (Indian House Crow, Eastern Cattle Egret, Rock Pigeon)
 // and a zero-`any` TSL WebGPU vertex-animated material for wing flapping, wrist folding, head look/peck, tail flare and leg tuck.
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, InterleavedBuffer, InterleavedBufferAttribute, MeshStandardNodeMaterial,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, InterleavedBuffer, InterleavedBufferAttribute, MeshStandardNodeMaterial, type Node, type NodeBuilder,
 } from "three/webgpu";
 import {
-  abs, attribute, cos, float, mix, positionLocal, sin, step, vec3,
+  abs, attribute, cos, float, mix, positionGeometry, positionLocal, sin, step, vec3,
 } from "three/tsl";
 
 export interface BirdPivots {
@@ -506,12 +506,21 @@ export function buildFlockGeometry(): BufferGeometry {
   return g;
 }
 
+/** Bends the bird first and places it in the world afterwards. A plain positionNode comes after the placing and tears the wings and necks apart. */
+class BirdMaterial extends MeshStandardNodeMaterial {
+  pose: Node<"vec3"> | null = null;
+  override setupPosition(builder: NodeBuilder) {
+    if (this.pose) positionLocal.assign(this.pose);
+    return super.setupPosition(builder);
+  }
+}
+
 /**
  * WebGPU TSL material that bends wings, folds them flush when perched, turns & pecks the head,
  * fans the tail on landing flare, and tucks legs back during flight — zero `any`, zero per-frame uniforms.
  */
 export function createBirdMaterial(isFlock: boolean): MeshStandardNodeMaterial {
-  const mat = new MeshStandardNodeMaterial({
+  const mat = new BirdMaterial({
     name: isFlock ? "Birds flock (egrets & pigeons)" : "Birds crows",
     roughness: isFlock ? 0.82 : 0.72,
     metalness: isFlock ? 0.02 : 0.08,
@@ -524,8 +533,8 @@ export function createBirdMaterial(isFlock: boolean): MeshStandardNodeMaterial {
 
   const species = isFlock ? anim2.z : float(0);
   const basePos = isFlock
-    ? mix(positionLocal, attribute("aPosAlt", "vec3"), species)
-    : positionLocal;
+    ? mix(positionGeometry, attribute("aPosAlt", "vec3"), species)
+    : positionGeometry;
   const baseCol = isFlock
     ? mix(attribute("color", "vec3"), attribute("aColAlt", "vec3"), species)
     : attribute("color", "vec3");
@@ -615,7 +624,7 @@ export function createBirdMaterial(isFlock: boolean): MeshStandardNodeMaterial {
   );
   const finalPos = mix(afterTail, legPos, isLeg);
 
-  mat.positionNode = finalPos;
+  mat.pose = finalPos;
   mat.colorNode = baseCol;
   return mat;
 }

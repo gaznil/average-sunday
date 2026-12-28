@@ -8,7 +8,7 @@ import type {Made} from './synth'
 
 export const START_FILES:readonly string[]=[
   'traffic','murmur','crow1','crow2','crow3','crow4',
-  'clink1','clink2','clink3','clink4','pour','horn2','horn3','bus-pass','auto-pass',
+  'clink1','clink2','clink3','clink4','pour','v-horn-bus3','v-horn-auto1','bus-pass','auto-pass',
 ]
 
 export function createStartMorning(
@@ -165,7 +165,7 @@ export function createStartMorning(
       }
     }
     if(clock>=next.horn){
-      const name=random()<.65?'horn2':'horn3'
+      const name=random()<.65?'v-horn-bus3':'v-horn-auto1'
       if(playShot(name,between(.22,.32),between(.32,.72),1250,between(.86,.95))){
         next.horn=clock+between(5.8,9.8)
       }else{

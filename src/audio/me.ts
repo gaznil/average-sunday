@@ -31,14 +31,14 @@ export function createRider(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>
     part=1-part
     const {to,source}=idle[part]
     source?.stop()
-    idle[part].source=loop(buffers.get('me-idle'),to)
+    idle[part].source=loop(buffers.get('v-scooter-idle'),to)
     // Equal power: the two parts are not in step with each other.
     const now=ctx.currentTime,rise=Float32Array.from({length:17},(_,i)=>Math.sin(i/32*Math.PI))
     to.gain.cancelScheduledValues(now);to.gain.setValueCurveAtTime(rise,now,.3)
     const old=idle[1-part].to.gain
     old.cancelScheduledValues(now);old.setValueCurveAtTime(idle[1-part].source?rise.slice().reverse():new Float32Array(2),now,.3)
   }
-  let pull=loop(buffers.get('me-pull'),pullGain)
+  let pull=loop(buffers.get('v-scooter-run'),pullGain)
   const tyre=gain(0,filter('highpass',1100,filter('lowpass',6500,to)))
   const wind=gain(0,to),windTone=filter('lowpass',500,wind)
   const helmet=gain(0,filter('lowpass',3800,to))
@@ -75,12 +75,12 @@ export function createRider(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>
       this.amount=running*clamp(.35+pulling)
       set(engine.gain,running*.5,on?.09:.04)
       idling(dt)
-      for(const {source} of idle) if(source) set(source.playbackRate,(1+rpm*.6)*(1+wobble*.04),.025)
+      for(const {source} of idle) if(source) set(source.playbackRate,(1+rpm*.3)*(1+wobble*.03),.025)
       set(idleGain.gain,Math.max(0,.75*(1-pulling*.75)*(1+burble*wobble*2.2)),.03)
-      if(!pull) pull=loop(buffers.get('me-pull'),pullGain)
+      if(!pull) pull=loop(buffers.get('v-scooter-run'),pullGain)
       if(pull){
-        set(pull.playbackRate,(.72+rpm*.85)*(1+wobble*.015),.025)
-        set(pullGain.gain,pulling*1.05,.03)
+        set(pull.playbackRate,(.82+rpm*.58)*(1+wobble*.012),.025)
+        set(pullGain.gain,pulling*1.3,.018)
       }
       set(tyre.gain,fast**1.3*(params.rain?.08:.02),.1)
       gustFor-=dt

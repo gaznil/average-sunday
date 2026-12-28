@@ -1,11 +1,13 @@
 // Renders the first 12 s of the morning start soundscape vs 12 s of the live street (no GPU, port 5192).
 // Compares loudness and share of energy above 4 kHz (start may not be thinner than the street) and checks smooth crossfade + bird/splat cues.
 // Usage: node tools/audio/start-check.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
-const server = await createServer({ server: { host: "127.0.0.1", port: 5192, strictPort: true }, logLevel: "error" });
+// A worktree has a public/ of its own without the downloaded sounds, which are in the main folder's.
+const publicDir = existsSync("public/assets/sound") ? "public" : "../../public";
+const server = await createServer({ publicDir, server: { host: "127.0.0.1", port: 5192, strictPort: true }, logLevel: "error" });
 const errors = [];
 let browser;
 let data;

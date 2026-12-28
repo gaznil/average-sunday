@@ -94,7 +94,7 @@ async function start(){
   const meter=createMeter(),was=camera.position.clone()
   const motor=moving('scooter')
   const audio=createAudio(camera,params)
-  const engines=traffic.vehicles.map(v=>moving(v.kind==='carrier'?'auto':v.kind)), at=new T.Vector3()
+  const engines=traffic.vehicles.map(v=>moving(v.kind)), at=new T.Vector3()
   function fit(){resize();look.resize(canvas.width,canvas.height)}
   window.addEventListener('resize',fit)
   fit()

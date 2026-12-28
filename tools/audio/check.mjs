@@ -8,10 +8,11 @@ import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 
 const folder=['public/assets/sound','../../public/assets/sound'].find(existsSync)
-const bytes=folder?readdirSync(folder).reduce((n,f)=>n+statSync(folder+'/'+f).size,0):0
 const winget=join(process.env.LOCALAPPDATA??'','Microsoft/WinGet/Packages')
 const ffmpeg=(existsSync(winget)&&readdirSync(winget).filter(n=>n.startsWith('Gyan.FFmpeg')).flatMap(n=>readdirSync(join(winget,n)).map(v=>join(winget,n,v,'bin/ffmpeg.exe'))).find(existsSync))||'ffmpeg'
-const server=await createServer({server:{host:'127.0.0.1',port:5191,strictPort:true,hmr:false,watch:null},logLevel:'error'})
+// A worktree has a public/ of its own without the downloaded sounds, which are in the main folder's.
+const publicDir=existsSync('public/assets/sound')?'public':'../../public'
+const server=await createServer({publicDir,server:{host:'127.0.0.1',port:5191,strictPort:true,hmr:false,watch:null},logLevel:'error'})
 const errors=[],result={}
 let browser
 function watch(page){
@@ -104,6 +105,8 @@ must(c.squeaks.hard===1&&c.squeaks.gentle===0,'brake squeak wrong')
 const l=result.loops
 console.log('joints (jump at the joint / usual jumps):',l.joints.map(j=>`${j.name} ${j.ratio.toFixed(2)}`).join(', '))
 for(const j of l.joints) must(j.ratio<=1.5,j.name+': click')
+// Only what the game asks for: older files may still lie in the folder.
+const bytes=l.files.reduce((n,f)=>n+(existsSync(`${folder}/${f}.mp3`)?statSync(`${folder}/${f}.mp3`).size:0),0)
 console.log(`load: ${(bytes/1e6).toFixed(2)} MB, ${l.loaded}/${l.files.length} files`)
 must(l.loaded===l.files.length,'files missing')
 must(bytes<=4e6,'load over 4 MB')

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from "three/webgpu";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
-import { clear, groundAt, inBuilding, inViewWedge, surfaceAt } from "./geo.ts";
+import { groundAt, inBuilding, surfaceAt } from "./geo.ts";
 import { Batch, contact, instances, matrix, prepare, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { bushRows, lateriteWalls, officeWalls, palms, roadTrees } from "./placements.ts";
@@ -10,7 +10,7 @@ import { createRainTree } from "./tree.ts";
 type Rand = ReturnType<typeof random>;
 
 /** Loose leaf cards filling an ellipsoid, lit as one rounded mass. 2 triangles a card. */
-function crown(rand: Rand, count: number, rx: number, ry: number, cy: number, size: number): BufferGeometry {
+export function crown(rand: Rand, count: number, rx: number, ry: number, cy: number, size: number): BufferGeometry {
   const position: number[] = [], uv: number[] = [], normal: number[] = [], color: number[] = [];
   for (let i = 0; i < count; i++) {
     // Spread evenly round, mostly near the outside.
@@ -152,21 +152,6 @@ export function createGreenery(ctx: Context): Part {
     }
   }
   put("bushes", crown(random(5), 16, 0.85, 0.65, 0.6, 0.8), "leaves", bushes, shades);
-
-  // A far belt of treetops so no direction ends on an empty horizon.
-  const belt: ReturnType<typeof matrix>[] = [], far: Tint[] = [];
-  const treetop = (distance: number, a: number) => {
-    const x = Math.sin(a) * distance, z = Math.cos(a) * distance;
-    if (inViewWedge(x, z) || (distance < 150 && !clear(x, z, 5))) return;
-    belt.push(matrix([x, rand(-1.5, 0.5), z], rand(0, 6.3), 0, 0, rand(0.75, 1.3)));
-    const k = rand(0.6, 1);
-    far.push([k, k, k * rand(0.8, 1.1)]);
-  };
-  for (let i = 0; i < 96; i++) treetop(rand(152, 165), (i / 96) * Math.PI * 2);
-  for (let i = 0; i < 80; i++) treetop(rand(170, 190), ((i + 0.5) / 80) * Math.PI * 2);
-  for (let i = 0; i < 90 && belt.length < 172; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
-  const horizon = put("belt", crown(random(9), 30, 6.5, 5, 5, 6), "leaves", belt, far);
-  horizon.castShadow = horizon.receiveShadow = false;
 
   shadows.build(ctx.look, object);
   return { object, colliders };

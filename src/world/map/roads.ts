@@ -2,7 +2,7 @@ import { pumpForecourts } from "../street/placements.ts";
 import { approaches } from '../traffic/signals.ts';
 import { at, routes } from '../traffic/routes.ts';
 import { onZebra, zebras } from '../traffic/zebra.ts';
-import { CIRCLE_ID, RADIUS, closestPoint, isPath, samePoint } from './parse.ts';
+import { CIRCLE_ID, HORIZON, RADIUS, closestPoint, isPath, samePoint } from './parse.ts';
 import type { MapData, Point, Road } from './parse.ts';
 import { MeshBuilder, cross, signedArea } from './mesh.ts';
 import { mergeBands, sweep } from './sweep.ts';
@@ -241,15 +241,19 @@ function addRisers(bands: Band[], kerb: MeshBuilder) {
   }
 }
 
-export function buildRoads(data: MapData) {
+export function buildRoads(data: MapData, beyond = false) {
   const motor = data.roads.filter(road => !isPath(road));
   const walks = motor.filter(road => !road.roundabout && road.tags.sidewalk !== 'no' &&
     !['service', 'track'].includes(road.highway));
   const unkerbed = new Set([1041210439, 26475642, 1041366733]);
   const kerbed = walks.filter(road => !unkerbed.has(road.id));
   const circle = circleDetails(motor.find(road => road.id === CIRCLE_ID));
+  // The very same polygon cuts both meshes. Keep the outer annulus out of
+  // Rapier and the playable map's 200 m render cells.
+  const bounds = [disk({ x: 0, z: 0 }, RADIUS, 128)];
+  if (beyond) bounds.push(disk({ x: 0, z: 0 }, HORIZON, 128));
   const shapes: Shape[] = [
-    { group: Group.Bounds, rings: [disk({ x: 0, z: 0 }, RADIUS, 128)] },
+    { group: Group.Bounds, rings: bounds },
     ...buffers(motor, 0, Group.Asphalt),
     ...(circle ? pumpForecourts.map(ring => ({ group: Group.Asphalt, rings: [ring.map(([x, z]) => ({ x, z }))] })) : []),
     ...buffers(kerbed, 0.24, Group.KerbEnvelope),

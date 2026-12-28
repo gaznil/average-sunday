@@ -1,5 +1,14 @@
 # Handoff: start here
 
+## First now (28 December 2026, evening): the owner's eighth message
+His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before the "Next, in order" list below. Tick them here as they are done.
+- [ ] Changing the quality breaks the ground (soil and asphalt fight, flashing, white specks) and going back to Auto does not repair it. Code: `src/features/touch/quality.ts`, `setQuality` in `src/look/index.ts`.
+- [ ] Look around with the mouse while driving an auto, car or bus (`src/features/social/vehicle.ts`).
+- [ ] No captions when people talk, neither Malayalam nor the small English line (`src/features/social/speech.ts`, `src/features/hotel/talk.ts`).
+- [ ] Clean screen like professional games: quality, speed effects and sound move into one Settings panel in the menu; key hints (V, C, H, E, M, N) show once, then go.
+- [ ] Hitting people with a scooter or vehicle: real fall, face, anger, some fight back, lines.
+- [ ] Rewrite the lines that nobody would really say (`src/people/characters.ts`, `dialogue.ts`); new recordings are needed for changed lines.
+
 ## Newest (28 December 2026, 16:05): read this first, the list below it is older
 - **Goal in the owner's words:** [OWNER-NOTES.md](OWNER-NOTES.md), messages 4 to 6: circled things are only examples, fix everything; benchmark is polished games; use the keywords. Honest state of each keyword: [LOOK.md](LOOK.md), "Honest check".
 - **Done since:** vehicles stay detailed to 90 m (`tools/traffic/approach.mjs` shows it); big rain tree over the auto stand (`standTree.ts`) with shade (`look/shade.ts`), finer leaves on all trees, five autos, scooter moved off the island; birds repaired (joints were bent after placing: never use `positionNode` for that on instanced things); **clear afternoon sun is the standard light** (`MOODS.sunny`; `?time=evening` is the old one).

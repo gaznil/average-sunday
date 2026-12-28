@@ -75,3 +75,15 @@ What the pictures show is described in [brief 22](briefs/22-entrance.md).
 i need a loading screen a beautiful designed one generate using astra or codex, or nb3 using geminin cli and a entrance too with start and all and design our player dashboard neatly which choose charector and all look the ref. 
 dont drift add in que to do too
 ```
+
+## Eighth message, 28 December 2026 (evening), with four screenshots of his own play
+
+The screenshots show the ground broken after changing the quality: on Medium and Low the asphalt lies in stripes and patches under the orange soil, on High sandy soil covers the whole road, and a cloud of white specks hangs in the air.
+
+```text
+when switching the quality it breaks the scenes are not loading flashing like ligghts and glitching, and evevn when i return to auto its not getting clearedthe settings and all should be in settings and in menu, ui should be clean, and the click u and v for this show once and top right or left once only or like that. look how pro games do, and also and when riding veicle or auto i cant look around its not working to look around. and we can hit peaple using bike and vehicle real movements and epression and action should be there and some fights and some diolougues and some of you diolougues are not practically good or not the way anyone reacts and no need of english and malayalam caption when they talk or english in under malayalam in small.
+
+overall ui like i asked in improvement. and refer the ref i send
+
+i read your next in order queue so do next? in new chat save this or i will use other agent this limit is hit or i have anpther caude ac with pro i can login here and continue right?
+```

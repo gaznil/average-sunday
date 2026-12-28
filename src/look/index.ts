@@ -22,6 +22,20 @@ function grade(input: Node): Node {
   return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
 }
 
+/**
+ * A fault in three 0.187: when a texture is made again (another quality, another picture size), still things write their place
+ * anew, but the step that works out that place is skipped for them. They then get the place of whatever was drawn before.
+ * Such a thing counts as moving until it has been written once, also when it comes into view much later.
+ */
+function repairStill(renderer: unknown) {
+  const { _nodes: nodes, backend } = renderer as {
+    _nodes: { isSettled(object: unknown): boolean };
+    backend: { has(key: object): boolean; get(key: object): { forceUpdate?: boolean } };
+  };
+  const settled = nodes.isSettled.bind(nodes);
+  nodes.isSettled = (object) => settled(object) && !(object as { getBindings(): object[] }).getBindings().some((group) => backend.has(group) && backend.get(group).forceUpdate === true);
+}
+
 export interface LookQuality {
   shadowSize?: number;
   shadowHalf?: number;
@@ -87,6 +101,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   const grain: Node = mx_noise_float(screenCoordinate.xy.mul(0.9)).mul(0.008);
   pipeline.outputNode = vec4(grade(smooth.rgb).add(grain), 1);
 
+  repairStill(renderer);
   scene.matrixWorldAutoUpdate = false;
   let frame = 0, elapsed = 0;
   const alternate = query.get("alternate") !== "0";

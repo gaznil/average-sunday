@@ -1,4 +1,5 @@
 import {dialogue,type Mood,type Topic} from './dialogue.ts'
+import {heard} from './spoken.ts'
 
 export interface Point {x:number;z:number}
 export type Temper='laugh'|'scold'|'shove'|'fighter'|'runner'|'caller'
@@ -7,12 +8,16 @@ export interface Local extends Point {
   routine:{id:string; child?:boolean; temper?:Temper; crossing?:boolean}
 }
 export const fallTime=1.85
+/** Seconds a line is shown: as long as it takes to say, and to read. */
+export const lasting=(text:string)=>Math.max(2.2,.7+heard(text).length*.082)
 export type Gesture = {
   mood:Mood; speech:number; turn:number; controlled:boolean; pace:number
+  /** Open mouth while a voice is heard, null for a silent one. `lasts`: how long the line takes. */
+  mouth:number|null; lasts:number
   guard:number; swing:number; shove:boolean; recoil:number; fall:number; side:number; room:number
 }
 export function gesture():Gesture {
-  return {mood:'kind',speech:0,turn:0,controlled:false,pace:0,
+  return {mood:'kind',speech:0,turn:0,controlled:false,pace:0,mouth:null,lasts:2.7,
     guard:0,swing:0,shove:false,recoil:0,fall:0,side:0,room:1}
 }
 
@@ -52,7 +57,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
   let elapsed=0,blocked=0,windup=0,recoil=0,fall=0,side=0,room=1,pace=0,escape:Point=home
   let fighting=false,called=false,blows=0
   function speak(who:T,topic:Topic,voice:Mood){
-    const line=say(topic,voice,now)
+    const line=say(topic,voice,now,who.routine.id)
     if(line) speech={...line,who,start:now}
     return line?speech:null
   }
@@ -168,7 +173,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       const t=traits[p.index]
       if(t.heat>0) t.heat=Math.max(0,t.heat-dt*(space&&distance(p,space.me)>3?.085:.025))
     }
-    if(speech&&now-speech.start>2.7) speech=null
+    if(speech&&now-speech.start>lasting(speech.text)) speech=null
     for(let i=witnesses.length-1;i>=0;i--){
       const witness=witnesses[i]
       if(witness.delay>0&&witness.delay<=dt) speak(witness.who,reaction,witness.mood)
@@ -288,6 +293,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     g.turn=main?Number(!g.controlled):helper?Number(!helper.moving):talking||witness?1:0
     g.speech=talking?now-speech!.start:witness?Math.max(.01,-witness.delay):0
     g.mood=talking?speech!.mood:witness?.mood??mood
+    g.lasts=talking?lasting(speech!.text):2.7
     g.pace=main?pace:helper?.moving?2:0
     g.guard=main&&phase==='fight'?1:helper&&!helper.moving||main&&phase==='call'?.75:0
     g.swing=main&&phase==='fight'?Math.max(0,windup):0

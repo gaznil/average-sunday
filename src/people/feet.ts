@@ -44,7 +44,10 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
   const toe=['L','R'].map(s=>bone(`${s}_Toe0`));
   const start=new T.Vector3(),basis=new T.Quaternion(),jointAxes=new T.Quaternion();
   const rotation=new T.Quaternion(),axis=new T.Vector3(),at=new T.Vector3(),base=new T.Vector3();
-  let lastFall=0;
+  let lastFall=0,held=false;
+  const touched=[hips,spine,chest,head,...feet,...hands,...toe,...[...feet,...hands].flatMap(b=>[b.parent as T.Bone,b.parent!.parent as T.Bone])];
+  const clean=touched.map(()=>new T.Quaternion()),cleanHips=new T.Vector3();
+  const idle=(g:Gesture)=>!g.fall&&!g.recoil&&!g.guard&&!g.swing;
   function bend(b:T.Bone,x:number,y:number,z:number,radians:number){
     b.parent!.getWorldQuaternion(jointAxes).invert();
     axis.set(x,y,z).applyQuaternion(basis).applyQuaternion(jointAxes);
@@ -55,9 +58,24 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
     at.set(x,y,z).applyQuaternion(basis).add(start);
     hips.position.copy(p.worldToLocal(at));
   }
-  return (g:Gesture,floor:number,terrain?:(x:number,z:number)=>number)=>{
+  return {
+  /** The mixer leaves a bone alone whose track stands still, so our own turns must be undone before it runs, */
+  restore(){
+    if(!held) return;
+    held=false;
+    touched.forEach((b,i)=>b.quaternion.copy(clean[i]));
+    hips.position.copy(cleanHips);
+  },
+  /** and what it made must be remembered before we touch it. */
+  keep(g:Gesture){
+    if(idle(g)) return;
+    held=true;
+    touched.forEach((b,i)=>clean[i].copy(b.quaternion));
+    cleanHips.copy(hips.position);
+  },
+  apply(g:Gesture,floor:number,terrain?:(x:number,z:number)=>number){
     if(!g.fall) lastFall=0;
-    if(!g.fall&&!g.recoil&&!g.guard&&!g.swing) return;
+    if(idle(g)) return;
     root.getWorldQuaternion(basis);
     hips.getWorldPosition(start);
     root.getWorldPosition(base);
@@ -117,5 +135,5 @@ export function bodyMotion(root:T.Object3D,bone:(name:string)=>T.Bone) {
       at.applyQuaternion(basis).add(start);
       solveLimb(h,at,Math.max(g.guard*.9,strike,recoil*.72));
     });
-  };
+  }};
 }

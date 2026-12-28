@@ -1,24 +1,24 @@
-import {Vector3,Quaternion,Matrix4,type Bone} from 'three/webgpu'
+import {Vector3,Quaternion,Matrix4} from 'three/webgpu'
 import type {Feature,Game} from '../../core/feature'
-import {street} from '../../people/social'
+import {street,type Point} from '../../people/social'
 import type {Walker} from '../../people/routines'
 import type {Vehicle} from '../../world/traffic/drive'
-import {solveLimb} from '../../people/feet'
+import R from '@dimforge/rapier3d-compat'
 import {cue} from '../../audio'
+import {createTalk} from '../../audio/talk'
 import {vehicles} from './vehicle'
-import {panel,voices} from './speech'
+import {panel} from './speech'
 
 function start(game:Game){
   const {player,person,input,ride,events}=game,me=player.p
   const locals=game.people.entries.map(e=>e.person)
   const scene=street(locals),cars=vehicles(game),trip=cars.trip
-  const ui=panel(game.camera,act),sound=voices()
-  const aim=new Vector3(),eye=new Vector3(),chest=new Vector3(),hand=new Vector3()
+  const ui=panel(game.camera,act),voice=createTalk()
+  const aim=new Vector3(),eye=new Vector3(),chest=new Vector3()
   const rotation=new Quaternion(),matrix=new Matrix4(),up=new Vector3(0,1,0)
-  const palm=person.root.getObjectByName('Bip01_R_Hand') as Bone
   const talkAt=new Vector3()
   let near:Walker|null=null,range=Infinity,honk=false,zoom=0
-  let last:typeof scene.speech=null
+  let last:typeof scene.speech=null,voiced=false
   let announced:Vehicle|null=null
   function emit(name:string,who:Walker,action:string,vehicleId?:number){
     events.dispatchEvent(new CustomEvent(name,{detail:{
@@ -64,9 +64,10 @@ function start(game:Game){
       emit('talk',scene.target!,choice)
       return true
     }
-    if(!near||scene.holding) return false
+    if(!near||scene.holding||player.down) return false
     const why=key==='F'?'talk':key==='G'&&range<=1.55?'shove':null
-    if(!why||!scene.start(near,why)) return false
+    if(!why||!scene.start(near,why,me)) return false
+    if(why==='shove') player.swing()
     if(why==='talk') talkAt.copy(me)
     emit(why,near,why)
     return true
@@ -76,21 +77,38 @@ function start(game:Game){
     const key=e.code.replace(/^(Key|Digit)/,'')
     if(act(key)&&key==='E') e.stopImmediatePropagation()
   },true)
+  // Where people may go while they fight, chase or run away.
+  const torso=new R.Cylinder(.6,.27),upright={x:0,y:0,z:0,w:1}
+  const space={me,foot:true,
+    move(p:Walker,x:number,z:number){
+      const step=Math.hypot(x-p.x,z-p.z)
+      if(!step||Math.hypot(x,z)>143) return 0
+      const floor=game.floor(x,p.y+.45,z)
+      if(!floor||Math.abs(floor.y-p.y)>.3) return 0
+      const nearer=(q:Point,room:number)=>{const d=Math.hypot(q.x-x,q.z-z);return d<room&&d<Math.hypot(q.x-p.x,q.z-p.z)}
+      if(nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))) return 0
+      // Never in front of something that drives.
+      if(game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
+        nearer({x:s.x+Math.sin(v.yaw)*v.v*.5,z:s.z+Math.cos(v.yaw)*v.v*.5},(v.model?.drive.half.x??.65)+.75)))) return 0
+      if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body)) return 0
+      p.x=x;p.z=z;p.y+=(floor.y-p.y)*Math.min(1,step*6)
+      return step
+    },
+    clear(p:Walker,to:Point){
+      const dx=to.x-p.x,dz=to.z-p.z,d=Math.hypot(dx,dz)
+      return d<.05||!game.world.castRay(new R.Ray({x:p.x,y:p.y+.8,z:p.z},{x:dx/d,y:0,z:dz/d}),d,true,undefined,undefined,player.body)
+    },
+    hit:(p:Walker)=>player.hit(p.x,p.z),
+  }
+  // Something else happened to the player, for example a bird above him: whoever is near has something to say.
+  events.addEventListener('street-reaction',e=>{
+    const {point,kind}=(e as CustomEvent<{point:Point;kind:'poop'}>).detail
+    scene.react(point,kind)
+  })
   function framePerson(p:Walker,dt:number){
     const a=Math.atan2(p.x-me.x,p.z-me.z)
     if((scene.phase==='ask'||scene.phase==='answer')&&player.speed===0&&!input.forward&&!input.right)
       person.root.rotation.y=a
-    const t=scene.age
-    if(scene.fight||scene.phase==='laugh'){
-      const reach=Math.hypot(p.x-me.x,p.z-me.z)
-      if(t<.38&&palm&&reach<1.65){
-        const y=person.root.rotation.y
-        const turn=Math.atan2(Math.sin(a-y),Math.cos(a-y))
-        const toward=y+Math.max(-1,Math.min(1,turn))
-        solveLimb(palm,hand.set(me.x+Math.sin(toward)*.64,me.y+1.31,me.z+Math.cos(toward)*.64),
-          Math.sin(t*Math.PI/.38))
-      }
-    }
     if(zoom>0){
       chest.copy(me);chest.y+=1.5
       aim.set(p.x,p.y+p.routine.height-.23,p.z)
@@ -102,8 +120,9 @@ function start(game:Game){
   return {read:()=>({phase:scene.phase,target:scene.target?.routine.id,near:near?.routine.id,line:scene.speech?.text,
     vehicle:trip.vehicle?.id,offer:cars.offer?.vehicle.id,message:cars.message,zoom}),
     update(dt:number){
-      scene.tick(dt)
       const active=allowed()
+      space.foot=ride.phase==='foot'&&!trip.vehicle
+      scene.tick(dt,space)
       const given=cars.update(dt,active)
       if(given){
         takeEvent(given,'return')
@@ -119,7 +138,7 @@ function start(game:Game){
       honk=false
       near=null;range=2.35
       for(const p of locals){
-        if(p.gesture.turn||scene.target||scene.speech) scene.pose(p,p.gesture)
+        if(p.gesture.turn||p.gesture.controlled||scene.target||scene.speech) scene.pose(p,p.gesture)
         if(!active||!foot||p.routine.child||p.routine.crossing&&p.going) continue
         const d=Math.hypot(me.x-p.x,me.z-p.z)
         if(d<range){range=d;near=p}
@@ -132,9 +151,17 @@ function start(game:Game){
       zoom=player.speed>0||input.forward||input.right?0:chat?Math.min(1,zoom+dt*3):Math.max(0,zoom-dt*7)
       if(scene.target) framePerson(scene.target,dt)
       const line=scene.speech
-      if(line&&line!==last) sound(line.who.index,line.mood)
+      if(line&&line!==last){
+        const {who}=line
+        void voice.say(who.routine.id,line.text,line.mood,{get x(){return who.x},get y(){return who.y},get z(){return who.z},height:who.routine.height})
+      }
       last=line
-      if(scene.whistle) sound(0,'worried',true)
+      if(voice.count||voiced){
+        voice.update(game.camera.matrixWorld.elements)
+        voiced=voice.count>0
+        for(const p of locals) p.gesture.mouth=voice.mouth(p.routine.id)
+        if(cars.driver) cars.driver.gesture.mouth=voice.mouth('driver')
+      }
       ui.show(active?line?.who??null:null,active?line?.text??'':'',active?cars.message:'')
       let buttons=''
       if(active){

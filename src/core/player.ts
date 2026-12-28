@@ -5,6 +5,8 @@ import type {SurfaceName} from './types'
 import type {Floor} from './world'
 import type {Chase} from './chase'
 import {RUN,WALK,type Actor} from './body'
+import {bodyMotion} from '../people/feet'
+import {fallTime,gesture} from '../people/social'
 
 export const EDGE=146
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -62,8 +64,9 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
   // Build the limb-only mesh before look.prepare() compiles shaders, so switching to first person never stutters.
   eyes(true);eyes(false)
 
-  function step(d:number,heading:number){
-    kcc.computeColliderMovement(body,{x:d*Math.sin(heading),y:0,z:-d*Math.cos(heading)})
+  function step(d:number,heading:number){return slide(d*Math.sin(heading),-d*Math.cos(heading))}
+  function slide(dx:number,dz:number){
+    kcc.computeColliderMovement(body,{x:dx,y:0,z:dz})
     const delta=kcc.computedMovement()
     const x=p.x+delta.x,z=p.z+delta.z
     if(Math.hypot(x,z)>EDGE&&Math.hypot(x,z)>Math.hypot(p.x,p.z)) return 0
@@ -75,7 +78,49 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     return Math.hypot(delta.x,delta.z)
   }
 
-  return {p,body,get moved(){return moved},get ground(){return ground},get speed(){return speed},get course(){return course},
+  // Pushed, hit and knocked over; and the player's own push.
+  const knock=gesture(),push=new T.Vector3()
+  let hits=0,calm=0,rigged:T.Object3D|null=null,rig:ReturnType<typeof bodyMotion>|null=null
+  function motion(){
+    if(rigged!==actor.head){ // another character, another skeleton
+      rigged=actor.head
+      rig=bodyMotion(root,name=>root.getObjectByName('Bip01_'+name) as T.Bone)
+    }
+    return rig!
+  }
+  /** Somebody at this place hits the player. The third time within a few seconds he goes down. */
+  function hit(x:number,z:number):'hit'|'miss'|'down'{
+    if(knock.fall||knock.recoil>.5) return 'miss'
+    push.set(p.x-x,0,p.z-z).normalize()
+    if(!push.lengthSq()) push.set(-Math.sin(course),0,Math.cos(course))
+    knock.recoil=1;knock.swing=0
+    hits=calm>0?hits+1:1;calm=9
+    if(hits<3) return 'hit'
+    hits=0;knock.fall=.001;knock.side=0;knock.recoil=0
+    const back={x:p.x+push.x,y:p.y+.8,z:p.z+push.z}
+    knock.room=world.castRay(new R.Ray({x:p.x,y:p.y+.8,z:p.z},{x:push.x,y:0,z:push.z}),1.5,true,undefined,undefined,body)||!floor(back.x,p.y+.4,back.z)?.16:1
+    // He falls away from the blow.
+    if(!first) course=Math.atan2(-push.x,push.z)
+    return 'down'
+  }
+  function knocked(dt:number){
+    calm-=dt
+    if(knock.recoil){
+      slide(push.x*knock.recoil*2.1*dt,push.z*knock.recoil*2.1*dt)
+      knock.recoil=Math.max(0,knock.recoil-dt/.44)
+    }
+    if(knock.swing){knock.swing+=dt;if(knock.swing>.62) knock.swing=0}
+    if(knock.fall){
+      if(knock.fall<.5) slide(push.x*.7*dt,push.z*.7*dt)
+      knock.fall+=dt
+      if(knock.fall>=fallTime) knock.fall=0
+    }
+  }
+
+  return {p,body,hit,/** Lying or getting up. */get down(){return knock.fall>0},
+    /** Push with both hands. */
+    swing(){if(!knock.fall&&!knock.swing){knock.swing=.06;knock.shove=true}},
+    get moved(){return moved},get ground(){return ground},get speed(){return speed},get course(){return course},
     /** True when walking through the player's own eyes. */
     get first(){return first},set first(on:boolean){first=on},
     /** 0 from behind, 1 all the way in first person. */
@@ -102,7 +147,8 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
         limits.min=-.45;limits.max=.44
         if(look.pitch<-.45||look.pitch>.44) look.pitch=T.MathUtils.damp(look.pitch,T.MathUtils.clamp(look.pitch,-.45,.44),10,dt)
       }
-      const going=override!==undefined||!!forward||!!right
+      knocked(dt)
+      const going=!knock.fall&&(override!==undefined||!!forward||!!right)
       const angle=override??look.heading+Math.atan2(right,forward)
       const inEyes=part>.5&&override===undefined
       let wanted=going?(input.shift&&override===undefined?RUN:WALK):0
@@ -157,7 +203,11 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
       sway=T.MathUtils.damp(sway,T.MathUtils.clamp((swing/Math.max(dt,.001))*real*.022,-.16,.16),7,dt)
       root.position.set(p.x,T.MathUtils.damp(root.position.y,p.y,20,dt),p.z)
       root.rotation.set(inEyes?0:Math.min(.09,Math.max(0,real-WALK)*.03)+tip*Math.min(1,real+.25),Math.PI-course,inEyes?0:sway)
+      const body=motion()
+      body.restore()
       animate(dt,{distance:moved,speed:real,seat:0})
+      body.keep(knock)
+      body.apply(knock,p.y)
       eyes(part>.5)
       const pace=T.MathUtils.smoothstep(real,WALK,RUN)
       const yaw=override??look.heading
@@ -178,7 +228,10 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
         // Eye height slightly forward of the neck so looking down shows chest, arms, legs and shoes without seeing an open collar.
         const fwd=.12+.045*T.MathUtils.smoothstep(fpPitch,.4,1.2)
         eye.set(headPos.x+Math.sin(yaw)*fwd+Math.cos(yaw)*bobX,eyeY,headPos.z-Math.cos(yaw)*fwd+Math.sin(yaw)*bobX)
-        chest.set(p.x,p.y+1.35,p.z)
+        // Down on the ground the eyes sink and rise again, without rolling.
+        const low=T.MathUtils.smoothstep(knock.fall,.1,.62)*(1-T.MathUtils.smoothstep(knock.fall,1.05,fallTime))
+        if(low) eye.set(T.MathUtils.lerp(eye.x,p.x,low),T.MathUtils.lerp(eye.y,p.y+.66,low),T.MathUtils.lerp(eye.z,p.z,low))
+        chest.set(p.x,p.y+T.MathUtils.lerp(1.35,.6,low),p.z)
         facing.setFromEuler(euler.set(-fpPitch,-yaw,bobRoll,'YXZ'))
         view.onboard(chest,eye,facing,64+pace*6,part)
       }

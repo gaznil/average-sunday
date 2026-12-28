@@ -1,6 +1,5 @@
 import {Vector3,type Camera} from 'three/webgpu'
 import type {Walker} from '../../people/routines'
-import type {Mood} from '../../people/dialogue'
 
 export function panel(camera:Camera,act:(key:string)=>void){
   const style=document.createElement('style')
@@ -52,29 +51,4 @@ export function panel(camera:Camera,act:(key:string)=>void){
     if(!bubble.hidden) bubble.style.transform='translate('+Math.round((point.x+1)*innerWidth/2)+'px,'+Math.round((1-point.y)*innerHeight/2)+'px) translate(-50%,-100%)'
   }
   return {buttons,show}
-}
-
-// Two resonant, wordless pulses. Unlock on a gesture just like the street mix.
-export function voices(){
-  let ctx:AudioContext|undefined
-  const begin=()=>{ctx??=new AudioContext();if(ctx.state==='suspended') void ctx.resume()}
-  window.addEventListener('pointerdown',begin,{once:true})
-  window.addEventListener('keydown',begin,{once:true})
-  document.addEventListener('visibilitychange',()=>document.hidden?ctx?.suspend():ctx?.resume())
-  return (index:number,mood:Mood,whistle=false)=>{
-    if(!ctx||ctx.state!=='running'||document.getElementById('sound')?.getAttribute('aria-label')==='Unmute sound') return
-    for(let i=0;i<2;i++){
-      const t=ctx.currentTime+i*.22,osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
-      const pitch=whistle?1570+i*170:108+(index*31)%101
-      osc.type=whistle?'sine':'triangle'
-      filter.type='lowpass';filter.frequency.value=whistle?3000:540+i*150;filter.Q.value=3
-      osc.frequency.setValueAtTime(pitch*(i?1.13:1),t)
-      osc.frequency.exponentialRampToValueAtTime(pitch*(whistle?1.07:mood==='worried'||mood==='joking'?1.29:.83),t+.18)
-      gain.gain.setValueAtTime(0,t)
-      gain.gain.linearRampToValueAtTime(whistle?.024:.085,t+.045)
-      gain.gain.exponentialRampToValueAtTime(.0001,t+.26)
-      osc.connect(filter).connect(gain).connect(ctx.destination)
-      osc.start(t);osc.stop(t+.27)
-    }
-  }
 }

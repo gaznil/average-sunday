@@ -48,6 +48,7 @@ step(22)
 assert(Math.hypot(runner.x-start.x,runner.z-start.z)<.15,'runner failed to return')
 
 Object.assign(me,{x:caller.x,z:caller.z+1})
+friend.x=caller.x+4;fighter.x=-20;runner.x=-30
 const witness={...friend}
 assert(scene.start(caller,'shove',me))
 step(2)

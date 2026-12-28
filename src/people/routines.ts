@@ -149,7 +149,7 @@ export function advance(people: Walker[], dt: number, player: Mover, zebra: Zebr
   for (const p of people) {
     p.clock += dt;
     p.distance = 0;
-    if(p.gesture.turn && !p.routine.crossing) continue;
+    if(p.gesture.controlled || p.gesture.turn && !p.routine.crossing) continue;
     if (!p.length) {
       if (speed>.3 || p.stepX || p.stepZ || p.x!==p.routine.spot![0] || p.z!==p.routine.spot![1])
         stepAside(p,people,player,speed,dt);

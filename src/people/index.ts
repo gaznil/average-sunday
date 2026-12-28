@@ -34,7 +34,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     actor.mesh.matrixAutoUpdate=false;
     actor.mesh.visible=false;
     object.add(actor.mesh);
-    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false,turn:0,offset:0};
+    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false,turn:0};
   }
   const entries=people.map(makeEntry);
   const patches=new T.InstancedMesh(contact(.91,.83),ctx.look.surface("contact"),people.length);
@@ -66,7 +66,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     for(const e of entries) e.distance=0;
     for(let i=0;i<steps;i++) {
       advance(people,dt/steps,player,zebra);
-      for(const e of entries) e.distance+=e.person.distance;
+      for(const e of entries) e.distance+=e.person.gesture.controlled?e.person.gesture.pace*dt/steps:e.person.distance;
     }
     focus.updateMatrixWorld();
     projection.multiplyMatrices(focus.projectionMatrix,focus.matrixWorldInverse);
@@ -82,11 +82,8 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       const face=g.turn?angleDelta(Math.atan2(dx,dz),person.yaw):0;
       entry.turn+=angleDelta(face,entry.turn)*(1-Math.exp(-10*dt));
       const yaw=person.yaw+entry.turn;
-      const old=entry.offset;
-      entry.offset=g.gather*Math.max(0,Math.min(3.1,Math.hypot(dx,dz)-.95))-g.back;
-      entry.distance+=Math.abs(entry.offset-old);
-      actor.root.position.set(person.x+Math.sin(yaw)*entry.offset,person.y-actor.sole+.16*g.fall,person.z+Math.cos(yaw)*entry.offset);
-      actor.root.rotation.set(-1.47*g.fall,yaw,.14*g.fall,"YXZ");
+      actor.root.position.set(person.x,person.y-actor.sole,person.z);
+      actor.root.rotation.y=yaw;
       entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
       entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
       actor.root.visible=actor.mesh.visible=false;

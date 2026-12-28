@@ -4,14 +4,13 @@ import * as T from 'three/webgpu'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {attribute, float, materialColor, materialRoughness, mix, smoothstep, texture, uniform, uv, vec3, vec4} from 'three/tsl'
-import {inPlace} from '../people/pose'
+import {inPlace, runClip, runStride as RUN_STRIDE} from '../people/pose'
 import {solveLimb} from '../people/feet'
 import {makeLoader} from '../people/models'
 import {fabricGeometry, fitCloth, shoulderDrape, waistRoll, type Fit, type Girth} from '../people/clothes'
 import type {Garment} from '../people/routines'
 import {reach} from '../world/traffic/rider'
 import {SHADOW_ONLY} from '../look/light'
-import recorded from './run.json'
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, SCARF_COLORS, SKIN_TONES, TOP_COLORS,
   encodeAvatar, garmentOf, loadSavedAvatar, normalizeAvatar, saveAvatar, type Avatar,
@@ -55,15 +54,6 @@ export interface Rig {
 
 const isSkinned = (o: T.Object3D): o is T.SkinnedMesh => (o as T.SkinnedMesh).isSkinnedMesh
 const getMat = (o: T.SkinnedMesh) => o.material as T.MeshStandardMaterial
-
-function runClip() {
-  const {bones, hips, duration} = recorded
-  const times = hips.map((_, i) => i * duration / (hips.length - 1))
-  return new T.AnimationClip('run', duration, [
-    new T.VectorKeyframeTrack('Bip01_Pelvis.position', times, hips.flat()),
-    ...Object.entries(bones).map(([name, keys]) => new T.QuaternionKeyframeTrack(name + '.quaternion', times, keys)),
-  ])
-}
 
 /** One body has light brown hair, too close to skin for the shader to tell apart. Dye it in the picture itself. */
 function darkenHair(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
@@ -1209,7 +1199,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
     }
   }
 
-  const walkStride = stride * scale, runStride = recorded.stride * scale
+  const walkStride = stride * scale, runStride = RUN_STRIDE * scale
   return {
     root, hips, head, rebuildLimbs,
     setStudio(on: boolean) { studioOn = on },

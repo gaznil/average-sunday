@@ -1,5 +1,5 @@
 // Everything the player can set, in one place: the gear at the top right or Esc. The street itself stays free of buttons.
-import {toBar} from './bar'
+import {toBar} from './bar.ts'
 
 const STYLE=`
 #settings-btn{width:44px;height:44px;border:0;border-radius:50%;padding:10px;background:#14110e8c;color:#fff;cursor:pointer;transition:background .18s}

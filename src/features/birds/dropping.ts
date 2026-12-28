@@ -1,7 +1,8 @@
 // Bird dropping under the big rain tree over the auto stand (x ~ 30, z ~ -20).
 // Triggers seldom on foot (first after 6..12 s under it, then at most every 90 s):
 // falling drop -> small white splash on head & shoulder (40 s or washed off by rain) -> wet splat sound ->
-// player stops briefly (hold <= 1.2 s), looks up & wipes head -> dispatches CustomEvent 'poop' {x,y,z} on game.events.
+// player stops briefly (hold <= 1.2 s), looks up & wipes head -> the people near react (reactAt).
+import { reactAt } from "../../people/social.ts";
 import {
   BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3,
   type Bone,
@@ -184,10 +185,8 @@ export function createDroppingController(
       reactAge = 0;
     }
 
-    // Notify nearby people (handled by another builder listening for 'poop').
-    game.events.dispatchEvent(new CustomEvent("poop", {
-      detail: { x: p.x, y: p.y, z: p.z },
-    }));
+    // Whoever is near laughs or has something to say.
+    reactAt(game.events, { x: p.x, z: p.z }, "poop");
   }
 
   function update(dt: number) {

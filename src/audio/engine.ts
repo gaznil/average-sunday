@@ -1,12 +1,12 @@
 /** The soundscape on any audio context, so tools/audio can render it offline. */
-import {autorickshaw,busStop,bushRows,crows,rainTree,roadTrees,stalls,teaStall} from '../world/street/placements'
+import {autorickshaw,busStop,bushRows,crows,rainTree,roadTrees,stalls,teaStall} from '../world/street/placements.ts'
 import type {SurfaceName} from '../core/types'
-import {createRider} from './me'
-import {createMix} from './mix'
-import {createStartMorning,START_FILES} from './start'
-import {makeSounds} from './synth'
+import {createRider} from './me.ts'
+import {createMix} from './mix.ts'
+import {createStartMorning,START_FILES} from './start.ts'
+import {makeSounds} from './synth.ts'
 
-export {START_FILES} from './start'
+export {START_FILES} from './start.ts'
 
 /** Engine sounds, which loop. */
 export const LOOPS=['auto-idle','me-idle','me-pull','scooter-eng','car-eng','bus-eng']

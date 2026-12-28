@@ -2,7 +2,7 @@
 // - Batch 1 (InstancedMesh): Indian House Crows hopping, pecking, looking around and flushing with a call when approached within ~4 m.
 // - Batch 2 (InstancedMesh): White Cattle Egrets & Rock Pigeons roosting in the big rain tree over the auto stand (x ~ 30, z ~ -20, y 5..14 m) and on wires, flying in & out.
 // - Realistic asymmetric wing beat (fast power downstroke, slower wrist-folded upstroke, counter-moving body heave, glide before landing).
-// - Dropping event under the big rain tree with splash, wet sound, look-up/wipe gesture (<= 1.2 s hold), and CustomEvent 'poop'.
+// - Dropping event under the big rain tree with splash, wet sound, look-up/wipe gesture (<= 1.2 s hold), and the people near react.
 import {
   DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3,
 } from "three/webgpu";

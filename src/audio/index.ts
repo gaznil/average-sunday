@@ -1,8 +1,8 @@
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
-import {choice,onOff} from '../core/settings'
-import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
-import {speaker,type Voice} from './voice'
+import {choice,onOff} from '../core/settings.ts'
+import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine.ts'
+import {speaker,type Voice} from './voice.ts'
 
 export interface Hearing {
   /** The player's feet. */

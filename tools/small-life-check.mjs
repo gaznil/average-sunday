@@ -1,4 +1,4 @@
-// Verification for small life: birds (2 instanced batches, crow spook, rain-tree egrets & pigeons, dropping + 'poop' event)
+// Verification for small life: birds (2 instanced batches, crow spook, rain-tree egrets & pigeons, dropping + what people say)
 // and carol song-request prompt & menu. Runs offline geometry checks + one live WebGPU pass under 60 s.
 // Usage: node tools/small-life-check.mjs
 import assert from "node:assert/strict";
@@ -69,10 +69,10 @@ await run(async (page) => {
   await page.screenshot({ path: "captures/birds-tree-egrets.png" });
   await page.evaluate(() => window.__SUNDAY__.setCamera(null));
 
-  // Dropping check: listen for 'poop' CustomEvent on game.events, stand under the big rain tree for up to 14 s.
+  // Dropping check: listen for the reaction the people near are asked for, stand under the big rain tree for up to 14 s.
   await page.evaluate(() => {
     window.__POOP_EVENTS__ = [];
-    window.__SUNDAY__.game.events.addEventListener("poop", (e) => {
+    window.__SUNDAY__.game.events.addEventListener("street-reaction", (e) => {
       window.__POOP_EVENTS__.push(e.detail);
     });
     for (const [x, z] of [[29.5, -26.5], [31.5, -27.2], [26.5, -24.5], [28.0, -21.0]]) {
@@ -82,12 +82,13 @@ await run(async (page) => {
   await page.waitForFunction(() => window.__POOP_EVENTS__.length >= 1, null, { timeout: 16000 });
   const poopDetail = await page.evaluate(() => window.__POOP_EVENTS__[0]);
   assert(
-    Number.isFinite(poopDetail.x) && Number.isFinite(poopDetail.y) && Number.isFinite(poopDetail.z),
-    `Invalid poop CustomEvent detail: ${JSON.stringify(poopDetail)}`,
+    poopDetail.kind === "poop" && Number.isFinite(poopDetail.point.x) && Number.isFinite(poopDetail.point.z),
+    `Invalid reaction: ${JSON.stringify(poopDetail)}`,
   );
   const afterDrop = (await read(page)).features.birds.dropping;
   assert(afterDrop.dropCount >= 1, "dropCount must increment after dropping");
   assert(afterDrop.splashRemaining > 20, `splashRemaining should be near 40 s, got ${afterDrop.splashRemaining}`);
+  const heard = await page.waitForFunction(() => window.__SUNDAY__.features.social?.line, null, { timeout: 2500 }).then((h) => h.jsonValue(), () => null);
   // Wait for the <= 1.2 s hold to release cleanly.
   await page.waitForTimeout(1400);
   const afterReact = (await read(page)).features.birds.dropping;
@@ -125,7 +126,7 @@ await run(async (page) => {
   assert.equal(carolStopped.sound.mode, "stopped", "Clicking Stop should silence carol group");
 
   console.log(
-    `Live ok: crows spooked=${afterSpook.spookedTotal}, poop event at (${poopDetail.x.toFixed(1)}, ${poopDetail.z.toFixed(1)}), `
+    `Live ok: crows spooked=${afterSpook.spookedTotal}, reaction asked for at (${poopDetail.point.x.toFixed(1)}, ${poopDetail.point.z.toFixed(1)}), first words: ${heard ?? "nobody near"}, `
     + `splash=${afterDrop.splashRemaining}s, hold=${afterReact.maxHoldObserved}s, carol prompt/menu/fast/stop ok.`,
   );
 }, { festival: "christmas", time: "evening" });

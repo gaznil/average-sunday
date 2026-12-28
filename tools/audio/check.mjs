@@ -11,7 +11,7 @@ const folder=['public/assets/sound','../../public/assets/sound'].find(existsSync
 const bytes=folder?readdirSync(folder).reduce((n,f)=>n+statSync(folder+'/'+f).size,0):0
 const winget=join(process.env.LOCALAPPDATA??'','Microsoft/WinGet/Packages')
 const ffmpeg=(existsSync(winget)&&readdirSync(winget).filter(n=>n.startsWith('Gyan.FFmpeg')).flatMap(n=>readdirSync(join(winget,n)).map(v=>join(winget,n,v,'bin/ffmpeg.exe'))).find(existsSync))||'ffmpeg'
-const server=await createServer({server:{host:'127.0.0.1',port:5191,strictPort:true},logLevel:'error'})
+const server=await createServer({server:{host:'127.0.0.1',port:5191,strictPort:true,hmr:false,watch:null},logLevel:'error'})
 const errors=[],result={}
 let browser
 function watch(page){

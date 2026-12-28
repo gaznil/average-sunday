@@ -107,3 +107,29 @@ Straight after it:
 ```text
 dont drift from current tasks add in queue and fing along the way
 ```
+
+## Tenth message, 28 December 2026 (evening), with the sheet of Milma photos open
+
+```text
+look the exact milma in my screenrecordings exact other places too and when not clear in that fetch that areas mapcode or pin which can find ecat shop or area in map and look it in browser and do all places exact use another agent fpor finding exact buildings, location and all or better way that this or this way itself
+```
+
+Straight after it:
+
+```text
+dont drift do inqueue
+```
+
+Also in the tenth message's hour:
+
+```text
+yes delete the riv folder and continue and google maps we are screenshoting and looking and using or understanding how realplaces is thats the purpose of the google maps itself then we build ours e=with that
+```
+
+## Eleventh message, 28 December 2026 (evening), while the ground was being worked on
+
+```text
+note: if the rendering is compromising or quality is low because of my low gpu orno graphics card issue you can use google colab it can render. keep in mind dont drift
+```
+
+What that means here: the game itself is drawn live on the player's computer, so Colab cannot speed it up. It can do heavy work once, ahead of time: baked light and shade, textures, Blender models, voices.

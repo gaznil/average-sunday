@@ -1,4 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from "three/webgpu";
+import type { MeshStandardNodeMaterial } from "three/webgpu";
+import { attribute, positionWorld, texture } from "three/tsl";
+import { noiseTexture } from "../../look/textures.ts";
 import type { Context, Part, SurfaceName } from "../../core/types.ts";
 import { mergeBands, sweep } from "../map/sweep.ts";
 import type { Shape } from "../map/sweep.ts";
@@ -7,11 +10,15 @@ import { clear, inBuilding, inRing, map, surfaceAt } from "./geo.ts";
 import type { XZ } from "./geo.ts";
 import { instances, matrix, random } from "./kit.ts";
 import { apron, bushRows, lateriteWalls, officeWalls } from "./placements.ts";
+import { createVerge } from "./verge.ts";
+import type { Green } from "./verge.ts";
 
 /** Flat triangles facing up, with a shade per corner. */
 class Flat {
   position: number[] = [];
   color: number[] = [];
+  /** 1 in the middle of a patch, 0 at its rim. Only for what is cut out by it. */
+  inner: number[] = [];
   triangle(a: XZ, b: XZ, c: XZ, y: number, shade: (x: number, z: number) => number | number[]) {
     const turn = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
     // Hairline slivers, left where road triangles meet, are dropped.
@@ -35,29 +42,9 @@ class Flat {
     g.setAttribute("normal", new BufferAttribute(normal, 3));
     g.setAttribute("uv", new BufferAttribute(uv, 2));
     g.setAttribute("color", new BufferAttribute(new Float32Array(this.color), 3));
+    if (this.inner.length) g.setAttribute("inner", new BufferAttribute(new Float32Array(this.inner), 1));
     return g;
   }
-}
-
-/** Seven bent blades of grass, seen from both sides. */
-function blades(): BufferGeometry {
-  const rand = random(163);
-  const position: number[] = [], normal: number[] = [], color: number[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4, r = rand(0.02, 0.2), x = Math.cos(a) * r, z = Math.sin(a) * r, h = rand(0.1, 0.26);
-    const left = [x - Math.sin(a) * 0.018, 0, z + Math.cos(a) * 0.018], right = [x + Math.sin(a) * 0.018, 0, z - Math.cos(a) * 0.018];
-    const tip = [x + Math.cos(a) * h * 0.6, h, z + Math.sin(a) * h * 0.6];
-    for (const p of [left, right, tip, left, tip, right]) {
-      position.push(...p);
-      normal.push(0, 1, 0);
-      color.push(0.85, 0.75, 0.9);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-  g.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3));
-  g.setAttribute("color", new BufferAttribute(new Float32Array(color), 3));
-  return g;
 }
 
 /** A rectangle of half width `half` along a -> b, a little longer at both ends so joins close. */
@@ -116,19 +103,33 @@ function paving(): { red: Flat; concrete: Flat } {
   return out;
 }
 
+/** Grass ends in clumps and bare spots, not along a line: the rim is cut out by two sizes of noise. */
+function ragged(material: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
+  const cut = material.clone(), noise = noiseTexture(128), at = positionWorld.xz;
+  const clump = texture(noise, at.mul(1 / 3.1)).x.mul(0.62).add(texture(noise, at.mul(1 / 0.55)).y.mul(0.38));
+  cut.maskNode = attribute<"float">("inner", "float").mul(1.5).greaterThan(clump);
+  return cut;
+}
+
 export function createGround(ctx: Context): Part {
   const rand = random(101);
   const object = new Group();
   const { red, concrete } = paving();
   const grass = new Flat(), earth = new Flat();
+  const greens: Green[] = [];
 
-  /** A ragged fan, fading at its rim to `edge`; only where every part of it is open ground. */
-  const patch = (into: Flat, x: number, z: number, r: number, y: number, tone: number, sides: number, edge: number[]) => {
+  /** A ragged fan, only where every part of it is open ground. Soil fades at its rim to the soil below, grass is cut out. */
+  const patch = (into: Flat, x: number, z: number, r: number, y: number, tone: number, sides: number) => {
     const rim = Array.from({ length: sides }, (_, i) => {
       const a = (i / sides) * Math.PI * 2, k = r * rand(0.55, 1.25);
       return { x: x + Math.cos(a) * k, z: z + Math.sin(a) * k };
     });
-    rim.forEach((p, i) => into.triangle({ x, z }, p, rim[(i + 1) % sides], y, (px, pz) => (px === x && pz === z ? [tone, tone, tone] : edge)));
+    const dry = [tone * 1.5, tone * 1.12, tone * 1.1];
+    rim.forEach((p, i) => into.triangle({ x, z }, p, rim[(i + 1) % sides], y, (px, pz) => {
+      const middle = px === x && pz === z;
+      if (into === grass) into.inner.push(middle ? 1 : 0);
+      return middle ? tone : into === grass ? dry : 1;
+    }));
   };
   // Grass and darker trodden soil over the open plots, thinning with distance.
   for (const [count, from, to, small, big, sides] of [[640, 24, 62, 0.8, 2.8, 9], [330, 62, 100, 2, 4.5, 8], [150, 100, 140, 4, 8, 7]]) {
@@ -138,16 +139,10 @@ export function createGround(ctx: Context): Part {
       const x = Math.sin(a) * d, z = Math.cos(a) * d, r = rand(small, big);
       if (!clear(x, z, r * 1.25)) continue;
       const green = rand() < 0.68;
-      // Grass edges are tinted from its own green towards the brown of the soil.
-      patch(green ? grass : earth, x, z, r, (green ? 0.004 : 0.001) + placed * 0.000004, green ? rand(0.4, 0.7) : rand(0.5, 0.7), sides, green ? [1.35, 0.68, 3.4] : [1, 1, 1]);
+      patch(green ? grass : earth, x, z, r, (green ? 0.004 : 0.001) + placed * 0.000004, green ? rand(0.4, 0.7) : rand(0.5, 0.7), sides);
+      if (green) greens.push([x, z, r]);
       placed++;
     }
-  }
-  // Tufts stand up out of the grass near the circle, so its edges are not flat paint.
-  const tufts: ReturnType<typeof matrix>[] = [];
-  for (let tries = 0; tufts.length < 130 && tries < 2000; tries++) {
-    const a = rand(0, Math.PI * 2), d = rand(25, 50), x = Math.sin(a) * d, z = Math.cos(a) * d;
-    if (clear(x, z, 0.4)) tufts.push(matrix([x, 0, z], rand(0, 6.3), 0, 0, rand(0.7, 1.6)));
   }
   // The soil islands where the roads split: sparse dry grass.
   const islands = map.surfaces.soil.positions;
@@ -158,13 +153,14 @@ export function createGround(ctx: Context): Part {
     const r = rand(0.25, 0.8);
     if (placed < 130 && Math.hypot(x, z) > 24 && [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]]
       .every(([dx, dz]) => surfaceAt(x + dx * r * 1.25, z + dz * r * 1.25) === "soil")) {
-      patch(grass, x, z, r, 0.174 + placed++ * 0.000004, rand(0.4, 0.65), 7, [1.35, 0.68, 3.4]);
-      if (tufts.length < 90) tufts.push(matrix([x, 0.17, z], rand(0, 6.3), 0, 0, rand(0.6, 1.2)));
+      patch(grass, x, z, r, 0.174 + placed++ * 0.000004, rand(0.4, 0.65), 9);
+      greens.push([x, z, r]);
     }
   }
 
   for (const [name, flat] of [["soil", earth], ["grass", grass], ["concrete", concrete], ["footpath", red]] as [SurfaceName, Flat][]) {
-    const mesh = new Mesh(flat.geometry(), ctx.look.surface(name));
+    const material = ctx.look.surface(name) as MeshStandardNodeMaterial;
+    const mesh = new Mesh(flat.geometry(), name === "grass" ? ragged(material) : material);
     mesh.name = `ground-${name}`;
     mesh.receiveShadow = true;
     object.add(mesh);
@@ -198,9 +194,7 @@ export function createGround(ctx: Context): Part {
   litter.name = "litter";
   litter.castShadow = false;
   object.add(litter);
-  const tuft = instances(blades(), ctx.look.surface("grass"), tufts);
-  tuft.name = "tufts";
-  tuft.castShadow = false;
-  object.add(tuft);
-  return { object };
+  const verge = createVerge(ctx, greens);
+  object.add(verge.object);
+  return { object, update: verge.update };
 }

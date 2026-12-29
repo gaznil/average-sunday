@@ -42,3 +42,21 @@ Way to look for first: one body for men and one for women with sliders (morph ta
 
 ## Done when
 A builder who reads only the blueprint can say for any wish of briefs 27 and 28 what it touches. Somebody who did not write it (the court's Emperor, once he exists) tried ten wishes against it and found no conflict left without a decision. The owner gets the result on half a page in plain words.
+
+## Result, 29 December 2026
+[BLUEPRINT.md](../BLUEPRINT.md) is written. An agent who had not written it put ten wishes through it and checked the claims against the code:
+
+| Wish | Found | Now decided in |
+| --- | --- | --- |
+| Climb onto a moving bus with a friend | nothing decided | D27 |
+| Buy a jacket, then be Gandhiji | "free everywhere" was wrong | D3, D4 |
+| Jump the red light with a friend behind | nothing for the friend | D21 |
+| Health 0 while the friends' street closes | which hospital? | D14, D26 |
+| Music in the car, a friend speaks, the band is near | clear, one sentence unreadable | D18, D24 |
+| Race and rally on the same road | two answers | D16 |
+| Phone rings in the middle of a fight | nothing decided | D19 |
+| Petrol gone in the middle of the circle | two answers | D14 |
+| An old page meets a new look | **wrong: today's page would overwrite the look** | D1, D12 |
+| Rain at night, alone and with friends | rain counted as an hour | D13 |
+
+Also put right: 15 saved entries, not 13; the phone's steering and voice button were missing in the table; about fifteen wishes that were named nowhere now have their place in section 9. Not checked again by a second reader after the corrections.

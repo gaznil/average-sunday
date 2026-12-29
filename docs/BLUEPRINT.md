@@ -1,0 +1,167 @@
+# Blueprint: how everything in the game fits together
+
+Made 29 December 2026 from the code and [the owner's words](OWNER-NOTES.md) ([brief 29](briefs/29-one-blueprint.md)). **Read this before building any feature, and change it here first when a decision changes.** Decisions are numbered D1, D2 and so on, so that a brief can point at them. A decision the owner has not seen yet is marked (to review).
+
+## 1. The systems: one owner for each fact
+Nobody else keeps a copy of a fact. Whoever needs it asks its owner.
+
+| System | Owns | Today | Goes to |
+| --- | --- | --- | --- |
+| **Person** | body, face, clothes, things worn, name | `core/avatar.ts`, `costumes.ts`, `body.ts`; 13 people, 8 choices | look format 2 (D1 to D7) |
+| **Health** | 0 to 100, how it was lost | not built | `core/health.ts` |
+| **Purse and belongings** | rupees, clothes bought, petrol, home, vehicles owned | `features/hotel/purse.ts`: rupees only | `core/purse.ts` |
+| **Vehicles** | who drives which, petrol, plate, damage | 37 numbered vehicles in `world/traffic`, 3 free scooters in `core/ride.ts`, taking in `features/social/vehicle.ts` | same |
+| **Clock and weather** | time of day, sky, rain | chosen on the start screen, stands still; `look/light.ts` | `core/clock.ts` (D13) |
+| **Law** | offences, police, challan | not built | `features/law` |
+| **Street people** | 28 places, their ways, tempers, lines | `people/roster.ts`, `social.ts`, `dialogue.ts` | same, with shifts (D15) |
+| **Occasions** | what happens sometimes: carol band, star, rally, march, race | `features/christmas/carol.ts` only | one timetable (D16) |
+| **Phone and family** | contacts, calls, their lines | not built | `features/phone` |
+| **Home** | which door is mine, what is inside | not built | `features/home` |
+| **Missions** | what is open, done, earned | not built | `features/missions` |
+| **Places** | rooms you can enter: tea shop, Milma, later grocery, hospital, cinema | `features/hotel`, `features/milma` | one folder each |
+| **Online** | who is here, who holds what | `online/`, `server/` | same |
+| **Sound and music** | everything heard, and what goes quiet for what | `audio/`, plus two outputs beside it (voices, carol band) | one output (D18) |
+| **Screens and controls** | keys, buttons, offers, panels, the design | in about ten features, each with its own style | `core/design.ts`, `core/use.ts` (D8 to D11) |
+| **Settings** | what the player set | `core/settings.ts` | same |
+| **Save** | everything kept between visits | 15 separate entries without a version | `core/save.ts` (D12) |
+
+## 2. Who touches whom
+What passes, and who wins when both act at once.
+
+| | Person | Health | Purse | Vehicles | Law | Street people | Online |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Health** | limps under 30, never dies | | hospital costs, but never refuses (D14) | a hit or a fall takes health; helmet halves it | no health is lost to police | they fight back, they help you up | server decides only between players |
+| **Purse** | buys extra clothes, never who you are (D3) | | | petrol, repairs, own vehicle | challan; an empty purse means a scolding and a debt, not a stop | jobs and thief | money never passes between players (D5) |
+| **Vehicles** | long clothes fold up by themselves; head rule (D6) | above | above | | plate names the driver | they brace, run, scold | only the driver's numbers count; the rest are seen by each player alone (D17) |
+| **Clock** | umbrella in rain | rest at home heals | shops have hours, tea stall always open | lamps at dusk | patrol at night | shifts, shelter | the server's clock for all (D13) |
+| **Places** | sit in what you wear | tea +5, meal +20, hospital 100 | prices | park outside, engine off | police wait at the door | guests | room is shared, your order is yours |
+| **Occasions** | | none hurts | none takes money unasked | road is kept clear, or traffic waits | police guide, never chase in a crowd | the same 28 people come, few new ones | same moment for all, from the clock |
+| **Phone, music** | hand is busy: no fight, no driving with a call in the hand | | recharge is free | music goes quiet for a call | call while riding: challan | they wait until you hang up | same street first (D19) |
+
+**When two things want the player at once, this order wins:** fall or hit, then police, then a fight, then a call, then talk, then an offer. What loses waits or ends politely, it never overlaps.
+
+## 3. What every feature must answer before it is built
+Copy this list into its brief. "Not in this case" is an answer, an empty line is not.
+1. On foot, riding, riding along, seated in the tea shop, inside a room: what happens?
+2. Alone and online: who decides, what is sent and when (only on change), what could a cheater do, what does a friend see?
+3. Which offer or button, in which situation (section 5)? What else uses that key?
+4. Phone sideways, phone upright, computer: where does it stand, what does it cover?
+5. What is saved, and how is an older save read?
+6. Morning, noon, evening, night, rain.
+7. Cost: triangles, draw calls, download, memory, messages (section 6).
+8. What does it do when health is 0, the purse is 0, the line breaks, the friend leaves?
+9. Is anybody made fun of for faith, body, poverty or work? Then it changes.
+
+## 4. The decisions
+### Person
+- **D1. Look format 2.** Today's text holds 24 characters and 8 choices. New: a leading `2`, then pairs (which choice, which value) for what differs from the standard, up to 160 characters. Unknown pairs are skipped. Format 1 stays readable for ever and is turned into 2 on reading. **Careful:** a page of today refuses any format but its own and then writes a new person over the saved one, and today's server refuses the look too. So in this order: first the server and the game learn to *read* 2 and stay out for a week or longer; then 2 is written, in the new save (D12), never over the old entry. A page that is too old for the street is told by the server to load itself anew.
+- **D2. The look is sent once, not ten times a second.** Today every snapshot carries every person's look. It moves to a message of its own when somebody comes or changes. Must be done before D1.
+- **D3. Who you are is free, what is special costs.** Free for ever on the start screen: body, face, skin, hair, beard, headscarves, marks of faith, tattoos and a full wardrobe of plain clothes, all that exists today included. Shops in the street sell extras (jacket, kasavu with a broad border, sunglasses, watch). Bought things are then free to choose on your "own person"; the five characters keep their costume (D4).
+- **D4. The five characters stay whole.** Face, hair and costume are fixed; name, helmet and later sunglasses are open. Everything else is for the "own person". Names: suggestions fit the person, a typed name is always kept.
+- **D5. Money is private.** There are no accounts, so a purse can always be faked in the browser. Therefore money never passes between players, buys no advantage over them and has no ranking. Then cheating hurts nobody and the purse stays on the device.
+- **D6. The head, from strongest to weakest:** helmet, turban or headscarf, cap, hair. The stronger one hides or flattens the weaker. The headscarf stays on under the helmet; a turban is worn instead of one, and police accept that. Beard goes under a scarf or strap, sunglasses under the visor.
+- **D7. One body for men, one for women, with sliders,** is tried first, with pieces cut to fit both. First candidate to look at: the MakeHuman base body (assets CC0, tool GPL and used only in Blender). It must beat today's people beside a photo and stay under 1.5 MB on a phone, otherwise today's bodies stay and get more pieces. Always at least shorts and an undershirt.
+
+### Screens and controls
+- **D8. One design for all screens** (`core/design.ts`): the shop-sign typeface everywhere, cream words, mango only for what is chosen, no boxes around words, one kind of panel, one movement, one click sound. A feature brings words, never its own style. Decided on the start menu ([brief 28](briefs/28-start-menu.md)), then every other screen follows.
+- **D9. One offer at a time.** Today seven parts listen for E (six in the street, one on the start screen) and the order of folder names decides who hears it. New: each part hands its offer (words, distance, urgency) to `core/use.ts`; that shows the best one and only that one acts.
+- **D10. One table of keys and buttons per situation** (section 5). A key that is not in the table does not exist.
+- **D11. M opens the map, nothing else.** Today it also mutes the whole game while the carol band's or the Milma booth's panel is open, on the start screen, and when somebody types an M into the name or the code; and that is remembered for the next visit. Sound is switched only in Settings.
+
+### Keeping, time and place
+- **D12. One save** with a version number, in one entry, read once at the start. The 15 old entries are taken over once and left alone. Settings of the device (quality, screen) stay separate from the life (purse, health, home), so that "start again" can clear only the life. (to review)
+- **D13. The town has one clock.** On the public street and with friends the time comes from the server's clock by calculation, without messages: one day in the town is 48 minutes, 32 of light and 16 of dark. Rain is not an hour: it comes over any of the lights, day or night, in spells worked out from the same clock. Who is not connected to anybody may choose, as today. The sun does not wander: six fixed lights (early, noon, sunny afternoon, evening, dusk, night), each also as a rainy one, fade into each other, because kept shadows and the sky picture belong to one sun. Until it is built, each player's own choice stays. (to review: 48 minutes)
+- **D14. Nobody gets stuck.** Health 0: a comic fall, dark screen, you wake in the government hospital of the street you were in (if a friends' street has closed meanwhile: on the public street), well again, ₹10 poorer or not at all. Purse 0: free tea "on the account", and help in the tea shop pays ₹40 as today. Petrol 0: it rolls out. A scooter or auto can be pushed, slowly; a passer-by gives half a litre once a day, enough for the pump. Car and bus stay where they are and can be left; passengers can get off.
+- **D15. Shifts, not more people.** The 28 places stay. By hour other people stand in them: school, office, night.
+- **D16. One timetable of occasions.** At most one large occasion at a time (rally, march, public meeting; the carol band and a race are small ones), worked out from the clock, so everybody in a street sees it. An occasion says beforehand which road and which people it takes; the road it takes is closed to the town's traffic for that time, and a race is only offered on roads that are free. If a rally starts while a race is on, the race ends normally and the rally waits.
+- **D17. The town's traffic is each player's own.** Two friends do not see the same bus today, only the vehicles players drive are shared, and that stays (sharing 37 vehicles would use up the free server in hours). So police, an angry driver and a thief act for the one they belong to; friends see him talk, run or pay. A race is between players' own vehicles.
+- **D26. Where you arrive:** by invitation beside the friend; after health 0 at the hospital; otherwise at your own door once homes exist; until then at today's place. Your home belongs to you, not to the street, so it stays when a friends' street closes.
+
+### Playing together
+- **D19. Calls** first only between people in the same street, over the voice link that exists. Who is falling, held by police or fighting is not rung: the phone buzzes, and afterwards "Missed call" stands there with one touch to ring back. Ringing somebody in another street comes after that and costs one message a ring.
+- **D20. Fights.** Pushing stays as today. Fists between players need a yes from both in Settings: standard is on in friends' streets and off on the public street. The server checks distance and pace and tells both the same result. Knocked down is over; no kicking somebody who lies.
+- **D21. Two in one vehicle.** Driving offences go to the driver, a missing helmet to the one without it. Petrol is the driver's. If the driver falls to health 0 the vehicle rolls out and the friend may take it. If the driver runs from the police the friend stays aboard, is not fined for it, and can get off whenever it stands.
+- **D27. Climbing onto a vehicle** (bus roof, jeep, back of a lorry): only on one that stands or goes slower than walking pace, and only on vehicles a player drives or that stand parked, since the town's own traffic is not the same for two friends (D17). Whoever is up there counts as riding along with the driver; above 40 km/h he must hold on, and in a hard curve or a crash he falls (health, D14). The town's bus is boarded through its door at the stop.
+- **D22. Quiet when alone.** With nobody within 60 m a player sends 2 messages a second instead of 8. That stretches the free allowance up to four times.
+
+### Sound and music
+- **D18. One output with one order of importance:** voices of players, voices of the street, horn, music, engine, street. Whoever is higher makes the lower ones step back. Today people's voices and the carol band have outputs of their own and know nothing of each other.
+- **D23. Music while driving.** Starts by itself; one button switches it, and that is remembered. Key **N** on and off, **Shift+N** next song. On a phone a small note stands in the top row, only while driving, never among the driving buttons. Tap: on or off; beside it the name of the song, tap: next. Outside it is heard muffled from a car, clear from an auto, soft from a scooter, up to 12 m. Friends in the same vehicle hear the same song at the same moment (song and starting time are sent once). Getting out: it fades in half a second and goes on there next time. It steps back for voices and stops for a call. Own level in Settings.
+- **D24. The carol band** ([brief 30](briefs/30-carol-band.md)) plays the main lines of the owner's songs and dances. Its music wins over the car's music within 15 m. The driver's list has the same five songs as the band; the tea shop's radio stays in the tea shop.
+- **D25. Rights.** A recording made by others goes on the public site only after the owner says once that he may use it. Until then it plays only on his computer: the files are not in this repo, and the public build leaves them out by itself unless the list says `"cleared": true`.
+
+## 5. Keys and buttons
+Phone: at most five round buttons at the right thumb, the biggest is the offer. Everything rare is in the top row or in Settings.
+
+| Situation | Computer | Phone, right thumb | Phone, top row |
+| --- | --- | --- | --- |
+| On foot | WASD, Shift run, Space jump or climb, E offer, F talk, G push, C messages, T voice, M map, V view, P phone | **Offer**, Jump, Talk, Push | Map, Messages, Phone, Voice, Settings |
+| In a fight | left mouse or G hit, Q block, Space step back, Shift run away | **Hit**, Block, Back | Settings |
+| Driving | WASD, Space handbrake, H horn, E get off, N music, V view, M map | **Gas**, Brake, Drift, Horn, Get off; left thumb: steering, as today | Music, Map, Voice, Settings |
+| Riding along | E get off, C messages, F talk, T voice, V view | **Get off**, Talk | Messages, Map, Voice, Settings |
+| Seated, in a panel, in a call | E, Space or Enter next, 1 to 9 choose, Esc back | **Next**, Back | none |
+| Start screen | arrow keys, Enter, Esc; Q and E turn your person | touch the words, drag to turn | none |
+
+Changes to today: V (View) leaves the phone's driving buttons and goes to Settings and a double tap on the picture. Space on foot does nothing yet and becomes jump; in the tea shop it stays "next bite", and a panel or a chosen button always gets it first. B (speed effects) stays, only on a computer. While somebody types, no key does anything else. Free: J K L O X Y Z, I, U.
+
+## 6. What it may cost
+| | Today | Limit | Rule |
+| --- | --- | --- | --- |
+| Picture, laptop, High | 48 to 58 a second | 95 of 100 pictures within 33 ms | measured after every batch, riding |
+| Triangles in view | 1.2 million | 1.3 million | new things replace or take turns, they do not add |
+| Phone download | 18 MB | 12 MB | speed batch first, then new people and vehicles |
+| Computer download | 46 MB | 25 MB | same |
+| Phone memory | 510 to 600 MB | 600 MB | a room or occasion frees what it brought |
+| Messages of a moving player | 8 a second | 8, alone 2 | everything new is sent on change only |
+| Start screen, phone | 108 MB, 5 to 8 s | the same | the living scene loads nothing before Play is usable |
+| Song | none | 1 MB, loaded when it starts | |
+
+**Own server (Oracle, free):** not now. The free Arm machine was reportedly halved to 2 processors and 12 GB in August 2026, and Oracle's own page says idle machines may be taken back. That is enough for the voice relay (coturn), hardly a reason to move the streets, which run on Cloudflare without care. Look at it when voice chat is next: it could replace the TURN key. The owner signs in, nothing is changed without his yes.
+
+## 7. Clashes that exist today, and who mends them
+| Clash | Mended in |
+| --- | --- |
+| M opens the map and can mute the game for good (D11) | menu batch |
+| Seven listeners for E (D9) | first step of the living town |
+| Look sent in every snapshot (D2) | first step of the living town |
+| Three sound outputs (D18) | music batch: band and car; voices after |
+| Two friends in one street, one in sun and one in rain (D13) | clock |
+| Each player has his own carol band at another corner with another song | clock and timetable (D16) |
+| Purse inside the tea shop's folder (D5) | first step of the living town |
+| 15 saved entries, none with a version (D12) | first step of the living town |
+| Vehicle numbers 0 to 36 written into the server | with the first new vehicle |
+| Every panel with its own look (D8) | menu batch, then all screens |
+
+## 8. The order of building
+1. **Start menu** ([brief 28](briefs/28-start-menu.md)): decides the design (D8), mends M.
+2. **Carol band and music while driving** ([brief 30](briefs/30-carol-band.md)): same sound work.
+3. **The court** ([brief 25](briefs/25-the-court.md)). Its first order: all other screens in the new design, with the buttons of section 5.
+4. **Light and quick:** download, D22.
+5. **Ground work without anything to see:** `use.ts` (D9), `save.ts` (D12), purse to `core`, look sent once (D2). Half of the living town would have to be rebuilt without it.
+6. **Living town A:** jump, climb, health, hospital, fists, rain. Jump first: climbing needs it.
+7. **The character** (D1, D3, D6, D7). Before money, because clothes are the first thing to buy.
+8. **The clock** (D13, D15, D16). Before police at night, homes and missions, which all need the hour.
+9. **Living town B:** money, petrol, police, challan, plates.
+10. **Vehicles D,** two at a time between the other batches: they touch nothing else once plates exist.
+11. **Living town C:** phone, family, homes. Then **E** (occasions, more places) and **F** (missions, race), which use everything above.
+
+## 9. Every other wish, and where it belongs
+So that nothing is forgotten. "Later" means: nothing in the blueprint stands against it, and it gets its details in its own brief.
+| Wish | Belongs to | When |
+| --- | --- | --- |
+| Living, high-end start scene; lines of the menu; follow and visit links | D8, [brief 28](briefs/28-start-menu.md) | now |
+| Two songs from one video, dance, one who flips | D24, [brief 30](briefs/30-carol-band.md) | now |
+| Better and louder lines, a list of them all, own lines | Street people; list = the dialogue page; loudness D18 | louder with D18, lines in every batch |
+| Crows, stray cats | Street people without talk; crows are drawn as one, cats walk short fixed ways | living town A |
+| Pump with ₹50 at least, red signal, settle or say sorry, run from police | Law and purse | living town B |
+| Bicycle and the other vehicles of the list | Vehicles | step 10 |
+| Girlfriend, mother, brothers and sisters with names | Phone and family; names chosen once, kept in the life's save | living town C |
+| Tea gossip, selfie with a guest and bodyguards | Occasions (D16), one line list | living town E |
+| Homeless people, beggars, somebody throwing clothes | Street people, question 9 first: they are people with a name, a line and a way to help, never a joke | living town B |
+| Church, mosque, temple | Places; entered like the tea shop, all three in the same care and the same batch | living town E |
+| Own lines for every character, Modi's too | an ordinary voice, harmless lines (rules in [brief 27](briefs/27-the-living-town.md)) | with the lines, living town F |
+| A phone map that can be zoomed with two fingers | Screens (D8), map | the court's first order |
+| 1,000 people on the public side | D2 and D22 make it cheaper; past the free allowance only the paid plan helps, and only the owner switches it on | before a post that brings many |
+
+## 10. Ten wishes put through it
+Done by an agent who did not write it, see the end of [brief 29](briefs/29-one-blueprint.md).

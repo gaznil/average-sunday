@@ -283,3 +283,19 @@ Sent right after the one before ("dont reply"). Worked out in [brief 29](briefs/
 ```text
 i can play music when driving with a button to off an on defaulty it play, and also i will share songs, carol band songs in new chat 5 songs we can choose the choosing ui and all ui should be improved like premium one iam not satisfied with current dont reply
 ```
+
+## Twenty-third message, 29 December 2026: the blueprint, the menu, and the music of the carol band
+
+With three videos and one song from his own phone (not in this repo). What they show and which parts are used is in [brief 30](briefs/30-carol-band.md). File names only, his folder left out:
+
+```text
+Average Sunday: read docs/OWNER-NOTES.md and docs/HANDOFF.md, then do brief 29, the blueprint, then brief 28, the start menu.
+
+music for carol :
+"VDOhhvAD3IzlqMpEgvrF.mp4" in this video there is two music playing, and also thier steps also should be in our means carol band dance, if its harder to get steps we can use rough dancing moves no problem one should flip and dance like that possible?
+"AQMNXmUX6cXIL_1dStLtC0PSi1mGkPGa9fRCmgIEFhM9cKPLrHmXjV3bsrswFQssc8gGo.mp4"
+"AQMJy1EPY34b733MCpfuM24x1Bm1A_YsSXcUBgVLuqR1S8UR0_CVej5Yq2WWByC.mp4"
+"Carol_song_Kannum_Kannum_#11_#Decembervoice_Decem.m4a"
+
+use main lines of all and dont use full song
+```

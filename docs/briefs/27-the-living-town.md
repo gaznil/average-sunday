@@ -1,6 +1,6 @@
 # Brief 27: the living town
 
-**Not before the blueprint** ([brief 29](29-one-blueprint.md)): it decides the order of A to F and how they touch each other.
+**Order since 29 December 2026** ([BLUEPRINT.md](../BLUEPRINT.md), section 8): ground work nobody sees (one offer list, one save, purse, look sent once), then **A, the character, the clock, B, D in between, C, E, F**. Every batch answers the nine questions of section 3 first. Climbing: decision D27. Fists between players: D20. Police, petrol and challan: D14, D17, D21.
 
 The owner's nineteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), sorted. "Don't drift or confuse": one batch at a time, each finished, checked and shown before the next starts. Before it: [brief 26](26-play-together.md), then the court ([brief 25](25-the-court.md)) with the phone screens.
 

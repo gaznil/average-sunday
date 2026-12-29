@@ -1,21 +1,25 @@
 // Carol group of five (drum, star-lantern, hand bells & Santa hats) walking a short loop and stopping at shops.
-// Walk up and press E ("Ask for a song") to pick a beat (slow, fast, drums only) or one of the owner's songs from public/assets/music/songs.json.
+// Walk up and press E ("Ask for a song") for one of the owner's songs (public/assets/music/songs.json) or the drums. They dance (dance.ts).
 // Reuses the already-loaded Rocketbox people models & shared crowd material from game.people without changing src/people/.
 // Props are baked directly into each caroler's cloned skinned geometry so all 5 carolers cost at most 5 draw calls total.
 import {
   BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Frustum, Group, LatheGeometry,
-  Matrix4, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector2, Vector3,
+  Matrix4, Quaternion, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector2, Vector3,
   type Bone, type Object3D, type PerspectiveCamera,
 } from "three/webgpu";
+import R from "@dimforge/rapier3d-compat";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cue } from "../../audio/index.ts";
+import { design } from "../../core/design.ts";
 import type { Game } from "../../core/feature.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { createPose } from "../../people/pose.ts";
 import { angleDelta, between, type Walker } from "../../people/routines.ts";
 import { gesture } from "../../people/social.ts";
-import { groundAt } from "../../world/street/geo.ts";
+import { groundAt, inBuilding } from "../../world/street/geo.ts";
 import { building, byBuilding, PAVEMENT } from "../../world/street/placements.ts";
+import { loadSongs } from "../music/songs.ts";
+import { createDancer, FLIP_EVERY, LAND, RUN, type Dancer, type Role } from "./dance.ts";
 import { createCarolSound, type CarolMode, type CarolSong } from "./sound.ts";
 
 export interface CarolWaypoint {
@@ -42,7 +46,7 @@ export const CAROL_ROUTE: readonly CarolWaypoint[] = [
   { name: "East return", ...wp(-10.0, 5.6), stop: false },
 ];
 
-type CarolRole = "drummer" | "lantern" | "bell1" | "bell2" | "singer";
+type CarolRole = Role;
 
 const ROLES: readonly CarolRole[] = ["drummer", "lantern", "bell1", "bell2", "singer"];
 const FESTIVE_SHIRTS = ["#a82428", "#e8e0cf", "#236b3c", "#b83028", "#d49828"] as const;
@@ -55,83 +59,51 @@ const WALK_SLOTS: readonly [number, number][] = [
   [0.0, -0.55],
   [0.95, -0.55],
 ];
+// Wide apart enough for arms held out. The one in front stands a step ahead of the others.
 const SING_SLOTS: readonly [number, number][] = [
-  [-0.65, -0.10],
-  [0.65, -0.10],
-  [-1.32, 0.22],
-  [0.0, -0.25],
-  [1.32, 0.22],
+  [-0.75, -0.3],
+  [0.75, -0.3],
+  [-1.65, 0.1],
+  [1.65, 0.1],
+  [0.0, 0.7],
 ];
-
 const ASK_DISTANCE = 4.2;
 
+// Words of the one design (core/design.ts): a night panel on the right, cream words, mango for what is chosen.
 const CAROL_UI_STYLE = `
 #carol-prompt{position:fixed;left:50%;bottom:max(16%,104px);transform:translateX(-50%);z-index:12;
-  pointer-events:auto;min-height:46px;padding:7px 18px 7px 8px;border:1.5px solid #ffb02e78;border-radius:24px;
-  background:#14110ef0;color:#fff;font:600 15px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;
-  display:inline-flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer;
-  box-shadow:0 8px 26px #0008;transition:background .16s,color .16s}
+  pointer-events:auto;min-height:46px;padding:7px 20px 7px 8px;border:0;border-radius:24px;
+  background:var(--panel);color:var(--cream);font:700 17px/1.2 var(--face);text-shadow:var(--shade);
+  display:inline-flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer}
 #carol-prompt[hidden],#carol-menu[hidden]{display:none!important}
-#carol-prompt:hover,#carol-prompt:active{background:#ffb02e;color:#14110e;border-color:#ffb02e}
+#carol-prompt:is(:hover,:focus-visible){color:var(--mango)}
 #carol-prompt kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;
-  background:#ffb02e;color:#1d1303;font:800 14px/1 system-ui}
-#carol-prompt:hover kbd,#carol-prompt:active kbd{background:#14110e;color:#ffb02e}
+  background:var(--mango);color:var(--ink);font:800 14px/1 var(--face);text-shadow:none}
 body.sunday-touch #carol-prompt{bottom:max(22%,136px)}
-@media(pointer:coarse){#carol-prompt kbd{display:none}}
+@media(pointer:coarse){#carol-prompt kbd{display:none}#carol-prompt{padding-left:20px}}
 
-#carol-menu{position:fixed;inset:0;z-index:19;pointer-events:auto;display:grid;place-items:center;padding:14px;box-sizing:border-box;
-  background:rgba(12,11,10,.56);backdrop-filter:blur(4px);color:#fff;
-  font:600 15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif}
-#carol-card{width:min(94vw,430px);max-height:86vh;display:flex;flex-direction:column;border-radius:24px;
-  background:#14110ef7;border:1px solid #ffb02e4d;box-shadow:0 24px 64px #000c;overflow:hidden}
-#carol-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff1a}
-#carol-head .titles{margin-right:auto}
-#carol-head h2{margin:0;font:700 18px/1.15 system-ui;color:#fff}
-#carol-head .sub{display:block;margin-top:2px;font:600 12px/1.2 system-ui;color:#ffb02e}
-#carol-close{min-height:38px;padding:0 13px;border:0;border-radius:19px;background:#ffffff16;color:#fff;font:600 13px/1 system-ui;cursor:pointer}
-#carol-close:hover{background:#ffffff2a}
-#carol-body{padding:12px 16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
-#carol-body .sec{margin:0 0 6px;font:700 11px/1 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#ffffff8c}
-.carol-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.carol-btn{min-height:44px;padding:9px 13px;border-radius:16px;border:1px solid #ffffff1a;background:#ffffff0e;color:#fff;
-  text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:600 14px/1.25 system-ui;
-  transition:background .15s,border-color .15s,color .15s}
-.carol-btn:hover,.carol-btn:focus-visible{background:#ffb02e24;border-color:#ffb02e90;outline:none}
-.carol-btn.active{background:#ffb02e;color:#1d1303;border-color:#ffb02e}
-.carol-btn small{font:500 12px/1.2 system-ui;opacity:.78}
-.carol-songs{display:flex;flex-direction:column;gap:7px}
-.carol-note{margin:0;padding:10px 12px;border-radius:14px;background:#ffffff08;border:1px dashed #ffffff22;
-  font:500 12.5px/1.4 system-ui;color:#ffffffa8}
-.carol-err{margin:0;padding:8px 12px;border-radius:12px;background:#d9483b26;border:1px solid #d9483b80;
-  font:500 12.5px/1.35 system-ui;color:#ffb8b0}
-#carol-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid #ffffff1a;background:#100d0b}
-#carol-status{margin-right:auto;font:600 13px/1.25 system-ui;color:#ffffffcc}
-#carol-stop{min-height:40px;padding:0 16px;border:1px solid #ffffff2b;border-radius:20px;background:#ffffff14;color:#fff;
-  font:600 13px/1 system-ui;cursor:pointer}
-#carol-stop:hover{background:#d9483b;border-color:#d9483b}
-@media(prefers-reduced-motion:reduce){#carol-prompt,.carol-btn{transition:none}}
+#carol-menu{position:fixed;inset:0;z-index:19;pointer-events:auto;color:var(--cream);font-family:var(--face);
+  background:linear-gradient(270deg,rgba(11,15,13,.9) 0,rgba(11,15,13,.82) min(340px,100vw),rgba(11,15,13,0) min(560px,100%))}
+#carol-card{position:absolute;top:0;right:0;bottom:0;width:min(340px,100vw);box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 20px;
+  animation:carolIn var(--move)}
+@keyframes carolIn{from{transform:translateX(32px);opacity:0}}
+#carol-menu h2{margin:0 0 clamp(6px,2vh,22px);font-weight:800;font-size:clamp(30px,6vh,48px);line-height:1}
+#carol-songs{display:flex;flex-direction:column;margin:auto 0}
+#carol-menu button{appearance:none;background:none;border:0;color:rgba(255,236,186,.72);font:600 clamp(18px,3vh,23px)/1.1 var(--face);
+  text-align:left;min-height:44px;min-width:44px;padding:0;cursor:pointer;text-shadow:var(--shade);transition:color var(--move)}
+#carol-menu button:hover{color:var(--cream)}
+#carol-menu button:focus-visible{outline:2px solid var(--mango);outline-offset:2px;border-radius:8px}
+#carol-menu button[aria-pressed=true]{color:var(--mango);font-weight:800}
+#carol-menu .key{display:inline-block;width:1.6em;font-size:14px;opacity:.6}
+@media(pointer:coarse){#carol-menu .key{display:none}}
+#carol-err{margin:6px 0;font-size:15px;color:var(--danger)}
+#carol-foot{display:flex;gap:28px;justify-content:space-between;margin-top:8px}
+#carol-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:460px){#carol-menu h2{display:none}#carol-card{padding-top:8px;padding-bottom:8px}}
+body:has(#carol-menu:not([hidden])) :is(#keys,#map-hud,#social,#use){visibility:hidden}
+@media(prefers-reduced-motion:reduce){#carol-card{animation:none}#carol-menu button{transition:none}}
 `;
-
-function isSongEntry(v: unknown): v is CarolSong {
-  if (!v || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return typeof o.file === "string" && o.file.trim().length > 0
-    && typeof o.title === "string" && o.title.trim().length > 0
-    && typeof o.by === "string"
-    && typeof o.licence === "string";
-}
-
-async function fetchSongsManifest(): Promise<CarolSong[]> {
-  try {
-    const res = await fetch("/assets/music/songs.json", { cache: "no-store" });
-    if (!res.ok) return [];
-    const json: unknown = await res.json();
-    if (!Array.isArray(json)) return [];
-    return json.filter(isSongEntry);
-  } catch {
-    return [];
-  }
-}
 
 /** Stamp an indexed primitive with the exact 8 vertex attributes of Rocketbox crowd geometries. */
 function skinProp(
@@ -259,6 +231,7 @@ function buildSantaClothes(
   crown: { x: number; topY: number; z: number; radius: number },
   spine: { idx: number; pos: Vector3 },
   pelvis: { idx: number; pos: Vector3 },
+  legs: readonly { idx: number; from: Vector3; to: Vector3; top: number; low: number }[],
   whiteUV: readonly [number, number],
 ): BufferGeometry[] {
   const red = hexRGB("#b9161d");
@@ -267,12 +240,22 @@ function buildSantaClothes(
   const round = (r: number, y0: number, y1: number, points: readonly (readonly [number, number])[], depth: number) =>
     new LatheGeometry(points.map(([t, k]) => new Vector2(r * k, y0 + (y1 - y0) * t)), 18).scale(1, 1, depth);
   const px = pelvis.pos.x, pz = pelvis.pos.z + 0.015, py = pelvis.pos.y;
-  parts.push(skinProp(round(0.25, py - 0.56, py + 0.10, [[0, 1.42], [0.45, 1.24], [1, 0.88]], 1.0).translate(px, 0, pz), pelvis.idx, red, whiteUV));
-  parts.push(skinProp(new TorusGeometry(0.352, 0.034, 6, 22).rotateX(Math.PI / 2).translate(px, py - 0.55, pz), pelvis.idx, white, whiteUV));
-  parts.push(skinProp(new SphereGeometry(0.225, 16, 10).scale(0.98, 1.05, 0.92).translate(px, py + 0.17, pz + 0.05), spine.idx, red, whiteUV));
-  parts.push(skinProp(new TorusGeometry(0.222, 0.026, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.94).translate(px, py + 0.12, pz + 0.05), spine.idx, hexRGB("#17130f"), whiteUV));
-  parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.283), spine.idx, hexRGB("#d3a63a"), whiteUV));
-  parts.push(skinProp(new BoxGeometry(0.05, 0.40, 0.02).rotateX(-0.2).translate(px, py - 0.16, pz + 0.285), pelvis.idx, white, whiteUV));
+  // A short coat: his legs bend, kick and go over, a long one would stand out round them like a bell.
+  parts.push(skinProp(round(0.2, py - 0.19, py + 0.10, [[0, 1.24], [0.5, 1.1], [1, 0.92]], 0.86).translate(px, 0, pz), pelvis.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.246, 0.028, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 0.86).translate(px, py - 0.18, pz), pelvis.idx, white, whiteUV));
+  // Red trousers with a white cuff, a tube on each bone of the legs.
+  for (const { idx, from, to, top, low } of legs) {
+    const along = to.clone().sub(from), long = along.length();
+    const tube = new CylinderGeometry(top, low, long + 0.03, 10);
+    tube.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), along.normalize()));
+    const mid = from.clone().add(to).multiplyScalar(0.5);
+    parts.push(skinProp(tube.translate(mid.x, mid.y, mid.z), idx, red, whiteUV));
+    if (low < 0.07) parts.push(skinProp(new TorusGeometry(low + 0.006, 0.018, 6, 14).rotateX(Math.PI / 2).translate(to.x, to.y + 0.03, to.z), idx, white, whiteUV));
+  }
+  parts.push(skinProp(new SphereGeometry(0.2, 16, 10).scale(0.98, 1.1, 0.88).translate(px, py + 0.17, pz + 0.035), spine.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.197, 0.024, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.9).translate(px, py + 0.12, pz + 0.035), spine.idx, hexRGB("#17130f"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.246), spine.idx, hexRGB("#d3a63a"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.05, 0.25, 0.02).rotateX(-0.12).translate(px, py - 0.035, pz + 0.205), pelvis.idx, white, whiteUV));
   const chin = crown.topY - 0.205, front = crown.z + crown.radius * 0.72;
   const tufts: readonly (readonly [number, number, number, number])[] = [
     [-0.062, 0.030, -0.025, 0.036], [0.062, 0.030, -0.025, 0.036], [-0.045, -0.012, 0.004, 0.044], [0.045, -0.012, 0.004, 0.044],
@@ -284,7 +267,7 @@ function buildSantaClothes(
   for (const side of [-1, 1]) {
     parts.push(skinProp(new SphereGeometry(0.026, 8, 6).scale(1.35, 0.55, 0.7).rotateZ(-side * 0.35).translate(crown.x + side * 0.026, chin + 0.048, front + 0.036), headIdx, white, whiteUV));
   }
-  parts.push(skinProp(new SphereGeometry(0.19, 12, 9).scale(1, 1.2, 0.85).translate(spine.pos.x + 0.05, spine.pos.y + 0.03, spine.pos.z - 0.30), spine.idx, hexRGB("#8a6a42"), whiteUV));
+  parts.push(skinProp(new SphereGeometry(0.15, 12, 9).scale(1, 1.25, 0.72).translate(spine.pos.x + 0.04, spine.pos.y + 0.03, spine.pos.z - 0.21), spine.idx, hexRGB("#6b4f2e"), whiteUV));
   return parts;
 }
 
@@ -371,7 +354,7 @@ function buildRoleProps(
     new CylinderGeometry(0.020, 0.048, 0.075, 10).translate(hx, hy - 0.055, hz),
     rHandIdx, [1.85, 1.42, 0.42], whiteUV,
   ));
-  if (role === "bell2" || role === "singer") {
+  if (role === "bell2") {
     parts.push(skinProp(
       new BoxGeometry(0.022, 0.19, 0.14).rotateX(0.35).translate(lHandPos.x + 0.03, lHandPos.y + 0.02, lHandPos.z + 0.07),
       lHandIdx, hexRGB("#a62026"), whiteUV,
@@ -381,24 +364,23 @@ function buildRoleProps(
 }
 
 interface CarolMember {
-  role: CarolRole;
   root: Object3D;
   mesh: SkinnedMesh;
   geometries: { mid: BufferGeometry; low: BufferGeometry };
   walker: Walker;
   pose: ReturnType<typeof createPose>;
   sole: number;
-  rArm: Bone | undefined;
-  lArm: Bone | undefined;
-  spine: Bone | undefined;
+  dancer: Dancer;
+  /** 0 walking or standing, 1 dancing. */
+  dancing: number;
 }
 
 const MODE_LABELS: Record<CarolMode, string> = {
-  default: "Street carol beat",
-  slow: "Slow beat",
-  fast: "Fast beat",
-  drums: "Drums only",
-  song: "Playing song",
+  default: "Drums",
+  slow: "Drums",
+  fast: "Drums",
+  drums: "Drums",
+  song: "Playing",
   stopped: "Stopped",
 };
 
@@ -407,17 +389,22 @@ export function createCarolGroup(game: Game) {
   const chosen: typeof entries = [];
   const usedBodies = new Set<number>();
 
-  // Pick 5 distinct adults without pre-baked props (tea/paper/phone/umbrella).
-  for (const e of entries) {
-    if (chosen.length >= 5) break;
-    if (e.person.routine.child || e.person.routine.prop) continue;
+  // Pick 5 distinct adults without pre-baked props (tea/paper/phone/umbrella). The one in front, the fifth, is the man
+  // in trousers if the street has him: he kicks and goes over, which a mundu does not allow.
+  // Men in shirts, as in the owner's video: a sari or a long kameez does not follow a lunge yet.
+  const fit = entries.filter((e) => !e.person.routine.child && !e.person.routine.prop && e.person.routine.body < 7);
+  const nimble = fit.find((e) => e.person.routine.body === 1 && !e.person.routine.garment);
+  if (nimble) usedBodies.add(nimble.person.routine.body);
+  for (const e of fit) {
+    if (chosen.length >= (nimble ? 4 : 5)) break;
     if (usedBodies.has(e.person.routine.body)) continue;
     usedBodies.add(e.person.routine.body);
     chosen.push(e);
   }
+  if (nimble) chosen.push(nimble);
   if (chosen.length < 5) return null;
 
-  const santa = 3; // the singer in the middle
+  const santa = 4; // the singer, who dances in front
   const group = new Group();
   group.name = "ChristmasCarolGroup";
 
@@ -444,6 +431,8 @@ export function createCarolGroup(game: Game) {
   let distanceWalked = 0;
   let stopsVisited = 1;
   let visibleCount = 0;
+  /** What the dance takes of one picture, smoothed, in milliseconds. */
+  let danceMs = 0;
 
   const members: CarolMember[] = [];
   const invMat = new Matrix4();
@@ -492,7 +481,11 @@ export function createCarolGroup(game: Game) {
     const whiteUV = findWhiteUV(srcActor.geometries.mid);
     const props = [
       ...buildSantaHat(headIdx, crown, whiteUV),
-      ...(i === santa ? buildSantaClothes(headIdx, crown, { idx: spineIdx, pos: spinePos }, { idx: pelvisIdx, pos: bindPosition(inverses, pelvisIdx) }, whiteUV) : []),
+      ...(i === santa ? buildSantaClothes(headIdx, crown, { idx: spineIdx, pos: spinePos }, { idx: pelvisIdx, pos: bindPosition(inverses, pelvisIdx) },
+        ["L", "R"].flatMap((side) => [["Thigh", "Calf", 0.098, 0.074], ["Calf", "Foot", 0.072, 0.056]].map(([upper, lower, top, low]) => {
+          const idx = findBoneIdx(`Bip01_${side}_${upper}`);
+          return { idx, from: bindPosition(inverses, idx), to: bindPosition(inverses, findBoneIdx(`Bip01_${side}_${lower}`)), top: top as number, low: low as number };
+        })), whiteUV) : []),
       ...buildRoleProps(role, { spineIdx, spinePos, rHandIdx, rHandPos, lHandIdx, lHandPos }, whiteUV),
     ];
 
@@ -553,27 +546,14 @@ export function createCarolGroup(game: Game) {
       grip: undefined,
     };
     const pose = createPose(actor, walker);
-    const rArm = skeleton.getBoneByName("Bip01_R_Forearm") ?? undefined;
-    const lArm = skeleton.getBoneByName("Bip01_L_Forearm") ?? undefined;
-    const spine = skeleton.getBoneByName("Bip01_Spine1") ?? undefined;
+    const dancer = createDancer(root, skeleton.bones, inverses, role, srcActor.sole, i);
 
     root.position.set(sx, sy - srcActor.sole, sz);
     root.rotation.set(0, groupYaw, 0, "YXZ");
     root.updateMatrixWorld(true);
     mesh.matrix.copy(root.matrixWorld);
 
-    members.push({
-      role,
-      root,
-      mesh,
-      geometries: actor.geometries,
-      walker,
-      pose,
-      sole: srcActor.sole,
-      rArm,
-      lArm,
-      spine,
-    });
+    members.push({ root, mesh, geometries: actor.geometries, walker, pose, sole: srcActor.sole, dancer, dancing: 0 });
   }
 
   game.scene.add(group);
@@ -586,6 +566,7 @@ export function createCarolGroup(game: Game) {
   let nearGroup = false;
   let promptShown = false;
 
+  design();
   const styleEl = document.createElement("style");
   styleEl.textContent = CAROL_UI_STYLE;
   document.head.append(styleEl);
@@ -595,7 +576,7 @@ export function createCarolGroup(game: Game) {
   promptBtn.type = "button";
   promptBtn.hidden = true;
   promptBtn.innerHTML = "<kbd>E</kbd><span>Ask for a song</span>";
-  promptBtn.setAttribute("aria-label", "Ask the carol group for a song (E)");
+  promptBtn.setAttribute("aria-label", "Ask the carol singers for a song (E)");
   document.body.append(promptBtn);
 
   const menuEl = document.createElement("section");
@@ -606,44 +587,22 @@ export function createCarolGroup(game: Game) {
   menuEl.setAttribute("aria-label", "Ask the carol singers for a song");
   menuEl.innerHTML = `
     <div id="carol-card">
-      <div id="carol-head">
-        <div class="titles">
-          <h2>Carol Group</h2>
-          <span class="sub">Pick a beat or play your own music</span>
-        </div>
-        <button type="button" id="carol-close" aria-label="Close (Escape)">Close · Esc</button>
-      </div>
-      <div id="carol-body">
-        <div>
-          <p class="sec">Beats</p>
-          <div class="carol-grid" id="carol-beats"></div>
-        </div>
-        <div>
-          <p class="sec">Your songs</p>
-          <div class="carol-songs" id="carol-songs"></div>
-        </div>
-        <p class="carol-err" id="carol-err" hidden></p>
-      </div>
+      <h2>Carol</h2>
+      <div id="carol-songs"></div>
+      <p id="carol-err" hidden></p>
       <div id="carol-foot">
-        <span id="carol-status">Street carol beat</span>
         <button type="button" id="carol-stop">Stop</button>
+        <button type="button" id="carol-close">Back</button>
       </div>
+      <span id="carol-status" role="status"></span>
     </div>`;
   document.body.append(menuEl);
 
-  const beatsWrap = menuEl.querySelector<HTMLDivElement>("#carol-beats")!;
   const songsWrap = menuEl.querySelector<HTMLDivElement>("#carol-songs")!;
   const errEl = menuEl.querySelector<HTMLParagraphElement>("#carol-err")!;
   const statusEl = menuEl.querySelector<HTMLSpanElement>("#carol-status")!;
   const closeBtn = menuEl.querySelector<HTMLButtonElement>("#carol-close")!;
   const stopBtn = menuEl.querySelector<HTMLButtonElement>("#carol-stop")!;
-
-  const BEAT_OPTIONS: readonly { id: Exclude<CarolMode, "song" | "stopped">; label: string; sub: string }[] = [
-    { id: "slow", label: "Slow beat", sub: "92 BPM · gentle sway" },
-    { id: "fast", label: "Fast beat", sub: "134 BPM · festive dance" },
-    { id: "drums", label: "Drums only", sub: "116 BPM · no bells" },
-    { id: "default", label: "Street beat", sub: "112 BPM · classic" },
-  ];
 
   function canAsk(): boolean {
     return game.state.ready
@@ -659,68 +618,59 @@ export function createCarolGroup(game: Game) {
     requestFace = Math.atan2(game.player.p.x - groupX, game.player.p.z - groupZ);
   }
 
-  function renderMenu() {
-    const activeMode = sound.getMode();
-    const activeSong = sound.getSong();
-    const err = sound.getError();
+  function choose(song: CarolSong | null) {
+    cue("tap");
+    if (!song) {
+      sound.setMode("drums");
+      facePlayerAndPerform(18);
+      closeMenu();
+      return;
+    }
+    facePlayerAndPerform(24);
+    void sound.playSong(song).then((ok) => {
+      if (ok) closeMenu();
+      else renderMenu();
+    });
+  }
 
-    beatsWrap.replaceChildren();
-    for (const opt of BEAT_OPTIONS) {
+  function hush() {
+    cue("tap");
+    sound.stop();
+    requestFace = null;
+    stopTimer = 0.5;
+    closeMenu();
+  }
+
+  function renderMenu() {
+    const mode = sound.getMode();
+    const playing = sound.getSong();
+    songsWrap.replaceChildren();
+    const line = (title: string, chosen: boolean, pick: () => void) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "carol-btn" + (activeMode === opt.id ? " active" : "");
-      b.dataset.beat = opt.id;
-      b.innerHTML = `<span>${opt.label}</span><small>${opt.sub}</small>`;
+      b.setAttribute("aria-pressed", String(chosen));
+      const key = document.createElement("span");
+      key.className = "key";
+      key.textContent = String(songsWrap.children.length + 1);
+      b.append(key, title);
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         b.blur();
-        cue("tap");
-        sound.setMode(opt.id);
-        facePlayerAndPerform(18);
-        closeMenu();
+        pick();
       });
-      beatsWrap.append(b);
+      songsWrap.append(b);
+      return b;
+    };
+    for (const s of songs) {
+      line(s.by ? `${s.title}, ${s.by}` : s.title, mode === "song" && playing?.file === s.file, () => choose(s)).dataset.song = s.file;
     }
+    line("Drums", mode === "drums", () => choose(null)).dataset.beat = "drums";
 
-    songsWrap.replaceChildren();
-    if (songs.length === 0) {
-      const note = document.createElement("p");
-      note.className = "carol-note";
-      note.textContent = "No songs added yet. Drop an audio file into public/assets/music/ and list it in songs.json.";
-      songsWrap.append(note);
-    } else {
-      for (const s of songs) {
-        const b = document.createElement("button");
-        b.type = "button";
-        const isCurrent = activeMode === "song" && activeSong?.file === s.file;
-        b.className = "carol-btn" + (isCurrent ? " active" : "");
-        b.dataset.song = s.file;
-        const titleEl = document.createElement("span");
-        titleEl.textContent = s.title;
-        const metaEl = document.createElement("small");
-        metaEl.textContent = [s.by, s.licence].filter(Boolean).join(" · ");
-        b.append(titleEl, metaEl);
-        b.addEventListener("click", (e) => {
-          e.stopPropagation();
-          b.blur();
-          cue("tap");
-          facePlayerAndPerform(24);
-          void sound.playSong(s).then((ok) => {
-            if (ok) closeMenu();
-            else renderMenu();
-          });
-        });
-        songsWrap.append(b);
-      }
-    }
-
+    const err = sound.getError();
     errEl.hidden = !err;
-    errEl.textContent = err;
-
-    statusEl.textContent = activeMode === "song" && activeSong
-      ? `Playing: ${activeSong.title}`
-      : MODE_LABELS[activeMode];
-    stopBtn.hidden = activeMode === "stopped";
+    errEl.textContent = err && "That song would not play.";
+    statusEl.textContent = mode === "song" && playing ? `Playing ${playing.title}` : MODE_LABELS[mode];
+    stopBtn.setAttribute("aria-pressed", String(mode === "stopped"));
   }
 
   function openMenu() {
@@ -735,7 +685,7 @@ export function createCarolGroup(game: Game) {
     cue("tap");
     if (!songsFetched) {
       songsFetched = true;
-      void fetchSongsManifest().then((list) => {
+      void loadSongs().then((list) => {
         songs = list;
         if (menuOpen) renderMenu();
       });
@@ -763,11 +713,7 @@ export function createCarolGroup(game: Game) {
   stopBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     stopBtn.blur();
-    cue("tap");
-    sound.stop();
-    requestFace = null;
-    stopTimer = 0.5;
-    closeMenu();
+    hush();
   });
   menuEl.addEventListener("click", (e) => {
     if (e.target === menuEl) closeMenu();
@@ -784,29 +730,13 @@ export function createCarolGroup(game: Game) {
         closeMenu();
         return;
       }
-      if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3" || e.code === "Digit4") {
-        const idx = Number(e.code.slice(5)) - 1;
-        const opt = BEAT_OPTIONS[idx];
-        if (opt) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          cue("tap");
-          sound.setMode(opt.id);
-          facePlayerAndPerform(18);
-          closeMenu();
-        }
-        return;
-      }
-      if (e.code === "Digit0") {
+      const digit = /^(?:Digit|Numpad)([0-9])$/.exec(e.code)?.[1];
+      if (digit) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        cue("tap");
-        sound.stop();
-        requestFace = null;
-        stopTimer = 0.5;
-        closeMenu();
+        if (digit === "0") hush();
+        else songsWrap.querySelectorAll("button")[Number(digit) - 1]?.click();
         return;
       }
       return;
@@ -828,7 +758,19 @@ export function createCarolGroup(game: Game) {
   const groupSphere = new Sphere(new Vector3(), 3.6);
   const lookPos = new Vector3();
 
-  function update(dt: number, time: number, camera: PerspectiveCamera, reduced: boolean) {
+  // ---- The flip: only with 2.5 m free of walls, vehicles, people and the player.
+  const ROOM = 2.5;
+  const air = new R.Cylinder(0.7, ROOM), upright = { x: 0, y: 0, z: 0, w: 1 };
+  let block = -1, mayFlip = false, flips = 0, wait = 0;
+  function free(x: number, y: number, z: number) {
+    return !inBuilding(x, z, ROOM)
+      && Math.hypot(game.player.p.x - x, game.player.p.z - z) > ROOM
+      && game.people.entries.every((e) => Math.hypot(e.person.x - x, e.person.z - z) > ROOM)
+      && game.traffic.vehicles.every((v) => Math.hypot(v.x - x, v.z - z) > ROOM + (v.model?.drive.half.z ?? 1))
+      && !game.world.intersectionWithShape({ x, y: y + 1.4, z }, upright, air, undefined, undefined, game.player.body);
+  }
+
+  function update(dt: number, _time: number, camera: PerspectiveCamera, reduced: boolean) {
     const playerDist = Math.hypot(game.player.p.x - groupX, game.player.p.z - groupZ);
     nearGroup = playerDist <= ASK_DISTANCE;
 
@@ -844,19 +786,24 @@ export function createCarolGroup(game: Game) {
 
     // Keep the group performing in place while the menu is open or a chosen song is playing nearby.
     const songPlayingHere = sound.getMode() === "song" && playerDist < 22;
-    if (menuOpen || songPlayingHere) {
+    // The checks can hold the music at one beat to look at a step.
+    const forced = (window as unknown as { __CAROL_BEAT__?: number }).__CAROL_BEAT__;
+    if (menuOpen || songPlayingHere || forced !== undefined) {
       state = "singing";
       if (stopTimer < 2) stopTimer = 2;
     }
 
+    // Nobody sets off until the last dancer stands again.
+    const still = members.every((m) => m.dancing < 0.05);
+
     // 1. Advance the carol group along the closed shop apron loop.
     if (state === "singing") {
-      if (!menuOpen && !songPlayingHere) stopTimer -= dt;
+      if (!menuOpen && !songPlayingHere && forced === undefined) stopTimer -= dt;
       if (stopTimer <= 0) {
         state = "walking";
         requestFace = null;
       }
-    } else {
+    } else if (still) {
       const stepDist = 0.94 * dt;
       segDist += stepDist;
       distanceWalked += stepDist;
@@ -883,15 +830,26 @@ export function createCarolGroup(game: Game) {
       }
     }
 
+    const targetFace = requestFace ?? CAROL_ROUTE[segIndex].face ?? groupYaw;
     if (state === "singing") {
-      const targetFace = requestFace ?? CAROL_ROUTE[segIndex].face ?? groupYaw;
       groupYaw += angleDelta(targetFace, groupYaw) * (1 - Math.exp(-5 * dt));
     }
 
-    // 2. Spatial drum, hand-bell or owner song playback (returns live 0..1 beat energy).
-    const beat = sound.update(dt, groupX, groupZ, state === "singing", camera);
+    // 2. Spatial drum, hand-bell or owner song playback, and its beat.
+    sound.update(dt, groupX, groupZ, state === "singing", camera);
     const activeMusic = sound.getMode() !== "stopped";
-    const modeSpeed = sound.getMode() === "fast" ? 1.25 : sound.getMode() === "slow" ? 0.8 : 1.0;
+    const beat = forced ?? sound.beat();
+    const inBlock = ((beat % FLIP_EVERY) + FLIP_EVERY) % FLIP_EVERY;
+    const turnOf = Math.floor(beat / FLIP_EVERY);
+    const front = members[santa];
+    if (turnOf !== block && inBlock >= RUN - 1 && front.dancing > 0.99) {
+      block = turnOf;
+      mayFlip = !reduced && free(front.walker.x, front.walker.y, front.walker.z);
+      if (mayFlip) flips++;
+    }
+    const flip = mayFlip && turnOf === block && !reduced;
+    const cheer = flip ? Math.min(Math.max(0, (inBlock - LAND) * 3), Math.max(0, (FLIP_EVERY - 0.2 - inBlock) * 2), 1) : 0;
+    wait = state === "singing" && activeMusic && Math.abs(angleDelta(targetFace, groupYaw)) < 0.15 ? wait + dt : 0;
 
     // 3. Distance & frustum cull the whole group of 5 so out-of-sight carolers cost nothing.
     camera.updateMatrixWorld();
@@ -906,6 +864,7 @@ export function createCarolGroup(game: Game) {
     const slots = state === "singing" ? SING_SLOTS : WALK_SLOTS;
     const cosY = Math.cos(groupYaw), sinY = Math.sin(groupYaw);
     lookPos.set(game.player.p.x, 0, game.player.p.z);
+    let spent = 0;
 
     for (let i = 0; i < 5; i++) {
       const m = members[i];
@@ -915,58 +874,52 @@ export function createCarolGroup(game: Game) {
       const tz = groupZ - sinY * right + cosY * fwd;
       const dx = tx - w.x, dz = tz - w.z;
       const dist = Math.hypot(dx, dz);
+      const off = Math.abs(angleDelta(groupYaw, w.yaw));
+      // A dancer stands where he began. He starts when he has arrived, faces the right way and the others do not wait long.
+      const dances = wait > 0 && (m.dancing > 0 ? dist < 0.6 && off < 0.7 : dist < 0.02 && off < 0.12);
+      m.dancing = dances ? Math.min(1, m.dancing + dt / 1.2) : Math.max(0, m.dancing - dt / 0.6);
       const maxStep = 1.45 * dt;
       let moved = 0;
-      if (dist > 0.015) {
-        const move = Math.min(dist, maxStep);
-        w.x += (dx / dist) * move;
-        w.z += (dz / dist) * move;
-        moved = move;
-        const walkDir = Math.atan2(dx, dz);
-        w.yaw += angleDelta(walkDir, w.yaw) * (1 - Math.exp(-8 * dt));
-      } else {
-        w.yaw += angleDelta(groupYaw, w.yaw) * (1 - Math.exp(-7 * dt));
+      if (m.dancing === 0) {
+        if (dist > 0.015) {
+          const move = Math.min(dist, maxStep);
+          w.x += (dx / dist) * move;
+          w.z += (dz / dist) * move;
+          moved = move;
+          const walkDir = Math.atan2(dx, dz);
+          w.yaw += angleDelta(walkDir, w.yaw) * (1 - Math.exp(-8 * dt));
+        } else {
+          w.yaw += angleDelta(groupYaw, w.yaw) * (1 - Math.exp(-7 * dt));
+        }
       }
       w.y = between(w.y, groundAt(w.x, w.z), 1 - Math.exp(-16 * dt));
       w.clock += dt;
 
       if (!onScreen) {
         m.mesh.visible = false;
+        m.dancer.restore();
         m.pose.skip(dt, moved);
         continue;
       }
 
       m.mesh.visible = true;
       if (m.mesh.geometry !== m.geometries[lod]) m.mesh.geometry = m.geometries[lod];
+      m.dancer.restore();
       m.pose.update(dt, moved, lookPos);
 
-      // Rhythmic drum, hand-bell & groove motion synced to the live beat (beats or owner song).
-      const groove = activeMusic ? beat : 0;
-      if (!reduced && activeMusic) {
-        const pulse = Math.sin(time * 7.4 * modeSpeed + i * 1.1);
-        if (m.role === "drummer" && m.rArm && m.lArm) {
-          m.rArm.rotation.z += 0.34 + groove * 0.48 * (pulse > 0 ? 1 : 0.3);
-          m.lArm.rotation.z -= 0.34 + groove * 0.44 * (pulse <= 0 ? 1 : 0.3);
-        } else if (m.role === "lantern" && m.rArm) {
-          m.rArm.rotation.z += 0.45 + Math.sin(time * 2.4 * modeSpeed) * (0.08 + groove * 0.09);
-        } else if (m.rArm && state === "singing") {
-          const shake = sound.getMode() === "drums" ? 0.08 : 0.28 + groove * 0.26;
-          m.rArm.rotation.z += 0.36 + Math.sin(time * 11.0 * modeSpeed + i) * shake;
-        }
-        if (m.spine && state === "singing") {
-          m.spine.rotation.x += Math.sin(time * 4.8 * modeSpeed + i * 0.8) * (0.04 + groove * 0.055);
-        }
-      }
-
-      const swayY = !reduced && state === "singing" && activeMusic
-        ? Math.sin(time * 5.2 * modeSpeed + i * 0.9) * (0.014 + groove * 0.022)
-        : 0;
-      m.root.position.set(w.x, w.y - m.sole + swayY, w.z);
+      // Walking with the band: a light bounce.
+      const bounce = !reduced && moved > 0 && activeMusic ? 0.018 * Math.abs(Math.sin(Math.PI * beat)) : 0;
+      m.root.position.set(w.x, w.y - m.sole + bounce, w.z);
       m.root.rotation.set(0, w.yaw, 0, "YXZ");
+      m.root.updateMatrixWorld(true);
+      const from = performance.now();
+      m.dancer.apply({ beat, weight: m.dancing, reduced, flip: flip && i === santa, cheer: i === santa ? 0 : cheer }, w.yaw, w.y);
+      spent += performance.now() - from;
       m.root.updateMatrixWorld(true);
       m.mesh.matrix.copy(m.root.matrixWorld);
       m.mesh.matrixWorldNeedsUpdate = true;
     }
+    danceMs += (spent - danceMs) * 0.05;
   }
 
   return {
@@ -988,6 +941,17 @@ export function createCarolGroup(game: Game) {
         promptVisible: promptShown,
         menuOpen,
         songsCount: songs.length,
+        dance: {
+          weight: Number(Math.min(...members.map((m) => m.dancing)).toFixed(2)),
+          slip: Number(Math.max(...members.map((m) => m.dancer.slip())).toFixed(4)),
+          sink: Number(Math.max(...members.map((m) => m.dancer.sink())).toFixed(4)),
+          flips,
+          ms: Number(danceMs.toFixed(2)),
+          slipAt: members.map((m) => Number(m.dancer.slipAt().toFixed(2))),
+          slips: members.map((m) => Number((m.dancer.slip() * 100).toFixed(1))),
+          room: free(members[santa].walker.x, members[santa].walker.y, members[santa].walker.z),
+          front: [members[santa].walker.x, members[santa].walker.y, members[santa].walker.z, members[santa].walker.yaw],
+        },
         sound: sound.read(),
       };
     },

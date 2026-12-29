@@ -41,7 +41,7 @@ body:has(#settings:not([hidden])) :is(#keys,#map-hud,#social,#use){visibility:hi
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8l1.1 2.7 2.2.9 2.7-1.1 1.7 1.7-1.1 2.7.9 2.2 2.7 1.1v0l-2.7 1.1-.9 2.2 1.1 2.7-1.7 1.7-2.7-1.1-2.2.9L12 21.2l-1.1-2.7-2.2-.9-2.7 1.1L4.3 17l1.1-2.7-.9-2.2L1.8 12l2.7-1.1.9-2.2L4.3 6 6 4.3l2.7 1.1 2.2-.9z"/></svg>'
 const KEYS:[string,string][]=[['Walk, drive','W A S D'],['Run','Shift'],['Look round','Drag'],['Get in, get out','E'],['Talk','F'],['Push','G'],['Horn','H'],['Handbrake, drift','Space'],['First or third person','V'],['Map','M'],['Quick messages','C'],['Speed effects','B'],['Settings','Esc']]
 /** From top to bottom. */
-const PLACES={quality:0,effects:1,view:2,screen:3,driving:4,steering:5,mouse:6,finger:7,sound:8,speech:9,subtitles:10}
+const PLACES={quality:0,effects:1,view:2,screen:3,driving:4,steering:5,mouse:6,finger:7,sound:8,music:9,speech:10,subtitles:11}
 
 let rows:HTMLElement|null=null,root:HTMLElement|null=null,gear:HTMLButtonElement|null=null
 let holds:Set<string>|null=null

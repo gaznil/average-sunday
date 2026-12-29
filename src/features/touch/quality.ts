@@ -114,7 +114,8 @@ export function createQuality(game: Game) {
   // Apply initial step before look.prepare() runs.
   apply(step)
   choice<QualityStep | 'auto'>('quality', 'Picture', 'Auto keeps the game smooth on this device.',
-    [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], () => mode === 'auto' ? 'auto' : step, choose)
+    // Only what this device can really do.
+    ([['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] as [QualityStep | 'auto', string][]).filter(([k]) => !(light && k === 'high') && !(light === 2 && k === 'medium')), () => mode === 'auto' ? 'auto' : step, choose)
 
   function update(dt: number) {
     const hidden = game.params.cam !== null || game.input.holds.size > 0

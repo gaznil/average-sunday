@@ -16,6 +16,16 @@
 
 **New on the night of 28 December:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
+## Brief 24, 29 December 2026: built, waits for the owner's yes to go live
+The phone could not hold the game (1.1 GB, iPhone Safari ends such a page and says "A problem repeatedly occurred"). What is different now:
+- **Two steps** (`src/core/main.ts`): `features/menu/lobby.ts` shows only the player in front of a still picture taken from the same eye (`core/lobbyView.ts`, pictures made with `node tools/lobby-picture.mjs sunny|evening|rain`, kept in `public/assets/menu`, not in git). After Play the loading picture covers `core/street.ts`. `?off=menu` and `?cam=` go straight to the street. Weather changes without loading the page again.
+- **Phone sizes** (`core/device.ts`, `light` 0 to 2, `?light=` for tests): small textures (`assets/tex/small`, made by `tools/fetch_assets.py`), small shadows, no mirror, `slim.ts` frees shapes the graphics chip already has. If the page dies while the street loads, the next visit notices and starts one step lighter.
+- **Memory on a phone-sized screen** (`node tools/memory.mjs [address] --tight`): start screen 108 MB, highest 600 MB (extra light 560), playing about 510 MB; before 1,104. The goal of 450 is not reached. **No real iPhone was tested.**
+- **Freezes removed:** three 0.187 changed the depth picture's format at the first change of size and built every material again (1.2 to 1.5 s in the middle of play), see `view.renderTarget.depthTexture.type` in `look/index.ts`. Sounds are made during loading. Check: `node tools/arrival-check.mjs`.
+- **Map credit:** one small line on the loading picture and in Settings (OpenStreetMap allows that for games, it must stay readable).
+- **Characters** (`src/core/costumes.ts`, `avatar.ts` 8 to 12): Gandhiji, Ezhuthachan, Modi, Pablo Escobar, Bin Laden, first in the list and for new visitors. Look: `node tools/people/dress-look.mjs <name>`.
+- **Short address:** `wrangler.jsonc` has averagesunday.gaznil.com next to the long address. It appears with the next deploy.
+
 **Work begun, saved and pushed, not joined. Nobody is running. Go on in this order:**
 | Lane | Branch, folder | State and next step |
 | --- | --- | --- |

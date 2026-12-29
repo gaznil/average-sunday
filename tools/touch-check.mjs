@@ -279,8 +279,16 @@ await run(async (desktopPage) => {
 
     const cdp = await phoneContext.newCDPSession(phone)
     await testOrientation(phone, cdp, 'portrait', 390, 844, 0)
-    await testQualitySteps(phone)
+    // A phone offers only what it can hold: no High, and it starts on Medium.
+    assert.equal((await read(phone)).features.touch.quality, 'medium', 'A phone must not start on High')
+    assert.deepEqual(await phone.evaluate(() => [...document.querySelectorAll('#settings [data-quality]')].map(b => b.dataset.quality)), ['auto', 'medium', 'low'])
     await testOrientation(phone, cdp, 'landscape', 844, 390, 1)
+    // All three steps by finger, as on a tablet with room enough.
+    await phone.setViewportSize({ width: 390, height: 844 })
+    await phone.goto('http://127.0.0.1:5182/?online=0&rain=1&off=menu&light=0')
+    await phone.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 60000 })
+    await phone.waitForTimeout(800)
+    await testQualitySteps(phone)
 
     assert.equal(phoneErrors.length, 0, phoneErrors.join('\n'))
   } finally {

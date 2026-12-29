@@ -431,6 +431,8 @@ export function createCarolGroup(game: Game) {
   let distanceWalked = 0;
   let stopsVisited = 1;
   let visibleCount = 0;
+  /** What the dance takes of one picture, smoothed, in milliseconds. */
+  let danceMs = 0;
 
   const members: CarolMember[] = [];
   const invMat = new Matrix4();
@@ -862,6 +864,7 @@ export function createCarolGroup(game: Game) {
     const slots = state === "singing" ? SING_SLOTS : WALK_SLOTS;
     const cosY = Math.cos(groupYaw), sinY = Math.sin(groupYaw);
     lookPos.set(game.player.p.x, 0, game.player.p.z);
+    let spent = 0;
 
     for (let i = 0; i < 5; i++) {
       const m = members[i];
@@ -909,11 +912,14 @@ export function createCarolGroup(game: Game) {
       m.root.position.set(w.x, w.y - m.sole + bounce, w.z);
       m.root.rotation.set(0, w.yaw, 0, "YXZ");
       m.root.updateMatrixWorld(true);
+      const from = performance.now();
       m.dancer.apply({ beat, weight: m.dancing, reduced, flip: flip && i === santa, cheer: i === santa ? 0 : cheer }, w.yaw, w.y);
+      spent += performance.now() - from;
       m.root.updateMatrixWorld(true);
       m.mesh.matrix.copy(m.root.matrixWorld);
       m.mesh.matrixWorldNeedsUpdate = true;
     }
+    danceMs += (spent - danceMs) * 0.05;
   }
 
   return {
@@ -940,6 +946,7 @@ export function createCarolGroup(game: Game) {
           slip: Number(Math.max(...members.map((m) => m.dancer.slip())).toFixed(4)),
           sink: Number(Math.max(...members.map((m) => m.dancer.sink())).toFixed(4)),
           flips,
+          ms: Number(danceMs.toFixed(2)),
           slipAt: members.map((m) => Number(m.dancer.slipAt().toFixed(2))),
           slips: members.map((m) => Number((m.dancer.slip() * 100).toFixed(1))),
           room: free(members[santa].walker.x, members[santa].walker.y, members[santa].walker.z),

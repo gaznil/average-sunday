@@ -42,6 +42,7 @@ await run(async (page) => {
     requestAnimationFrame(tick);
   }));
   const { dance } = await carol(page);
+  console.log(`The dance takes ${dance.ms} ms of a picture for all five.`);
   console.log(`Feet: a standing foot moves at most ${(dance.slip * 100).toFixed(1)} cm and is at most ${(dance.sink * 100).toFixed(1)} cm off the ground. Flips: ${dance.flips}. Room for one here: ${dance.room}.`);
   console.log(`Per dancer: ${dance.slips.join(", ")} cm at beats ${dance.slipAt.join(", ")}.`);
 

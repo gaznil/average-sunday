@@ -101,7 +101,7 @@ try {
   const {helmet, ...patch} = keys
   const suffix = Object.entries(keys).map(([k, v]) => `-${k}${v}`).join('')
   for (const body of chosen) {
-    const full = {body, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0, helmet: helmet ?? 0, ...patch}
+    const full = {body, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0, helmet: helmet ?? 0, name: people[body], ...patch}
     const tris = await page.evaluate(p => window.triangles(p), full)
     const url = await page.evaluate(a => window.shoot(a), {patch: full, helmet: helmet !== undefined, tag: `${people[body]}${suffix} ${tris} tris`})
     const file = `captures/dress/${people[body].toLowerCase().replace(/ /g, '-')}${suffix}.png`

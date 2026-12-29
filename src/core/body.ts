@@ -3,17 +3,18 @@
 import * as T from 'three/webgpu'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {attribute, float, materialColor, materialRoughness, mix, smoothstep, texture, uniform, uv, vec3, vec4} from 'three/tsl'
+import {attribute, float, materialColor, materialRoughness, mix, smoothstep, texture, uniform, uv, vec3, vec4, mx_noise_float} from 'three/tsl'
 import {inPlace, runClip, runStride as RUN_STRIDE} from '../people/pose'
 import {solveLimb} from '../people/feet'
 import {makeLoader} from '../people/models'
+import {STYLES, costumeCloth, costumeParts, costumeSkin, joinParts, type Part, type Style} from './costumes'
 import {fabricGeometry, fitCloth, shoulderDrape, waistRoll, type Fit, type Girth} from '../people/clothes'
 import type {Garment} from '../people/routines'
 import {reach} from '../world/traffic/rider'
 import {SHADOW_ONLY} from '../look/light'
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, SCARF_COLORS, SKIN_TONES, TOP_COLORS,
-  encodeAvatar, garmentOf, loadSavedAvatar, normalizeAvatar, saveAvatar, type Avatar,
+  encodeAvatar, garmentOf, loadSavedAvatar, normalizeAvatar, saveAvatar, type Avatar, type CostumeId,
 } from './avatar'
 
 // deno-lint-ignore no-explicit-any
@@ -193,6 +194,9 @@ function createPlayerMaterial(atlas: T.Texture) {
   const pantsU = uniform(new T.Color(BOTTOM_STYLES[0].color))
   const detailU = uniform(new T.Color('#ffffff'))
   const jacketU = uniform(0)
+  const coatU = uniform(new T.Color(TOP_COLORS[0].color))
+  const printU = uniform(0)
+  const weaveU = uniform(1)
   const beltU = uniform(1)
   const glovesU = uniform(0)
   const helmetU = uniform(new T.Color(HELMET_COLORS[0].color))
@@ -200,7 +204,7 @@ function createPlayerMaterial(atlas: T.Texture) {
 
   const skin: Node = skinU, hair: Node = hairU, topCol: Node = topU, teeCol: Node = teeU, pantsCol: Node = pantsU
   const detail: Node = detailU, jacketAmt: Node = jacketU, beltOn: Node = beltU, gloves: Node = glovesU
-  const helmetCol: Node = helmetU, stripeCol: Node = stripeU
+  const helmetCol: Node = helmetU, stripeCol: Node = stripeU, coatCol: Node = coatU, print: Node = printU
 
   const sample: Node = texture(atlas, uv())
   const rgb: Node = sample.rgb
@@ -247,7 +251,7 @@ function createPlayerMaterial(atlas: T.Texture) {
   // Compress raw Rocketbox luminance so original western outfit gradients never wash or fade our clean garment colour.
   const microTone: Node = tone.clamp(.18, .72).sub(.44).mul(.20).add(1)
   const weave: Node = (uv() as Node).mul(340).fract().sub(.5).abs()
-  const weaveTex: Node = weave.x.add(weave.y).mul(.32).add(.88)
+  const weaveTex: Node = weave.x.add(weave.y).mul(.32).add(.88).sub(1).mul(weaveU as Node).add(1)
 
   // Procedural cloth folds driven by body-space coordinates.
   const foldTop: Node = relX.mul(36).add(relY.mul(10)).sin().mul(.042)
@@ -291,14 +295,17 @@ function createPlayerMaterial(atlas: T.Texture) {
     .sub(cuffShade.mul(.15))
   const btnTone: Node = topCol.dot(vec3(.29, .57, .14))
   const btnCol: Node = mix(vec3(.84, .80, .74), vec3(.22, .20, .18), smoothstep(.42, .56, btnTone))
-  const shirtCol: Node = mix(topCol.mul(microTone).mul(foldTop).mul(weaveTex).mul(shirtShade), btnCol, btnDot.mul(.88))
+  // A printed shirt: small irregular leaves cut from noise in space, which wraps sleeves and sides without stretching.
+  const leaf: Node = smoothstep(.24, .4, mx_noise_float(vec3(relX, relY, relZ).mul(120)))
+  const cloth: Node = mix(topCol, vec3(.62, .52, .32), leaf.mul(print).mul(.6))
+  const shirtCol: Node = mix(cloth.mul(microTone).mul(foldTop).mul(weaveTex).mul(shirtShade), btnCol, btnDot.mul(.88))
 
   // ---- Inner crew-neck T-shirt revealed through the open front of the 3D jacket.
   const teeCrew: Node = smoothstep(.15, .19, neckT).mul(float(1).sub(smoothstep(.23, .28, neckT))).mul(float(1).sub(isArm))
   const teeColFinal: Node = teeCol.mul(microTone).mul(foldTop).mul(weaveTex).mul(float(1).sub(teeCrew.mul(.18)))
   // Only the open front shows the T-shirt: anywhere else a gap in the shell must show the jacket's own colour.
   const opening: Node = float(1).sub(smoothstep(.068, .078, absX)).mul(smoothstep(0, .012, relZ)).mul(float(1).sub(isArm))
-  const underJacket: Node = mix(topCol.mul(microTone).mul(weaveTex), teeColFinal, opening)
+  const underJacket: Node = mix(topCol.mul(microTone).mul(foldTop).mul(weaveTex), teeColFinal, opening)
   const upperDye: Node = mix(shirtCol, underJacket, jacketAmt)
 
   // ---- Trousers / chinos: clean single colour, sharp waist shadow under belt, subtle outer seam, cloth folds.
@@ -331,6 +338,14 @@ function createPlayerMaterial(atlas: T.Texture) {
   dyed = mix(dyed, skin.mul(tone.mul(1.12).add(.63)), skinMask.mul(.88))
   dyed = mix(dyed, hair.mul(tone.mul(2).add(.67)), hairMask.mul(.84))
   dyed = mix(dyed, scarfDye, scarfMask.mul(.96))
+  // A bare chest or a bald head (role.x = 3): smooth skin, with a little shape drawn on the front of the chest.
+  const front: Node = smoothstep(.03, .08, relZ).mul(float(1).sub(isArm))
+  const under: Node = relY.sub(.27).add(absX.sub(.085).pow(2).mul(2.2)).abs()
+  const pectoral: Node = float(1).sub(smoothstep(.004, .03, under)).mul(float(1).sub(smoothstep(.13, .17, absX)))
+  const sternum: Node = float(1).sub(smoothstep(.003, .016, absX)).mul(smoothstep(.26, .3, relY)).mul(float(1).sub(smoothstep(.37, .42, relY)))
+  const nipple: Node = float(1).sub(smoothstep(.008, .012, vec3(absX.sub(.085), relY.sub(.3), 0).length()))
+  const shape: Node = float(1).sub(front.mul(pectoral.mul(.16).add(sternum.mul(.1)).add(nipple.mul(.38))))
+  dyed = mix(dyed, skin.mul(shape).mul(tone.sqrt().mul(.12).add(.97)), smoothstep(2.2, 2.9, role.x))
 
   // Riding gloves when on the scooter (wrist trim matches the helmet accent).
   const onGlove: Node = smoothstep(.5, .56, glv).mul(gloves)
@@ -362,7 +377,7 @@ function createPlayerMaterial(atlas: T.Texture) {
     .sub(colourAttr.r.mul(.18))
     .sub(colourAttr.g.mul(.07))
     .sub(colourAttr.b.mul(.24))
-  const jacketShellCol: Node = topCol.mul(jFold).mul(weaveTex).mul(jShade)
+  const jacketShellCol: Node = coatCol.mul(jFold).mul(weaveTex).mul(jShade)
 
   const zipTeeth: Node = relY.mul(240).sin().mul(.18).add(.85)
   const zipCol: Node = vec3(.50, .48, .44).mul(zipTeeth)
@@ -398,7 +413,7 @@ function createPlayerMaterial(atlas: T.Texture) {
 
   return {
     material: m,
-    uniforms: {skinU, hairU, topU, teeU, pantsU, detailU, jacketU, beltU, glovesU, helmetU, stripeU},
+    uniforms: {skinU, hairU, topU, teeU, pantsU, detailU, jacketU, coatU, printU, weaveU, beltU, glovesU, helmetU, stripeU},
   }
 }
 
@@ -479,8 +494,8 @@ function lowerLegsFor(skeleton: T.Skeleton, fit: Fit, female: boolean, atlas: Pl
     const axis = k.clone().sub(a)
     const shade = female ? '#423d48' : '#fff9eb'
     const unskinned = new T.LatheGeometry([
-      new T.Vector2(.034, 0), new T.Vector2(.037, f * .22), new T.Vector2(.048, f * .64), new T.Vector2(.049, f),
-    ], 10).scale(1, axis.length(), .91)
+      new T.Vector2(.028, -.05 / axis.length()), new T.Vector2(.031, 0), new T.Vector2(.033, f * .16), new T.Vector2(.046, f * .48), new T.Vector2(.055, f * .72), new T.Vector2(.047, f * .93), new T.Vector2(.05, f),
+    ], 16).scale(1, axis.length(), .91)
       .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize()))
       .translate(a.x, a.y, a.z)
     const shin = rigidSkin(unskinned, skeleton.bones.indexOf(knee), shade)
@@ -492,10 +507,17 @@ function lowerLegsFor(skeleton: T.Skeleton, fit: Fit, female: boolean, atlas: Pl
     result.push(stampFabric(shin, atlas, female ? 1 : 2))
     const foot = skeleton.bones.indexOf(ankle)
     const sole = a.y - .083, z = a.z + .075
-    const shape = new T.SphereGeometry(1, 10, 6).scale(.049, .037, .118).translate(a.x, sole + .047, z)
+    // Narrow at the heel and ankle, wide and flat at the toes.
+    const shape = new T.SphereGeometry(1, 16, 10)
+    const p3 = shape.getAttribute('position')
+    for (let i = 0; i < p3.count; i++) {
+      const along = p3.getZ(i), wide = .036 + .011 * T.MathUtils.smoothstep(along, -.6, .5), high = .034 - .016 * T.MathUtils.smoothstep(along, -.3, .8)
+      p3.setXYZ(i, a.x + p3.getX(i) * wide, sole + .019 + high * (p3.getY(i) * .75 + .55), z + along * .112)
+    }
+    shape.computeVertexNormals()
     result.push(stampFabric(rigidSkin(shape, foot, '#fff9eb'), atlas, 2))
-    const sandal = new T.BoxGeometry(.098, .016, .23).translate(a.x, sole + .011, z)
-    const strap = new T.CylinderGeometry(.054, .054, .026, 10, 1, true).rotateX(Math.PI / 2).scale(.92, .61, 1).translate(a.x, sole + .055, z + .035)
+    const sandal = new T.CylinderGeometry(1, 1, .016, 20).scale(.052, 1, .12).translate(a.x, sole + .011, z)
+    const strap = new T.TorusGeometry(.044, .007, 6, 16, Math.PI).scale(1, .9, 1).translate(a.x, sole + .02, z + .035)
     for (const part of [sandal, strap]) result.push(stampFabric(rigidSkin(part, foot, '#312b27'), atlas, 1))
   }
   return result
@@ -594,6 +616,7 @@ function buildBodyPieces(
   headFit: HeadFit,
   hasScarf: boolean,
   fit?: Fit,
+  style?: Style,
 ): T.BufferGeometry[] {
   const pieces: T.BufferGeometry[] = []
   const pelvisPos = target.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
@@ -606,6 +629,11 @@ function buildBodyPieces(
   scene.traverse(o => {
     if (!isSkinned(o)) return
     const mat = getMat(o), isHead = mat.name.endsWith('_head'), isAlpha = mat.name.endsWith('_opacity')
+    // Hair cards of the body's own make way for a costume's hair; the lashes, low on the face, stay.
+    if (isAlpha && style?.ownHair) {
+      o.geometry.computeBoundingBox()
+      if (new T.Box3().setFromObject(o).max.y > headFit.topY - .06) return
+    }
     const slot = atlas.register(mat.map, mat.name)
     const g = o.geometry, pos = g.getAttribute('position'), sourceUV = g.getAttribute('uv')
     const rawNormal = g.getAttribute('normal'), index = g.index!
@@ -615,6 +643,7 @@ function buildBodyPieces(
     const coatA: number[] = [], coatB: number[] = [], colourBytes: number[] = []
     const newSkin: number[] = [], newWeights: number[] = [], indices: number[] = []
     const vertex = new T.Vector3()
+    const collar = new Uint8Array(pos.count), arm = new Float32Array(pos.count), eye = new Uint8Array(pos.count)
 
     // What each vertex is, decided for a whole piece of the picture at once.
     const bare = new Uint8Array(pos.count), shod = new Uint8Array(pos.count), scarf = new Uint8Array(pos.count), fringe = new Uint8Array(pos.count)
@@ -622,7 +651,9 @@ function buildBodyPieces(
       const {box, colour} = piece, [r, gr, b] = colour
       const large = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) > .06
       let kind: Uint8Array | null = null
-      if (isAlpha) {
+      // Eyeballs, teeth and lashes: white or grey hair must not dye them.
+      if ((isHead || isAlpha) && !large) kind = eye
+      else if (isAlpha) {
         if (hasScarf && large) kind = fringe
       } else if (isHead) {
         // Anything large, pale and grey in a head's picture is the headscarf. Eyes and teeth are small.
@@ -631,6 +662,7 @@ function buildBodyPieces(
       else if (skinColoured(colour) && (piece.arms > .45 || (box.max.y > neckY - .12 && box.min.y > neckY - .42))) kind = bare
       // A hood that is part of the dress.
       else if (hasScarf && box.max.y > neckY + .1) kind = scarf
+      if (style?.jacket && !isHead && !isAlpha && box.min.y > neckY - .11 && box.max.y > neckY - .02) for (const v of piece.verts) collar[v] = 1
       if (kind) for (const v of piece.verts) kind[v] = 1
     }
 
@@ -638,7 +670,7 @@ function buildBodyPieces(
       o.getVertexPosition(i, vertex)
       position.push(vertex.x, vertex.y, vertex.z)
       normals.push(rawNormal.getX(i), rawNormal.getY(i), rawNormal.getZ(i))
-      const ax = Math.abs(vertex.x - torsoX), y = vertex.y
+      const y = vertex.y
       let hands = 0, fingers = 0, arms = 0, forearm = 0, foot = 0
       for (let j = 0; j < 4; j++) {
         const k = joints.getComponent(i, j), w = weights.getComponent(i, j)
@@ -653,12 +685,15 @@ function buildBodyPieces(
       }
       // coatA.x: 1 = the shader tells skin from hair by colour (heads), 2 = all skin. y: may be hair or scarf. z: cloth.
       const headOrHair = (isHead || isAlpha) && !scarf[i]
+      const shaved = !!style?.bald && isHead && !eye[i]
+        && (y > headFit.browY - .022 || (vertex.z < headFit.cz + .03 && y > headFit.browY - .06) || (vertex.z < headFit.cz - .03 && y > headFit.browY - .1))
       coatA.push(
-        headOrHair ? (isHead ? 1 : 0) : bare[i] ? 2 : 0,
-        scarf[i] || (headOrHair && !hasScarf) ? 1 : 0,
+        shaved ? 3 : headOrHair ? (isHead ? 1 : 0) : bare[i] ? 2 : 0,
+        !shaved && !eye[i] && (scarf[i] || (headOrHair && !hasScarf)) ? 1 : 0,
         isHead || isAlpha || bare[i] || scarf[i] ? 0 : 1,
         0,
       )
+      arm[i] = hands
       // Store exact bind-pose body coordinates so fragment shader borders stay millimeter sharp.
       coatB.push(y - waistY, vertex.x - torsoX, vertex.z - torsoZ, hands + fingers)
 
@@ -708,7 +743,9 @@ function buildBodyPieces(
     for (let i = 0; i < index.count; i += 3) {
       const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
       // The fringe of a headscarf shows as a torn edge at this size: the cloth ends in its own clean hem without it.
-      if (face.some(v => fringe[v])) continue
+      if (face.some(v => fringe[v] || collar[v])) continue
+      // Bare above the waist: only the hands are kept; torso and arms are made as plain skin of their own.
+      if (style?.bare && !isHead && !isAlpha && face.every(v => arm[v] < .35 && position[v * 3 + 1] > waistY - .03)) continue
       if (!fit) { indices.push(...face); continue }
       const clipped: number[] = []
       for (let j = 0; j < 3; j++) {
@@ -764,15 +801,17 @@ function buildJacketPieces(
   atlas: PlayerAtlas,
   hasScarf: boolean,
   wrapped: boolean,
+  cut?: Style['jacket'],
 ): T.BufferGeometry[] {
   const pelvisPos = target.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
   const neckPos = target.getBoneByName('Bip01_Neck')!.getWorldPosition(new T.Vector3())
   const waistY = pelvisPos.y + .078
-  const hemY = waistY + (wrapped ? .046 : -.022) // above the rolled band of a mundu
+  const hemY = waistY + (cut?.hem ?? (wrapped ? .046 : -.022)) // above the rolled band of a mundu
   const neckY = neckPos.y
   const torsoX = pelvisPos.x
   const torsoZ = pelvisPos.z
-  const openX = .056
+  const openX = cut?.openX ?? .056
+  const armhole = Math.abs(target.getBoneByName('Bip01_L_UpperArm')!.getWorldPosition(new T.Vector3()).x - torsoX) + .012
   const [u0, v0] = atlas.uvOf(0, .5, .5)
 
   const posOut: number[] = [], normOut: number[] = [], uvOut: number[] = []
@@ -806,8 +845,8 @@ function buildJacketPieces(
       const shoulder = shY * shX
       const collar = T.MathUtils.smoothstep(v.y, neckY - .072, neckY - .026) * (1 - T.MathUtils.smoothstep(absX, .095, .145)) * (1 - T.MathUtils.smoothstep(rz, -.01, .04))
 
-      const outAmt = hasScarf ? .006 + collar * .004 : .016 + shoulder * .015 + collar * .009
-      const upAmt = hasScarf ? 0 : shoulder * .010 + collar * .013
+      const outAmt = cut ? .014 : hasScarf ? .006 + collar * .004 : .016 + shoulder * .015 + collar * .009
+      const upAmt = cut || hasScarf ? 0 : shoulder * .010 + collar * .013
       const px = v.x + dx * outAmt
       const py = v.y + dy * outAmt + upAmt
       const pz = v.z + dz * outAmt
@@ -892,8 +931,12 @@ function buildJacketPieces(
       const va = verts[ia], vb = verts[ib], vc = verts[ic]
       if (va.y < hemY && vb.y < hemY && vc.y < hemY) continue
       // The neckline is one level cut, a little lower in front than behind.
-      const neckline = (v: ClipVert) => neckY - (v.z > torsoZ ? Math.min(.04, (v.z - torsoZ) * .5) : 0) + .005 - v.y
-      const clippedHem = clipPoly(clipPoly([va, vb, vc], v => v.y - hemY), neckline)
+      const neckline = (v: ClipVert) => cut
+        ? neckY - .012 - Math.max(0, v.z - torsoZ) * .28 - v.y
+        : neckY - (v.z > torsoZ ? Math.min(.04, (v.z - torsoZ) * .5) : 0) + .005 - v.y
+      let clippedHem = clipPoly(clipPoly([va, vb, vc], v => v.y - hemY), neckline)
+      // Without sleeves: the arms, held out in the modelled pose, are cut off in one straight line at each shoulder.
+      if (cut?.sleeveless) clippedHem = clipPoly(clippedHem, v => armhole - Math.abs(v.x - torsoX))
       if (clippedHem.length < 3) continue
       const front = clippedHem.some(v => v.z > torsoZ + .005)
       if (!front) {
@@ -923,6 +966,8 @@ function buildJacketPieces(
     weldNormals(shell)
     pieces.push(shell)
   }
+  // A costume's jacket is buttoned or hangs open: no zip.
+  if (cut) return pieces
 
   // Build left & right 3D metallic zipper strips along the exact open front edges.
   const fillProfile = (arr: Float32Array) => {
@@ -1099,6 +1144,10 @@ interface BodySource {
   headwear: ReturnType<typeof buildHeadwear>
   geometries: Map<string, T.BufferGeometry>
   clips: T.AnimationClip[]
+  /** The character this body is dressed as, and its shapes once built. */
+  costume?: CostumeId
+  parts?: Part[]
+  heads: Map<string, T.BufferGeometry | null>
 }
 
 /** `wear`: gloves and jacket for the ride. Used by visitors.ts (wear=false) and standalone rigs. */
@@ -1433,6 +1482,13 @@ export async function actor() {
   const {material, uniforms} = createPlayerMaterial(atlas.atlas)
   const animCache = new Map<boolean, Promise<T.AnimationClip[]>>()
   const sourceCache = new Map<number, Promise<BodySource>>()
+  // Characters are made from the same files as other people: each is fetched and held once.
+  const files = new Map<string, ReturnType<typeof loader.loadAsync>>()
+  const loadFile = (name: string) => {
+    let p = files.get(name)
+    if (!p) files.set(name, p = loader.loadAsync(`${name}.mid.glb`))
+    return p
+  }
 
   const loadAnims = (female: boolean) => {
     let p = animCache.get(female)
@@ -1447,7 +1503,7 @@ export async function actor() {
     let p = sourceCache.get(bodyIdx)
     if (!p) {
       const info = AVATAR_BODIES[bodyIdx]
-      p = Promise.all([loader.loadAsync(`${info.file}.mid.glb`), loadAnims(info.female)]).then(([{scene}, clips]) => {
+      p = Promise.all([loadFile(info.file), loadAnims(info.female)]).then(([{scene}, clips]) => {
         scene.updateMatrixWorld(true)
         let rig!: T.SkinnedMesh
         const bounds = new T.Box3(), pt = new T.Vector3()
@@ -1461,11 +1517,49 @@ export async function actor() {
         const sole = bounds.min.y * scale
         const headFit = measureHead(scene, rig.skeleton)
         const headwear = buildHeadwear(headFit, atlas)
-        return {scene, rig, scale, sole, headFit, headwear, geometries: new Map(), clips}
+        return {scene, rig, scale, sole, headFit, headwear, geometries: new Map(), clips, costume: info.costume, heads: new Map()}
       })
       sourceCache.set(bodyIdx, p)
     }
     return p
+  }
+
+  const wearer = (source: BodySource) => ({scene: source.scene, skeleton: source.rig.skeleton, clips: source.clips})
+
+  /** The lower half of a kurta: the crowd's long tunic, in one plain colour. It hangs from the hips and follows the legs. */
+  /** A shape drawn as bare skin in whatever tone is chosen, with the chest's own shading. */
+  function stampSkin(g: T.BufferGeometry, source: BodySource): T.BufferGeometry {
+    stampFabric(g, atlas, 0)
+    const pelvis = source.rig.skeleton.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
+    const p = g.getAttribute('position'), role = g.getAttribute('coatA'), at = g.getAttribute('coatB')
+    for (let i = 0; i < p.count; i++) {
+      role.setX(i, 3)
+      at.setXYZ(i, p.getY(i) - pelvis.y - .078, p.getX(i) - pelvis.x, p.getZ(i) - pelvis.z)
+    }
+    ;(g.getAttribute('colour').array as Uint8Array).fill(0)
+    return g
+  }
+
+  function longShirt(source: BodySource, hex: string) {
+    const skel = source.rig.skeleton
+    const g = fabricGeometry(skel, fitCloth(skel, 'kameez', false, y => girthOf(source.scene, y)), 'kameez', false)
+    const colour = g.getAttribute('color'), base = new T.Color(hex)
+    for (let i = 0; i < colour.count; i++) {
+      const shade = .93 + .07 * Math.cos(i * .9)
+      colour.setXYZ(i, base.r * shade, base.g * shade, base.b * shade)
+    }
+    return g
+  }
+
+  /** A character's hair, beard, glasses and what it holds. The helmet takes the place of hair and turban; a rider holds nothing. */
+  function costumeHead(source: BodySource, helmet: boolean, seated: boolean) {
+    const key = `${helmet ? 1 : 0}${seated ? 1 : 0}`
+    let g = source.heads.get(key)
+    if (g !== undefined) return g
+    source.parts ??= costumeParts(source.costume!, wearer(source)).map(part => ({...part, geometry: stampFabric(part.geometry, atlas, 1)}))
+    g = joinParts(source.parts.filter(part => !(helmet && part.group === 'hair') && !(seated && part.group === 'prop')).map(part => part.geometry))
+    source.heads.set(key, g)
+    return g
   }
 
   function geometryFor(
@@ -1481,7 +1575,8 @@ export async function actor() {
     if (g) return g
     const skel = source.rig.skeleton
     const fit = garment ? fitCloth(skel, garment, folded, y => girthOf(source.scene, y)) : undefined
-    const pieces = buildBodyPieces(source.scene, skel, atlas, source.headFit, hasScarf, fit)
+    const style = source.costume ? STYLES[source.costume] : undefined
+    const pieces = buildBodyPieces(source.scene, skel, atlas, source.headFit, hasScarf, fit, style)
     const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.userData.body), false)
     if (fit) pieces.push(...lowerLegsFor(skel, fit, female, atlas))
     if (fit && garment) {
@@ -1489,7 +1584,13 @@ export async function actor() {
       pieces.push(stampFabric(waistRoll(skel, fit, garment, false), atlas, 1))
     }
     if (drape) pieces.push(stampFabric(drape, atlas, 1))
-    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment))
+    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment, style?.jacket))
+    if (style?.kurta) pieces.push(stampFabric(longShirt(source, style.kurta), atlas, 1))
+    if (source.costume) {
+      const skin = costumeSkin(source.costume, wearer(source))
+      pieces.push(...costumeCloth(source.costume, wearer(source), skin).map(part => stampFabric(part, atlas, 1)))
+      pieces.push(...skin.map(part => stampSkin(part, source)))
+    }
     g = mergeGeometries(pieces)!
     source.geometries.set(key, g)
     return g
@@ -1513,21 +1614,27 @@ export async function actor() {
   let glovedVal = 0
   let eyesOn = false, inSaddle = false
   let helmetShown = false
+  let seated = false
   let studioOn = false
   let dressSeq = 0
 
   function applyUniforms(a: Avatar) {
     const info = AVATAR_BODIES[a.body]
     const {garment} = garmentOf(a)
+    const style: Style = info.costume ? STYLES[info.costume] : {}
     uniforms.skinU.value.set(SKIN_TONES[a.skin].color)
-    uniforms.hairU.value.set(info.headscarf ? SCARF_COLORS[a.hair].color : HAIR_TONES[a.hair].color)
-    uniforms.topU.value.set(TOP_COLORS[a.topColor].color)
+    uniforms.hairU.value.set(style.hair ?? (info.headscarf ? SCARF_COLORS[a.hair].color : HAIR_TONES[a.hair].color))
+    const top = style.top ?? TOP_COLORS[a.topColor].color
+    uniforms.topU.value.set(top)
+    uniforms.coatU.value.set(style.coat ?? top)
+    uniforms.printU.value = style.print ?? 0
+    uniforms.weaveU.value = style.weave ?? 1
     // Choose a clean high-contrast inner crew-neck T-shirt beneath open jackets (dark under light jackets, crisp off-white under dark).
     const lightTop = a.topColor === 1 || a.topColor === 2
-    uniforms.teeU.value.set(lightTop ? '#24262b' : '#ebe4d8')
-    uniforms.pantsU.value.set(BOTTOM_STYLES[a.bottom].color)
+    uniforms.teeU.value.set(style.top ?? (lightTop ? '#24262b' : '#ebe4d8'))
+    uniforms.pantsU.value.set(style.pants ?? BOTTOM_STYLES[a.bottom].color)
     uniforms.jacketU.value = a.top === 1 ? 1 : 0
-    uniforms.beltU.value = garment === null ? 1 : 0
+    uniforms.beltU.value = style.belt ?? (garment === null ? 1 : 0)
     uniforms.glovesU.value = glovedVal
     uniforms.detailU.value.set(garment === 'drape' ? '#f5efe2' : '#ffffff')
     uniforms.helmetU.value.set(HELMET_COLORS[a.helmet].color)
@@ -1537,8 +1644,10 @@ export async function actor() {
   function syncHeadwear() {
     if (!activeSource || !activeCapMesh || !activeHelmetMesh) return
     const scarf = !!AVATAR_BODIES[current.body].headscarf
-    const capGeom = scarf ? null : activeSource.headwear.caps[current.cap]
-    activeCapMesh.visible = !!capGeom && !helmetShown
+    // A character wears its own head things in the cap's place, so there is no extra draw call.
+    const own = activeSource.costume
+    const capGeom = own ? costumeHead(activeSource, helmetShown, seated) : scarf ? null : activeSource.headwear.caps[current.cap]
+    activeCapMesh.visible = !!capGeom && (!!own || !helmetShown)
     if (capGeom && activeCapMesh.geometry !== capGeom) activeCapMesh.geometry = capGeom
     activeHelmetMesh.visible = helmetShown
     const layer = eyesOn ? SHADOW_ONLY : 0
@@ -1697,6 +1806,10 @@ export async function actor() {
     dress,
     prefetchBodies,
     animate(dt: number, g: Gait) {
+      if (seated !== g.seat > .5) {
+        seated = g.seat > .5
+        syncHeadwear()
+      }
       activeRig?.animate(dt, g)
     },
   }

@@ -2,7 +2,7 @@
 // and only the chosen thing is mango. Play reads as a sentence: Play as Kiran.
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, MAX_NAME_LENGTH,
-  SCARF_COLORS, SKIN_TONES, TOP_COLORS, TOP_STYLES, hasHeadscarf, type Avatar,
+  PERSON_ORDER, SCARF_COLORS, SKIN_TONES, TOP_COLORS, TOP_STYLES, hasHeadscarf, isStockName, type Avatar,
 } from '../../core/avatar'
 import {knows, learn} from '../../core/settings'
 import {MENU_STYLE} from './style'
@@ -176,6 +176,20 @@ export function createPanel(hooks: PanelHooks) {
     render()
   }
 
+  /** A name the game gave changes with the person; a typed one stays. */
+  function pickPerson(body: number) {
+    hooks.onPatch(isStockName(hooks.getAvatar().name) ? {body, name: AVATAR_BODIES[body].label} : {body})
+  }
+
+  /** A costume settles some choices: their tabs are not offered. */
+  function offered(cat: Category) {
+    const fixed: Partial<Avatar> = AVATAR_BODIES[hooks.getAvatar().body].fixed ?? {}
+    if (cat === 'hair') return fixed.hair === undefined
+    if (cat === 'bottom') return fixed.bottom === undefined
+    if (cat === 'top') return fixed.top === undefined || fixed.topColor === undefined
+    return true
+  }
+
   function addSwatches(
     items: readonly {readonly label: string; readonly color: string; readonly stripe?: string}[],
     selected: number,
@@ -231,14 +245,18 @@ export function createPanel(hooks: PanelHooks) {
     const hairTab = catButtons.get('hair')
     if (hairTab) hairTab.textContent = scarf ? 'Scarf' : 'Hair'
 
+    if (!offered(activeCategory)) activeCategory = 'body'
     for (const [id, btn] of catButtons) {
       btn.setAttribute('aria-selected', String(id === activeCategory))
+      btn.hidden = !offered(id)
     }
 
     optionsCol.replaceChildren()
     switch (activeCategory) {
       case 'body':
-        addWords(AVATAR_BODIES.map(b => b.label), a.body, 'body', i => hooks.onPatch({body: i}))
+        addWords(PERSON_ORDER.map(i => AVATAR_BODIES[i].label), PERSON_ORDER.indexOf(a.body), 'body', i => pickPerson(PERSON_ORDER[i]))
+        // The buttons keep the number of the person, not their place in the list.
+        optionsCol.lastElementChild!.querySelectorAll<HTMLElement>('button').forEach((b, i) => { b.dataset.opt = `body-${PERSON_ORDER[i]}` })
         break
       case 'skin':
         addSwatches(SKIN_TONES, a.skin, 'skin', i => hooks.onPatch({skin: i}))
@@ -252,7 +270,7 @@ export function createPanel(hooks: PanelHooks) {
         break
       case 'top':
         addSwatches(TOP_COLORS, a.topColor, 'topColor', i => hooks.onPatch({topColor: i}))
-        addWords(TOP_STYLES.map(t => t.label), a.top, 'top', i => hooks.onPatch({top: i}))
+        if (AVATAR_BODIES[a.body].fixed?.top === undefined) addWords(TOP_STYLES.map(t => t.label), a.top, 'top', i => hooks.onPatch({top: i}))
         break
       case 'bottom':
         addWords(BOTTOM_STYLES.map(b => b.label), a.bottom, 'bottom', i => hooks.onPatch({bottom: i}))
@@ -270,7 +288,7 @@ export function createPanel(hooks: PanelHooks) {
     const a = hooks.getAvatar()
     const cycle = (val: number, len: number) => (val + dir + len) % len
     switch (activeCategory) {
-      case 'body': hooks.onPatch({body: cycle(a.body, AVATAR_BODIES.length)}); break
+      case 'body': pickPerson(PERSON_ORDER[cycle(PERSON_ORDER.indexOf(a.body), PERSON_ORDER.length)]); break
       case 'skin': hooks.onPatch({skin: cycle(a.skin, SKIN_TONES.length)}); break
       case 'hair':
         if (hasHeadscarf(a.body)) hooks.onPatch({hair: cycle(a.hair, SCARF_COLORS.length), cap: 0})
@@ -283,8 +301,9 @@ export function createPanel(hooks: PanelHooks) {
   }
 
   function stepCategory(dir: -1 | 1) {
-    const idx = CATEGORIES.findIndex(c => c.id === activeCategory)
-    const next = CATEGORIES[(idx + dir + CATEGORIES.length) % CATEGORIES.length]
+    const list = CATEGORIES.filter(c => offered(c.id))
+    const idx = list.findIndex(c => c.id === activeCategory)
+    const next = list[(idx + dir + list.length) % list.length]
     selectCategory(next.id)
   }
 

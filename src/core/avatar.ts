@@ -10,7 +10,13 @@ export interface BodyOption {
   readonly female: boolean
   /** True for bodies that wear a headscarf (gets scarf colours instead of hair/caps, never a cap over it). */
   readonly headscarf?: boolean
+  /** A character: the clothes, hair and beard come with the person (src/core/costumes.ts). */
+  readonly costume?: CostumeId
+  /** What the costume settles. These cannot be changed; the rest and the name can. */
+  readonly fixed?: Partial<Omit<Avatar, 'name' | 'body'>>
 }
+
+export type CostumeId = 'gandhiji' | 'ezhuthachan' | 'modi' | 'escobar' | 'binladen'
 
 export interface SwatchOption {
   readonly label: string
@@ -46,7 +52,10 @@ export interface Avatar {
   name: string
 }
 
-/** Eight distinct Rocketbox bodies (5 men, 3 women), reusing the crowd assets. */
+/**
+ * Eight Rocketbox bodies (5 men, 3 women) from the crowd, then the characters made from some of them.
+ * Only ever add at the end: saved and online codes hold the number.
+ */
 export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Arjun', index: 2, file: bodies[2], height: 1.73, female: false},
   {label: 'Rajan', index: 0, file: bodies[0], height: 1.70, female: false},
@@ -56,7 +65,31 @@ export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Meera', index: 7, file: bodies[7], height: 1.63, female: true, headscarf: true},
   {label: 'Ananya', index: 8, file: bodies[8], height: 1.61, female: true, headscarf: true},
   {label: 'Devika', index: 10, file: bodies[10], height: 1.64, female: true},
+  {label: 'Gandhiji', index: 3, file: bodies[3], height: 1.65, female: false, costume: 'gandhiji', fixed: {hair: 3, cap: 0, top: 0, bottom: 3}},
+  {label: 'Ezhuthachan', index: 3, file: bodies[3], height: 1.69, female: false, costume: 'ezhuthachan', fixed: {hair: 3, cap: 0, top: 0, bottom: 2}},
+  {label: 'Modi', index: 0, file: bodies[0], height: 1.70, female: false, costume: 'modi', fixed: {hair: 3, cap: 0, top: 1, topColor: 1, bottom: 0}},
+  {label: 'Pablo Escobar', index: 2, file: bodies[2], height: 1.71, female: false, costume: 'escobar', fixed: {hair: 0, cap: 0, top: 0, bottom: 0}},
+  {label: 'Bin Laden', index: 6, file: bodies[6], height: 1.86, female: false, costume: 'binladen', fixed: {hair: 0, cap: 0, top: 1, topColor: 1, bottom: 0}},
 ]
+
+/** The order people are offered in: characters first. */
+export const PERSON_ORDER: readonly number[] = AVATAR_BODIES.map((_, i) => i)
+  .sort((a, b) => Number(!AVATAR_BODIES[a].costume) - Number(!AVATAR_BODIES[b].costume) || a - b)
+const CHARACTERS = PERSON_ORDER.filter(i => AVATAR_BODIES[i].costume)
+
+/** A character as it first appears. */
+const CHARACTER_LOOKS: Record<CostumeId, Partial<Avatar>> = {
+  gandhiji: {skin: 3, helmet: 5},
+  ezhuthachan: {skin: 3, helmet: 4},
+  modi: {skin: 4, helmet: 1},
+  escobar: {skin: 4, helmet: 0, topColor: 3},
+  binladen: {skin: 4, helmet: 4},
+}
+
+function characterAvatar(body: number): Avatar {
+  const info = AVATAR_BODIES[body]
+  return normalizeAvatar({...CHARACTER_LOOKS[info.costume!], body, name: info.label})
+}
 
 export const SKIN_TONES: readonly SwatchOption[] = [
   {label: 'Deep', color: '#4c3429'},
@@ -209,6 +242,11 @@ export function hasHeadscarf(bodyIdx: number): boolean {
   return !!AVATAR_BODIES[clampIndex(bodyIdx, AVATAR_BODIES.length)].headscarf
 }
 
+/** A name the game gave, which makes way for the next person's own. */
+export function isStockName(name: string): boolean {
+  return [...AVATAR_BODIES.map(b => b.label), ...MALE_NAMES, ...FEMALE_NAMES, ...CURATED_OUTFITS.map(o => o.defaultName), 'Rider'].includes(name)
+}
+
 export function cleanName(raw: string, fallback = 'Rider'): string {
   const cleaned = raw.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH)
   return cleaned || fallback
@@ -230,6 +268,7 @@ export function normalizeAvatar(input: Partial<Avatar>): Avatar {
     bottom: clampIndex(input.bottom ?? 0, BOTTOM_STYLES.length),
     helmet: clampIndex(input.helmet ?? 0, HELMET_COLORS.length),
     name: cleanName(input.name ?? fallback, fallback),
+    ...info.fixed,
   }
 }
 
@@ -265,16 +304,15 @@ export function decodeAvatar(code: string | null | undefined): Avatar | null {
   })
 }
 
-/** Picks one of the six best curated outfits for a first-time visitor. */
+/** A first-time visitor is one of the characters. */
 export function initialAvatar(rand = Math.random): Avatar {
-  const idx = Math.floor(rand() * 6) % 6
-  const outfit = CURATED_OUTFITS[idx]
-  return normalizeAvatar({...outfit.base, name: outfit.defaultName})
+  return characterAvatar(CHARACTERS[Math.floor(rand() * CHARACTERS.length) % CHARACTERS.length])
 }
 
-/** Picks from the 12 hand-picked outfits with small harmonious colour changes. */
+/** A character half of the time, otherwise one of the 12 hand-picked outfits with small colour changes. */
 export function randomAvatar(rand = Math.random): Avatar {
   const pick = <T,>(list: readonly T[]) => list[Math.floor(rand() * list.length) % list.length]
+  if (rand() < 0.5) return characterAvatar(pick(CHARACTERS))
   const outfit = pick(CURATED_OUTFITS)
   const info = AVATAR_BODIES[outfit.base.body]
   const skinShift = rand() < 0.34 ? -1 : rand() < 0.68 ? 0 : 1

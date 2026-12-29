@@ -13,7 +13,8 @@ type Socket=CF.WebSocket
 type Env=RelayEnv&{LOCAL_VOICE_TEST?:string;ROOMS:CF.DurableObjectNamespace;/** For the tests: how long a left scooter stays, in ms. */LEFT_MS?:string}
 
 const local=(host:string)=>['localhost','127.0.0.1','[::1]'].includes(host)
-const DAY=86400000,FULL=16
+/** People in one street, and how many public streets there can be: room for 8,000 people. */
+const DAY=86400000,FULL=16,STREETS=505
 const deny=(status:number)=>new Response(null,{status})
 
 /** Streets for friends. POST /room makes one and answers with its code; GET /room/CODE tells whether it is there and how full it is. */
@@ -45,10 +46,19 @@ export default {
     const network=req.headers.get('CF-Connecting-IP')||'unknown'
     const headers={Upgrade:'websocket',token,network,direct:String(local(url.hostname)&&env.LOCAL_VOICE_TEST==='1')}
     if(code) return env.ROOMS.getByName('friends-'+code).fetch('https://internal/friends-'+code,{headers})
-    for(let i=1;i<=8;i++){
-      const room='caltex-'+i
-      const res=await env.ROOMS.getByName(room).fetch('https://internal/'+room,{headers})
-      if(res.status!==409) return res
+    const enter=(i:number)=>env.ROOMS.getByName('caltex-'+i).fetch('https://internal/caltex-'+i,{headers})
+    const first=await enter(1)
+    if(first.status!==409) return first
+    // The first street is full: ask the next ones together, twice as many each time, and join the busiest with a free place.
+    for(let from=2,many=8;from<=STREETS;from+=many,many*=2){
+      const found=await Promise.all(Array.from({length:Math.min(many,STREETS-from+1)},async(_,n)=>{
+        const res=await env.ROOMS.getByName('caltex-'+(from+n)).fetch('https://internal/count')
+        return {i:from+n,people:Number(await res.text())}
+      }))
+      for(const {i} of found.filter(f=>f.people<FULL).sort((a,b)=>b.people-a.people||a.i-b.i)){
+        const res=await enter(i)
+        if(res.status!==409) return res
+      }
     }
     return deny(503)
   }
@@ -106,6 +116,7 @@ export class Room {
       await this.ctx.storage.setAlarm(Date.now()+3*DAY)
       return deny(204)
     }
+    if(room==='count') return new Response(String(this.members.size))
     if(room==='look') return kv.get('friends')?Response.json({people:this.members.size,full:this.members.size>=FULL},{headers:{'Cache-Control':'no-store'}}):deny(404)
     // Only streets that somebody made: a mistyped code must not end in an empty one.
     if(room.startsWith('friends-')&&!kv.get('friends')) return deny(404)

@@ -91,6 +91,20 @@ async function friends(origin){
   assert.equal((await look(code)).status,200)
   console.log('A street with a code: made, entered, closed to others, full at 16; riding along')
 }
+/** Two hundred people at the public door, twenty at the same moment: everybody gets in, no street holds more than sixteen. */
+async function crowd(origin){
+  const people=[]
+  try{
+    for(let i=0;i<10;i++) people.push(...await Promise.all(Array.from({length:20},(_,n)=>socket(origin,undefined,undefined,{x:10+n*.4}))))
+    const streets=new Map()
+    for(const p of people) streets.set(p.room,(streets.get(p.room)??0)+1)
+    assert.equal(people.length,200)
+    assert(Math.max(...streets.values())<=16,'A street too full: '+[...streets])
+    assert(streets.size>=13&&streets.size<=16,'People spread too thin: '+[...streets])
+    console.log('Two hundred people in '+streets.size+' public streets')
+  }finally{for(const p of people) p.ws.close()}
+  await wait(500)
+}
 export async function protocol(origin){
   assert.equal(await relay({}),null)
   const member=(id,network=id)=>({id,network,joined:100})
@@ -110,6 +124,7 @@ export async function protocol(origin){
   assert(!removed(emptyPolicy(),victim))
   console.log('Two-minute boundary, duplicate device/network, room removal, reset and no TURN configuration passed')
   await friends(origin)
+  await crowd(origin)
   const clients=[]
   async function join(start){
     const c=await socket(origin,undefined,undefined,start)

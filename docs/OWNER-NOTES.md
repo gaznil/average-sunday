@@ -365,3 +365,12 @@ smoking realism, tea drinking should be closer to realism eating also, and when 
 
 do save appropriate according to blueprint or queue.
 ```
+
+## Twenty-ninth message, 29 December 2026: the real Police Maidan
+
+With three screen recordings (about 2 minutes each: from Caltex along the road to the Maidan and round its entrance) and one picture of the entrance. Before it, the same afternoon: "police maidanam doesnt have christmas tree we imagined it" and "your images are not the one i'll give screenrecording". They are looked at only; nothing of them comes into this repo.
+
+```text
+this is the places look each frames use astra agents or sol. the attached image is the maidanam itself, a plain grounder big maidan research the exact size its too big. 
+save everything according in queue or blueprint and do without drift
+```

@@ -16,16 +16,14 @@ Order: the owner's twenty-fifth message, "as prior, Christmas season is ending".
 ## Done when
 Ridden there from Caltex without a stop, pictures by evening and night beside photos of real lit rain trees, the walk round the tree, two players see each other there, all checks pass.
 
-## How the real place looks: WAITS for the owner's screen recording
-**Do not build from the list below.** The owner, 29 December 2026: "your images are not the one i'll give screenrecording". The pictures found online show another ground (the arch says Police Parade Ground) or cannot be trusted to show his. His recording decides road, gate, ground and where the tree stands; until then ground, walls and gate stay plain and easy to replace. The tree is our idea, the place is real.
+## How the real place looks (owner's recordings, 29 December 2026)
+The place is real, only the tree is our idea. Looked at, never copied: no picture, lettering or face from the recordings goes into the repo. The full list, picture by picture, with places in metres, is [brief 37](37-maidan-place.md), written by the agent who looked through all of them.
 
-### Found online, NOT the place he means
-The owner asked for the real road and place. **The place is real, only the tree is our idea** (his words the same day: "police maidanam doesnt have christmas tree we imagined it"). Seen in preview pictures of public videos and one travel page, looked at only, never copied into the repo:
-- Name on the arch: **POLICE PARADE GROUND**, red capital letters on a white arch with a dark blue edge, over two pink-red pillars; below it a low, wide gate of dark bars with crossed braces.
-- The ground was **renovated**: green football pitch, brick-red running track with white lanes round it, a strip of pale paving outside the track, floodlight masts at the corners, a row of trees and low white buildings behind.
-- At the edge a platform with **red polished steps** and a tall flagpole, beside it a small roof with red sheets over the seats.
-- Outside the gate: an unpaved, shaded parking edge under big old rain trees along the road, cars and private buses close by.
-- **Fairs** (Onam, May) stand on a gravelled part with rows of parked cars and double-armed lamp posts: a painted front as wide as the fair, giant wheel, toy stalls. Whether that part lies beside the pitch is not known.
+First reading by the lead:
+- **The way:** from the Caltex circle north past the Civil Station and the Taluk office, then west along the two-lane road with a narrow planted divider. Everywhere black and white kerbs, white steel railings with black posts, red and yellow paving, laterite walls with brick pillars, big old rain trees hanging over the road, old-fashioned black lamp posts.
+- **Along the south side of that road:** the children's park, the traffic police, a fenced green **turf pitch**, and only then the Maidan.
+- **The Maidan:** a **plain, wide, bare ground of red earth**, no grass, no track. A wide opening in a low wall between two square pillars, steel gate leaves standing open, a heap of gravel and steel railings on the footpath in front. Inside: rows of parked cars, lamp posts with four to six floodlights, far trees all round. When a fair is on: banners along the wall, a rope of hanging lights, a green roof and white tents at the far end.
+- **Opposite:** shops with flats above, a junction where the road to the north leaves.
+- **Size:** the map outline "Police Ground" is 332 x 322 m (7.6 hectares) but holds more than the bare ground (turf, park, buildings). The bare part is measured separately in brief 37.
 
-**Not known:** the road from Caltex step by step (walls, shops, width of the footpath), which side the arch stands on, where the fairs stand. Best source: the owner's own video, walked or ridden once from Caltex to the gate and once round inside.
-Sources: youtube.com/shorts/jmmTTS7ysGM · youtube.com/watch?v=va_I-fZ3eWc · youtube.com/watch?v=ktRJkG8GzDM · au.trip.com, "Police Maidan"
+**Wrong and thrown away:** worn grass with wheel tracks (our first plan), and the renovated parade ground with track and red arch (pictures found online, another place).

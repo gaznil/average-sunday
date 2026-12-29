@@ -175,3 +175,17 @@ done iam gonna close this its time stop everything and save tomorrow we start ex
 ```text
 title is good, but remaining typography and ui,ux, layout, and also remove unwanted things that make feels unwanted too
 ```
+
+## Fifteenth message, 29 December 2026, after opening the live game on his phone
+
+```text
+in phone its not opening bro ,it showing problem repeatedlyoccured, it shows loading screen and progress gone to 80% and then started from zeo once more and then shown this and after i tried refreshing once more its stuck on 80 and showed error and also why permalink this big and use a subdomain , averagesunday.gaznil.com or similar
+
+note: bro other than meera and similar names as default use bin laden, pablo escobar and gandhiji, ezhuthachan. and similar and we can change like normally default namesshould be used like this, one should bemodi too and costumes use thier charectors itself,  and also the loading screen takes time so the first loading screen only loads dashboard and player fixed the name and charecter and when entering shows loading screen other vise peaple left before even entering fo the slow entrance or suggest better way like how big gmes like pubg or brands do. and fix the scarf and collars first, then go on with the list.
+```
+
+While the work was going on, with a picture of the line "© OpenStreetMap contributors · Credits" on the start screen:
+
+```text
+note: give this in a tiny small somewhere that cant clearly see only for formality
+```

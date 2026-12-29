@@ -1,5 +1,7 @@
 # Brief 27: the living town
 
+**Not before the blueprint** ([brief 29](29-one-blueprint.md)): it decides the order of A to F and how they touch each other.
+
 The owner's nineteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), sorted. "Don't drift or confuse": one batch at a time, each finished, checked and shown before the next starts. Before it: [brief 26](26-play-together.md), then the court ([brief 25](25-the-court.md)) with the phone screens.
 
 **A. The body and the street answer**

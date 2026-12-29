@@ -1,6 +1,8 @@
 # Brief 28: the start menu
 
-Order: the owner's twentieth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), with a picture of the start screen of Zelda: Breath of the Wild. **Do this first**, before the court and the living town. It takes the place of the menu part of [brief 22](22-entrance.md) and of the start screen in the court's first order.
+**First [brief 29](29-one-blueprint.md)**, the blueprint: the menu leads to the character, the streets, the purse and the settings, so it is drawn after these are thought through together.
+
+Order: the owner's twentieth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), with a picture of the start screen of Zelda: Breath of the Wild. It comes right after the blueprint, before the court and the living town. It takes the place of the menu part of [brief 22](22-entrance.md) and of the start screen in the court's first order.
 
 ## What the picture shows (learn from it, copy nothing)
 - One painted scene fills the whole screen, dark towards the edges, so that plain words can be read on it without boxes.
@@ -18,7 +20,11 @@ Order: the owner's twentieth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), with
 | **Settings** | the same panel as in the game |
 Apart from these, small, at the bottom or the side: **Follow @gznl.ai** (Instagram), **Visit gaznil.com**, Credits. "Market me slightly": one quiet line, "A game by Gaznil", never a pop-up and never in the way of Play. Links open in a new tab.
 
-Already there: `features/menu/where.ts` (Public street, Friends only, I have a code), `online/room.ts` (make, look, enter, invite), `features/menu/panel.ts`, `lobby.ts`, `core/settings.ts`. Mostly a new order and a new look. Our own scene stays: the Caltex junction with the player in it.
+Already there: `features/menu/where.ts` (Public street, Friends only, I have a code), `online/room.ts` (make, look, enter, invite), `features/menu/panel.ts`, `lobby.ts`, `core/settings.ts`. Mostly a new order and a new look.
+
+## The scene behind it (twenty-first message)
+**Animated, like a live scene, and not thought of as a Kannur scene: the picture of a high-end game.** So not the still picture of the junction from today. One strong idea with depth and one light: something always moves (wind in leaves, light shafts, mist, water, birds, cloth, a slow camera), it answers the finger or mouse a little, and the choice of a line changes the scene gently. Collect five to eight start screens of premium games that move, say what makes each strong, make three rough ideas, show the owner the best as a short moving sample before finishing it.
+Limits: the start screen must stay light on a phone (today 108 MB of memory, 5 to 8 s), stop moving when the system asks for less motion, and not hold up Play. Ways to compare: a real 3D scene of few parts, painted layers with depth, a short loop as video. The player's own character should be seen in it or one touch away.
 
 ## Rules
 - Phone sideways first (844 x 390), then upright, then computer. Neat, not stretched, not full: his seventeenth message.

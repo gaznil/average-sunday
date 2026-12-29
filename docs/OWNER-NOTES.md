@@ -266,3 +266,12 @@ in public no restriction even 1000 can join and  also these type of screen neede
 ```
 
 The yes was used for the release of brief 26 with the public side without a limit. The new start menu gets its own yes.
+
+## Twenty-first message, 29 December 2026: own server, the whole character, a living start screen, one blueprint
+
+Sent at the end of the chat ("dont reply save appropriate"). Worked out in [brief 29](briefs/29-one-blueprint.md) and [brief 28](briefs/28-start-menu.md).
+
+```text
+i have oracle server but its free version and i dont know howmany space left and also note: we can customise our own costume, hair style, even face, body, types, beard, hairs, eyebrows, sunglasses, shoes, chappals, accessories, tattoo, so many options, everything possible for a human should be there, you can add more any thing can be.
+and also the screen with public and new server and setings like that, should be animated like a live scene, dont think of a kannur scene think of a high end game visual. and also you dont add everything one by one without looking what it gdo our game means everything is connected, should look through all angles and everything go through one blue print , it will be conflict if we add one by one without looking what conflict each other or like that i think you understand. iam gonna start a new chat dont reply save appropriate
+```

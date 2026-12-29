@@ -42,8 +42,10 @@ export interface Shape {
   top:number;gas:number;brake:number;reverse:number
   /** The most the front wheels turn, radians, and the sideways pull it dares, m/s2. */
   lock:number;grip:number
+  /** How far the tail comes round with the handbrake, radians. */
+  slide:number
 }
-export const SCOOTER:Shape={half:HALF,base:BASE,rear:REAR,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock:.62,grip:GRIP}
+export const SCOOTER:Shape={half:HALF,base:BASE,rear:REAR,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock:.62,grip:GRIP,slide:.38}
 const REACH=1.5
 export interface Bystander {x:number,z:number,gesture?:{fall:number},routine?:{child?:boolean,crossing?:boolean}}
 /** Faster than this, a vehicle knocks an adult over. Slower, it stops in front of him. Children and the family on the crossing are never hit. */
@@ -52,6 +54,8 @@ const hittable=(p:Bystander)=>!!p.gesture&&!p.routine?.child&&!p.routine?.crossi
 /** How much of a lean the rider's head takes back. */
 const LEVEL=.65
 const SEAT=new T.Vector3(...HIPS)
+/** Behind the rider: further back, a little higher, feet on the pegs. */
+const PILLION=new T.Vector3(0,HIPS[1]+.035,HIPS[2]-.36),PEGS:[number,number,number][]=[[.2,.4,-.36],[-.2,.4,-.36]]
 /** How far the rider looks down on the road, and how wide. */
 const DOWN=.2,WIDE=66
 /** What may hold a rider who opens the throttle, in words. */
@@ -69,6 +73,8 @@ export interface Scooter {
   left:number
   boxed:boolean
   shape?:Shape
+  /** How far the nose points away from where it goes, radians, while the rear wheels slide. */
+  slip?:number
 }
 export type Phase='foot'|'on'|'riding'|'off'
 
@@ -238,6 +244,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   /** Through the rider's eyes, or from behind. And no shaking for those who asked for calm. */
   let first=true,calm=false
   const pedals={gas:0,brake:0}
+  /** How much the tyres scrape over the road now, 0 to 1. */
+  let skid=0
   /** The last place where the scooter stood free and there was room to get off. */
   let safe:{x:number,y:number,z:number,yaw:number,spot:{x:number,y:number,z:number}}|null=null,sure=0
   function back(s:Scooter){
@@ -270,10 +278,12 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     back(s)
   }
 
+  /** The way it moves over the ground. In a slide that is not where the nose points. */
+  const course=(s:Scooter)=>s.yaw-(s.slip??0)
   /** The fastest it may go so that nothing is hit: walls, vehicles, people, kerbs and the edge of the map. */
   function allowed(s:Scooter,way:number){
     const {half,base,top,reverse}=s.shape??SCOOTER
-    const v=Math.abs(s.v),fx=Math.sin(s.yaw)*way,fz=Math.cos(s.yaw)*way,look=1.2+v*.25+v*v/18
+    const v=Math.abs(s.v),fx=Math.sin(course(s))*way,fz=Math.cos(course(s))*way,look=1.2+v*.25+v*v/18
     let cap=way>0?top:reverse
     held=''
     const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slimOf(s),0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
@@ -305,13 +315,17 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     return cap
   }
 
-  function step(s:Scooter,dt:number){
+  /** `twist`: how fast the tail comes round on top of the steering, radians a second. */
+  function step(s:Scooter,dt:number,twist:number){
     const way=Math.sign(s.v)||1
     // The rear wheel follows, the front one leads.
     const {base:BASE,rear:REAR}=s.shape??SCOOTER,spin=s.v/BASE*Math.tan(s.steer)
-    const rx=s.x-Math.sin(s.yaw)*REAR+Math.sin(s.yaw)*s.v*dt,rz=s.z-Math.cos(s.yaw)*REAR+Math.cos(s.yaw)*s.v*dt
-    const yaw=wrap(s.yaw+spin*dt)
-    const want={x:rx+Math.sin(yaw)*REAR-s.x,y:0,z:rz+Math.cos(yaw)*REAR-s.z}
+    const along=course(s),sliding=Math.abs(s.slip??0)>.02
+    // Sliding it turns round its middle, rolling round its rear axle.
+    const pivot=sliding?0:REAR
+    const rx=s.x-Math.sin(s.yaw)*pivot+Math.sin(along)*s.v*dt,rz=s.z-Math.cos(s.yaw)*pivot+Math.cos(along)*s.v*dt
+    const yaw=wrap(s.yaw+(spin+twist)*dt)
+    const want={x:rx+Math.sin(yaw)*pivot-s.x,y:0,z:rz+Math.cos(yaw)*pivot-s.z}
     kcc.computeColliderMovement(s.body,want,undefined,undefined,c=>c!==me.body)
     const d=kcc.computedMovement()
     let x=s.x+d.x,z=s.z+d.z
@@ -324,7 +338,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const nx=x+Math.cos(yaw)*k,nz=z-Math.sin(yaw)*k
       if(!blocked(s,nx,nz,yaw)){x=nx;z=nz;turned=true}
     }
-    const fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),went=((x-s.x)*fx+(z-s.z)*fz)/dt
+    const fx=Math.sin(along),fz=Math.cos(along),went=((x-s.x)*fx+(z-s.z)*fz)/dt
     moved+=Math.hypot(x-s.x,z-s.z)
     s.x=x;s.z=z
     if(turned) s.yaw=yaw
@@ -351,24 +365,37 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
 
   function drive(s:Scooter,dt:number){
-    const {base:BASE,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock,grip:GRIP}=s.shape??SCOOTER
+    const {base:BASE,top:TOP,gas:GAS,brake:BRAKE,reverse:BACK,lock,grip:GRIP,slide}=s.shape??SCOOTER
     const gas=leaving?0:Math.max(0,input.forward),back=leaving?0:Math.max(0,-input.forward)
-    const brake=leaving||input.down('Space')
+    const hand=!leaving&&!!input.down('Space'),turnWish=leaving?0:input.right
+    // Handbrake and steering at speed: the rear wheels let go and the tail comes round. Gas keeps the slide going, steering against it ends it.
+    const slip=s.slip??0,quick=T.MathUtils.smoothstep(s.v,3.6,8.5)
+    const keep=hand?1:gas&&Math.abs(slip)>.08&&Math.sign(-turnWish)===Math.sign(slip)?.72:0
+    const aim=-turnWish*slide*quick*keep
+    const next=Math.abs(aim)>.01||Math.abs(slip)>.004?T.MathUtils.damp(slip,aim,Math.abs(aim)>Math.abs(slip)?2.9:hand?2.2:3.4,dt):0
+    // The nose turns in while the slide grows. When the tyres bite again, the way it goes comes round to the nose instead.
+    const twist=Math.abs(next)>Math.abs(slip)?(next-slip)/Math.max(dt,.001):0
+    const sliding=Math.abs(next)>.06
+    // Without steering the handbrake simply stops, and so does a slow vehicle.
+    const brake=leaving||hand&&!sliding&&(Math.abs(turnWish)<.2||s.v<4)
     pedals.gas=gas;pedals.brake=Math.abs(s.v)>.3&&(brake||back&&s.v>0)?1:0
     unstick(s)
-    const before=s.v,most=Math.min(lock,Math.atan(BASE*GRIP/Math.max(.01,s.v*s.v)))
+    const before=s.v,most=Math.min(lock,Math.atan(BASE*GRIP*(sliding?1.35:1)/Math.max(.01,s.v*s.v)))
     // The bar turns more slowly at speed. Right is a smaller yaw.
     s.steer=T.MathUtils.damp(s.steer,-(leaving?0:input.right)*most,T.MathUtils.lerp(6.5,3.2,Math.min(1,Math.abs(s.v)/TOP)),dt)
     s.steer=T.MathUtils.clamp(s.steer,-Math.max(most,Math.abs(s.steer)-3*dt),Math.max(most,Math.abs(s.steer)-3*dt))
     if(brake) s.v-=Math.sign(s.v)*Math.min(Math.abs(s.v),BRAKE*dt)
     else if(back) s.v=s.v>.05?Math.max(0,s.v-BRAKE*dt):Math.max(-BACK,s.v-1.8*dt)
+    else if(sliding||hand) s.v=Math.max(0,s.v-BRAKE*(hand?gas?.2:.42:.13)*Math.min(1,.4+Math.abs(next)*1.4)*dt)
     else if(gas) s.v+=(s.v<0?BRAKE:GAS*(1-(s.v/TOP)**2)+.15)*dt
     else s.v-=Math.sign(s.v)*Math.min(Math.abs(s.v),(.7+Math.abs(s.v)*.12)*dt)
     const way=s.v<0?-1:1,cap=allowed(s,way)
     if(Math.abs(s.v)>cap) s.v=way*Math.max(cap,Math.abs(s.v)-15*dt)
     const steps=Math.ceil(dt/.016)
     moved=0
-    if(Math.abs(s.v)>.01) for(let i=0;i<steps;i++) step(s,dt/steps)
+    if(Math.abs(s.v)>.01) for(let i=0;i<steps;i++) step(s,dt/steps,twist)
+    s.slip=Math.abs(s.v)>.6?next:0
+    skid=sliding?Math.min(1,Math.abs(next)*2.4)*T.MathUtils.smoothstep(Math.abs(s.v),1.5,6):hand&&s.v>2.5?.55:0
     ground(s,dt)
     push=T.MathUtils.damp(push,(s.v-before)/Math.max(dt,.001),6,dt)
     down=T.MathUtils.damp(down,Math.abs(s.v)<.7&&!gas?1:0,9,dt)
@@ -417,7 +444,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function say(text:string){note=text;noteFor=2.2}
 
   function mount(s:Scooter){
-    mine=s;sure=0;
+    mine=s;sure=0;s.slip=0;skid=0;
     safe={x:s.x,y:s.y,z:s.z,yaw:s.yaw,spot:{x:me.p.x,y:me.p.y,z:me.p.z}}
     phase='on';clock=0;leaving=false;push=0;down=1
     cue('helmet');cue('stand-up',s);cue('start',s)
@@ -439,7 +466,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const spot=footing(s)??(back(s)?footing(s)??safe!.spot:null)
     if(!spot){say('No room to get off here');leaving=false;return false}
     phase='off';clock=0;leaving=false
-    s.v=0;s.left=0
+    s.v=0;s.left=0;s.slip=0;skid=0
     pedals.gas=pedals.brake=0
     cue('stop',s);cue('stand-down',s)
     s.boxed=[1,-1].every(way=>{
@@ -454,6 +481,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   /** The one key: get on, or slow down and get off. */
   function use(){
     if(phase==='foot'){
+      if(!me.body.isEnabled()) return
       const {scooter,range}=nearest()
       if(scooter&&range<REACH){
         if(request) request(scooters.indexOf(scooter))
@@ -482,21 +510,21 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   })
   const grips=[new T.Matrix4(),new T.Matrix4()] as const,board=[new T.Vector3(),new T.Vector3()] as const,foot=new T.Vector3(),seated=new T.Matrix4(),seatAt=new T.Vector3()
   /** Puts the person on the seat, `t` of the way there. */
-  function sit(s:Scooter,dt:number,t:number,body:Rig=actor,rest=down,acceleration=push){
+  function sit(s:Scooter,dt:number,t:number,body:Rig=actor,rest=down,acceleration=push,behind=false){
     relaxArms(body.root)
-    if(body===actor) seat=t
+    if(body===actor&&s===mine) seat=t
     poseOf(s,seated)
     // The body goes into the bend a little further than the scooter.
     toTurn.setFromRotationMatrix(seated).multiply(q.setFromEuler(e.set(0,0,s.lean*.22,'YXZ')))
-    seatAt.copy(SEAT).applyMatrix4(seated).sub(at.copy(body.hips).applyQuaternion(toTurn))
+    seatAt.copy(behind?PILLION:SEAT).applyMatrix4(seated).sub(at.copy(body.hips).applyQuaternion(toTurn))
     const {root}=body
     if(t>=1){root.position.copy(seatAt);root.quaternion.copy(toTurn)}
     const bar=steering(s).premultiply(seated)
     for(const i of [0,1]) grips[i].multiplyMatrices(bar,holds[i])
-    for(const i of [0,1]) board[i].set(...ANKLES[i]).applyMatrix4(seated)
+    for(const i of [0,1]) board[i].set(...(behind?PEGS:ANKLES)[i]).applyMatrix4(seated)
     foot.set(.36,.1,.02).applyMatrix4(seated)
     foot.y=(floor(foot.x,s.y+.4,foot.z)?.y??s.y)+.1
-    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips,board,foot,footDown:rest*T.MathUtils.smoothstep(t,.6,1),
+    return {distance:0,speed:0,level:-s.lean*LEVEL*t,seat:T.MathUtils.smoothstep(t,.15,1),grips:behind?undefined:grips,board,foot,footDown:rest*T.MathUtils.smoothstep(t,.6,1),
       // Seen through the eyes the shoulders have to stay beside the lens, not in front of it.
       crouch:(.09+.08*Math.min(1,Math.abs(s.v)/TOP))*t+T.MathUtils.clamp(acceleration*.02,-.1,.08)}
   }
@@ -552,14 +580,21 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       body.gloved=T.MathUtils.smoothstep(p.seat,.45,.9)
       if(helmet.visible) fitHat(body,helmet,s)
     },
+    /** Anybody on a scooter that is not in this list: one from the traffic. Place 1 is behind the rider. `own`: the player rides it himself. */
+    saddle(s:Scooter,place:number,body:Rig,dt:number,own=false){
+      const still=Math.abs(s.v)<.7?1:0
+      body.animate(dt,sit(s,dt,1,body,place?0:own?down:still,place?0:own?push:0,place>0))
+      body.gloved=1
+    },
     /** Throttle and brake, 0 to 1, for the engine sound. */
     pedals,
+    get skid(){return skid},set skid(n:number){skid=n},
     get phase(){return phase},get mine(){return mine},get moved(){return moved},get engine(){return engine},
     get note(){return noteFor>0?note:''},
     /** On foot: the free scooter in reach, and how far the nearest one is. */
     get offer(){
       const {scooter,range}=nearest()
-      return phase==='foot'&&scooter?{scooter,range,ready:range<REACH}:null
+      return phase==='foot'&&me.body.isEnabled()&&scooter?{scooter,range,ready:range<REACH}:null
     },
     /** For the tests: is there room to get off, and does the scooter touch anything? */
     get held(){return held},

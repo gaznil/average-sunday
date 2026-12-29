@@ -3,6 +3,7 @@ import type {Params,SurfaceName} from '../core/types'
 import {choice,onOff} from '../core/settings.ts'
 import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine.ts'
 import {speaker,type Voice} from './voice.ts'
+import {talk} from './talk.ts'
 
 export interface Hearing {
   /** The player's feet. */
@@ -11,6 +12,7 @@ export interface Hearing {
   moved:number
   /** What is underfoot. */
   ground:SurfaceName
+  skid?:{amount:number,speed:number}
 }
 
 export interface Audio {
@@ -110,7 +112,7 @@ export function createAudio(camera:Camera,params:Params):Audio{
     const m=camera.matrixWorld.elements
     const sunday=(window as unknown as SundayProbe).__SUNDAY__
     const starting=document.body.classList.contains('sunday-menu')||(sunday!==undefined&&!sunday.ready)
-    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
+    engine.update(dt,{moved:hearing.moved,skid:hearing.skid,spoken:talk.count>0,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
     cues.length=0
     for(const f of feet) f.moved=0

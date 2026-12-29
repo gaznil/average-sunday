@@ -34,6 +34,10 @@ export interface Vehicle {
   parked?: boolean;
   occupied?: boolean;
   borrowed?: boolean;
+  /** Another player drives it. */
+  guest?: boolean;
+  /** Seats of the people of the street that players sit on now (their number in the vehicle's own list). */
+  seated?: number[];
   yielding?: boolean;
   left?: number;
   queued?: boolean;

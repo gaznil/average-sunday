@@ -149,12 +149,12 @@ const RANGE: Record<Shape,number> = {auto:90,bus:95,hatch:90,sedan:90,carrier:90
 const FACES = 21;
 
 const MODELS: Record<Shape | "scooter",VehicleModel> = {
-  auto: {height:1.7,door:.15,eye:[0,1.31,.15],drive:{half:{x:.65,y:.52,z:1.315},base:2,rear:.916,top:11,gas:3.6,brake:6,reverse:2,lock:.53,grip:4}},
-  hatch: {height:1.675,door:.26,eye:[-.364,1.29,-.04],drive:{half:{x:.81,y:.52,z:1.835},base:2.435,rear:1.19,top:15,gas:4.6,brake:8,reverse:2.7,lock:.52,grip:5.4}},
-  sedan: {height:1.525,door:.24,eye:[-.364,1.29,-.04],drive:{half:{x:.868,y:.52,z:2.01},base:2.45,rear:1.21,top:15,gas:4.4,brake:8,reverse:2.7,lock:.51,grip:5.4}},
-  bus: {height:3.1,door:3.55,eye:[-.74,2.34,4.12],drive:{half:{x:1.25,y:.56,z:5.25},base:6.3,rear:3.1,top:12,gas:2.6,brake:5,reverse:1.7,lock:.49,grip:3}},
-  carrier: {height:1.845,door:.95,eye:[-.364,1.58,.73],drive:{half:{x:.75,y:.52,z:1.92},base:2.1,rear:.965,top:12,gas:3.2,brake:6.6,reverse:2.3,lock:.51,grip:3.8}},
-  scooter: {height:1.16,door:-.18,eye:[0,1.52,-.27],drive:{half:{x:.36,y:.45,z:.94},base:AXLE.front-AXLE.rear,rear:-AXLE.rear,top:19.5,gas:5.2,brake:8.5,reverse:1.2,lock:.62,grip:5.8}},
+  auto: {height:1.7,door:.15,eye:[0,1.31,.15],drive:{half:{x:.65,y:.52,z:1.315},base:2,rear:.916,top:11,gas:3.6,brake:6,reverse:2,lock:.53,grip:4,slide:.42}},
+  hatch: {height:1.675,door:.26,eye:[-.364,1.29,-.04],drive:{half:{x:.81,y:.52,z:1.835},base:2.435,rear:1.19,top:15,gas:4.6,brake:8,reverse:2.7,lock:.52,grip:5.4,slide:.72}},
+  sedan: {height:1.525,door:.24,eye:[-.364,1.29,-.04],drive:{half:{x:.868,y:.52,z:2.01},base:2.45,rear:1.21,top:15,gas:4.4,brake:8,reverse:2.7,lock:.51,grip:5.4,slide:.72}},
+  bus: {height:3.1,door:3.55,eye:[-.74,2.34,4.12],drive:{half:{x:1.25,y:.56,z:5.25},base:6.3,rear:3.1,top:12,gas:2.6,brake:5,reverse:1.7,lock:.49,grip:3,slide:.16}},
+  carrier: {height:1.845,door:.95,eye:[-.364,1.58,.73],drive:{half:{x:.75,y:.52,z:1.92},base:2.1,rear:.965,top:12,gas:3.2,brake:6.6,reverse:2.3,lock:.51,grip:3.8,slide:.4}},
+  scooter: {height:1.16,door:-.18,eye:[0,1.52,-.27],drive:{half:{x:.36,y:.45,z:.94},base:AXLE.front-AXLE.rear,rear:-AXLE.rear,top:19.5,gas:5.2,brake:8.5,reverse:1.2,lock:.62,grip:5.8,slide:.38}},
 };
 
 const HOLD: Point3 = [.153,.488,.172];
@@ -548,13 +548,13 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           else batch.put(entry.transform,entry.tint);
           stats.hullTriangles+=batch.mesh.geometry.getAttribute("position").count/3;
           if(entry.vehicle.borrowed||entry.vehicle.left!==undefined) entry.parked=false;
-          const withoutDriver=!entry.vehicle.occupied||!!entry.vehicle.wheels;
+          const withoutDriver=!entry.vehicle.occupied||!!entry.vehicle.wheels&&!entry.vehicle.guest;
           if(!entry.close){
             stats.far++;
             // Far vehicles render far figures (~250 tris each) when in view and within 95 m.
             if(inView && distSq < 95*95){
-              for(const seat of entry.seats){
-                if(seat.driver && withoutDriver) continue;
+              for(const [n,seat] of entry.seats.entries()){
+                if(seat.driver && withoutDriver || entry.vehicle.seated?.includes(n)) continue;
                 const [x,y,z]=seat.at;
                 local.makeRotationY(seat.turn??0).setPosition(x,y,z);
                 farPeople.put(seatSlots.get(seat)!,world.multiplyMatrices(entry.transform,local),!entry.parked);
@@ -566,8 +566,8 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           stats.near++;
           glass.put(variant.glass,entry.transform);
           const people=distSq<FACES*FACES?nearPeople:farPeople;
-          for(const seat of entry.seats){
-            if(seat.driver && withoutDriver) continue;
+          for(const [n,seat] of entry.seats.entries()){
+            if(seat.driver && withoutDriver || entry.vehicle.seated?.includes(n)) continue;
             const [x,y,z]=seat.at;
             if(seat.sway){
               const sway=Math.sin(time*2.05+i*.73+z)*.057;
@@ -728,7 +728,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
     }
     for(let i=0;i<all.length;i++){
       solids[i].center[0]=all[i].x;
-      solids[i].center[1]=(all[i].y??0)+(all[i].wheels&&all[i].borrowed ? .8 : (all[i].model!.height+.21)/2);
+      solids[i].center[1]=(all[i].y??0)+(all[i].wheels&&all[i].borrowed&&!all[i].guest ? .8 : (all[i].model!.height+.21)/2);
       solids[i].center[2]=all[i].z;
       solids[i].yaw=all[i].yaw;
     }

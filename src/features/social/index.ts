@@ -55,11 +55,11 @@ function start(game:Game){
     }
     if(key==='E'){
       if(trip.vehicle){ui.done('R');trip.give();return true}
-      if(ride.phase!=='foot'||!cars.request()) return false
+      if(ride.phase!=='foot'||!player.body.isEnabled()||!cars.request()) return false
       announce()
       return true
     }
-    if(ride.phase!=='foot'||trip.vehicle) return false
+    if(ride.phase!=='foot'||trip.vehicle||!player.body.isEnabled()) return false
     if(key==='1'||key==='2'){
       const choice=key==='1'?'tea':'bye'
       if(!scene.answer(choice)) return false
@@ -143,7 +143,7 @@ function start(game:Game){
     knocked:scene.victims.map(v=>[v.who.routine.id,v.stage]),vehicle:trip.vehicle?.id,offer:cars.offer?.vehicle.id,message:cars.message,zoom}),
     update(dt:number){
       const active=allowed()
-      space.foot=ride.phase==='foot'&&!trip.vehicle
+      space.foot=ride.phase==='foot'&&!trip.vehicle&&player.body.isEnabled()
       if(active) collide()
       scene.tick(dt,space)
       const given=cars.update(dt,active)
@@ -153,7 +153,7 @@ function start(game:Game){
       }
       announce()
       if(!active&&scene.target) scene.end()
-      const foot=ride.phase==='foot'&&!trip.vehicle
+      const foot=ride.phase==='foot'&&!trip.vehicle&&player.body.isEnabled()
       if(active&&!trip.vehicle&&!given&&(!scene.speech||scene.target)){
         const trigger=scene.nearby(me,Math.abs(ride.mine?.v??player.speed),!foot,honk,dt)
         if(trigger) emit('bump',scene.target!,trigger)

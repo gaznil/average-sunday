@@ -1,5 +1,6 @@
 // Who the people of the junction are, and what each of them says. Written in Kannur Malayalam, English behind the bar.
 // Kannur: b for v (ബണ്ടി, ബേണ്ട, ബേഗം), y for zh (മയ, കോയി), ഈട, ആട, ഏട, ഓൻ, ഓള്, ഇങ്ങള്, പീടിയ, പൈശ, കീഞ്ഞ്, പാഞ്ഞ്, കലമ്പ്, പാങ്ങ്.
+// The name fits the person: the women who wear a headscarf (bodies 7 and 8 in roster.ts) have Muslim names.
 // Annoyance is real, but nothing about religion, caste, sex, looks or origin. The child says nothing.
 export type Own='talk'|'tea'|'bye'|'bump'|'angry'
 /** `voice`: which recorded voice, how much higher or lower and how much faster than it was recorded. */
@@ -28,7 +29,7 @@ export const characters:Readonly<Record<string,Character>>={
     talk:['നീ അറിഞ്ഞിനാ? ഞാൻ പറഞ്ഞൂന്ന് പറയണ്ട.|Have you heard? Do not say it was me.','ഓന്റെ മോള്ടെ മങ്ങലം ഒറപ്പിച്ചു പോലും.|They say his daughter is getting married.','ഈട നടക്ക്ന്നതൊക്കെ ഞാൻ കാണ്ന്ന്ണ്ട്.|I see everything that goes on here.'],
     tea:['ചായ കുടിച്ചോണ്ട് ബാക്കി പറയാ.|I will tell you the rest over tea.'],bye:['ആരോടും പറയല്ലേ കേട്ടാ.|Not a word to anybody.'],
     bump:['എടോ, നോക്കി നടക്ക്!|Hey, look where you walk!'],angry:['ഇത് ഞാൻ എല്ലാരോടും പറയും!|I will tell everybody about this!']}),
-  'awning conversation 2':f('Leela',.95,1.02,{
+  'awning conversation 2':f('Khadeeja',.95,1.02,{
     talk:['ഓൻ പറയ്ന്നത് പാതി ബിശ്വസിച്ചാ മതി.|Believe half of what he says.','മയക്ക് മുമ്പേ തുണി എടുക്കണം.|I must bring in the washing before the rain.','നീ ആരാന്റെ മോനാ? കണ്ട പോലെ ഉണ്ടല്ലാ.|Whose child are you? You look familiar.'],
     tea:['പീടിയേലെ ചായ കൊള്ളൂല, ബീട്ടില് ബാ.|Shop tea is no good, come to our house.'],bye:['അമ്മേനോട് ചോയിച്ചൂന്ന് പറ.|Tell your mother I asked after her.'],
     bump:['ഉയ്യെന്റപ്പാ! മെല്ലെ പോ!|Oh my! Go slowly!'],angry:['നിന്റെ ബീട് ഏടയാ? ഞാൻ ബര്ന്ന്ണ്ട്!|Where do you live? I am coming there!']}),
@@ -36,7 +37,7 @@ export const characters:Readonly<Record<string,Character>>={
     talk:['ബസ്സ് പോയാ? പോയാ? പറ!|Has the bus gone? Has it? Tell me!','ഇന്നും ലേറ്റാ, മുതലാളി കൊല്ലും.|Late again, the boss will kill me.','അര മണിക്കൂറായി ഈട നിക്ക്ന്ന്.|I have been standing here for half an hour.'],
     tea:['ചായ കുടിച്ചാ ബസ്സ് പോവും, അതാ പതിവ്.|If I have tea the bus goes, always.'],bye:['ബസ്സ് കണ്ടാ കൂക്കണേ!|Shout if you see the bus!'],
     bump:['തള്ളല്ലേ, ക്യൂ ആണ്!|No pushing, there is a queue!'],angry:['മാറെടാ, എനക്ക് സമയം ഇല്ല!|Move, I have no time!']}),
-  'bus queue 2':f('Anjali',1.08,1.12,{
+  'bus queue 2':f('Shifana',1.08,1.12,{
     talk:['റീല് എടുക്ക്വാണോ? എന്നെ എടുക്കല്ലേ.|Making a reel? Leave me out of it.','പരീക്ഷയാ നാളെ, ഒന്നും പഠിച്ചിറ്റില്ല.|Exam tomorrow and I have studied nothing.','കോളേജ് ബസ്സ് ഈട നിർത്ത്വോ?|Does the college bus stop here?'],
     tea:['ചായ അല്ല, എനക്ക് ലൈം ജ്യൂസ് മതി.|Not tea, a lime juice for me.'],bye:['ശരി, പിന്നെ കാണാ ട്ടാ.|Okay, see you later.'],
     bump:['അയ്യോ, എന്റെ ഫോണ്!|Oh no, my phone!'],angry:['എന്താ ഈ കാണിക്ക്ന്നേ?|What do you think you are doing?']}),
@@ -72,7 +73,7 @@ export const characters:Readonly<Record<string,Character>>={
     talk:['ഒരു പാർസല് ഉണ്ട്, ലേറ്റായി.|I have a parcel, I am late.','ഈ അഡ്രസ്സ് ഏടയാ, അറിയ്വോ?|Where is this address, do you know?','ഇന്ന് ഓർഡറ് കൂടുതലാ.|There are a lot of orders today.'],
     tea:['ഇപ്പോ ഓട്ടത്തിലാ, പിന്നെ ആവാ.|I am on a run now, later.'],bye:['ശരി ചേട്ടാ, പോട്ടെ.|Right, I am off.'],
     bump:['ചേട്ടാ, പാർസല്!|Brother, the parcel!'],angry:['പാർസല് പൊട്ടിയാ നീ പൈശ തര്വോ?|If it breaks, will you pay?']}),
-  'apron walker 2':f('Sindhu',1,.98,{
+  'apron walker 2':f('Raseena',1,.98,{
     talk:['നൈറ്റ് ഡ്യൂട്ടി കയിഞ്ഞ് ബര്വാ.|I am coming off night duty.','മയ നനയണ്ട, പനി പിടിക്കും.|Stay out of the rain, you will catch a fever.','നല്ല ക്ഷീണം ഉണ്ടല്ലാ, വെള്ളം കുടിക്ക്.|You look tired, drink some water.'],
     tea:['ആറ് ചായ കുടിച്ചു രാത്രി. മതി.|I had six teas last night. Enough.'],bye:['ഹെൽമറ്റ് ഇടണം കേട്ടാ.|Wear your helmet, all right?'],
     bump:['സാരൂല്ല, ഒന്നും പറ്റീല്ലല്ലാ?|It is all right, you are not hurt?'],angry:['ഇതെന്ത് സ്വഭാവാ?|What kind of behaviour is this?']}),
@@ -92,7 +93,7 @@ export const characters:Readonly<Record<string,Character>>={
     talk:['രാത്രി തെയ്യം ഉണ്ട്, ബര്ന്നാ?|There is a theyyam tonight, coming?','ചെണ്ട കൊട്ടി കൈ പോയി.|My hands are gone from drumming.','കേട്ടോ? അത് ഞങ്ങളെ മേളാ.|Hear that? That is our drumming.'],
     tea:['കട്ടൻ മതി, രാത്രി ഉറക്കം ഇല്ല.|Black tea, there is no sleep tonight.'],bye:['പുലർച്ചെ നാല് മണിക്ക് കാണാ!|See you at four in the morning!'],
     bump:['എടാ, എന്റെ കൈ!|Hey, my hand!'],angry:['എന്താടാ, പ്രശ്നം ഉണ്ടാക്ക്വാ?|What, are you making trouble?']}),
-  'west walker 2':f('Usha Teacher',.92,.94,{
+  'west walker 2':f('Jameela Teacher',.92,.94,{
     talk:['നീ എന്റെ ക്ലാസില് ഉണ്ടായിരുന്നില്ലേ?|Were you not in my class?','ഇപ്പോ എന്താ ചെയ്യ്ന്നേ?|What do you do now?','ബീട്ടില് എല്ലാർക്കും സുഖല്ലേ?|Is everybody well at home?'],
     tea:['ആ, ഒരു ചായ കുടിക്കാ.|Yes, let us have a tea.'],bye:['ശരി മോനേ, നന്നായി ബരട്ടെ.|Right, dear, all the best.'],
     bump:['നോക്കി നടക്ക് മോനേ.|Look where you walk, dear.'],angry:['ഇങ്ങനെയാ പെരുമാറ്ന്നേ?|Is this how you behave?']}),
@@ -108,11 +109,11 @@ export const characters:Readonly<Record<string,Character>>={
     talk:['നാളെയാ നറുക്കെടുപ്പ്, ടിക്കറ്റ് ബേണാ?|The draw is tomorrow, want a ticket?','ഒരു ടിക്കറ്റ് എടുക്ക് മോനേ.|Take a ticket, son.','ഒരു കോടിയാ ഒന്നാം സമ്മാനം.|The first prize is one crore.'],
     tea:['ആ, ബാ, ഒന്ന് കുടിക്കാ.|Yes, come, let us have one.'],bye:['ഒന്ന് എടുത്തിറ്റ് പോ.|Take one before you go.'],
     bump:['അയ്യോ, എന്റെ ടിക്കറ്റ്!|Oh, my tickets!'],angry:['പോടാ ആടുന്ന്!|Get away from here!']}),
-  'crossing family 1':m('Manoj',.98,1,{
+  'crossing family 1':m('Shameer',.98,1,{
     talk:['കുട്ടി ഉണ്ട് കൂടെ, മെല്ലെ.|We have a child with us, gently.','ഐസ്ക്രീം ബാങ്ങിക്കൊടുത്തേ പറ്റൂ പോലും.|I hear I have no choice but to buy ice cream.','പയ്യാമ്പലം പോവാൻ ഏതാ ബസ്സ്?|Which bus goes to Payyambalam beach?'],
     tea:['റോഡ് കടന്നിറ്റ് നോക്കാ.|Let us cross the road first.'],bye:['ബാ, ബേഗം കടക്ക്!|Come, cross quickly!'],
     bump:['കുട്ടി ഉണ്ട്, നോക്ക്!|There is a child, careful!'],angry:['കുട്ടി ഉള്ളത് കണ്ടൂടേ?|Can you not see there is a child?']}),
-  'crossing family 2':f('Reshma',1.04,1.03,{
+  'crossing family 2':f('Shahana',1.04,1.03,{
     talk:['ഇങ്ങേര് ബഴി ചോയിക്കൂല, ഞാൻ ചോയിക്കാ.|He never asks the way, so I will.','കടല് കാണണം പോലും ഓള്ക്ക്.|She wants to see the sea.','ഒരു ഫോട്ടോ എടുത്ത് തര്വോ?|Would you take a photo of us?'],
     tea:['കുട്ടിക്ക് ബിസ്ക്കറ്റ് കിട്ട്യാ മതി.|A biscuit for the child will do.'],bye:['താങ്ക്സ് ട്ടാ!|Thanks, really!'],
     bump:['അയ്യോ, മോളേ, കൈ പിടിക്ക്!|Oh, hold my hand, dear!'],angry:['പോലീസിനെ ബിളിക്കണാ ഞാൻ?|Shall I call the police?']}),

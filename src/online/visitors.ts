@@ -10,6 +10,8 @@ import type {createPeople} from '../people'
 import {cue,moving,walking} from '../audio'
 import {surfaceAt} from '../world/street/geo'
 import {gestures,type Visitor} from './protocol'
+import {neighbour,sitIn} from '../core/seats'
+import type {Vehicle} from '../world/traffic/drive'
 import type {calls} from './voice'
 
 type People=Awaited<ReturnType<typeof createPeople>>
@@ -62,6 +64,22 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
     return {p,queue:[] as Sample[],label,feet:walking(),shadow:patch.clone(),actor:null as Actor|null,wanted:'',dressed:'',motion:null as Motion|null,bubble:'',until:0,range:0,speaking:false,vx:0,vz:0}
   }
   type Guest=ReturnType<typeof join>
+  /** A free scooter as a vehicle, for its passenger. */
+  const saddles=ride.scooters.map(()=>({kind:'scooter',wheels:{}}) as unknown as Vehicle)
+  function onBike(i:number){
+    const s=ride.scooters[i],{x,y,z,yaw,v,steer,lean,pitch}=s
+    Object.assign(saddles[i],{x,y,z,yaw,v});Object.assign(saddles[i].wheels!,{steer,lean,pitch})
+    return saddles[i]
+  }
+  /** What this player drives. `id` is one of the others, or `self`. */
+  function seatOf(id:string,self=''):Vehicle|null{
+    if(id===self){
+      const mine=game.network?.read().vehicle??-1
+      return mine>=0?game.traffic.vehicles[mine]:ride.mine&&ride.phase==='riding'?onBike(ride.scooters.indexOf(ride.mine)):null
+    }
+    const p=guests.get(id)?.p
+    return !p?null:p.vehicle>=0?game.traffic.vehicles[p.vehicle]:p.bike>=0&&p.phase==='riding'?onBike(p.bike):null
+  }
   const guests=new Map<string,Guest>()
   let sorted:Guest[]=[]
   function rest(g:Guest){
@@ -98,7 +116,7 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
     }
     sorted=[...guests.values()]
   }
-  function update(dt:number,me:T.Vector3){
+  function update(dt:number,me:T.Vector3,self:string){
     if(!sorted.length) return
     const now=performance.now()-150
     projection.multiplyMatrices(ctx.camera.projectionMatrix,ctx.camera.matrixWorldInverse)
@@ -109,7 +127,8 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
       g.range=Math.hypot(me.x-p.x,me.z-p.z)
       g.vx=(p.x-before.x)/(dt||1);g.vz=(p.z-before.z)/(dt||1)
       g.speaking=voice.listen(p.id,p.x,p.y,p.z,g.range)
-      if(p.vehicle>=0) traffic.move(p)
+      if(p.vehicle>=0) traffic.move(p,!!g.actor?.root.visible,dt)
+      else if(p.aboard){/* Moves with his driver. */}
       else if(p.phase==='foot'){
         g.feet.step(p,Math.hypot(p.x-before.x,p.z-before.z),surfaceAt(p.x,p.z)??'asphalt')
       }else if(p.bike>=0){
@@ -119,12 +138,20 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
         if(before.phase!==p.phase&&p.phase==='off') cue('stop',p)
       }
     }
+    // Who of the street gives his seat to a player.
+    for(const g of sorted) if(g.p.vehicle>=0) game.traffic.vehicles[g.p.vehicle].seated=[]
+    const mine=game.network?.read().vehicle??-1
+    if(mine>=0) game.traffic.vehicles[mine].seated=[]
+    const took=(driver:string,place:number)=>{const v=seatOf(driver,self),n=v?neighbour(v.kind,place):-1;if(n>=0) v!.seated?.push(n)}
+    for(const g of sorted) if(g.p.aboard) took(g.p.aboard,g.p.place)
+    const own=game.network?.aboard
+    if(own) took(own.driver,own.place)
     sorted.sort((a,b)=>a.range-b.range)
     let shown=0
     for(const g of sorted){
       const p=g.p
       bounds.center.set(p.x,p.y+1,p.z)
-      const visible=p.vehicle<0&&g.range<80&&frustum.intersectsSphere(bounds)
+      const visible=g.range<80&&frustum.intersectsSphere(bounds)
       if(!visible||shown++>=8){
         if(g.actor) g.actor.root.visible=false
         g.label.hidden=true
@@ -138,8 +165,10 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
       actor.root.position.set(p.x+p.dx,p.y+p.dy,p.z+p.dz)
       actor.root.rotation.set(p.pitch,p.facing,p.lean)
       g.shadow.visible=p.phase==='foot'
-      actor.previewHelmet(p.seat>.75)
-      if(p.phase!=='foot'&&p.bike>=0) ride.passenger(p.bike,p,actor,helmet,dt)
+      const car=p.vehicle>=0?game.traffic.vehicles[p.vehicle]:p.aboard?seatOf(p.aboard,self):null
+      actor.previewHelmet(p.seat>.75||car?.kind==='scooter')
+      if(car&&sitIn(car,p.aboard?p.place:0,actor,dt,ride)) g.shadow.visible=false
+      else if(p.phase!=='foot'&&p.bike>=0) ride.passenger(p.bike,p,actor,helmet,dt)
       else {
         actor.gloved=0
         actor.animate(dt,{speed:p.v,distance:Math.hypot(g.vx,g.vz)*dt,seat:0})
@@ -157,11 +186,15 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
       }
     }
   }
-  return {receive,update,express,
-    closest:()=>sorted.find(g=>g.range<=1.6&&g.p.pushing&&g.p.phase==='foot'&&g.p.vehicle<0)?.p,
-    read:()=>sorted.map(({p:{id,name,x,z,phase,avatar,vehicle,pushing},speaking,dressed,actor,motion})=>
-      ({id,name,x,z,phase,avatar,vehicle,pushing,speaking,dressed,visible:!!actor?.root.visible,motion:motion?.kind})),
-    obstacles:()=>sorted.filter(g=>g.p.phase==='foot'&&g.p.vehicle<0).map(({p:{x,z},vx,vz})=>({x,z,vx,vz})),
+  return {receive,update,express,seatOf,
+    drivers:()=>sorted.flatMap(g=>{
+      const v=seatOf(g.p.id)
+      return v?[{id:g.p.id,name:g.p.name,vehicle:v,taken:sorted.filter(o=>o.p.aboard===g.p.id).map(o=>o.p.place)}]:[]
+    }),
+    closest:()=>sorted.find(g=>g.range<=1.6&&g.p.pushing&&g.p.phase==='foot'&&g.p.vehicle<0&&!g.p.aboard)?.p,
+    read:()=>sorted.map(({p:{id,name,x,z,phase,avatar,vehicle,pushing,aboard,place},speaking,dressed,actor,motion})=>
+      ({id,name,x,z,phase,avatar,vehicle,pushing,aboard,place,speaking,dressed,visible:!!actor?.root.visible,motion:motion?.kind})),
+    obstacles:()=>sorted.filter(g=>g.p.phase==='foot'&&g.p.vehicle<0&&!g.p.aboard).map(({p:{x,z},vx,vz})=>({x,z,vx,vz})),
     // The existing crowd accepts a single mover. Prioritise the closest approaching player.
     avoid(me:{x:number;z:number;vx:number;vz:number}){
       if(!sorted.length) return me

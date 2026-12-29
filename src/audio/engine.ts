@@ -17,7 +17,7 @@ const BEDS=['rain','tin','leaves','drips','traffic','insects','frogs','murmur']
 const four=(name:string)=>[1,2,3,4].map(i=>name+i)
 const GROUNDS=['asphalt','paving','soil','grass'] as const
 export const FILES:string[]=[...BEDS,...LOOPS,'auto-pass','bus-pass',...VEHICLE_HORNS,AIR_BRAKE,
-  'start','stop','brake','helmet','kick-up','kick-down','pour',...four('crow'),...four('clink'),...GROUNDS.flatMap(g=>four('step-'+g))]
+  'start','stop','brake','skid','helmet','kick-up','kick-down','pour',...four('crow'),...four('clink'),...GROUNDS.flatMap(g=>four('step-'+g))]
 export const REST_FILES:string[]=FILES.filter(name=>!START_FILES.includes(name))
 
 export interface Point { x:number, y:number, z:number }
@@ -29,6 +29,10 @@ export interface CueEvent { name:Cue, at?:Point, strength:number }
 /** Somebody else on foot, heard by their steps. */
 export interface Feet extends Point { moved:number, ground:SurfaceName }
 export interface Frame {
+  /** How much the player's own tyres slide over the road, 0 to 1, and how fast they go, m/s. */
+  skid?:{amount:number,speed:number}
+  /** Somebody speaks near the player: the street steps back a little. */
+  spoken?:boolean
   /** Metres walked in this frame. */
   moved:number
   ground:SurfaceName
@@ -425,6 +429,17 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     }else{l.setPosition(ear.x,ear.y,ear.z);l.setOrientation(forward.x,forward.y,forward.z,up.x,up.y,up.z)}
   }
 
+  // Tyres on the road: silent until something slides.
+  const skidding=ctx.createGain(),skidTone=filterNode('lowpass',5200,skidding)
+  skidding.gain.value=0;skidding.connect(buses.me)
+  let skidLoop:AudioBufferSourceNode|null=null
+  function skids(skid?:Frame['skid']){
+    const amount=skid?.amount??0
+    if(!skidLoop&&amount>0) skidLoop=loop('skid',skidTone)??null
+    glide(skidding.gain,amount*(params.rain?.3:1)*1.5,amount?.05:.12)
+    if(skidLoop) glide(skidLoop.playbackRate,.82+Math.min(1,(skid?.speed??0)/15)*.24+amount*.08,.08)
+  }
+
   let raining:boolean|null=null,rank=0,roofed=false,wasStarting:boolean|null=null
   return {
     output,buses,hydrate,
@@ -455,13 +470,14 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       for(const cue of frame.cues??[]) play(cue,frame.ear,frame.at)
       const mine=traffic(dt,frame.ear,frame.at)
       rider.update(dt,mine,()=>shot('brake',buses.me,.16,between(.95,1.08)))
-      glide(duck.gain,1-.38*rider.amount,.25)
+      glide(duck.gain,(1-.38*rider.amount)*(frame.spoken?.6:1),.25)
       const at=frame.at??frame.ear,roof=roofs.some(r=>Math.hypot(r.x-at.x,r.z-at.z)<2.6)
       if(roof!==roofed){
         roofed=roof
         glide(openRain.gain,roof?.45:1,.3);glide(openTone.frequency,roof?2200:16000,.3);glide(overhead.gain,roof?1:0,.3)
       }
       steps(dt,frame)
+      skids(frame.skid)
       // Head-related panning costs the most, so only the four nearest sources get it.
       rank-=dt
       if(rank<=0){

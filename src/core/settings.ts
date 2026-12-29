@@ -36,9 +36,9 @@ body:has(#settings:not([hidden])) :is(#keys,#map-hud,#social,#use){visibility:hi
 @media (prefers-reduced-motion:reduce){#settings,#settings *{animation:none!important;transition:none!important}}`
 
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8l1.1 2.7 2.2.9 2.7-1.1 1.7 1.7-1.1 2.7.9 2.2 2.7 1.1v0l-2.7 1.1-.9 2.2 1.1 2.7-1.7 1.7-2.7-1.1-2.2.9L12 21.2l-1.1-2.7-2.2-.9-2.7 1.1L4.3 17l1.1-2.7-.9-2.2L1.8 12l2.7-1.1.9-2.2L4.3 6 6 4.3l2.7 1.1 2.2-.9z"/></svg>'
-const KEYS:[string,string][]=[['Walk, drive','W A S D'],['Run','Shift'],['Look round','Drag'],['Get in, get out','E'],['Talk','F'],['Push','G'],['Horn','H'],['First or third person','V'],['Map','M'],['Quick messages','C'],['Speed effects','B'],['Settings','Esc']]
+const KEYS:[string,string][]=[['Walk, drive','W A S D'],['Run','Shift'],['Look round','Drag'],['Get in, get out','E'],['Talk','F'],['Push','G'],['Horn','H'],['Handbrake, drift','Space'],['First or third person','V'],['Map','M'],['Quick messages','C'],['Speed effects','B'],['Settings','Esc']]
 /** From top to bottom. */
-const PLACES={quality:0,effects:1,view:2,sound:3,subtitles:4}
+const PLACES={quality:0,effects:1,view:2,screen:3,sound:4,speech:5,subtitles:6}
 
 let rows:HTMLElement|null=null,root:HTMLElement|null=null,gear:HTMLButtonElement|null=null
 let holds:Set<string>|null=null
@@ -126,6 +126,15 @@ let subtitlesOn=read(SUBTITLES)==='1'
 export const subtitles=()=>subtitlesOn
 export function subtitleChoice(){
   choice('subtitles','Subtitles','Malayalam, with English small below.',onOff,()=>subtitlesOn?'on':'off',v=>{subtitlesOn=v==='on';write(SUBTITLES,subtitlesOn?'1':'0')})
+}
+
+// How loud the people of the street speak over its noise.
+const SPEECH='sunday-speech',levels=['soft','normal','loud'] as const
+type Speech=typeof levels[number]
+let speechLevel:Speech=levels.find(l=>l===read(SPEECH))??'normal'
+export const speech=()=>speechLevel
+export function speechChoice(){
+  choice('speech','Voices','',[['soft','Soft'],['normal','Normal'],['loud','Loud']],()=>speechLevel,v=>{speechLevel=v;write(SPEECH,v)})
 }
 
 // Key hints teach once. After somebody has used a key twice, its hint never comes back.

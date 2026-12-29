@@ -4,7 +4,8 @@
 import array,glob,math,os,shutil,subprocess,sys,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 UA={'User-Agent':'asset-fetch/0.1'}
-OUT='public/assets/sound'
+# In a worktree the game reads the main folder's files: SOUND_OUT=../../public/assets/sound
+OUT=os.environ.get('SOUND_OUT','public/assets/sound')
 RATE=32000
 winget=glob.glob(os.path.join(os.environ.get('LOCALAPPDATA',''),'Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe'))
 FF=shutil.which('ffmpeg') or (winget[-1] if winget else None)
@@ -68,12 +69,14 @@ SOURCES=[
  (371450,6165769,CC0,False,[('v-horn-bus2',1.45,2.2)]),
  (22721,58,BY,False,[('v-horn-bus3',8.95,2.25)]),
  (504565,9634739,BY,False,[('v-horn-truck',3.86,1.5)]),
+ # Tyres sliding over the road (handbrake).
+ (614627,5790048,CC0,True,[('skid',27.5,3.5)]),
 ]
 # Horns lose the street under them: the cut-off in Hz of an extra high-pass.
 CLEAR={'v-horn-auto1':900,'v-horn-auto2':600,'v-horn-bus1':450,'v-horn-bus3':300,'v-horn-car':200}
 # Engine loops are levelled from moment to moment too, so that the repeat is not heard as a swell.
 FLAT={'v-auto-idle','v-auto-run','v-scooter-idle','v-scooter-run','v-moto-idle','v-moto-run','v-car-idle','v-car-run',
-      'v-bus-idle','v-bus-run','v-ksrtc-idle','v-ksrtc-run','v-truck-idle','v-truck-run'}
+      'v-bus-idle','v-bus-run','v-ksrtc-idle','v-ksrtc-run','v-truck-idle','v-truck-run','skid'}
 
 def flatten(a):
     # Half a second: long enough that the single thumps of a big one-cylinder engine are left alone.

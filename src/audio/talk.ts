@@ -1,8 +1,11 @@
 import {recording,voiceOf} from '../people/spoken'
 import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
+import {speech} from '../core/settings.ts'
 
 interface Source extends Point {height:number}
+/** Over the street noise. The limiter behind it keeps a near voice from breaking up. */
+const LEVEL={soft:1,normal:2.1,loud:3.4}
 const muted=()=>document.documentElement.classList.contains('sunday-muted')
 /** A raised voice is higher, faster and louder. */
 const tone:Record<Mood,readonly[number,number]>={kind:[1,1],joking:[1.03,1.1],worried:[1.06,1.15],annoyed:[1.045,1.6]}
@@ -17,7 +20,7 @@ export function createTalk(base='/assets/voice/'){
     if(!ctx){
       ctx=new AudioContext();out=ctx.createGain()
       const limit=ctx.createDynamicsCompressor()
-      limit.threshold.value=-9;limit.ratio.value=12
+      limit.threshold.value=-8;limit.ratio.value=12;limit.attack.value=.002
       out.connect(limit).connect(ctx.destination)
     }
     if(ctx.state==='suspended'&&!document.hidden) void ctx.resume()
@@ -59,7 +62,7 @@ export function createTalk(base='/assets/voice/'){
     const buffer=await fetched(recording(voice,text))
     if(!ctx||!out) return
     stop(id)
-    const panner=new PannerNode(ctx,{panningModel:'equalpower',distanceModel:'inverse',refDistance:1.7,rolloffFactor:1.25})
+    const panner=new PannerNode(ctx,{panningModel:'equalpower',distanceModel:'inverse',refDistance:2.6,rolloffFactor:1.1})
     panner.connect(out)
     if(!buffer){murmur(pitch,panner);setTimeout(()=>panner.disconnect(),700);return}
     const source=ctx.createBufferSource(),gain=ctx.createGain(),meter=ctx.createAnalyser()
@@ -88,7 +91,7 @@ export function createTalk(base='/assets/voice/'){
     /** Each frame, with the camera's place in the world. */
     update(m:readonly number[]){
       if(!ctx||!out||!playing.size) return
-      out.gain.value=muted()?0:1
+      out.gain.value=muted()?0:LEVEL[speech()]
       const l=ctx.listener
       if(l.positionX){
         l.positionX.value=m[12];l.positionY.value=m[13];l.positionZ.value=m[14]

@@ -18,7 +18,7 @@ import {spots} from './cameras'
 import {online} from '../online'
 import {createSpray} from '../look/spray'
 import {createMeter} from './meter'
-import {settingsHold,subtitleChoice} from './settings'
+import {settingsHold,speechChoice,subtitleChoice} from './settings'
 import {features,type Game,type Live} from './feature'
 
 /** The whole junction with everything in it. Loaded by main.ts, at once or after the start screen. `made` is the player from there. */
@@ -54,7 +54,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   person.root.add(patch)
   scene.add(person.root)
   const input=controls(canvas)
-  settingsHold(input.holds);subtitleChoice()
+  settingsHold(input.holds);speechChoice();subtitleChoice()
   // The camera looks past the player and the scooter under him, but not past anything else.
   const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
   const player=walker(world,person,input,view,floor)
@@ -100,7 +100,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     place,
     /** For pictures of one corner: eye and target. */
     spotAt(view:(typeof spots)[string]){spots.custom=view;setCamera('custom')}})
-  const game:Game={...ctx,world,floor,loose,player,person,input,view,ride:riding,traffic,people,audio,place,events:new EventTarget(),
+  const game:Game={...ctx,world,floor,loose,player,person,input,view,ride:riding,traffic,people,audio,spray,place,events:new EventTarget(),
     get network(){return network},state:state as unknown as Game['state']}
   const live:(Live&{name:string})[]=[]
   for(const {name,feature} of features){const made=await feature.start?.(game);if(made) live.push(Object.assign(made,{name}))}
@@ -151,10 +151,10 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     state.scooter=s&&{x:s.x,z:s.z,yaw:s.yaw,v:s.v}
     state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
     patch.visible=riding.phase==='foot'&&!driving
-    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving)
+    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving&&state.phase!=='aboard')
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
-    audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground})
+    audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground,skid:{amount:riding.skid,speed:Math.abs(state.speed)}})
     // What the wheels of the others throw up, near enough to be seen.
     for(const v of traffic.vehicles) if(v.v>3&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<26){
       const wide=v.kind==='bus'?1.05:v.kind==='scooter'?0:.6,rear=v.kind==='bus'?-3:v.kind==='scooter'?-.6:-1.2

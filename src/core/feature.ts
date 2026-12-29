@@ -10,8 +10,10 @@ import type {Traffic} from '../world/traffic'
 import type {createPeople} from '../people'
 import type {createAudio} from '../audio'
 import type {online} from '../online'
+import type {createSpray} from '../look/spray'
 
 export interface Game extends Context {
+  spray:ReturnType<typeof createSpray>
   world:R.World;floor:Floor;loose:Set<number>
   player:Walker;person:Actor;input:Controls;view:Chase;ride:Ride
   traffic:Traffic;people:Awaited<ReturnType<typeof createPeople>>;audio:ReturnType<typeof createAudio>

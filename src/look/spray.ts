@@ -57,6 +57,13 @@ export function createSpray() {
       }
       owed.set(id, n);
     },
+    /** Tyre smoke: slow puffs that stay behind where the wheel slides. */
+    smoke(id: number, x: number, z: number, dt: number, amount: number) {
+      let n = (owed.get(id) ?? 0) + dt * 34 * amount;
+      for (; n >= 1; n--) drop(x + (Math.random() - .5) * .3, .08 + Math.random() * .12, z + (Math.random() - .5) * .3,
+        (Math.random() - .5) * .9, .45 + Math.random() * .6, (Math.random() - .5) * .9, .3 + Math.random() * .4);
+      owed.set(id, n);
+    },
     /** Through a puddle or a hard bump: a sheet of water to both sides. */
     splash(x: number, z: number, yaw: number, v: number) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);

@@ -148,7 +148,7 @@ export default {
         game.person.previewHelmet(true)
         const own = game.person.helmetMesh
         if (own) own.layers.mask = rideHat.layers.mask
-      } else if (game.ride.phase === 'foot') {
+      } else if (game.ride.phase === 'foot' && game.state.phase !== 'scooter' && !game.network?.aboard) {
         game.person.previewHelmet(false)
       }
     }

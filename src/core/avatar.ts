@@ -62,8 +62,8 @@ export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Sujith', index: 3, file: bodies[3], height: 1.68, female: false},
   {label: 'Nikhil', index: 5, file: bodies[5], height: 1.75, female: false},
   {label: 'Biju', index: 6, file: bodies[6], height: 1.76, female: false},
-  {label: 'Meera', index: 7, file: bodies[7], height: 1.63, female: true, headscarf: true},
-  {label: 'Ananya', index: 8, file: bodies[8], height: 1.61, female: true, headscarf: true},
+  {label: 'Fathima', index: 7, file: bodies[7], height: 1.63, female: true, headscarf: true},
+  {label: 'Ayisha', index: 8, file: bodies[8], height: 1.61, female: true, headscarf: true},
   {label: 'Devika', index: 10, file: bodies[10], height: 1.64, female: true},
   {label: 'Gandhiji', index: 3, file: bodies[3], height: 1.65, female: false, costume: 'gandhiji', fixed: {hair: 3, cap: 0, top: 0, topColor: 1, bottom: 3}},
   {label: 'Ezhuthachan', index: 3, file: bodies[3], height: 1.69, female: false, costume: 'ezhuthachan', fixed: {hair: 3, cap: 0, top: 0, topColor: 1, bottom: 2}},
@@ -181,7 +181,7 @@ export const CURATED_OUTFITS: readonly CuratedOutfit[] = [
   },
   {
     base: {body: 5, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0, helmet: 5},
-    topAlts: [3, 7, 4], hairAlts: [0, 1, 4], helmetAlts: [5, 3, 0], defaultName: 'Meera',
+    topAlts: [3, 7, 4], hairAlts: [0, 1, 4], helmetAlts: [5, 3, 0], defaultName: 'Fathima',
   },
   {
     base: {body: 4, skin: 2, hair: 0, cap: 0, top: 1, topColor: 0, bottom: 1, helmet: 0},
@@ -189,7 +189,7 @@ export const CURATED_OUTFITS: readonly CuratedOutfit[] = [
   },
   {
     base: {body: 6, skin: 4, hair: 0, cap: 0, top: 0, topColor: 4, bottom: 5, helmet: 2},
-    topAlts: [4, 3, 7], helmetAlts: [2, 5, 1], defaultName: 'Nila',
+    topAlts: [4, 3, 7], helmetAlts: [2, 5, 1], defaultName: 'Ayisha',
   },
   {
     base: {body: 2, skin: 1, hair: 0, cap: 0, top: 0, topColor: 7, bottom: 3, helmet: 3},
@@ -218,7 +218,7 @@ export const CURATED_OUTFITS: readonly CuratedOutfit[] = [
   },
   {
     base: {body: 6, skin: 2, hair: 0, cap: 2, top: 1, topColor: 7, bottom: 1, helmet: 1},
-    topAlts: [7, 6, 3], helmetAlts: [1, 3, 5], defaultName: 'Maya',
+    topAlts: [7, 6, 3], helmetAlts: [1, 3, 5], defaultName: 'Hiba',
   },
   {
     base: {body: 4, skin: 1, hair: 0, cap: 3, top: 0, topColor: 2, bottom: 0, helmet: 0},
@@ -227,7 +227,9 @@ export const CURATED_OUTFITS: readonly CuratedOutfit[] = [
 ]
 
 const MALE_NAMES = ['Kiran', 'Aju', 'Shyam', 'Rafi', 'Nikhil', 'Arjun', 'Sree', 'Rohan', 'Biju', 'Vishnu'] as const
-const FEMALE_NAMES = ['Meera', 'Nila', 'Diya', 'Ananya', 'Devika', 'Maya', 'Zara', 'Lakshmi', 'Neha', 'Revathi'] as const
+const FEMALE_NAMES = ['Meera', 'Nila', 'Diya', 'Ananya', 'Devika', 'Maya', 'Lakshmi', 'Neha', 'Revathi'] as const
+/** For the women with a headscarf: a name has to fit the person (the owner, 29 December 2026). */
+const SCARF_NAMES = ['Fathima', 'Ayisha', 'Zara', 'Hiba', 'Safa', 'Raseena', 'Nafeesa', 'Shifana'] as const
 
 const STORAGE_KEY = 'average-sunday.avatar'
 const VERSION = '1'
@@ -244,7 +246,7 @@ export function hasHeadscarf(bodyIdx: number): boolean {
 
 /** A name the game gave, which makes way for the next person's own. */
 export function isStockName(name: string): boolean {
-  return [...AVATAR_BODIES.map(b => b.label), ...MALE_NAMES, ...FEMALE_NAMES, ...CURATED_OUTFITS.map(o => o.defaultName), 'Rider'].includes(name)
+  return [...AVATAR_BODIES.map(b => b.label), ...MALE_NAMES, ...FEMALE_NAMES, ...SCARF_NAMES, ...CURATED_OUTFITS.map(o => o.defaultName), 'Rider'].includes(name)
 }
 
 export function cleanName(raw: string, fallback = 'Rider'): string {
@@ -320,7 +322,7 @@ export function randomAvatar(rand = Math.random): Avatar {
   const topColor = rand() < 0.55 ? outfit.base.topColor : pick(outfit.topAlts)
   const hair = outfit.hairAlts && rand() < 0.48 ? pick(outfit.hairAlts) : outfit.base.hair
   const helmet = rand() < 0.5 ? outfit.base.helmet : pick(outfit.helmetAlts)
-  const names = info.female ? FEMALE_NAMES : MALE_NAMES
+  const names = info.headscarf ? SCARF_NAMES : info.female ? FEMALE_NAMES : MALE_NAMES
   const name = rand() < 0.45 ? outfit.defaultName : pick(names)
   return normalizeAvatar({
     ...outfit.base,
@@ -345,7 +347,11 @@ export function loadSavedAvatar(): Avatar {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed = decodeAvatar(raw)
-    if (parsed) return parsed
+    if (parsed) {
+      // Saved while the women with a headscarf still had the wrong names.
+      const {label, headscarf} = AVATAR_BODIES[parsed.body]
+      return headscarf && (FEMALE_NAMES as readonly string[]).includes(parsed.name) ? {...parsed, name: label} : parsed
+    }
   } catch { /* storage unavailable */ }
   const created = initialAvatar()
   saveAvatar(created)

@@ -59,7 +59,7 @@ export function cars(game:Game){
   const held=new Map<number,Car>()
   /** It stays where that player left it. The traffic queues behind it, and clears it away later if it holds everybody up. */
   function release(v:Car){
-    delete v.borrowed
+    delete v.borrowed;delete v.guest;delete v.wheels;delete v.seated
     v.v=v.waited=v.left=0
     v.occupied=false
   }
@@ -69,11 +69,14 @@ export function cars(game:Game){
         release(v);held.delete(id)
       }
     },
-    move(p:Visitor){
+    /** `seen`: his own figure sits in it. Otherwise, far away, the plain driver of the street does. */
+    move(p:Visitor,seen:boolean,dt:number){
       const v:Car=game.traffic.vehicles[p.vehicle]
       if(!v||v.borrowed&&!held.has(v.id)) return
       held.set(v.id,v)
-      v.borrowed=v.occupied=true
+      v.borrowed=v.guest=true;v.occupied=!seen
+      const w=v.wheels??={steer:0,spin:0,rearSpin:0,pitch:0,lean:0}
+      w.steer=p.steer;w.lean=p.lean;w.pitch=p.pitch;w.spin+=p.v*dt;w.rearSpin=w.spin
       v.x=p.x;v.y=p.y;v.z=p.z;v.yaw=p.yaw;v.v=p.v;v.waited=v.push=0
       delete v.left;delete v.queued
       footprint(v)

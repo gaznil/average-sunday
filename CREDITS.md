@@ -70,6 +70,7 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | Klakson Telolet (Indonesian bus horn) | redafs | [freesound.org/s/371450](https://freesound.org/s/371450/) | CC0 | Cut and levelled: v-horn-bus2 |
 | bus_india (Jaipur) | Anton | [freesound.org/s/22721](https://freesound.org/s/22721/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-bus3 (high-pass) |
 | Bus Truck Horn Blast | DominikBraun | [freesound.org/s/504565](https://freesound.org/s/504565/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-truck |
+| screeching tyres / tires | johnnydekk | [freesound.org/s/614627](https://freesound.org/s/614627/) | CC0 | Cut and levelled: skid |
 
 Vehicle engines and horns are recordings (`src/audio/vehicles.ts` mixes them). Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
 

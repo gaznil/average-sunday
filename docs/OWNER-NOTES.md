@@ -230,3 +230,29 @@ improve my thoughts for this agent think like pro and include or create this age
 
 dont do now just do when we start court things
 ```
+
+## Eighteenth message, 29 December 2026: yes to the update, bike fault, rooms, driving together, voice, dialogue
+
+With a picture: on a scooter taken from the traffic the rider stands beside the leaning scooter.
+
+```text
+yes publish and bug in the image when bike. and can i ask how multiplayer works, how can peaple join and play each other? can we create a server for each, ? like invite code one for public for everyone, and all can create room and invite thier friends then only they in that who enter that code. or improve this idea what you think? in mobile it should landscape right? or we can switch like we want defaulty landscape 
+and should drive vehicle with all players, when charector drivig vehicle the driver should show as his charectors its now showing same another driver and other peaple can enter on back or passeger or similar too. need handbraking, drifting, sometimes for some peaple they cant and what else can add think, need voice mode like we can talk each other through a mic enable mic option too and also the sound is low for diologues and need to improve the diolougues you can list all diologues using i will suggest improvements your diolugues are weak
+```
+
+## Nineteenth message, 29 December 2026: the living town
+
+Sent while the eighteenth message was being built. Sorted, nothing left out, in [brief 27](briefs/27-the-living-town.md).
+
+```text
+note: amount should be reduce according to spend, life reduce vehicle hit should, we drop from vehicle and reduce health, can go hospital, can buy costumes, and also can do petrol, and in petrol pump they 50rs thazhe adikkila if we asked for 40 and also real fighting mechanism and also in phone map is too shrinked or it should be zoomable, moveable and all not only in phone, crow should be fly when we go near, and jumbing option still not there can climb vehicle and cops should be there if we do anything wrong, in rainy season peaple should act like its really rain use umbrella run for shelter or like that, and in phone when driving use accelaration and arrow oor can change,than jowstick and need to add bikes, enfield, bullet, rx100, duke, benz bmw, ambassodor, innova, omni, fortuner, and all popular car in kerala, and sometimes celeberities arrive with bodyguard, premium vehicle and peaple gow and rush to selfie or meet them and also rally soetimes, and party marchs, and all sometimes will work, not everytime ok? need beggers homeless, some peaple throw thier dress and naked and act like that. stray cats needed and grocery shops, npc's drink tea and talk gossips in malayalam, need theatre and all interiors and can play some trailers or funny scenes.
+church mosque temple, girlfriend, phone for charector need access to [phone, and can call, each other wo is in game and also mom and sibilings and need diologues for that, and thief who run by theft, cycle, can fight each other with player live and npc's too and when vehicle hit some run some fight some dilougues ,when we hit a car or vehicle, even small, they getout and call bad words or dilogues and police we can run or settle or say sorry or any better way. give each vehicle random number plate and police gave challan, for helmet, any accident not obeying traffic like that. we can buy home, or every charector home default or they enter the game or start from home or similar. need mission, stories, and all, need a timelign means full 24 hr day night shift i think you understand. when night the racing mode can on like a famous place should be chosed there peaple arrive with racing cars, and we can race, modi should say, hamara desh vasiyo, hloo frieeends, and all charectors have thier own dilougues and you named meera name for muslim woman or naming should be perfect. 
+
+dont frift or confuse.
+```
+
+Right after it:
+
+```text
+name meera is eg.
+```

@@ -1,15 +1,16 @@
 import R from '@dimforge/rapier3d-compat'
-import {MathUtils,Vector3} from 'three/webgpu'
+import {Vector3} from 'three/webgpu'
 import type {Game} from '../../core/feature'
 import type {Scooter} from '../../core/ride'
 import {beside,doorAt,loan,type Point} from '../../people/social'
 import type {Walker} from '../../people/routines'
 import {footprint,type Vehicle} from '../../world/traffic/drive'
 import {routes} from '../../world/traffic/routes'
+import {sitIn} from '../../core/seats'
+import {cabinView} from '../../core/cabinView'
 
 const upright={x:0,y:0,z:0,w:1}
 const STOP=3.2
-const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 type Spot=Point & {y:number}
 type Approach=NonNullable<ReturnType<typeof beside>>
 type Candidate=Approach & {vehicle:Vehicle; reason:string}
@@ -19,14 +20,14 @@ export function vehicles(game:Game){
   const {player,traffic,input,world,ride,camera}=game
   const trip=loan<Vehicle>(), locals=game.people.entries
   const spare:Walker[]=[],drivers:Driver[]=[]
-  const driverBody=new R.Cylinder(.70,.33),lens=new R.Ball(.19)
+  const driverBody=new R.Cylinder(.70,.33),view=cabinView(game)
   const carShape=new Map<NonNullable<Vehicle['model']>,R.Shape>()
   const bodies=new WeakMap<Vehicle,R.Collider>()
-  const from=new Vector3(),focus=new Vector3(),direction=new Vector3(),projected=new Vector3()
+  const projected=new Vector3()
   const origins=traffic.vehicles.map(({x,y,z,yaw})=>({x,y,z,yaw}))
   let car:Scooter|null=null, original:R.Shape|null=null, driver:Walker|null=null
   let candidate:Candidate|null=null, yielding:Vehicle|null=null, pending:Vehicle|null=null
-  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false, lastYaw=0
+  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false
 
   function notice(text:string){note=text;noteAge=text?2.2:0}
   function bodyOf(v:Vehicle){
@@ -119,7 +120,7 @@ export function vehicles(game:Game){
   function findOffer(){
     let best:Candidate|null=null
     for(const v of traffic.vehicles){
-      if(Math.abs(v.x-player.p.x)>7||Math.abs(v.z-player.p.z)>7) continue
+      if(v.guest||Math.abs(v.x-player.p.x)>7||Math.abs(v.z-player.p.z)>7) continue
       const approach=beside(player.p,v)
       if(approach&&(!best||approach.range<best.range)) best={...approach,vehicle:v,reason:''}
     }
@@ -152,7 +153,7 @@ export function vehicles(game:Game){
         for(const z of [-shape.half.z,shape.half.z]) points.push(x,cy,z)
       solid=new R.ConvexPolyhedron(new Float32Array(points));carShape.set(model,solid)
     }
-    lastYaw=v.yaw;input.look.idle=99 // The view comes round behind the vehicle.
+    view.begin(v.yaw)
     original=body.shape
     body.setShape(solid)
     body.setTranslation({x:v.x,y:y+.8,z:v.z})
@@ -164,6 +165,7 @@ export function vehicles(game:Game){
     driver=out?standAside(v,out):null
     v.occupied=false
     pending=null
+    if(v.kind==='scooter') game.person.previewHelmet(true)
     online=game.network?.read().state==='online'
     notice('')
     return true
@@ -187,7 +189,8 @@ export function vehicles(game:Game){
     player.place(spot.x,spot.y,spot.z,input.look.heading)
     player.body.setEnabled(true)
     game.state.position=player.p.toArray();game.state.speed=0;game.state.phase='foot'
-    game.person.root.visible=true
+    game.person.root.visible=true;game.person.gloved=0;ride.skid=0
+    if(v.kind==='scooter') game.person.previewHelmet(false)
     trip.finish(); car=null;original=null;entry=null;forced=false
   }
 
@@ -222,7 +225,7 @@ export function vehicles(game:Game){
     yielding=null;candidate=null
     const v=trip.vehicle,s=car
     if(!v||!s){
-      if(active&&ride.phase==='foot'){
+      if(active&&ride.phase==='foot'&&player.body.isEnabled()){
         candidate=findOffer()
         const approach=candidate
         if(approach&&(!approach.reason||approach.reason==='Driver is stopping')){
@@ -273,47 +276,14 @@ export function vehicles(game:Game){
     game.state.position=player.p.toArray();game.state.speed=s.v;game.state.phase=v.kind
     const model=v.model!
     const first=player.first
-    // The view stays behind the vehicle, unless the mouse or the thumb turns it. It comes back by itself, as on the scooter.
-    const L=input.look,behind=Math.PI-s.yaw
-    L.idle+=dt
-    input.limits.min=-.45;input.limits.max=.44
-    if(first){
-      L.heading-=wrap(s.yaw-lastYaw)
-      const aside=MathUtils.clamp(wrap(L.heading-behind),-2.1,2.1)
-      L.heading=behind+(L.idle>1.1?MathUtils.damp(aside,0,4.5,dt):aside)
-    }else{
-      const pull=L.idle<1.4?0:Math.min(1,.25+Math.abs(s.v)/4)*3.4
-      L.heading+=wrap(behind-L.heading)*(1-Math.exp(-pull*dt))
-    }
-    if(L.idle>1.4) L.pitch=MathUtils.damp(L.pitch,.13,1.5,dt)
-    lastYaw=s.yaw
     const actor=game.person,root=actor.root
     if(!first){
-      const [x,y,z]=model.eye
-      root.position.set(x,y-(v.kind==='scooter'?.65:.6),z-.09).applyAxisAngle(up,v.yaw)
-        .add(player.p).sub(from.copy(actor.hips).applyAxisAngle(up,v.yaw))
-      root.rotation.set(0,v.yaw,0);actor.animate(dt,{distance:0,speed:0,seat:1})
+      sitIn(v,0,actor,dt,ride,true)
       root.visible=true
     }else root.visible=false
-    if(first){
-      from.set(...model.eye).applyAxisAngle(up,s.yaw).add(player.p)
-      const down=MathUtils.clamp((v.kind==='scooter'||v.kind==='auto'?.235:.13)+(L.pitch-.13)*1.5,-.6,.85)
-      direction.set(Math.sin(L.heading)*Math.cos(down),-Math.sin(down),-Math.cos(L.heading)*Math.cos(down))
-      camera.position.copy(from);camera.lookAt(focus.copy(from).add(direction))
-    }else{
-      focus.set(s.x,s.y+model.height+.12,s.z)
-      const above=MathUtils.clamp(.143+L.pitch,-.04,.75)
-      direction.set(-Math.sin(L.heading)*Math.cos(above),Math.sin(above),Math.cos(L.heading)*Math.cos(above))
-      const distance=MathUtils.clamp(3.4+s.shape!.half.z*1.12+Math.abs(s.v)*.09,4.4,10.6)
-      const hit=world.castShape(focus,upright,direction,lens,0,distance,true,undefined,undefined,s.body,undefined,c=>c!==player.body)
-      camera.position.copy(focus).addScaledVector(direction,hit?Math.max(.05,hit.time_of_impact-.04):distance)
-      camera.lookAt(focus.set(s.x,s.y+model.height*.58,s.z))
-    }
-    const fov=first?68:54
-    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+    view.update(v,model.eye,s.body,dt,s.slip??0)
   }
-  const up=new Vector3(0,1,0)
-  return {trip,/** What the player drives now. */get car(){return car},get driver(){return driver},get offer(){return candidate},
+  return {trip,bodyOf,/** What the player drives now. */get car(){return car},get driver(){return driver},get offer(){return candidate},
     get message(){
       if(noteAge>0) return note
       if(trip.vehicle) return trip.returning?'Braking to get out':ride.note

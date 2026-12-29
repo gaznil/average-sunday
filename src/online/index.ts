@@ -32,6 +32,8 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   function send(c:Command){if(ws?.readyState===1) ws.send(JSON.stringify(c))}
   const voice=calls(audio,send,refresh)
   let pushing=true,avatar='',motion:Motion|null=null,vehicle=-1,claim=false,renew=0
+  /** With whom we ride along, and where we sit. */
+  let aboard:{driver:string;place:number}|null=null
   const guests=visitors(game,ctx,people,ride,patch,voice)
   const ui=panel(voice,send,()=>{
     solo=!solo
@@ -42,7 +44,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     avatar=body.code
     send({type:'profile',avatar,pushing})
   }
-  function free(){return !!room&&!ctx.params.cam&&!game.input.holds.size&&ride.phase==='foot'&&vehicle<0}
+  function free(){return !!room&&!ctx.params.cam&&!game.input.holds.size&&ride.phase==='foot'&&vehicle<0&&!aboard}
   function push(){
     if(!free()||!pushing) return false
     const target=guests.closest()
@@ -74,7 +76,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     window.clearTimeout(timer);window.clearInterval(heartbeat)
     const old=ws;ws=null;old?.close()
     clearTimeout(renew);lights?.reset();quick.show(false)
-    motion=null;claim=false;vehicle=-1
+    motion=null;claim=false;vehicle=-1;aboard=null
     id=room=last='';pending=false
     voice.configure(null);guests.receive([]);ride.share(null)
     refresh()
@@ -83,10 +85,11 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   function publish(){
     if(!room||pending||claim) return
     if(body.code!==avatar) profile()
+    if(aboard) return
     const car=game.traffic.vehicles[vehicle]
     const s=ride.mine,root=body.root,{x,y,z}=player.p,rot=root.rotation
     const pose:Pose={x:car?.x??x,y,z:car?.z??z,phase:ride.phase,yaw:car?.yaw??s?.yaw??rot.y,v:car?.v??s?.v??player.speed,
-      lean:s?.lean??rot.z,pitch:s?.pitch??rot.x,steer:s?.steer??0,seat:s?ride.seat:0,
+      lean:car?.wheels?.lean??s?.lean??rot.z,pitch:car?.wheels?.pitch??s?.pitch??rot.x,steer:car?.wheels?.steer??s?.steer??0,seat:s?ride.seat:0,
       dx:s?root.position.x-x:0,dy:s?root.position.y-y:0,dz:s?root.position.z-z:0,facing:rot.y}
     const raw=JSON.stringify({type:'move',pose},(_,v)=>typeof v==='number'?Math.round(v*1000)/1000:v)
     if(raw!==last&&ws?.readyState===1){
@@ -134,6 +137,10 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
           window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))
           quick.say('Someone else took it')
         }
+        return
+      case 'aboard':
+        aboard=msg.driver?{driver:msg.driver,place:msg.place}:null
+        if(!aboard) last=''
         return
       case 'event': {
         if(msg.from===id) return
@@ -185,7 +192,14 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     }catch{disconnect()}
   }
   refresh();connect()
-  return {push,afterFrame(){
+  return {push,
+    get aboard(){return aboard},
+    /** The other players with a vehicle, where it is now, and the places taken. */
+    drivers:guests.drivers,
+    seatOf:guests.seatOf,
+    board(to:string,place:number){publish();send({type:'board',to,place})},
+    alight(){if(aboard){send({type:'alight'});aboard=null;last=''}},
+    afterFrame(){
       if(!room) return
       quick.nearby(pushing&&free()&&!!guests.closest())
       if(motion&&(!free()||!animate(body,motion,performance.now()))) motion=null
@@ -198,7 +212,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
           publish()
           lastSent=performance.now()
         }
-        guests.update(dt,player.p)
+        guests.update(dt,player.p,id)
       }catch(error){console.warn('Playing alone',error);disconnect()}
     }}
 }

@@ -20,6 +20,8 @@ export interface StreetEvent {
 }
 export interface Visitor extends Pose {
   id:string;name:string;bike:number;mic:boolean;avatar:string;vehicle:number;pushing:boolean
+  /** Sits with this player, on this place of his vehicle. Empty: with nobody. */
+  aboard:string;place:number
 }
 export interface Snapshot {people:Visitor[];bikes:(Point|null)[];links:string[]}
 export type Command =
@@ -28,6 +30,8 @@ export type Command =
   | {type:'take';bike:number}
   | {type:'event';event:StreetEvent}
   | {type:'push';to:string}
+  | {type:'board';to:string;place:number}
+  | {type:'alight'}
   | {type:'quick';choice:Choice}
   | {type:'block';to:string}
   | {type:'report';to:string;reason:typeof reasons[number]}
@@ -42,6 +46,8 @@ export type Reply =
   | {type:'snapshot';data:Snapshot}
   | {type:'event';from:string;event:StreetEvent;playerX:number;playerZ:number}
   | {type:'loan';vehicle:number}
+  /** You sit there now; without a driver: you stand on your feet again. */
+  | {type:'aboard';driver:string;place:number}
   | {type:'push';from:string;to:string}
   | {type:'quick';from:string;choice:Choice}
   | {type:'take';bike:number}

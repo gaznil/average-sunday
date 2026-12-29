@@ -62,7 +62,7 @@ export async function browsers(origin,stop,start){
     page.on('pageerror',e=>{errors.push(e);console.error(e)})
     page.on('console',m=>{if(m.text().includes('Playing alone')) console.log(m.text().slice(0,400))})
     await page.addInitScript(side=>{
-      localStorage.setItem('average-sunday.avatar',side>0?'103011501.Arjun':'154501435.Meera')
+      localStorage.setItem('average-sunday.avatar',side>0?'103011501.Arjun':'154501435.Fathima')
       // Start on opposite sides of the same scooter, before the first network frame.
       const setup=setInterval(()=>{
         const game=window.__SUNDAY__

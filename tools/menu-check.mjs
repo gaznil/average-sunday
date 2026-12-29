@@ -84,7 +84,7 @@ await run(async page => {
   await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-evening'), null, {timeout: 5000})
   assert.equal((await read(page)).features.menu.weather, 'evening', 'Weather did not change on the start screen')
 
-  // 3. Customize live in 3D: Body (Meera headscarf) -> Skin -> Scarf colours (no cap!) -> Portrait shot.
+  // 3. Customize live in 3D: Body (Fathima headscarf) -> Skin -> Scarf colours (no cap!) -> Portrait shot.
   await page.locator('[data-cat="body"]').click()
   await page.locator('[data-opt="body-5"]').click()
   await page.waitForTimeout(500)

@@ -68,7 +68,7 @@ const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activ
   {id:"west walker 1", body:4, height:1.75, route:[[-36.8,-1.6],[-36.3,0],[-34.35,2.4],[-34.35,3],[-32.5,6.5],[-31.7,11],[-31.2,16]], speed:1.18, garment:"maroon", margin:.12},
   {id:"west walker 2", body:8, height:1.64, route:[[-31.4,17],[-31.5,20],[-32.4,22.5],[-33,25],[-34,28.8]], speed:1.03, margin:.12},
   {id:"bus pavement walker 1", body:6, height:1.76, route:[[38,-31.6],[43,-31.7],[48,-32],[53,-32.1],[56,-32.4]], speed:1.16, garment:"cream"},
-  {id:"bus pavement walker 2", body:10, height:1.63, route:[[57,-33.1],[61,-33.5],[66,-34.1],[72,-34.55]], speed:1.08, garment:"kameez", prop:"umbrella"},
+  {id:"bus pavement walker 2", body:7, height:1.63, route:[[57,-33.1],[61,-33.5],[66,-34.1],[72,-34.55]], speed:1.08, garment:"kameez", prop:"umbrella"},
   {id:"bus pavement walker 3", body:0, height:1.70, route:[[39,-34.17],[42.1,-34.7],[43.15,-34.8]], speed:.98, garment:"white"},
   {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.65)], speed:1.04, garment:"blue", crossing:true, phase:0, margin:.02},
   {id:"crossing family 2", body:8, height:1.62, route:[zebra(-.34,9),zebra(-.34,-4.1)], speed:1.04, crossing:true, phase:0, margin:.02},

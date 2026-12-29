@@ -38,6 +38,7 @@ export default {
 interface Session {
   id:string;name:string;avatar:string;mic:boolean;bike:number;pose?:Pose
   salt:string;network:string;joined:number;vehicle:number;drivingSince:number;pushAt:number;pushing:boolean
+  aboard:string;place:number
   nextQuick:number;nextEvent:number;nextRelay:number;relayUntil:number
   links:string[];time:number;credit:number;bad:number;at:number;metres:number;direct:boolean
 }
@@ -92,7 +93,7 @@ export class Room {
     if(this.members.size>=16) return deny(409)
     const [client,ws]=Object.values(new WebSocketPair())
     const now=Date.now()
-    const m:Session={id,salt,network,joined:now,name:'',avatar:'',vehicle:-1,drivingSince:0,pushing:true,
+    const m:Session={id,salt,network,joined:now,name:'',avatar:'',vehicle:-1,aboard:'',place:0,drivingSince:0,pushing:true,
       pushAt:0,nextQuick:0,nextEvent:0,nextRelay:0,relayUntil:0,links:[],
       bike:-1,mic:false,time:now,credit:24,bad:0,at:0,metres:0,direct:req.headers.get('direct')==='true'}
     this.ctx.acceptWebSocket(ws)
@@ -119,8 +120,8 @@ export class Room {
       for(const [ws,a] of this.members){
         const people:Visitor[]=[]
         for(const b of all) if(b.pose&&this.visible(a,b)){
-          const {id,name,bike,mic,avatar,pushing,vehicle}=b
-          people.push({...b.pose,id,name,bike,mic,avatar,pushing,vehicle})
+          const {id,name,bike,mic,avatar,pushing,vehicle,aboard,place}=b
+          people.push({...b.pose,id,name,bike,mic,avatar,pushing,vehicle,aboard,place})
         }
         const links=choices.get(a)!.filter(b=>choices.get(b)!.includes(a)).map(b=>b.id)
         if(links.join()!==a.links.join()){a.links=links;ws.serializeAttachment(a)}
@@ -129,8 +130,18 @@ export class Room {
     },100)
   }
 
+  private with(driver:Session){return [...this.members].filter(([,p])=>p.aboard===driver.id)}
+  /** The driver stops being one: everybody with him stands on his feet. */
+  private empty(driver:Session){
+    for(const [ws,p] of this.with(driver)){
+      p.aboard='';p.place=0;p.metres=6;p.at=Date.now()
+      ws.serializeAttachment(p)
+      send(ws,{type:'aboard',driver:'',place:0})
+    }
+  }
   private release(m:Session){
     if(m.bike<0) return
+    this.empty(m)
     if(m.pose&&m.pose.phase!=='foot') this.parked[m.bike]=point(m.pose)
     this.ctx.storage.kv.put('parked',this.parked)
     this.since[m.bike]=Date.now()
@@ -159,6 +170,7 @@ export class Room {
     const m=this.members.get(ws)
     if(!m) return
     this.members.delete(ws)
+    this.empty(m)
     this.release(m)
     if(!this.members.size&&!replacing){
       this.policy=emptyPolicy()
@@ -209,6 +221,8 @@ export class Room {
       m.avatar=c.avatar;m.name=a.name;m.pushing=c.pushing
     }else if(!m.avatar) return bad()
     else if(c.type==='move'){
+      // A passenger is where his driver is. What he sent before he knew that he sits does not count.
+      if(m.aboard) return
       const p=c.pose
       if(!valid(p,m.vehicle>=0)||(p.phase!=='foot'&&m.bike<0)) return bad()
       const riding=m.bike>=0
@@ -222,16 +236,20 @@ export class Room {
       m.metres=transition?1:budget-d;m.at=now
       if(p.phase==='foot'&&riding) this.release(m)
       m.pose=p
+      if(motor) for(const [other,b] of this.with(m)){
+        b.pose={...p,phase:'foot',v:0,lean:0,pitch:0,steer:0,seat:0,dx:0,dy:0,dz:0};b.at=now
+        other.serializeAttachment(b)
+      }
     }else if(c.type==='take'){
       const i=c.bike
-      if(!Number.isInteger(i)||!this.parked[i]||!m.pose||m.bike!==-1||m.vehicle>=0||distance(m.pose,this.parked[i])>2.7) return bad()
+      if(!Number.isInteger(i)||!this.parked[i]||!m.pose||m.bike!==-1||m.vehicle>=0||m.aboard||distance(m.pose,this.parked[i])>2.7) return bad()
       if(![...this.members.values()].some(b=>b.bike===i)) m.bike=i
       send(ws,{type:'take',bike:m.bike})
     }else if(c.type==='event'){
       if(!m.pose) return bad()
       const event=checkedEvent(c.event,m.pose,m.vehicle)
       if(c.event?.kind==='take'&&c.event.action==='take'){
-        if(!event||now<m.nextEvent||m.bike>=0||[...this.members.values()].some(b=>b.vehicle===event.vehicleId)){
+        if(!event||now<m.nextEvent||m.bike>=0||m.aboard||[...this.members.values()].some(b=>b.vehicle===event.vehicleId)){
           send(ws,{type:'loan',vehicle:-1})
           ws.serializeAttachment(m)
           return
@@ -241,9 +259,19 @@ export class Room {
       }else if(!event) return bad()
       else if(event.action==='return'){
         m.vehicle=-1;m.metres=6
+        this.empty(m)
       }else if(now<m.nextEvent){ws.serializeAttachment(m);return}
       m.nextEvent=now+(event.kind==='take'?350:250)
       this.broadcast(m,{type:'event',event,from:m.id,playerX:m.pose.x,playerZ:m.pose.z})
+    }else if(c.type==='board'){
+      const b=[...this.members.values()].find(b=>b.id===c.to)
+      if(!m.pose||!Number.isInteger(c.place)||c.place<1||c.place>5) return bad()
+      const free=b?.pose&&this.visible(m,b)&&(b.bike>=0&&b.pose.phase==='riding'&&c.place===1||b.vehicle>=0)&&!m.aboard&&m.bike<0&&m.vehicle<0&&
+        Math.abs(b.pose.v)<3.2&&distance(m.pose,b.pose)<7&&!this.with(b).some(([,p])=>p.place===c.place)
+      if(free){m.aboard=b.id;m.place=c.place}
+      send(ws,{type:'aboard',driver:m.aboard,place:m.place})
+    }else if(c.type==='alight'){
+      if(m.aboard){m.aboard='';m.place=0;m.metres=6;m.at=now}
     }else if(c.type==='quick'){
       if(!m.pose||!choices.includes(c.choice)) return bad()
       if(now>=m.nextQuick){
@@ -253,7 +281,7 @@ export class Room {
     }else if(c.type==='push'){
       const b=[...this.members.values()].find(b=>b.id===c.to)
       if(b&&this.visible(m,b)&&m.pushing&&b.pushing&&m.pose?.phase==='foot'&&b.pose?.phase==='foot'&&
-        m.vehicle<0&&b.vehicle<0&&m.bike<0&&b.bike<0&&distance(m.pose,b.pose)<=1.8&&now-Math.max(b.pushAt,m.pushAt)>=2000){
+        m.vehicle<0&&b.vehicle<0&&m.bike<0&&b.bike<0&&!m.aboard&&!b.aboard&&distance(m.pose,b.pose)<=1.8&&now-Math.max(b.pushAt,m.pushAt)>=2000){
         m.pushAt=b.pushAt=now
         for(const [socket,target] of this.members) if(target===b) socket.serializeAttachment(b)
         this.broadcast(m,{type:'push',from:m.id,to:b.id},b)

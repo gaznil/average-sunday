@@ -20,8 +20,8 @@ const STYLE=`
 
 const list=(items:[string,string][])=>items.map(([k,what])=>`<span><kbd>${k}</kbd>${what}</span>`).join('')
 const FOOT=list([['W A S D','Walk'],['Shift','Run'],['Drag','Look round'],['V','View'],['M','Map'],['Esc','Settings and all keys']])
-const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['Drag','Look round'],['H','Horn'],['E','Get off']])
-const DRIVE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['Drag','Look round'],['H','Horn'],['E','Get out']])
+const RIDE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['Space','Handbrake, slide'],['Drag','Look round'],['H','Horn'],['E','Get off']])
+const DRIVE=list([['W','Go'],['S','Brake, back up'],['A D','Steer'],['Space','Handbrake, drift'],['Drag','Look round'],['H','Horn'],['E','Get out']])
 
 export function createPrompt(camera:Camera,use:()=>void){
   const style=document.createElement('style')

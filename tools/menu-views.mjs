@@ -2,8 +2,6 @@
 import {run} from './browser.mjs'
 const extra=Object.fromEntries(new URLSearchParams(process.argv[2]??''))
 await run(async page=>{
-  const m=()=>page.evaluate(()=>window.__SUNDAY__.features.menu.introDone)
-  if(!await m()) await page.keyboard.press('Space')
   await page.waitForFunction(()=>window.__SUNDAY__.features.menu.introDone)
   const shot=async(name,cat,wait=900)=>{if(cat)await page.locator(`[data-cat="${cat}"]`).click();await page.waitForTimeout(wait);await page.screenshot({path:`captures/view-${name}.png`})}
   await shot('desk-body');await shot('desk-top','top');await shot('desk-helmet','helmet')

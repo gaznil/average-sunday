@@ -26,8 +26,9 @@ export async function run(test,options={}){
     if(!query.off) delete query.off
     const search=new URLSearchParams(query).toString()
     await page.goto('http://127.0.0.1:5182/'+(search?'?'+search:''))
+    // With the start screen (off:'') the test begins there: only the player is loaded, the street comes after Play.
     // On battery the laptop loads three times slower.
-    await page.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error,null,{timeout:100000})
+    await page.waitForFunction(lobby=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error||lobby&&window.__SUNDAY__?.lobby,!query.off,{timeout:100000})
     check()
     await mkdir('captures',{recursive:true})
     await test(page)

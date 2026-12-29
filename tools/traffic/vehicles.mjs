@@ -96,14 +96,6 @@ if(!process.argv.includes('--offline')){
     }
     await shot('auto-rear',autorickshaw,3,2.36,1.5,.85)
   },{scale:'0.8333',time:'evening',rain:'1'})
-  if(!baseline) await run(async page=>{
-    await page.waitForFunction(()=>window.__SUNDAY__.features.menu?.introDone)
-    await page.waitForTimeout(400)
-    const stats=await page.evaluate(()=>window.__SUNDAY__.features.vehicles)
-    assert.equal(stats.hero,'near','The parked auto must use the detailed body on the start screen')
-    assert(stats.people>0,'The waiting driver is missing from the start screen')
-    await page.screenshot({path:`captures/${tag}-menu.png`})
-  },{off:'',scale:'0.8333',time:'evening',rain:'1'})
   await writeFile(`captures/${tag}-metrics.json`,JSON.stringify(rows,null,2))
-  console.log(baseline?`${rows.length} baseline views measured`:`${rows.length} fixed views and start screen checked`)
+  console.log(baseline?`${rows.length} baseline views measured`:`${rows.length} fixed views checked`)
 }

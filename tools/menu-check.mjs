@@ -19,7 +19,8 @@ await run(async page => {
   assert(introInfo.line.length > 5, 'Loading humour line missing')
   assert.equal(introInfo.linesCount, 8, 'Expected 8 Kerala humour lines, got ' + introInfo.linesCount)
   await page.screenshot({path: 'captures/menu-loading.png'})
-  await page.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, {timeout: 45000})
+  await page.waitForFunction(() => window.__SUNDAY__?.lobby || window.__SUNDAY__?.error, null, {timeout: 20000})
+  assert.equal((await read(page)).ready, false, 'The street must wait for Play')
 
   // 1. Verify compact <=24-char avatar codec, 12 curated outfits, and headscarf cap-prevention rule.
   const codecReport = await page.evaluate(async () => {
@@ -63,47 +64,25 @@ await run(async page => {
   assert.equal(codecReport.curated, 12, 'Expected 12 curated outfits, got ' + codecReport.curated)
   assert(codecReport.maxLen <= 24 && codecReport.longCodeLen <= 24, 'Avatar text exceeded 24 chars')
 
-  // 2. Skip title sequence with any key if still showing, verify sunday-menu hides HUD and holds the player.
-  await page.waitForTimeout(300)
+  // 2. The start screen is there before the street, and nothing of the street's buttons shows.
+  await page.waitForTimeout(700)
   let menu = (await read(page)).features.menu
-  if (!menu.introDone) {
-    await page.keyboard.press('Space')
-    await page.waitForFunction(() => window.__SUNDAY__.features.menu.introDone, null, {timeout: 3000})
-  }
-  await page.waitForTimeout(550)
-  const initial = await read(page)
-  menu = initial.features.menu
   assert.equal(menu.open, true, 'Menu should be open on start')
   assert.equal(menu.mode, 'menu', 'Menu should be in menu mode')
   assert(menu.code.length > 0 && menu.code.length <= 24, 'Bad initial avatar code: ' + menu.code)
-  const hudCheck = await page.evaluate(() => ({
-    held: window.__SUNDAY__.game.input.holds.has('menu'),
-    bodyClass: document.body.classList.contains('sunday-menu'),
-    mapOpacity: document.getElementById('map-hud') ? getComputedStyle(document.getElementById('map-hud')).opacity : '0',
-  }))
-  assert.equal(hudCheck.held, true, 'Player must be held with input.holds.add("menu") while menu is open')
-  assert.equal(hudCheck.bodyClass, true, 'body.sunday-menu class must be set while menu is open')
-  assert.equal(hudCheck.mapOpacity, '0', 'Minimap must be hidden while menu is open')
-
-  // Pressing W while held must not move the player.
-  const posBefore = initial.position
-  await page.keyboard.down('w')
-  await page.waitForTimeout(250)
-  await page.keyboard.up('w')
-  const posAfterHold = (await read(page)).position
-  assert(Math.hypot(posAfterHold[0] - posBefore[0], posAfterHold[2] - posBefore[2]) < .05, 'Player moved while held by menu')
+  assert.equal(await page.evaluate(() => document.body.classList.contains('sunday-menu') && document.getElementById('intro').hidden), true, 'Start screen not showing')
 
   await page.screenshot({path: 'captures/menu-hero.png'})
 
-  // The weather is one of the lists, and the settings open over the start screen.
+  // The weather is one of the lists, and another weather is another picture, without loading the page again.
   await page.locator('[data-cat="weather"]').click()
   const weather = await page.evaluate(() => [...document.querySelectorAll('.menu-word')].map(b => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '))
   assert.equal(weather, 'Sunny:false Evening:true Rain:false', 'Weather choice wrong')
-  await page.locator('.menu-settings').click()
-  assert.equal(await page.locator('#settings').isVisible(), true, 'Settings did not open from the start screen')
-  await page.keyboard.press('Escape')
-  assert.equal(await page.locator('#settings').isVisible(), false, 'Esc did not close the settings')
-  assert.equal((await read(page)).features.menu.mode, 'menu', 'Settings must not start the game')
+  await page.locator('.menu-word', {hasText: 'Rain'}).click()
+  await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-rain'), null, {timeout: 5000})
+  await page.locator('.menu-word', {hasText: 'Evening'}).click()
+  await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-evening'), null, {timeout: 5000})
+  assert.equal((await read(page)).features.menu.weather, 'evening', 'Weather did not change on the start screen')
 
   // 3. Customize live in 3D: Body (Meera headscarf) -> Skin -> Scarf colours (no cap!) -> Portrait shot.
   await page.locator('[data-cat="body"]').click()
@@ -212,10 +191,15 @@ await run(async page => {
   await page.waitForTimeout(400)
 
   // 5. Click Play: wave + camera flies down smoothly into live play, releases menu hold, and fades HUD in.
+  const codeAtPlay = (await read(page)).features.menu.code
   const playAt = Date.now()
   await page.locator('#menu-play').click()
-  await page.waitForFunction(() => window.__SUNDAY__.features.menu.mode === 'play', null, {timeout: 5000})
-  const flyMs = Date.now() - playAt
+  await page.waitForFunction(() => window.__SUNDAY__.ready || window.__SUNDAY__.error, null, {timeout: 60000})
+  const loadMs = Date.now() - playAt
+  assert.equal((await read(page)).time, 'evening', 'The street has another weather than the start screen')
+  assert.equal((await read(page)).features.menu.code, codeAtPlay, 'The street has another player than the start screen')
+  await page.waitForFunction(() => window.__SUNDAY__.features.menu.mode === 'play', null, {timeout: 8000})
+  const flyMs = Date.now() - playAt - loadMs
   await page.waitForTimeout(800)
   const afterPlay = await page.evaluate(() => ({
     released: !window.__SUNDAY__.game.input.holds.has('menu'),
@@ -242,6 +226,7 @@ await run(async page => {
     finalCode: endState.features.menu.code,
     drawCalls: endState.drawCalls,
     triangles: endState.triangles,
+    loadMs,
     flyMs,
     walked: +walked.toFixed(2),
     seconds: +((Date.now() - started) / 1000).toFixed(1),

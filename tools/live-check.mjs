@@ -21,15 +21,18 @@ try {
     await page.waitForFunction(() => document.querySelector('.intro-art img')?.complete, null, {timeout: 20000})
     const picture = Date.now() - begun
     await page.screenshot({path: `captures/live/${name}-loading.png`})
-    await page.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, {timeout: 120000})
+    await page.waitForFunction(() => window.__SUNDAY__?.lobby || window.__SUNDAY__?.error, null, {timeout: 60000})
     assert.equal(await page.evaluate(() => window.__SUNDAY__.error), '')
-    const ready = Date.now() - begun
-    await page.waitForFunction(() => window.__SUNDAY__.features.menu.introDone, null, {timeout: 15000})
+    const start = Date.now() - begun
     await page.waitForTimeout(1200)
     await page.screenshot({path: `captures/live/${name}-start.png`})
+    const pressed = Date.now()
     await page.locator('#menu-play').click()
+    await page.waitForFunction(() => window.__SUNDAY__.ready || window.__SUNDAY__.error, null, {timeout: 120000})
+    assert.equal(await page.evaluate(() => window.__SUNDAY__.error), '')
+    const street = Date.now() - pressed
     await page.waitForFunction(() => window.__SUNDAY__.features.menu.mode === 'play', null, {timeout: 20000})
-    console.log(`${name}: picture ${picture} ms, game ready ${ready} ms`)
+    console.log(`${name}: picture ${picture} ms, start screen ${start} ms, street ${street} ms after Play`)
     return page
   }
   const a = await visit('first')

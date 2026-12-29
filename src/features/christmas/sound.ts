@@ -1,18 +1,18 @@
 // Spatial carol music & realistic acoustic percussion (Kerala drum + brass hand bells + owner songs).
-// Plays from the carol group's 3D world position via PannerNode, follows the sound setting, and drives live beat motion.
+// Plays from the carol group's 3D world position via PannerNode, follows the sound setting, and keeps the beat the dance follows.
 import type { PerspectiveCamera } from "three/webgpu";
+import { talk } from "../../audio/talk.ts";
+import { songBuffer, songContext, startSong, type Playing, type Song } from "../music/songs.ts";
 
 export const BEAT_STEP = 0.268; // ~112 BPM eighth-note grid (default street beat)
 const MAX_HEAR_DISTANCE = 38;
 
 export type CarolMode = "default" | "slow" | "fast" | "drums" | "song" | "stopped";
 
-export interface CarolSong {
-  readonly file: string;
-  readonly title: string;
-  readonly by: string;
-  readonly licence: string;
-}
+export type CarolSong = Song;
+
+/** Where the band is heard from, for the music in a car: theirs wins near them. */
+export const band = { x: 0, z: 0, playing: false };
 
 interface BeatSpec {
   readonly stepSec: number;
@@ -58,7 +58,9 @@ const PATTERNS: Record<Exclude<CarolMode, "song" | "stopped">, BeatSpec> = {
 };
 
 export interface CarolSound {
-  update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera): number;
+  update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera): void;
+  /** Beats of the music that plays now: whole numbers fall on the beat. */
+  beat(): number;
   setMode(mode: Exclude<CarolMode, "song">): void;
   playSong(song: CarolSong): Promise<boolean>;
   stop(): void;
@@ -71,7 +73,7 @@ export interface CarolSound {
     step: number;
     mode: CarolMode;
     songTitle: string | null;
-    beatEnergy: number;
+    beat: number;
   };
 }
 
@@ -90,16 +92,12 @@ export function createCarolSound(): CarolSound {
   let panner: PannerNode | null = null;
   let airFilter: BiquadFilterNode | null = null;
   let drive: WaveShaperNode | null = null;
-  let analyser: AnalyserNode | null = null;
-  let freqBins: Uint8Array<ArrayBuffer> | null = null;
 
   let skinNoise: AudioBuffer | null = null;
   let stickNoise: AudioBuffer | null = null;
   let clapperNoise: AudioBuffer | null = null;
 
-  let songSource: AudioBufferSourceNode | null = null;
-  let songGain: GainNode | null = null;
-  const songCache = new Map<string, AudioBuffer>();
+  let playing: Playing | null = null;
   let loadSeq = 0;
 
   let mode: CarolMode = "default";
@@ -108,8 +106,8 @@ export function createCarolSound(): CarolSound {
   let accum = 0;
   let step = 0;
   let lastAudible = false;
-  let beatEnergy = 0;
-  let avgBass = 0.18;
+  /** Eighth notes of the drum beat since it was chosen. */
+  let eighths = -1;
 
   // Deterministic seeded PRNG for subtle humanised velocity, pitch and timing.
   let seed = 24122026;
@@ -149,7 +147,7 @@ export function createCarolSound(): CarolSound {
 
   function ensureAudio(): AudioContext {
     if (!ctx) {
-      ctx = new AudioContext();
+      ctx = songContext();
       buildNoiseBuffers(ctx);
 
       master = ctx.createGain();
@@ -169,15 +167,9 @@ export function createCarolSound(): CarolSound {
       drive = ctx.createWaveShaper();
       drive.curve = makeSoftClipCurve();
 
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.65;
-      freqBins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
-
-      // Chain: voices -> drive -> airFilter -> analyser -> panner -> master -> destination
+      // Chain: voices -> drive -> airFilter -> panner -> master -> destination
       drive.connect(airFilter);
-      airFilter.connect(analyser);
-      analyser.connect(panner);
+      airFilter.connect(panner);
       panner.connect(master);
       master.connect(ctx.destination);
     }
@@ -200,27 +192,9 @@ export function createCarolSound(): CarolSound {
     // Let the settings switch the sound first.
     queueMicrotask(syncMuteImmediate);
   }, { passive: true });
-  document.addEventListener("visibilitychange", () => {
-    if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
-    else void ctx.resume();
-  });
-
   function stopSongNode() {
-    if (songSource) {
-      try {
-        songSource.onended = null;
-        songSource.stop();
-        songSource.disconnect();
-      } catch {
-        // Already stopped
-      }
-      songSource = null;
-    }
-    if (songGain) {
-      songGain.disconnect();
-      songGain = null;
-    }
+    playing?.stop(0.08);
+    playing = null;
   }
 
   /**
@@ -421,21 +395,9 @@ export function createCarolSound(): CarolSound {
     const dist = Math.hypot(groupX - m[12], groupZ - m[14]);
     const cut = Math.max(1500, 12500 / (1 + dist / 10));
     airFilter.frequency.setTargetAtTime(cut, ctx.currentTime, 0.08);
-    master.gain.setTargetAtTime(isMuted() ? 0 : 1, ctx.currentTime, 0.04);
+    // The band steps back while somebody speaks.
+    master.gain.setTargetAtTime(isMuted() ? 0 : talk.count ? 0.45 : 1, ctx.currentTime, 0.12);
     return dist;
-  }
-
-  function sampleSongBeat(dt: number): number {
-    if (!analyser || !freqBins) return 0;
-    analyser.getByteFrequencyData(freqBins);
-    // Low-end kick/bass bins (bins 1..8 ≈ 170..1400 Hz) carry the groove pulse.
-    let low = 0;
-    for (let i = 1; i <= 8 && i < freqBins.length; i++) low += freqBins[i] / 255;
-    low /= 8;
-    avgBass += (low - avgBass) * Math.min(1, dt * 3.2);
-    const onset = Math.max(0, Math.min(1, (low - avgBass * 0.85) * 3.4 + low * 0.45));
-    beatEnergy = Math.max(onset, beatEnergy * Math.exp(-dt * 7.5));
-    return beatEnergy;
   }
 
   return {
@@ -446,6 +408,7 @@ export function createCarolSound(): CarolSound {
       lastError = "";
       mode = nextMode;
       accum = 0;
+      eighths = -1;
       if (nextMode !== "stopped") ensureAudio();
     },
 
@@ -455,27 +418,12 @@ export function createCarolSound(): CarolSound {
       const ac = ensureAudio();
       if (!drive) return false;
       try {
-        let buf = songCache.get(song.file);
-        if (!buf) {
-          const url = `/assets/music/${encodeURIComponent(song.file)}`;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`Could not load ${song.file} (${res.status})`);
-          const data = await res.arrayBuffer();
-          buf = await ac.decodeAudioData(data);
-          songCache.set(song.file, buf);
-        }
+        const buffer = await songBuffer(song);
         if (seq !== loadSeq) return false;
         stopSongNode();
-        const src = ac.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        const g = ac.createGain();
-        g.gain.setValueAtTime(0.0001, ac.currentTime);
-        g.gain.linearRampToValueAtTime(0.46, ac.currentTime + 0.35);
-        src.connect(g).connect(drive);
-        src.start(ac.currentTime + 0.02);
-        songSource = src;
-        songGain = g;
+        playing = startSong(buffer, song, drive);
+        playing.gain.gain.setValueAtTime(0.0001, ac.currentTime);
+        playing.gain.gain.linearRampToValueAtTime(0.75, ac.currentTime + 0.35);
         currentSong = song;
         mode = "song";
         return true;
@@ -493,7 +441,6 @@ export function createCarolSound(): CarolSound {
       currentSong = null;
       lastError = "";
       mode = "stopped";
-      beatEnergy = 0;
     },
 
     getMode() {
@@ -506,40 +453,40 @@ export function createCarolSound(): CarolSound {
       return lastError;
     },
 
-    update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera): number {
+    beat() {
+      if (mode === "song" && playing) return playing.beat();
+      if (mode === "song" || mode === "stopped") return 0;
+      return (eighths + accum / PATTERNS[mode].stepSec) / 2;
+    },
+
+    update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera) {
       const dist = updateSpatial(groupX, groupZ, camera)
         ?? Math.hypot(groupX - camera.matrixWorld.elements[12], groupZ - camera.matrixWorld.elements[14]);
       const near = dist < MAX_HEAR_DISTANCE;
       const running = !!ctx && ctx.state === "running" && !isMuted();
+      band.x = groupX;
+      band.z = groupZ;
+      band.playing = mode !== "stopped" && running;
 
-      if (mode === "stopped") {
-        lastAudible = false;
-        beatEnergy *= Math.exp(-dt * 8);
-        return beatEnergy;
-      }
-
-      if (mode === "song") {
-        lastAudible = near && running && !!songSource;
-        return sampleSongBeat(dt);
+      if (mode === "stopped" || mode === "song") {
+        lastAudible = mode === "song" && near && running && !!playing;
+        return;
       }
 
       const spec = PATTERNS[mode];
       accum += dt;
-      if (accum < spec.stepSec) {
-        beatEnergy = Math.max(0, beatEnergy * Math.exp(-dt * 6.5));
-        return Math.max(beatEnergy, Math.max(0, 1 - accum / (spec.stepSec * 0.55)) * 0.65);
-      }
+      if (accum < spec.stepSec) return;
       accum %= spec.stepSec;
+      eighths++;
       const currentStep = step;
       step = (step + 1) % 8;
 
       const bass = spec.bass[currentStep];
       const rim = spec.rim[currentStep];
       const bell = spec.bell[currentStep] * (singing ? 1.12 : 0.72);
-      beatEnergy = bass > 0 ? Math.max(0.7, bass) : rim > 0.5 ? 0.55 : bell > 0 ? 0.45 : 0.15;
 
       lastAudible = near && running;
-      if (!lastAudible || !ctx || !drive) return beatEnergy;
+      if (!lastAudible || !ctx || !drive) return;
 
       const level = singing ? 0.34 : 0.22;
       const swingOffset = (currentStep % 2 === 1 ? spec.swing : 0) + (rand() - 0.5) * 0.008;
@@ -548,8 +495,6 @@ export function createCarolSound(): CarolSound {
       if (bass > 0) playDrum(ctx, drive, now, level * bass, false);
       if (rim > 0) playDrum(ctx, drive, now, level * rim, true);
       if (bell > 0) playHandBells(ctx, drive, now, level * bell);
-
-      return beatEnergy;
     },
 
     read() {
@@ -559,7 +504,7 @@ export function createCarolSound(): CarolSound {
         step,
         mode,
         songTitle: currentSong?.title ?? null,
-        beatEnergy: Number(beatEnergy.toFixed(2)),
+        beat: Number(this.beat().toFixed(2)),
       };
     },
   };

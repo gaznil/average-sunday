@@ -11,7 +11,7 @@ const textures=light?'/assets/phone/tex/':'/assets/tex/'
 const list=({time}:Params)=>[
   sky+MOODS[time].sky+'.hdr',
   ...SURFACES.flatMap(t=>['col','nor','arm'].map(k=>textures+t+'_'+k+(light?'.webp':'.jpg'))),
-  ...fileNames.filter(n=>!light||!n.endsWith('.mid')).map(n=>people+n+'.glb'),
+  ...fileNames.filter(n=>!light||!n.endsWith('.mid')).flatMap(n=>(light&&n.includes('-anims-')?['solo-','crowd-']:['']).map(prefix=>people+prefix+n+'.glb')),
 ]
 
 function warm(url:string){

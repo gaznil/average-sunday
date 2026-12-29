@@ -1,5 +1,5 @@
 import { assetVersion } from './tools/asset-version'
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig } from "vite";
 
@@ -31,5 +31,17 @@ export default defineConfig({
   server: { fs: { allow: [".", "../.."] } },
   build: { target: "esnext" },
   // The makers of the sounds and textures are named in the game itself: the Credits link opens this file.
-  plugins: [onlyClearedSongs(), assetVersion(publicDir), { name: "credits", generateBundle() { this.emitFile({ type: "asset", fileName: "credits.txt", source: readFileSync("CREDITS.md", "utf8") }); } }],
+  plugins: [onlyClearedSongs(), assetVersion(publicDir), {
+    name:'worktree-clips',
+    configureServer(server){
+      if(existsSync('build/phone-clips'))server.middlewares.use((req,_res,next)=>{
+        if(req.url?.startsWith('/public/assets/phone/people/')&&req.url.includes('-rocketbox-anims-'))
+          req.url='/build/phone-clips/'+req.url.split('/').pop()
+        next()
+      })
+    },
+    writeBundle(options){
+      if(options.dir&&existsSync('build/phone-clips'))cpSync('build/phone-clips',join(options.dir,'assets/phone/people'),{recursive:true})
+    }
+  }, { name: "credits", generateBundle() { this.emitFile({ type: "asset", fileName: "credits.txt", source: readFileSync("CREDITS.md", "utf8") }); } }],
 });

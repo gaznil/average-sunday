@@ -5,7 +5,7 @@ import {chip} from './chip.mjs'
 
 export async function run(test,options={},setup={}){
   const free=await chip()
-  const server=setup.preview?await setup.preview():await createServer({// No reloading while a builder saves a file.
+  const server=setup.preview?await setup.preview():await createServer({configLoader:'runner',cacheDir:'build/.vite',// No reloading while a builder saves a file.
     server:{host:'127.0.0.1',port:5182,strictPort:true,hmr:false,watch:null},logLevel:'error'})
   let browser
   try{

@@ -9,7 +9,7 @@ const args = process.argv.slice(2), webgl = args.includes('--webgl'), play = arg
 const options = args.find(a => !a.startsWith('--')) ?? ''
 const free = await chip()
 const outside = options.startsWith('http')
-const server = outside ? null : await createServer({server: {host: '127.0.0.1', port: 5183, strictPort: true, hmr: false, watch: null}, logLevel: 'error'})
+const server = outside ? null : await createServer({configLoader:'runner',cacheDir:'build/.vite',server: {host: '127.0.0.1', port: 5183, strictPort: true, hmr: false, watch: null}, logLevel: 'error'})
 let browser
 /** Runs in the page before the game: wraps the calls that take memory on the graphics chip. */
 const spy = ({webgl}) => {
@@ -65,24 +65,24 @@ try {
   const until = async what => { const begun = Date.now()
     for (let done = false; !done && Date.now() - begun < 75000;) { await read(); done = await page.evaluate(w => !!(window.__SUNDAY__?.[w] || window.__SUNDAY__?.error), what); await page.waitForTimeout(200) }
     return ((Date.now() - begun) / 1000).toFixed(1) }
-  mkdirSync('captures/phone', {recursive: true})
+  mkdirSync('build/fast-captures/phone', {recursive: true})
   if (!/off=menu/.test(options)) {
     await read(`Start screen after ${await until('lobby')} s`)
     await page.waitForTimeout(1200)
-    await page.screenshot({path: 'captures/phone/start.png'})
+    await page.screenshot({path: 'build/fast-captures/phone/start.png'})
     await page.locator('#menu-play').click()
     await page.waitForTimeout(1500)
-    await page.screenshot({path: 'captures/phone/loading.png'})
+    await page.screenshot({path: 'build/fast-captures/phone/loading.png'})
   }
   await read(`Street ready ${await until('ready')} s later`)
   if (args.includes('--heap')) {
     const parts = []; cdp.on('HeapProfiler.addHeapSnapshotChunk', c => parts.push(c.chunk))
-    await cdp.send('HeapProfiler.takeHeapSnapshot', {reportProgress: false}); mkdirSync('captures/phone', {recursive: true}); writeFileSync('captures/phone/heap.heapsnapshot', parts.join(''))
+    await cdp.send('HeapProfiler.takeHeapSnapshot', {reportProgress: false}); mkdirSync('build/fast-captures/phone', {recursive: true}); writeFileSync('build/fast-captures/phone/heap.heapsnapshot', parts.join(''))
   }
   console.log(await page.evaluate(() => [__SUNDAY__.backend, __SUNDAY__.resolution.join('x'), __SUNDAY__.error].join(' ')))
   await page.waitForTimeout(play ? 6000 : 3500)
   await read('Playing')
-  await page.screenshot({path: 'captures/phone/play.png'})
+  await page.screenshot({path: 'build/fast-captures/phone/play.png'})
   await cdp.send('HeapProfiler.collectGarbage')
   await read('After clearing up')
   const list = await page.evaluate(() => __MEM__.list())
@@ -101,5 +101,5 @@ try {
     return JSON.stringify({meshes, ...Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, (v / 1e6).toFixed(1)]))})
   }))
   console.log(await cdp.send('Runtime.getHeapUsage'))
-  writeFileSync('captures/phone/memory.json', JSON.stringify(list, null, 1))
+  writeFileSync('build/fast-captures/phone/memory.json', JSON.stringify(list, null, 1))
 } finally { await browser?.close(); await server?.close(); free() }

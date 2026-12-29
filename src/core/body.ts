@@ -1452,7 +1452,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
 }
 
 export async function actor() {
-  const loader = makeLoader().setPath('/assets/people/')
+  const loader = makeLoader(true).setPath('/assets/people/')
   const atlas = createPlayerAtlas()
   const {material, uniforms} = createPlayerMaterial(atlas.atlas)
   const animCache = new Map<boolean, Promise<T.AnimationClip[]>>()

@@ -143,7 +143,7 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.waitForTimeout(700)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger(gas.x, gas.y, 1), finger(steer.x + steer.width / 4, steer.y, 2)] })
   await page.waitForTimeout(500)
-  await page.screenshot({ path: `captures/touch-pedals-${name}.png` })
+  await page.screenshot({ path: `build/fast-captures/touch-pedals-${name}.png` })
   const held = await page.evaluate(() => ({ ...window.__SUNDAY__.game.input.stick })), turnedBy = (await yaw()) - from
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.deepEqual([held.forward, held.right], [1, 1], `${name}: gas and right arrow not both pressed`)
@@ -180,7 +180,7 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.waitForTimeout(650)
   const throughAfter = await page.evaluate(() => window.__SUNDAY__.game.ride.through)
   assert(Math.abs(throughAfter - throughBefore) > 0.5, `${name}: View button did not switch camera (${throughBefore} -> ${throughAfter})`)
-  await page.screenshot({ path: `captures/touch-${name}.png` })
+  await page.screenshot({ path: `build/fast-captures/touch-${name}.png` })
   await page.touchscreen.tap(viewBtn.x, viewBtn.y)
   await page.waitForTimeout(550)
 
@@ -219,7 +219,7 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.locator('#map-big').waitFor({ state: 'visible' })
   const chart = async () => (await read(page)).features.map.big, opened = await chart(), cx = width / 2, cy = height / 2
   await page.waitForTimeout(350)
-  await page.screenshot({ path: `captures/touch-map-${name}.png` })
+  await page.screenshot({ path: `build/fast-captures/touch-map-${name}.png` })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger(cx - 30, cy, 1), finger(cx + 30, cy, 2)] })
   for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger(cx - 30 - i * 10, cy, 1), finger(cx + 30 + i * 10, cy, 2)] })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
@@ -329,7 +329,7 @@ await run(async (desktopPage) => {
     const cdp = await phoneContext.newCDPSession(phone)
     // Held upright, the game asks to turn the phone, and lets everybody play upright who wants to.
     await phone.locator('#turn').waitFor({ state: 'visible' })
-    await phone.screenshot({ path: 'captures/touch-turn.png' })
+    await phone.screenshot({ path: 'build/fast-captures/touch-turn.png' })
     await phone.setViewportSize({ width: 844, height: 390 })
     await phone.locator('#turn').waitFor({ state: 'hidden' })
     await phone.setViewportSize({ width: 390, height: 844 })

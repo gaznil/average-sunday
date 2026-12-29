@@ -137,7 +137,7 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
     });
     tips.push({ at: line.at(-1)!.p, out: unit(sub(line.at(-1)!.p, line[Math.max(0, line.length - 2)].p)) });
     // The seven limbs laid by hand get their own close wrap below, as far as they were laid.
-    const own = from < 0 ? line.slice(20) : start < first ? line.slice(12) : line;
+    const own = line.slice(Math.max(0, ids.findIndex((id, k) => id >= first && (k > 0 || from < 0)) - 1) * cuts);
     if (own.length > 2 && base > 0.05) {
       // The string winds loosely along the branch.
       let turn = rand(0, 6.28);

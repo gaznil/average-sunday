@@ -38,7 +38,7 @@ export function places(count: number) {
   return out;
 }
 
-export async function createCrowd(look: Look, count: number) {
+export async function createCrowd(look: Look, count: number, evening: boolean) {
   const list = places(count), map = await new TextureLoader().loadAsync(sheet);
   map.colorSpace = SRGBColorSpace; map.anisotropy = 4; map.flipY = false;
   const g = new InstancedBufferGeometry();
@@ -77,7 +77,9 @@ export async function createCrowd(look: Look, count: number) {
   m.normalNode = normalize((cameraViewMatrix as Node).mul(vec4(round, 0)).xyz);
   const world: Node = varying(vec3(spot.x, place.y.add(p.y.mul(tall)), spot.y)), home: Node = normalize(vec3(TREE.x, 9, TREE.z).sub(world));
   const lamp: Node = treeLight(world).mul(clamp(dot(round, home).mul(0.65).add(0.42), 0.06, 1)).mul(2.1);
-  m.emissiveNode = albedo.mul(lamp).add(vec3(0.75, 0.9, 1.25).mul(screen).mul(lit.mul(1.9).add(0.25)));
+  // By day the open sky lights everybody's shaded side too.
+  const sky: Node = evening ? vec3(0) : albedo.mul(vec3(0.42, 0.46, 0.54)).mul(round.y.mul(0.5).add(0.75));
+  m.emissiveNode = albedo.mul(lamp).add(sky).add(vec3(0.75, 0.9, 1.25).mul(screen).mul(lit.mul(1.9).add(0.25)));
   m.outputNode = veiled(0.0022);
   void cos;
   const mesh = new Mesh(g, m) as Object3D as Mesh;

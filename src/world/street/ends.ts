@@ -351,7 +351,7 @@ function horizon(ctx: Context) {
     const town = smoothstep(161 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz)).mul(out.oneMinus());
     const far = smoothstep(95 ** 2, 235 ** 2, eye.dot(eye)).max(smoothstep(-466, -498, positionWorld.x)).mul(out);
     // It is later in the evening there, and the air is darker.
-    const dim = ctx.params.time === "evening" ? out.mul(-0.78).add(1) : 1;
+    const dim = ctx.params.time === "evening" ? out.mul(-0.78).add(1) : out.mul(-0.3).add(1);
     ctx.scene.fogNode = vec4(mix(lit.rgb, mist, town.max(far)).mul(dim), lit.a);
     return { ground, walk: (x: number, z: number) => { out.value = outward(x, z); } };
   }

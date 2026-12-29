@@ -4,7 +4,7 @@ import { attribute, clamp, diffuseColor, exp, float, floor, fract, max, mix, nor
 import type { Game } from "../../core/feature.ts";
 import { fieldHeight, TREE } from "../../world/maidan/area.ts";
 import { wayLamps } from "../../world/street/ends.ts";
-import { clock, day, GOLD, ICE, lit, me, pixel, veiled, wave, wind, type Node } from "./air.ts";
+import { clock, day, GOLD, ICE, lit, me, mist, pixel, veiled, wave, wind, type Node } from "./air.ts";
 import { createCrowd } from "./crowd.ts";
 import { createEdge } from "./edge.ts";
 import { createGlows, type Glow } from "./glow.ts";
@@ -54,6 +54,7 @@ function createTree({ look, params }: Game, shape: TreeShape) {
     const trunk: Node = smoothstep(13, 2, p.y).mul(smoothstep(15, 2, p.xz.length()));
     wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(mix(colour.mul(patch.add(0.35)).mul(2), GOLD.mul(below.mul(0.7).add(0.5)).mul(3.4), trunk)).mul(lit));
   }
+  else wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(vec3(0.17, 0.175, 0.18)));
   wood.outputNode = veiled(0.0014);
   const g = geometry({ position: [shape.wood.position, 3], normal: [shape.wood.normal, 3], uv: [shape.wood.uv, 2], color: [new Float32Array(shape.wood.position.length).fill(1), 3] }, shape.wood.index);
   group.add(new Mesh(g, wood));
@@ -83,6 +84,7 @@ function createTree({ look, params }: Game, shape: TreeShape) {
 export async function createScene(game: Game) {
   const evening = game.params.time === "evening", root = new Group(), glows: Glow[] = [];
   root.name = "Police Maidan";
+  if (!evening) mist.value.set(0.36, 0.4, 0.46);
   const shape = await growTree(breath);
   const tree = createTree(game, shape); root.add(tree.group);
   await breath();
@@ -97,13 +99,13 @@ export async function createScene(game: Game) {
     mesh.material = own;
   }
   await breath();
-  const ground = createGround(game.look); root.add(ground.mesh, createEdge());
+  const ground = createGround(game.look, !game.params.rain); root.add(ground.mesh, createEdge());
   await breath();
-  const crowd = await createCrowd(game.look, evening ? 430 : 150); root.add(crowd.mesh, crowd.shades);
+  const crowd = await createCrowd(game.look, evening ? 430 : 150, evening); root.add(crowd.mesh, crowd.shades);
   if (evening) {
     // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
     glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
-    glows.push({ at: [TREE.x, TREE.height + 1.6, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24  }, { at: [TREE.x, TREE.height + 1.6, TREE.z], size: 34, colour: [0.5, 0.38, 0.2], near: 130 });
+    glows.push({ at: [TREE.x, TREE.height + 1.6, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24  }, { at: [TREE.x, TREE.height + 1.6, TREE.z], size: 30, colour: [0.42, 0.32, 0.17], near: 190 });
     shape.hooks.forEach(({ at, cord, size, kind }, i) => { if (kind === "star") glows.push({ at: [TREE.x + at[0], at[1] - cord - size, TREE.z + at[2]], size: size * 2.6, colour: paperOf(i).map((c) => c * 0.2 + 0.015) as [number, number, number], near: 5 }); });
     for (const [x, y, z] of wayLamps) glows.push({ at: [x, y, z], size: 1.5, colour: [0.7, 0.47, 0.23] }, { at: [x, 0.2, z], size: 9, colour: [0.12, 0.082, 0.042], flat: true });
   }
@@ -113,6 +115,8 @@ export async function createScene(game: Game) {
   root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { draws++; triangles += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; } });
   return {
     root, draws, triangles, bulbs: strings.bulbs,
+    /** The houses of the town hide the tree and what is round it from the junction; walls and trees along the road stay. */
+    far(hidden: boolean) { for (const o of [tree.group, strings.mesh, stars.mesh, crowd.mesh, crowd.shades, glow]) o.visible = !hidden; },
     update(time: number, dusk: number, dim: number) {
       clock.value = time; day.value = dim;
       const { camera, renderer, player } = game;

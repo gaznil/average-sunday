@@ -8,8 +8,8 @@ import { solids } from "./place.ts";
 
 const cool = new Color(0.72, 0.84, 1), gold = new Color(1, 0.78, 0.5), earth = new Color(0.62, 0.42, 0.26), mixed = new Color();
 
-/** From further away the houses of the town hide all of it, so it is neither fetched nor drawn. */
-const SEEN = 345;
+/** Metres to the tree. Fetched from NEAR on (the mouth of the road west), or when somebody looks that way; the tree itself is drawn from SEEN on. */
+const NEAR = 372, SEEN = 345;
 
 export default {
   build(_ctx, parts) {
@@ -41,7 +41,7 @@ export default {
       const down = (to: number) => 1 - out * (1 - to);
       scene.backgroundIntensity = was.back * down(0.24);
       scene.environmentIntensity = was.air * down(0.62);
-      if (sun) sun.intensity = was.sun * down(0.05);
+      if (sun) sun.intensity = was.sun * down(0.1);
     }
     return {
       update(dt, time) {
@@ -50,18 +50,18 @@ export default {
           // On the way, or looking down the road west for a moment.
           camera.getWorldDirection(ahead);
           const dx = TREE.x - x, dz = TREE.z - z, d = Math.hypot(dx, dz);
-          looked = d < SEEN && (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
-          if (game.state.ready && (d < 235 || looked > 0.6)) void open();
+          looked = d < NEAR + 25 && (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
+          if (game.state.ready && (d < NEAR || looked > 0.6)) void open();
         }
         const out = outward(x, z);
         evenings(out);
         if (!made) return;
-        made.root.visible = Math.hypot(TREE.x - x, TREE.z - z) < SEEN + 20;
+        made.far(Math.hypot(TREE.x - x, TREE.z - z) > SEEN);
         made.update(still.matches ? 0 : time, out, evening ? 1 - out * 0.76 : 1);
         if (evening && sky && was.colour && was.ground) {
           // Under the crown its light falls on everybody's face and shoulders.
           const near = Math.max(0, 1 - Math.max(0, Math.hypot(x - TREE.x, z - TREE.z) - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(time * 0.55);
-          sky.intensity = was.sky * (1 - out * 0.5) + near * 2.1;
+          sky.intensity = was.sky * (1 - out * 0.25) + near * 2.1;
           sky.color.copy(was.colour).lerp(mixed.copy(cool).lerp(gold, 0.25 + warm * 0.3), near);
           sky.groundColor.copy(was.ground).lerp(earth, near * 0.6);
         }

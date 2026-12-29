@@ -12,10 +12,14 @@ export function corner(i: number, k: number): [number, number, number] {
   return [x, fieldHeight(x, z), z];
 }
 
+/** Earth under and beside the whole road west, a little below it: the map has none between the carriageways out there. Corners in turn, facing up. */
+export const UNDER: [number, number, number][] = [[-520, -0.03, -138], [-520, -0.03, -58], [-108, -0.03, -58], [-108, -0.03, -138]];
+
 /** Loose triangles, facing up. */
 export function fieldTriangles(): Float32Array {
-  const out = new Float32Array(across * along * 18);
+  const out = new Float32Array(across * along * 18 + 18);
   let n = 0;
+  for (const k of [0, 1, 2, 0, 2, 3]) { out.set(UNDER[k], n); n += 3; }
   for (let i = 0; i < across; i++) for (let k = 0; k < along; k++) {
     const a = corner(i, k), b = corner(i, k + 1), c = corner(i + 1, k + 1), d = corner(i + 1, k);
     for (const p of [a, b, c, a, c, d]) { out.set(p, n); n += 3; }

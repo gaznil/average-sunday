@@ -4,7 +4,7 @@ import {NOT_MIRRORED} from "../look/light.ts";
 import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
-import {advance,angleDelta,createRoutines,type Mover,type Walker} from "./routines.ts";
+import {advance,angleDelta,createRoutines,touch,type Blocker,type Mover,type Walker} from "./routines.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
 export const drawLimit=26;
@@ -65,7 +65,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     const steps=Math.max(1,Math.ceil(dt/.0334));
     for(const e of entries) e.distance=0;
     for(let i=0;i<steps;i++) {
-      advance(people,dt/steps,player,zebra);
+      advance(people,dt/steps,player,zebra,api.blocked);
       for(const e of entries) e.distance+=e.person.gesture.controlled?e.person.gesture.pace*dt/steps:e.person.distance;
     }
     focus.updateMatrixWorld();
@@ -139,5 +139,6 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     patches.visible=patches.count>0;
     patches.instanceMatrix.needsUpdate=true;
   }
-  return {object,update,entries,makeDriver};
+  const api={object,update,entries,makeDriver,touch,blocked:undefined as Blocker|undefined};
+  return api;
 }

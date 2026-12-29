@@ -13,6 +13,7 @@ import {createPrompt} from './prompt'
 import {createTraffic} from '../world/traffic'
 import {createZebra} from '../world/traffic/zebra'
 import {createPeople} from '../people'
+import {createSolids,type BodyPoint} from '../people/solid'
 import {createAudio,moving} from '../audio'
 import {spots} from './cameras'
 import {online} from '../online'
@@ -50,6 +51,21 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   await Promise.all(features.map(f=>f.feature.build?.(ctx,parts)))
   step(.7)
   const {world,floor,loose,follow}=worldFor(ctx,parts,replacesBuildings)
+  const solids=createSolids()
+  solids.bind(world)
+  // Build the body list once so every solid check stays cheap.
+  const crowdBodies=people.entries.map(({person})=>({id:person.routine.id,point:person,touch:(from:BodyPoint)=>people.touch(person,from)}))
+  solids.source(function*(){for(const b of crowdBodies) if(!b.point.gesture.fall) yield b})
+  const friendBodies:{id:string;point:{x:number;z:number}}[]=[]
+  solids.source(function*(){
+    if(!network) return
+    const list=network.obstacles()
+    for(let i=0;i<list.length;i++){
+      const o=list[i],b=friendBodies[i]??(friendBodies[i]={id:'friend '+i,point:{x:0,z:0}})
+      b.point.x=o.x;b.point.z=o.z
+      yield b
+    }
+  })
   const patch=new T.Mesh(new T.PlaneGeometry(.85,.85).rotateX(-Math.PI/2).translate(0,.014,0),look.surface('contact'))
   person.root.add(patch)
   scene.add(person.root)
@@ -58,6 +74,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   // The camera looks past the player and the scooter under him, but not past anything else.
   const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
   const player=walker(world,person,input,view,floor)
+  people.blocked=(x,z,from)=>{const hit=solids.blocker(from,x,z);return !!hit&&hit.point!==from&&hit.point!==player.p}
   loose.add(player.body.handle)
   const crowd=people.entries.map(e=>e.person)
   const spray=createSpray()

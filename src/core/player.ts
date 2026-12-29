@@ -8,6 +8,7 @@ import type {Chase} from './chase'
 import {RUN,WALK,type Actor} from './body'
 import {bodyMotion} from '../people/feet'
 import {fallTime,gesture} from '../people/social'
+import {walkAround} from '../people/solid'
 
 export const EDGE=146
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -66,9 +67,13 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
   eyes(true);eyes(false)
 
   function step(d:number,heading:number){return slide(d*Math.sin(heading),-d*Math.cos(heading))}
-  function slide(dx:number,dz:number){
+  const sweep=(dx:number,dz:number)=>{
     kcc.computeColliderMovement(body,{x:dx,y:0,z:dz})
-    const delta=kcc.computedMovement()
+    const m=kcc.computedMovement()
+    return {x:m.x,z:m.z}
+  }
+  function slide(dx:number,dz:number){
+    const delta=walkAround(world,p,dx,dz,sweep)
     const x=p.x+delta.x,z=p.z+delta.z
     if(Math.hypot(x,z)>EDGE&&Math.hypot(x,z)>Math.hypot(p.x,p.z)) return 0
     const under=floor(x,p.y+.215,z)

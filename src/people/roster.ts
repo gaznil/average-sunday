@@ -70,8 +70,8 @@ const roster: readonly (Omit<Routine,"activities"> & {activities?:Routine["activ
   {id:"bus pavement walker 1", body:6, height:1.76, route:[[38,-31.6],[43,-31.7],[48,-32],[53,-32.1],[56,-32.4]], speed:1.16, garment:"cream"},
   {id:"bus pavement walker 2", body:7, height:1.63, route:[[57,-33.1],[61,-33.5],[66,-34.1],[72,-34.55]], speed:1.08, garment:"kameez", prop:"umbrella"},
   {id:"bus pavement walker 3", body:0, height:1.70, route:[[39,-34.17],[42.1,-34.7],[43.15,-34.8]], speed:.98, garment:"white"},
-  {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.65)], speed:1.04, garment:"blue", crossing:true, phase:0, margin:.02},
-  {id:"crossing family 2", body:8, height:1.62, route:[zebra(-.34,9),zebra(-.34,-4.1)], speed:1.04, crossing:true, phase:0, margin:.02},
-  {id:"crossing family 3", child:true, body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-4.45)], speed:1.04, garment:"kameez", crossing:true, phase:0, margin:.02},
+  {id:"crossing family 1", body:4, height:1.73, route:[zebra(.47,8.2),zebra(.47,-4.95)], speed:1.04, garment:"blue", crossing:true, phase:0, margin:.02},
+  {id:"crossing family 2", body:8, height:1.62, route:[zebra(-.34,9),zebra(-.34,-5.05)], speed:1.04, crossing:true, phase:0, margin:.02},
+  {id:"crossing family 3", child:true, body:9, height:1.50, route:[zebra(-.92,9.65),zebra(-.92,-5.3)], speed:1.04, garment:"kameez", crossing:true, phase:0, margin:.02},
 ];
 export const routines:readonly Routine[]=roster.map(r=>({ ...r, activities:r.activities??walk }));

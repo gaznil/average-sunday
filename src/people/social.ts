@@ -30,6 +30,8 @@ interface StreetSpace<T> {
   move(person:T,x:number,z:number,thrown?:boolean):number
   clear(person:T,point:Point):boolean
   hit(person:T):Hit
+  /** Closest clear footpath when standing on the carriageway, or null off the road. */
+  pavement?(point:Point&{y?:number},ignore?:T):Point|null
 }
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
 const moods:Mood[]=['kind','annoyed','joking','worried']
@@ -48,18 +50,18 @@ export function reactAt(events:EventTarget,point:Point,kind:keyof typeof WITNESS
 }
 
 /** Somebody a vehicle comes at: first he sees it, then he may be knocked over, and he gets up again. */
-interface Victim<T> {who:T;home:Point;stage:'brace'|'down'|'back';age:number;yaw:number;fall:number;hold:number;vx:number;vz:number;room:number;blocked:number}
+interface Victim<T> {who:T;home:Point;via?:Point|null;stage:'brace'|'down'|'back';age:number;yaw:number;fall:number;hold:number;vx:number;vz:number;room:number;blocked:number}
 const WITNESSED={poop:'poop',crash:'crash'} as const
 
 export function street<T extends Local>(people:T[],random=seededSpeech()){
   const say=dialogue(random)
   const traits=people.map(p=>personality(p.index,p.routine.temper))
-  const helpers:{who:T;home:Point;moving:boolean;blocked:number}[]=[]
+  const helpers:{who:T;home:Point;via?:Point|null;moving:boolean;blocked:number}[]=[]
   const victims:Victim<T>[]=[]
   const witnesses:{who:T;mood:Mood;delay:number}[]=[]
   let now=0,next=0,age=0,phase:Phase='free',target:T|null=null
   let speech:{text:string;mood:Mood;who:T;start:number}|null=null
-  let home:Point={x:0,z:0},temper:Temper='laugh',mood:Mood='kind'
+  let home:Point={x:0,z:0},via:Point|null=null,temper:Temper='laugh',mood:Mood='kind'
   let elapsed=0,blocked=0,windup=0,recoil=0,fall=0,side=0,room=1,pace=0,escape:Point=home
   let fighting=false,called=false,blows=0,struck=false
   function speak(who:T,topic:Topic,voice:Mood){
@@ -67,11 +69,20 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     if(line) speech={...line,who,start:now}
     return line?speech:null
   }
+  function offRoad(p:T,dest:Point,space?:StreetSpace<T>){
+    const spot=space?.pavement?.(p,p)??null
+    if(spot&&space?.pavement?.(dest,p)){dest.x=spot.x;dest.z=spot.z}
+    return spot
+  }
+  function leave(p:T,space?:StreetSpace<T>){
+    via=offRoad(p,home,space)
+    phase='return';age=0;blocked=0
+  }
   function end(){
-    phase='free';target=null;fighting=struck=false
+    phase='free';target=null;via=null;fighting=struck=false
     for(const h of helpers){h.moving=true;h.blocked=0}
   }
-  function start(who:T,why:Trigger,me?:Point){
+  function start(who:T,why:Trigger,me?:Point,road=false){
     if(who.routine.child||who.routine.crossing) return false
     const t=traits[who.index]
     if(!t||victims.some(v=>v.who===who)) return false
@@ -81,7 +92,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       if(fall||recoil>.18||phase==='return'||phase==='flee') return false
     }else{
       if(phase!=='free'&&phase!=='react') return false
-      target=who;home={x:who.x,z:who.z};elapsed=0;blocked=0;windup=0
+      target=who;home={x:who.x,z:who.z};via=null;elapsed=0;blocked=0;windup=0
       fall=0;fighting=false;called=false;blows=0;pace=0
     }
     age=0
@@ -89,8 +100,9 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     t.until=now+8;next=now+3
     mood=t.mood
     if(why!=='shove'){
-      phase=why==='talk'?'ask':'react'
-      speak(who,why,mood)
+      // Nobody stops for a chat on the asphalt: shout and walk off the road instead.
+      phase=why==='talk'&&!road?'ask':'react'
+      speak(who,why==='talk'&&road?'close':why,road?'annoyed':mood)
       return true
     }
     temper=t.temper
@@ -170,11 +182,11 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     return true
   }
   /** Back on his feet: now he has something to say, each in his own way. */
-  function rise(v:Victim<T>){
+  function rise(v:Victim<T>,space?:StreetSpace<T>){
     const {who}=v
-    if(target){v.stage='back';v.age=0;return}
+    if(target){v.stage='back';v.age=0;v.via=offRoad(who,v.home,space);return}
     victims.splice(victims.indexOf(v),1)
-    target=who;home=v.home;temper=traits[who.index].temper
+    target=who;home=v.home;via=null;temper=traits[who.index].temper
     if(who.routine.id==='tea seller') temper='scold'
     elapsed=blocked=windup=recoil=fall=side=pace=age=blows=0
     called=false;struck=true;room=1
@@ -204,7 +216,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       if(v.stage==='brace'){
         // It went past him.
         if(v.age>1.1){
-          v.stage='back';v.age=0;v.vx=v.vz=0
+          v.stage='back';v.age=0;v.vx=v.vz=0;v.via=offRoad(p,v.home,space)
           if(phase==='free'&&!speech) speak(p,'close',traits[p.index].temper==='runner'?'worried':'annoyed')
         }
       }else if(v.stage==='down'){
@@ -214,12 +226,14 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
         }
         if(v.fall>.88&&v.hold>0) v.hold-=dt // He lies there for a moment.
         else v.fall+=dt
-        if(v.fall>=fallTime){v.fall=0;rise(v)}
+        if(v.fall>=fallTime){v.fall=0;rise(v,space)}
       }else{
-        if(v.age<1.3) continue // Shakes himself first.
-        const went=walk(p,v.home,1.35,dt,space)
+        if(!v.via&&v.age<1.3) continue // Shakes himself first, unless on the road.
+        const went=walk(p,v.via??v.home,1.35,dt,space)
         v.blocked=went?0:v.blocked+dt
-        if(distance(p,v.home)<.12||v.blocked>3) victims.splice(i,1)
+        if(v.via){
+          if(distance(p,v.via)<.2||v.blocked>2){v.via=null;v.blocked=0}
+        }else if(distance(p,v.home)<.12||v.blocked>3) victims.splice(i,1)
       }
     }
   }
@@ -274,12 +288,15 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     }
     if(space) for(let i=helpers.length-1;i>=0;i--){
       const h=helpers[i],leaving=!target||phase==='return'||phase==='calm'||phase==='flee'
-      const goal=leaving?h.home:target!
-      const stop=leaving?.1:1.05+i*.35
+      if(leaving&&h.via===undefined) h.via=offRoad(h.who,h.home,space)
+      const goal=leaving?(h.via??h.home):target!
+      const stop=leaving?(h.via ? .2 : .1):1.05+i*.35
       h.moving=walk(h.who,goal,leaving?1.25:2.15,dt,space,stop)>0
       if(leaving){
         h.blocked=h.moving?0:h.blocked+dt
-        if(distance(h.who,goal)<=.11||h.blocked>2) helpers.splice(i,1)
+        if(h.via){
+          if(distance(h.who,h.via)<=.22||h.blocked>2){h.via=null;h.blocked=0}
+        }else if(distance(h.who,h.home)<=.11||h.blocked>2) helpers.splice(i,1)
       }
     }
     if(space) knocks(dt,space)
@@ -287,19 +304,22 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     if(!p) return
     if(phase==='ask'||phase==='answer'||phase==='react'||phase==='laugh'){
       recoil=Math.max(0,recoil-dt)
+      if(space?.pavement?.(p,p)){leave(p,space);return}
       if(age>(phase==='ask'?12:2.5)) end()
       return
     }
     if(!space) {if(age>5) end();return}
     const {me}=space,r=distance(p,me)
     if(phase==='return'){
-      pace=walk(p,home,1.35,dt,space)
+      pace=walk(p,via??home,1.35,dt,space)
       blocked=pace?0:blocked+dt
-      if(distance(p,home)<.12||blocked>3) end()
+      if(via){
+        if(distance(p,via)<.2||blocked>2){via=null;blocked=0}
+      }else if(distance(p,home)<.12||blocked>3) end()
       return
     }
     if(phase==='calm'){
-      if(age>1.2){phase='return';age=0;blocked=0}
+      if(space.pavement?.(p,p)||age>1.2) leave(p,space)
       return
     }
     if(phase==='fall'){
@@ -339,6 +359,8 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       return
     }
     if(phase==='call'){
+      const off=space.pavement?.(p,p)
+      if(off) pace=walk(p,off,1.35,dt,space)
       if(age>4.6||r>24) settle(p)
       return
     }
@@ -389,7 +411,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     if(v){
       const talking=speech?.who===p
       Object.assign(g,{controlled:true,turn:0,speech:talking?now-speech!.start:0,lasts:talking?lasting(speech!.text):2.7,mood:v.stage==='back'?'annoyed':'worried',
-        pace:v.stage==='brace'?Math.hypot(v.vx,v.vz):v.stage==='back'&&v.age>1.3&&!v.blocked?1.35:0,guard:v.stage==='brace'?1:0,swing:0,shove:false,recoil:0,fall:v.fall,side:0,room:v.room})
+        pace:v.stage==='brace'?Math.hypot(v.vx,v.vz):v.stage==='back'&&(v.via||v.age>1.3)&&!v.blocked?1.35:0,guard:v.stage==='brace'?1:0,swing:0,shove:false,recoil:0,fall:v.fall,side:0,room:v.room})
       return
     }
     const main=p===target,helper=helpers.find(h=>h.who===p),witness=witnesses.find(w=>w.who===p&&w.delay<=0)

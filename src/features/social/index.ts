@@ -1,6 +1,8 @@
 import {Vector3,Quaternion,Matrix4} from 'three/webgpu'
 import type {Feature,Game} from '../../core/feature'
 import {street,type Point} from '../../people/social'
+import {nearestPavement,onRoad} from '../../people/pavement'
+import {solidsOf} from '../../people/solid'
 import type {Walker} from '../../people/routines'
 import type {Vehicle} from '../../world/traffic/drive'
 import R from '@dimforge/rapier3d-compat'
@@ -70,10 +72,11 @@ function start(game:Game){
     }
     if(!near||scene.holding||player.down) return false
     const why=key==='F'?'talk':key==='G'&&range<=1.55?'shove':null
-    if(!why||!scene.start(near,why,me)) return false
+    const road=onRoad(near,game.floor)
+    if(!why||!scene.start(near,why,me,road)) return false
     ui.done(key)
     if(why==='shove') player.swing()
-    if(why==='talk') talkAt.copy(me)
+    if(why==='talk'&&!road) talkAt.copy(me)
     emit(why,near,why)
     return true
   }
@@ -84,6 +87,7 @@ function start(game:Game){
   },true)
   // Where people may go while they fight, chase or run away.
   const torso=new R.Cylinder(.6,.27),upright={x:0,y:0,z:0,w:1}
+  const staticOnly=(c:R.Collider)=>!game.loose.has(c.handle)
   const space={me,foot:true,
     move(p:Walker,x:number,z:number,thrown=false){
       const step=Math.hypot(x-p.x,z-p.z)
@@ -91,7 +95,7 @@ function start(game:Game){
       const floor=game.floor(x,p.y+.45,z)
       if(!floor||Math.abs(floor.y-p.y)>.3) return 0
       const nearer=(q:Point,room:number)=>{const d=Math.hypot(q.x-x,q.z-z);return d<room&&d<Math.hypot(q.x-p.x,q.z-p.z)}
-      if(!thrown&&nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))) return 0
+      if(!thrown&&nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))||(!thrown&&!!solidsOf(game.world)?.blocker(p,x,z))) return 0
       // Never in front of something that drives.
       if(!thrown&&game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
         nearer({x:s.x+Math.sin(v.yaw)*v.v*.5,z:s.z+Math.cos(v.yaw)*v.v*.5},(v.model?.drive.half.x??.65)+.75)))) return 0
@@ -106,6 +110,17 @@ function start(game:Game){
       return d<.05||!game.world.castRay(new R.Ray({x:p.x,y:p.y+.8,z:p.z},{x:dx/d,y:0,z:dz/d}),d,true,undefined,undefined,player.body)
     },
     hit:(p:Walker)=>player.hit(p.x,p.z),
+    pavement(point:Point&{y?:number},ignore?:Walker){
+      if(!onRoad(point,game.floor)) return null
+      const y=point.y??game.floor(point.x,1,point.z)?.y??0
+      const solids=solidsOf(game.world)
+      return nearestPavement({x:point.x,y,z:point.z},game.floor,spot=>{
+        if(solids&&!solids.room(spot,ignore)) return false
+        if(game.world.intersectionWithShape({x:spot.x,y:spot.y+.95,z:spot.z},upright,torso,undefined,undefined,undefined,undefined,staticOnly)) return false
+        const dx=spot.x-point.x,dz=spot.z-point.z,d=Math.hypot(dx,dz)
+        return d<.05||!game.world.castRay(new R.Ray({x:point.x,y:y+.8,z:point.z},{x:dx/d,y:0,z:dz/d}),d,true,undefined,undefined,undefined,undefined,staticOnly)
+      })??null
+    },
   }
   // Something else happened to the player, for example a bird above him: whoever is near has something to say.
   events.addEventListener('street-reaction',e=>{

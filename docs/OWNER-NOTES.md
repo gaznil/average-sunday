@@ -354,3 +354,14 @@ the elements whoich need max quality can do in colab using a seperate agent one 
 ```text
 when taking selfie we can turn around and take perfectly like eally taking
 ```
+
+## Twenty-eighth message, 29 December 2026: solid things, doors, children
+
+With three pictures from his own phone, held sideways, on the live address: he stands in the corner building by the bakery and sees through its back walls (columns, window grilles and sky), twice; the third shows the corner from outside with the crib and the tea stall. It is also the first proof that the live game runs on a real Android phone. Sorted in [brief 36](briefs/36-solid-and-alive.md).
+
+```text
+note: can enter in bus door, should open and can enetr and interioer should be there, fully realistic and car door opening realism, petrol filling realism the staff open petrol tank opening and fill 
+smoking realism, tea drinking should be closer to realism eating also, and when we use girl charectors the diologue npc should use is di or kanich theradi and mole not mone like lookall of this, and vehile is currently not hitting another car, when hit they exit the car and use bad words or angry ont use exctreme bad words only angry dilogues, bike and vehicles similar should be able to stunt. now its going through barries when hitting barries it should fly or exact real mechanism cant go through solid mechanism like its shadow, i think you undertsnd. when driving when we drive in footpath instead of road it is too slow to ride on top of it, when getting on top a slow is ok but why slow after got on it? i think you understand. human walking body languages should be perfect and quality. need diff types of bus and diff horns and styles and each ksrtc should be exact that style and also a bug when hitting horn multiple times its hear like a mix of horns and weak. peaple inside shops also have lives and some bugs of building views is attached when too close to that building its showing insideand another side of it throuh=gh it, not only here find if anywhere is showing. need kids among those, kids coming to play, buy toys and tehey also in the world coming with family play around by running, family running back by eda odellada vandi adikm like that
+
+do save appropriate according to blueprint or queue.
+```

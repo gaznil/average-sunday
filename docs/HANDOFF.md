@@ -10,6 +10,7 @@
 | Carol band: five songs, dance, flip, music while driving | `.worktrees/dress2`, `n-carol` | [brief 30](briefs/30-carol-band.md) |
 | Police Maidan, portion 1: the way there and the lit rain tree | `.worktrees/street`, `n-maidan` | [brief 35](briefs/35-police-maidan.md) |
 | Trial of six people made with MakeHuman, beside today's | `.worktrees/people`, `n-bodies` | [brief 33](briefs/33-ready-made-tools.md) |
+| Solid world: faults he met on the live game | `.worktrees/solid`, `n-solid` | [brief 36](briefs/36-solid-and-alive.md), part A |
 
 - **After these:** order of building in section 8 of the [blueprint](BLUEPRINT.md); wishes of his messages 25 to 27 are in [brief 34](briefs/34-a-life-in-town.md) and D30 to D43. Work in the folder `.worktrees/dress` (branch `n-dress`), join with `git -C <main folder> merge --ff-only n-dress`, push `realism-1`.
 - **Pictures not in git:** the 25 tiles of the character page, `public/assets/menu/pick/*.webp`, made by `node tools/menu-faces.mjs`; make them again after changing people, clothes or light. The songs of the carol band lie in `public/assets/music` of the main folder and stay out of the public game until the owner says whose recordings they are.

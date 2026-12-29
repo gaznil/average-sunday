@@ -108,6 +108,17 @@ Details and his pictures: [brief 34](briefs/34-a-life-in-town.md).
 - **D42. Meeting somebody.** Grown-ups only, women and men, people of the street with own tempers. Talk, compliments, a tea, a walk, the cinema, the beach. They can say no, and no is taken well. It stays at tea and talk: no touching, nothing bodily.
 - **D43. Pets.** One dog, cat or bird, bought or taken in from the street; walks along, sits behind on the scooter, is never hurt.
 
+### Solid and alive
+- **D44. Solid is solid** (owner, twenty-eighth message). Nothing a player drives goes through a barrier, wall, pole or another vehicle. What is fixed stops you; what stands loose (police barrier, cone, crate, parked scooter) flies, falls and lies there for a while. Weight and pace decide: a scooter bounces off a car, a bus pushes the car. The rider falls from about 25 km/h, as today. The town's own traffic takes part for the player who hit it (D17); between two players the server's vehicle positions decide.
+- **D45. After a crash** the other driver stops, gets out, looks at the damage and is angry, in hard but clean words, no swearing at family, sex or caste. Then he drives on, or the police come once they exist (living town B).
+- **D46. Kerbs.** Going up costs pace once, at the edge. On the footpath a vehicle drives as on the road, only a little rougher. People there jump aside and scold.
+- **D47. The street speaks to who you are.** Every line that names the player has a form for a man and one for a woman (എടാ / എടീ, മോനേ / മോളേ, -ടാ / -ടീ), chosen by the person played, written and recorded as a pair. A line without a pair names nobody. Elders and strangers say ചേച്ചി or മോളേ, not -ടീ, unless they are angry.
+- **D48. Doors and rooms in vehicles.** Bus: the door opens at the stop, one climbs the steps, stands or sits inside among passengers, the conductor asks for the fare. Car: door opens, one sits down, door closes. A room is drawn only when somebody is close to it or in it. Needs the player to move with the bus: the same ground work as climbing (D27).
+- **D49. Hands do the real thing.** Tea, cigarette, food, petrol: hand and thing meet, the mouth is reached, the glass gets emptier, smoke comes from where it should. One tool for all of it (hand to a point on a thing, look at it, timing), built once. At the pump the man opens the cap, puts the nozzle in, the display counts, he closes it.
+- **D50. Children** come with their families: run about, play cricket or catch, buy toys and ice cream, and a grown-up runs after them ("എടാ ഓടല്ലടാ, വണ്ടി അടിക്കും!"). As today they always see a vehicle early and are held back or jump aside: no child is ever hit, pushed, robbed or fought, and no child is a player's target for talk of love (D42).
+- **D51. Buses are a family, not one bus:** KSRTC ordinary, fast passenger, super fast and low floor, each in its true shape and colours, private Kannur buses each with a name and paint of their own; every kind has its own horn. Real lettering of KSRTC only as far as the rights allow (to review); otherwise own words in the same place.
+- **D52. Stunts.** Wheelie, stoppie, jump over a ramp, drift; for scooters and motorbikes first, cars drift and jump. The keys come from the table in section 5, a failed one ends as a fall (D44).
+
 ### Sound and music
 - **D18. One output with one order of importance:** voices of players, voices of the street, horn, music, engine, street. Whoever is higher makes the lower ones step back. Today people's voices and the carol band have outputs of their own and know nothing of each other.
 - **D23. Music while driving.** Starts by itself; one button switches it, and that is remembered. Key **N** on and off, **Shift+N** next song. On a phone a small note stands in the top row, only while driving, never among the driving buttons. Tap: on or off; beside it the name of the song, tap: next. Outside it is heard muffled from a car, clear from an auto, soft from a scooter, up to 12 m. Friends in the same vehicle hear the same song at the same moment (song and starting time are sent once). Getting out: it fades in half a second and goes on there next time. It steps back for voices and stops for a call. Own level in Settings.
@@ -160,6 +171,7 @@ Changes to today: V (View) leaves the phone's driving buttons and goes to Settin
 1. **Start menu** ([brief 28](briefs/28-start-menu.md)): decides the design (D8), mends M. Everybody stands upright.
 2. **Carol band and music while driving** ([brief 30](briefs/30-carol-band.md)): same sound work.
 2a. **Christmas on the Police Maidan** (owner: "as prior", the season is ending): the lit tree first, then the road there and the places around it, order in [brief 35](briefs/35-police-maidan.md).
+2c. **Solid world** ([brief 36](briefs/36-solid-and-alive.md), part A, faults he met on the live game): walls one cannot see through, barriers and vehicles one cannot drive through, kerbs, horn, lines for women. Goes live with the start menu if it is ready.
 2b. **New people** (D7, D30, D31), beside everything else, by an agent of its own: tools, one trial body beside a photo and beside today's, then eight peoples, then the face and body sliders. Files of its own until it wins.
 3. **The court** ([brief 25](briefs/25-the-court.md)). Its first order: all other screens in the new design, with the buttons of section 5. With them the first two apps of the phone: Camera (D34) and Messages (D36, D35); both need nothing from the later steps.
 4. **Light and quick:** download, D22.
@@ -186,6 +198,14 @@ So that nothing is forgotten. "Later" means: nothing in the blueprint stands aga
 | Homeless people, beggars, somebody throwing clothes | Street people, question 9 first: they are people with a name, a line and a way to help, never a joke | living town B |
 | All peoples, face shapes, body types | D31 | step 2b, eight at a time |
 | Film characters, Alinjose Perera, Boby Chemmanur with the golden car | D32 | after the new body |
+| Bus with doors and a room, car doors | D48 | after living town A (same ground work as climbing) |
+| Petrol filled by hand, smoking, drinking and eating up close | D49 | tea, smoke and food with the new people (2b); petrol in living town B |
+| The other driver gets out angry | D45 | scolding with 2c, getting out as soon as car doors exist |
+| Stunts | D52 | living town A, with the jump |
+| Kinds of buses, own horns | D51 | horns with 2c, buses in step 10, first there |
+| Children with families, toys | D50 | after 2b; toy shop with the shops (D37) |
+| People inside shops have lives of their own | D15, D37 | each shop when it opens |
+| Walking and body language | D30, D31 | with the new people: several walks by age, build and mood |
 | Selfie, photos of others, "take one of us", sending them | D34, D35 | with the court's first order |
 | School | Places; children only as pupils who walk, greet and play, never in fights or harm | living town E, school bus as a job in B |
 | Food and ride booking | D33, D39 | living town B |

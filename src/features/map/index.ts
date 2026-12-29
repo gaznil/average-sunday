@@ -3,6 +3,7 @@ import { MathUtils } from 'three/webgpu'
 import type { Feature, Game, Live } from '../../core/feature.ts'
 import { loadMapModel, locationAt, type MapPlace, type PoiKind } from './data.ts'
 import { drawStaticMap, MAP_CSS, MAP_EXTENT, PX_PER_M, worldToCanvasX, worldToCanvasY } from './render.ts'
+import { createWest, EAST, WEST } from './west.ts'
 import { knows, learn } from '../../core/settings.ts'
 import { createView } from './view.ts'
 import { walkIns } from '../../world/buildings/shells.ts'
@@ -308,6 +309,9 @@ function createMapFeature(game: Game): Live {
     el.textContent = pl.name
     labelsLayer.append(el)
   }
+  const west = createWest()
+  worldEl.prepend(west.picture)
+  labelsLayer.append(west.label)
   worldEl.append(labelsLayer)
 
   // ---- Bottom-left minimap HUD ----
@@ -471,7 +475,7 @@ function createMapFeature(game: Game): Live {
   const pixels = () => (Math.min(bigFrame.clientWidth || 680, bigFrame.clientHeight || 580) / (MAP_CSS * 0.94)) * bigZoom * PX_PER_M
   function pan(dx: number, dy: number): void {
     const k = pixels()
-    bigPanX = MathUtils.clamp(bigPanX - dx / k, -145, 145)
+    bigPanX = MathUtils.clamp(bigPanX - dx / k, WEST, EAST)
     bigPanZ = MathUtils.clamp(bigPanZ - dy / k, -145, 145)
   }
   /** Larger or smaller around one point of the screen: what lies there stays there. */
@@ -492,8 +496,8 @@ function createMapFeature(game: Game): Live {
       // On a phone it opens where the player is, close enough to read.
       const phone = matchMedia('(max-width:620px),(max-height:520px)').matches
       bigZoom = phone ? 2.4 : 1.0
-      bigPanX = phone ? MathUtils.clamp(game.player.p.x, -145, 145) : 0
-      bigPanZ = phone ? MathUtils.clamp(game.player.p.z, -145, 145) : 0
+      bigPanX = phone || game.player.p.x < -150 ? MathUtils.clamp(game.player.p.x, WEST, EAST) : 0
+      bigPanZ = phone || game.player.p.x < -150 ? MathUtils.clamp(game.player.p.z, -145, 145) : 0
       bigFrame.append(worldEl)
       applyBigTransform(true)
       updatePlayerMarkerBig(true)

@@ -8,6 +8,19 @@ Order: the owner's twenty-fifth message, "as prior, Christmas season is ending".
 3. **The places on the way and beside it,** from own or openly licensed photos, one after the other, as Caltex was done.
 4. After the season the ground stays: evening walk, football, May carnival with the giant wheel.
 
+## Portion 1: the nine questions of the blueprint
+1. **On foot, riding, seated:** walked and driven like the town; the ground is one more floor. Riding along works too. Nobody sits there yet. Rooms: none.
+2. **Alone and online:** nothing is sent; tree, people and lights are the same for all, worked out on each device. A friend sees one walk there because the server now allows places on the way and on the ground (`world/maidan/area.ts`, read by both; server and game go live together). The far crowd is a picture and cannot be hit, robbed or talked to.
+3. **Keys:** none new.
+4. **Screens:** none new. The map shows the way, the ground and the tree to the left of the town.
+5. **Saved:** nothing. An older save is read as before.
+6. **Hours:** evening is its time: strings, stars and phones shine, and it gets darker with every step west (to review with the owner). Sunny, overcast and rain: strings hang dark. Morning, noon and night come with the town's clock (D13).
+7. **Cost:** see the table below; built only when somebody comes within 235 m of the tree or looks that way for 0.6 s.
+8. **Health 0, purse 0, line breaks:** nothing here costs or hurts. Without a line one is alone there, as in town.
+9. **Made fun of:** nobody. The far people are eight of our street people, drawn from all sides, of all ages and faiths at one tree. The tree is ours and imagined; no sign says otherwise.
+
+Where things lie: the open field of the map begins 262 m west of the circle (its nearer part has houses on it), so the gate stands at 270 m and the tree at 315 m. Place of the tree: `TREE` in `world/maidan/area.ts`, one constant. Ground (`ground.ts`), walls and gate (`walls.ts`, numbers in `place.ts`) are plain on purpose and wait for the owner's recording of the real place.
+
 ## Rules
 - Lights are one drawing (points that glow, swinging with the branches), not thousands of lamps; the tree's glow on the ground is one picture. At most 60,000 triangles and 12 draw calls for portion 1, nothing of it loaded before somebody comes within 120 m or looks that way from the crossing.
 - Evening and night are its hours; by day the lights hang dark in the tree. Until the town has a clock (D13) the light chosen on the start screen counts.

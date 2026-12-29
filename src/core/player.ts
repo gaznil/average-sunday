@@ -8,8 +8,9 @@ import type {Chase} from './chase'
 import {RUN,WALK,type Actor} from './body'
 import {bodyMotion} from '../people/feet'
 import {fallTime,gesture} from '../people/social'
+import {reachable,TOWN} from '../world/maidan/area'
 
-export const EDGE=146
+export const EDGE=TOWN
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 
 /** Keys held and the mouse. Shared by walking and riding. */
@@ -70,7 +71,7 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     kcc.computeColliderMovement(body,{x:dx,y:0,z:dz})
     const delta=kcc.computedMovement()
     const x=p.x+delta.x,z=p.z+delta.z
-    if(Math.hypot(x,z)>EDGE&&Math.hypot(x,z)>Math.hypot(p.x,p.z)) return 0
+    if(!reachable(x,z)&&Math.hypot(x,z)>Math.hypot(p.x,p.z)) return 0
     const under=floor(x,p.y+.215,z)
     if(!under) return 0
     ground=under.name

@@ -2,6 +2,7 @@ import type * as CF from '@cloudflare/workers-types'
 import {freeScooters} from '../src/world/street/placements'
 import {decodeAvatar,encodeAvatar,MAX_AVATAR_TEXT} from '../src/core/avatar'
 import {checkedEvent} from './street'
+import {reachable} from '../src/world/maidan/area'
 import {blocked,emptyPolicy,moderate,removed,type Policy} from './moderation'
 import {configured,relay,type RelayEnv} from './relay'
 import {choices,CODE,LETTERS,reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
@@ -77,12 +78,12 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 function send(ws:Socket,msg:Reply){
   if(ws.readyState===1) ws.send(JSON.stringify(msg))
 }
-const bounds={x:146,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
+const bounds={x:374,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
 function valid(p:Pose,driving:boolean){
   return p&&['foot','on','off','riding'].includes(p.phase)&&p.seat>=0&&
     Object.keys(p).length===Object.keys(bounds).length+1&&
     (Object.keys(bounds) as (keyof typeof bounds)[]).every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<=bounds[k])&&
-    Math.hypot(p.x,p.z)<=146.01&&(p.phase!=='foot'||((driving||Math.abs(p.v)<=4.3)&&!p.seat&&!p.dx&&!p.dy&&!p.dz))
+    reachable(p.x,p.z,.01)&&(p.phase!=='foot'||((driving||Math.abs(p.v)<=4.3)&&!p.seat&&!p.dx&&!p.dy&&!p.dz))
 }
 
 export class Room {

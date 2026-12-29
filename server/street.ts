@@ -1,5 +1,6 @@
 import {actions,type Pose,type StreetEvent} from '../src/online/protocol'
 import {routines} from '../src/people/roster'
+import {reachable} from '../src/world/maidan/area'
 import {lines,ownLines,type Topic} from '../src/people/dialogue'
 
 const locals=new Map(routines.filter(p=>!p.child).map(p=>[p.id,p]))
@@ -12,7 +13,7 @@ const reach:Record<string,number>={bump:2,block:2,close:3,horn:9.5,talk:2.8,tea:
 export function checkedEvent(e:StreetEvent,p:Pose,vehicle:number):StreetEvent|null{
   if(!e||!Object.hasOwn(actions,e.kind)||!actions[e.kind].includes(e.action)) return null
   const {kind,action,id,x,y,z,vehicleId}=e
-  if(![x,y,z].every(Number.isFinite)||Math.abs(y)>1||Math.hypot(x,z)>146.01||
+  if(![x,y,z].every(Number.isFinite)||Math.abs(y)>1||!reachable(x,z,.01)||
     Math.hypot(p.x-x,p.z-z)>reach[action]||kind!=='bump'&&p.phase!=='foot') return null
   if(kind==='take'){
     if(id!=='driver'||!Number.isInteger(vehicleId)||vehicleId!<0||vehicleId!>36||

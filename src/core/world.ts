@@ -28,10 +28,11 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
       for(let j=i;j<i+9;j++) cell.p.push(p[j])
       for(let j=i*2/3;j<i*2/3+6;j++) cell.uv.push(uvs[j])
     }
-    if(name!=='marking'&&p.length){
-      const indices=Uint32Array.from({length:p.length/3},(_,i)=>i)
-      grounds.set(world.createCollider(R.ColliderDesc.trimesh(p,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)).handle,name)
-    }
+    if(name!=='marking'&&p.length) solid(name,p)
+  }
+  function solid(name:SurfaceName,p:ArrayLike<number>){
+    const indices=Uint32Array.from({length:p.length/3},(_,i)=>i)
+    grounds.set(world.createCollider(R.ColliderDesc.trimesh(Float32Array.from(p),indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)).handle,name)
   }
   for(const [key,mesh] of Object.entries(map.surfaces)) add(key as SurfaceName,mesh)
   const shells=map.buildings.filter(b=>!replaced.includes(b.buildingId))
@@ -51,7 +52,8 @@ export function worldFor(ctx:Context,parts:Part[],replaced:number[]){
   ground.position.y=-.025; ground.receiveShadow=true
   scene.add(ground)
   world.createCollider(R.ColliderDesc.cuboid(400,.5,400).setTranslation(0,-.525,0))
-  for(const {object,colliders} of parts){
+  for(const {object,colliders,ground} of parts){
+    for(const [name,p] of Object.entries(ground??{})) solid(name as SurfaceName,p)
     scene.add(object)
     object.updateMatrixWorld(true)
     for(const box of colliders??[]){

@@ -141,6 +141,20 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       await view.compileAsync(renderer);
       for (const object of hidden) object.frustumCulled = true;
     },
+    async late(object) {
+      object.updateMatrixWorld(true);
+      const culled: Object3D[] = [];
+      object.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+      // The programs must fit the picture they are drawn into. The renderer notes that at once and then works on between the pictures.
+      const target = renderer.getRenderTarget(), targets = renderer.getMRT();
+      renderer.setRenderTarget(view.renderTarget);
+      renderer.setMRT(view._mrt);
+      const done = renderer.compileAsync(object, camera, scene);
+      renderer.setRenderTarget(target);
+      renderer.setMRT(targets);
+      await done;
+      for (const o of culled) o.frustumCulled = true;
+    },
     update(dt: number, focus: Vector3) {
       elapsed = dt;
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.

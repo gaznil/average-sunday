@@ -1,14 +1,15 @@
 ﻿import { Group, InstancedMesh, Matrix4, Mesh, PlaneGeometry, type Node } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as THREE from "three/webgpu";
-import { mix, positionWorld, smoothstep, vec3, vec4 } from "three/tsl";
+import { cameraPosition, mix, positionWorld, renderGroup, smoothstep, uniform, vec3, vec4 } from "three/tsl";
 import data from "../../../data/osm-caltex.json" with { type: "json" };
 import type { Collider, Context, Part } from "../../core/types.ts";
 import { BOX_OVERHANG, FACE_FRONT, slabBox } from "../buildings/geometry.ts";
 import { toBufferGeometry } from "../map/index.ts";
-import { HORIZON, parseMap, closestPoint, type OsmData, type Point } from "../map/parse.ts";
+import { HORIZON, parseMap, closestPoint, type OsmData, type Point, type Road } from "../map/parse.ts";
 import { buildRoads } from "../map/roads.ts";
 import { routes } from "../traffic/routes.ts";
+import { onWay, outward, ROAD_END } from "../maidan/area.ts";
 import { groundAt, inBuilding, surfaceAt } from "./geo.ts";
 import { crown } from "./greenery.ts";
 import { Batch, bar, box, contact, cylinder, instances, matrix, paint, prepare, quad, random, type Point3, type Tint } from "./kit.ts";
@@ -37,7 +38,9 @@ function gates() {
     const lane = lanes.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 2);
     const angle = bearing(lane ?? p);
     const yaw = Math.atan2(dx, dz) + (radius(b) < radius(a) ? Math.PI : 0);
-    return { angle, yaw, width: road.width, traffic: !!lane, p: radial(angle), dx, dz };
+    // The two carriageways west lead on to the Police Maidan (features/maidan).
+    const open = p.x < -90 && p.z < -60;
+    return { angle, yaw, width: road.width, traffic: !!lane, p: radial(angle), dx, dz, open };
   }).sort((a, b) => a.angle - b.angle);
 }
 
@@ -55,13 +58,16 @@ function checkpoint(ctx: Context, batch: Batch, colliders: Collider[]) {
     g.fillText("POLICE", w / 2, 84);
   }, 384, 112);
   const openings = gates();
+  // The way west is closed only at its far end.
+  const closed = openings.filter(o => !o.open).concat([-111.9, -119.7].map(z => (
+    { angle: -Math.PI / 2, yaw: -Math.PI / 2, width: 3.5, traffic: true, p: { x: ROAD_END, z }, dx: -1, dz: 0, open: false })));
   const arms: Matrix4[] = [];
-  for (const { angle, yaw, width, p } of openings) {
+  for (const { angle, yaw, width, p } of closed) {
     // Local +Z points out of town.
     function at(x: number, z: number): Point3 {
       const X = p.x + Math.cos(yaw) * x + Math.sin(yaw) * z;
       const Z = p.z - Math.sin(yaw) * x + Math.cos(yaw) * z;
-      return [X, footing(X, Z), Z];
+      return [X, X < -200 ? (Math.abs(x) > 1.75 ? 0.17 : 0) : footing(X, Z), Z];
     }
     for (const side of [-1, 1]) {
       const depth = side < 0 ? -3.2 : -1.35;
@@ -75,7 +81,7 @@ function checkpoint(ctx: Context, batch: Batch, colliders: Collider[]) {
       const m = matrix([x, y, z], turn);
       const rail = (g: THREE.BufferGeometry, tint: Tint = yellow) => batch.add("paint", g, tint, m);
       for (const k of [-0.71, 0.71]) {
-        const lift = footing(x + k * Math.cos(turn), z - k * Math.sin(turn)) - y;
+        const lift = x < -200 ? 0 : footing(x + k * Math.cos(turn), z - k * Math.sin(turn)) - y;
         rail(cylinder(0.03, 0.03, 0.95 - lift, 6, [k, 0.15 + lift, 0], true));
         rail(box(0.065, 0.065, 0.57, [k, 0.16 + lift, 0]));
         for (const foot of [-0.21, 0.21]) {
@@ -110,8 +116,10 @@ function checkpoint(ctx: Context, batch: Batch, colliders: Collider[]) {
   // stop pads. This closes the gaps on footpaths and unbuilt plots too.
   const rand = random(477);
   for (const [i, gate] of openings.entries()) {
-    const start = gate.angle + 2.17 / CHECK;
-    const end = (openings[i + 1]?.angle ?? openings[0].angle + 2 * Math.PI) - 2.17 / CHECK;
+    const after = openings[(i + 1) % openings.length];
+    if (gate.open && after.open) continue;
+    const start = gate.angle + (gate.open ? 4.7 : 2.17) / CHECK;
+    const end = (openings[i + 1]?.angle ?? openings[0].angle + 2 * Math.PI) - (after.open ? 4.7 : 2.17) / CHECK;
     const count = Math.ceil((end - start) * CHECK / 9);
     for (let k = 0; k < count; k++) {
       const a = radial(start + (end - start) * k / count), b = radial(start + (end - start) * (k + 1) / count);
@@ -147,8 +155,8 @@ function checkpoint(ctx: Context, batch: Batch, colliders: Collider[]) {
     if (!traffic.size) ctx.scene.traverse(o => {
       if (o instanceof InstancedMesh && o.name.startsWith("traffic-") && o.material.name === "contact") traffic.set(o.name, o);
     });
-    for (let i = 0; i < openings.length; i++) {
-      const gate = openings[i];
+    for (let i = 0; i < closed.length; i++) {
+      const gate = closed[i];
       if (!gate.traffic) continue;
       const { p, dx, dz } = gate;
       let open = false;
@@ -169,13 +177,27 @@ function checkpoint(ctx: Context, batch: Batch, colliders: Collider[]) {
   return { booms, update };
 }
 
+/** Lamp heads along the way west, for the light round them (features/maidan). */
+export const wayLamps: Point3[] = [];
+
 /** Render-only continuation. No colliders, sun pass or mirror beyond the playable map. */
 function horizon(ctx: Context) {
   const group = new Group();
   group.name = "Outer roads";
-  const { surfaces } = buildRoads(map, true);
+  // The short drive from the road to the gate of the maidan. Not in the map; it only opens the kerb there.
+  const drive: Road = { id: -35, points: [{ x: -270, z: -115.5 }, { x: -270, z: -108.2 }], nodeIds: [], highway: "service", lanes: 1, width: 7.6, oneWay: false, roundabout: false, tags: {} };
+  const { surfaces } = buildRoads({ ...map, roads: [...map.roads, drive] }, true);
+  const ground: Part["ground"] = {};
   for (const key of Object.keys(surfaces) as (keyof typeof surfaces)[]) {
-    if (!surfaces[key].positions.length) continue;
+    const p = surfaces[key].positions;
+    if (!p.length) continue;
+    // Beyond the town only the way west is walked and driven, so only that is solid.
+    const near: number[] = [];
+    if (key !== "marking") for (let i = 0; i < p.length; i += 9) {
+      const x = (p[i] + p[i + 3] + p[i + 6]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+      if (x < -108 && z < -72 && z > -150) for (let j = i; j < i + 9; j++) near.push(p[j]);
+    }
+    if (near.length) ground[key] = near;
     group.add(new Mesh(toBufferGeometry(surfaces[key], THREE), ctx.look.surface(key)));
   }
 
@@ -212,6 +234,9 @@ function horizon(ctx: Context) {
     const p = closestPoint({ x, z }, a, b);
     return Math.hypot(p.x - x, p.z - z) < road.width / 2 + margin;
   });
+  // Poles go on along the way west. Houses, walls and trees there belong to the maidan.
+  const reach = (x: number, z: number) => x < -150 && z < -90 && z > -135 ? 385 : HAZE;
+  const own = (x: number, z: number) => onWay(x, z) || x < -120 && z < -60 && z > -175;
   const poles = new Map<number, Point3>();
   for (const { a, b, road, length } of segments) {
     if (Math.max(radius(a), radius(b)) < 150) continue;
@@ -225,7 +250,7 @@ function horizon(ctx: Context) {
       // One run of wires follows each mapped way across intermediate nodes.
       if (side === 1) for (let d = 4; d < length; d += 23) {
         const { x, z } = at(d, 1.15);
-        if (Math.hypot(x, z) < 151 || Math.hypot(x, z) > HAZE || !clear(x, z, 0.5)) continue;
+        if (Math.hypot(x, z) < 151 || Math.hypot(x, z) > reach(x, z) || Math.abs(x + 270) < 7 && z > -118 || !clear(x, z, 0.5)) continue;
         const m = matrix([x, 0, z], angle);
         const last = poles.get(road.id);
         const gap = last ? Math.hypot(x - last[0], z - last[2]) : Infinity;
@@ -233,6 +258,7 @@ function horizon(ctx: Context) {
         batch.add("wallWhite", cylinder(0.14, 0.08, 8.7, 6, [0, -0.05, 0], true), 0.46, m);
         batch.add("wallWhite", bar([0, 7.4, 0], [0, 8.2, 1.6], 0.085), 0.22, m);
         batch.add("wallWhite", box(0.35, 0.14, 0.76, [0, 8.16, 1.85]), 1.5, m);
+        if (x < -135 && z < -90) wayLamps.push([x + Math.sin(angle) * 1.85, 8.05, z + Math.cos(angle) * 1.85]);
         const top: Point3 = [x, 8.5, z];
         if (last && gap < 44) for (let k = 0; k < 2; k++) {
           const span = (t: number, y: number): Point3 => [x + (last[0] - x) * t,
@@ -248,7 +274,7 @@ function horizon(ctx: Context) {
       }
       for (let d = 5; d < length; d += rand(13, 18)) {
         const p = at(d, 8.5);
-        if (radius(p) < 155 || radius(p) > 239 || !clear(p.x, p.z, 6.1)) continue;
+        if (radius(p) < 155 || radius(p) > 239 || own(p.x, p.z) || !clear(p.x, p.z, 6.1)) continue;
         const m = matrix([p.x, 0, p.z], angle);
         const shop = rand() > 0.48;
         const h = shop && rand() > 0.6 ? 3.7 : rand(6.6, 7.6);
@@ -297,12 +323,13 @@ function horizon(ctx: Context) {
   });
   skyline.forEach(([x, y, z], i) => {
     const [u, v, w] = skyline[(i + 1) % skyline.length];
+    if (x < -150 && z > -160 && z < 60) return;
     batch.add("wallWhite", quad([x, -0.1, z], [x, y, z], [u, v, w], [u, -0.1, w]));
   });
   // Tall, uneven canopies behind the boundary walls, clear of every road.
   for (let i = 0; i < 92; i++) {
     const { x, z } = radial((i + rand(-0.35, 0.35)) * Math.PI / 46, rand(145, 158));
-    if (clear(x, z, 3.8)) {
+    if (clear(x, z, 3.8) && !own(x, z)) {
       tree(x, z, rand(0.85, 1.45));
       if (i % 4 === 1) palm(x + 2, z);
     }
@@ -318,12 +345,20 @@ function horizon(ctx: Context) {
   if (ctx.scene.fogNode) {
     const lit = ctx.scene.fogNode as Node<"vec4">;
     const mist = ctx.params.time === "evening" ? vec3(0.18, 0.185, 0.19) : vec3(0.52, 0.55, 0.61);
-    ctx.scene.fogNode = vec4(mix(lit.rgb, mist, smoothstep(161 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz))), lit.a);
+    // On the way west the mist goes with the eye instead: the ground lies beyond the ring of mist round the town.
+    const out = uniform(0).setGroup(renderGroup), eye = positionWorld.xz.sub(cameraPosition.xz);
+    const town = smoothstep(161 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz)).mul(out.oneMinus());
+    const far = smoothstep(95 ** 2, 235 ** 2, eye.dot(eye)).max(smoothstep(-366, -396, positionWorld.x)).mul(out);
+    // It is later in the evening there, and the air is darker.
+    const dim = ctx.params.time === "evening" ? out.mul(-0.78).add(1) : 1;
+    ctx.scene.fogNode = vec4(mix(lit.rgb, mist, town.max(far)).mul(dim), lit.a);
+    return { ground, walk: (x: number, z: number) => { out.value = outward(x, z); } };
   }
+  return { ground, walk() {} };
 }
 
 export function createEnds(ctx: Context): Part {
-  horizon(ctx);
+  const { ground, walk } = horizon(ctx);
   const batch = new Batch(), colliders: Collider[] = [];
   const { booms, update } = checkpoint(ctx, batch, colliders);
   const object = batch.build(ctx.look);
@@ -332,5 +367,5 @@ export function createEnds(ctx: Context): Part {
     child.layers.set(1);
     child.castShadow = false;
   }
-  return { object, colliders, update };
+  return { object, colliders, ground, update(dt) { update(dt); walk(ctx.camera.position.x, ctx.camera.position.z); } };
 }

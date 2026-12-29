@@ -1,6 +1,7 @@
 // Parses data/osm-caltex.json once for the minimap, big map, and road/place name readout.
 import rawData from '../../../data/osm-caltex.json' with { type: 'json' }
 import { CIRCLE_ID, closestPoint, insideRing, isPath, parseMap, project, type OsmData, type Point, type Road } from '../../world/map/parse.ts'
+import { onField } from '../../world/maidan/area.ts'
 import { INFILL } from '../../world/buildings/infill.ts'
 import { drum, island, rainTree, roadTrees, stalls } from '../../world/street/placements.ts'
 
@@ -298,6 +299,7 @@ const probePoint: Point = { x: 0, z: 0 }
 export function locationAt(model: MapModel, x: number, z: number, out: { road: string; place: string }): void {
   probePoint.x = x
   probePoint.z = z
+  if (onField(x, z)) { out.road = ''; out.place = 'Police Maidan'; return }
   const rOrigin = Math.hypot(x, z)
 
   // 1. Road lookup: strictly OSM names; roads without name/ref stay empty.

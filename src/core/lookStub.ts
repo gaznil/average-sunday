@@ -21,6 +21,7 @@ export async function createLook({scene,camera,renderer,params}:Omit<Context,'lo
     },
     motion:{bike:null,blur:0,visor:0,velocity:new T.Vector3()},
     glow(){},
+    async late(){},
     async prepare(){},
     sign(draw,w,h){
       const c=document.createElement('canvas')

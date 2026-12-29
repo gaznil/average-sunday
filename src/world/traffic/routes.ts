@@ -26,6 +26,8 @@ export interface Route {
 type P = [number, number];
 export const RING = 14.6;
 const EDGE = 250;
+/** The way west goes on to the end of the built road, past the gate of the Police Maidan. */
+const inReach = ([x, z]: P) => Math.hypot(x, z) < EDGE || (z < -90 && x < -200 && x > -391);
 
 const roads = new Map(parseMap(data as OsmData, HORIZON).roads.map((r) => [r.id, r.points.map((p): P => [p.x, p.z])]));
 const line = (...ids: number[]): P[] => ids.flatMap((id, i) => roads.get(id)!.slice(i ? 1 : 0));
@@ -77,7 +79,7 @@ function build(from: Approach, to: Approach): Route {
   let p = resample([...inside, ...ring, ...outside]);
   // Drivers cut corners softly.
   for (let round = 0; round < 14; round++) p = p.map((q, i) => (i && i < p.length - 1 ? [(p[i - 1][0] + 2 * q[0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * q[1] + p[i + 1][1]) / 4] : q));
-  p = resample(p).filter((q) => Math.hypot(...q) < EDGE);
+  p = resample(p).filter(inReach);
   const speed = p.map((_, i) => {
     const a = p[Math.max(0, i - 4)], b = p[i], c = p[Math.min(p.length - 1, i + 4)];
     const bend = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))) / 4;

@@ -44,6 +44,8 @@ export interface Look {
   glow(at: Vector3, color: string, strength: number, reach: number): void;
   /** Prepares every material side by side. Call once, when the scene is complete and before the first frame. */
   prepare(): Promise<void>;
+  /** The same for something that joins the scene later, while the game goes on. Add it to the scene when this is done. */
+  late(object: Object3D): Promise<void>;
   /** Called once per frame before drawing. `focus` is where the shadows should be sharp. */
   update(dt: number, focus: Vector3): void;
   /** Draws the frame, including the full-screen pass. */
@@ -71,5 +73,7 @@ export interface Part {
   object: Object3D;
   /** In the part's own space. The core moves them together with `object`. */
   colliders?: Collider[];
+  /** Ground to walk on, in world metres: loose triangles by surface name. Only solid; drawing it is up to the part. */
+  ground?: Partial<Record<SurfaceName, ArrayLike<number>>>;
   update?(dt: number, time: number): void;
 }

@@ -10,6 +10,7 @@ import type {Actor,Rig} from './body'
 import {EDGE,type Controls,type Walker} from './player'
 import {contact,prepare} from '../world/street/kit'
 import {surfaceAt} from '../world/street/geo'
+import {onField,onWay,reachable} from '../world/maidan/area'
 import {ANKLES,AXIS,AXLE,BASE,DIAL,EYE,GRIPS,HEADSET,HIPS,LAMPS} from '../world/street/scooterSpec'
 import {relaxArms} from '../world/traffic/rider'
 import {scooterParts} from '../world/street/vehicles'
@@ -304,10 +305,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     }
     for(const d of [.2,.2+v*.2,.2+v*.42,.2+v*.62]){
       const under=floor(s.x+fx*(base/2+d),s.y+.34,s.z+fz*(base/2+d))
-      if(under&&Math.abs(under.y-s.y)>.07) cap=Math.min(cap,KERB)
+      // The ground of the maidan rolls gently: no kerb there.
+      if(under&&Math.abs(under.y-s.y)>.07&&!onField(s.x,s.z)) cap=Math.min(cap,KERB)
     }
     const out=Math.hypot(s.x,s.z)
-    if(s.x*fx+s.z*fz>0){
+    if(s.x*fx+s.z*fz>0&&!onWay(s.x,s.z)){
       // The end of the map slows a rider down, but always leaves enough to turn round. Nobody gets past the edge itself.
       const left=EDGE-6-out
       cap=Math.min(cap,out>EDGE-1.5?0:Math.max(1.6,Math.sqrt(12*Math.max(0,left))))
@@ -434,7 +436,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     for(const [radius,near] of [[.42,false],[.31,true]] as const) for(const r of [.78,1.05,1.4,1.9,2.6,3.4]) for(const k of [1,-1,.75,-.75,1.3,-1.3,1.6,-1.6,.4,-.4,2,0]){
       const a=s.yaw+k*Math.PI/2,x=s.x+Math.sin(a)*(r+Math.abs(Math.cos(a-s.yaw))*.6),z=s.z+Math.cos(a)*(r+Math.abs(Math.cos(a-s.yaw))*.6)
       const under=floor(x,s.y+.45,z)
-      if(!under||Math.abs(under.y-s.y)>.32||Math.hypot(x,z)>EDGE-1) continue
+      if(!under||Math.abs(under.y-s.y)>.32||!reachable(x,z,-1)) continue
       if(!fits(x,under.y,z,radius)) continue
       // Not through a wall, and not under something that drives past.
       const dx=x-s.x,dz=z-s.z,n=Math.hypot(dx,dz)

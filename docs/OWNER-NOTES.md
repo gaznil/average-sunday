@@ -468,3 +468,11 @@ also my idea or note: we can use my oracle server if available and everyone can 
 ```text
 your every credits have value from now on dont reply anyword use all tasks with three codex and neon agents and complete as fast and perfect like remember what i said in owner notes and go mode
 ```
+
+## Fortieth message, 29 December 2026, late evening, while the batch of brief 40 was being released
+
+Order from it: first the release; then a short answer about Hunyuan3D-2 on Colab; the check of the repos on Thursday morning, 31 December 2026.
+
+```text
+After the release is live: look up the repo "fastanything" (find the right one on GitHub, tell me what it does and if it helps us). Then check it, the 20 repos from the @m4lkxx post, and later need to cj=heck all tools I shared in earlier build sessions against C:\Projects\stack and C:\Projects\finds. Add the missing useful ones with licence and what they are for, and commit, not now later on thurstday morning. after release think of using Hunyuan3D-2 on Colab is it helps?
+```

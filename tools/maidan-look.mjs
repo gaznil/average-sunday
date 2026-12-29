@@ -6,7 +6,7 @@ import {run,read} from './browser.mjs'
 const args=process.argv.slice(2),at=[],moods=[];let only=null
 for(let i=0;i<args.length;i++) if(args[i]==='--only') only=args[++i].split(',');else if(args[i]==='--at') at.push(args[++i]);else moods.push(args[i])
 const VIEWS={
-  junction:'-14,1.65,-16,-120,9,-45',roofs:'14,1.65,-19,-200,20,-18',road:'-128,1.65,-81,-190,4,-117',bend:'-215,1.65,-113,-300,9,-85',
+  junction:'-14,1.65,-16,-120,9,-45',roofs:'-25,1.65,-22,-315,30,-20',wide:'-205,1.65,-114,-315,20,-20',road:'-128,1.65,-81,-190,4,-117',bend:'-215,1.65,-113,-300,9,-85',
   gate:'-262,1.65,-119,-279,6,-85',far60:'-291,1.65,-84,-315,14,-20',near20:'-303,1.65,-37,-317,11,-18',below:'-309,1.6,-27,-317,16,-14',crowd:'-300,1.6,-31,-318,3.4,-22',trunk:'-311,1.6,-27.5,-315,4,-20',back:'-322,1.65,14,-296,6,-80',
 }
 const MOODS={evening:{time:'evening'},sunny:{time:'sunny'},rain:{time:'overcast',rain:'1'},phone:{time:'evening'}}

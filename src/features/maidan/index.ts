@@ -36,8 +36,8 @@ export default {
       if (!evening || Math.abs(out - dusk) < 0.002) return;
       dusk = out;
       const down = (to: number) => 1 - out * (1 - to);
-      scene.backgroundIntensity = was.back * down(0.2);
-      scene.environmentIntensity = was.air * down(0.3);
+      scene.backgroundIntensity = was.back * down(0.24);
+      scene.environmentIntensity = was.air * down(0.5);
       if (sun) sun.intensity = was.sun * down(0.05);
     }
     return {

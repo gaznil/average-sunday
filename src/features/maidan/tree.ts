@@ -81,6 +81,12 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
   // ---- How thick: as much wood as the ends it carries.
   const ends = at.map(() => 0), children: number[][] = at.map(() => []);
   for (let i = at.length - 1; i > 0; i--) { if (!children[i].length) ends[i] = 1; ends[parent[i]] += ends[i]; children[parent[i]].push(i); }
+  // Old wood has no sharp corners: every joint moves towards the middle of its neighbours. The tips stay.
+  for (let round = 0; round < 4; round++) for (let i = 5; i < at.length; i++) {
+    if (!children[i].length) continue;
+    const next = children[i].reduce((a, b) => (ends[b] > ends[a] ? b : a)), a = at[parent[i]], b = at[next];
+    at[i] = at[i].map((v, j) => v * 0.5 + (a[j] + b[j]) * 0.25) as V;
+  }
   const all = ends[0], radius = ends.map((e) => 0.022 + 1.62 * Math.pow(e / all, 0.56));
   for (let i = 0; i < 5; i++) radius[i] = 1.7 - i * 0.05;
   await pause();
@@ -130,14 +136,22 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
       }
     });
     tips.push({ at: line.at(-1)!.p, out: unit(sub(line.at(-1)!.p, line[Math.max(0, line.length - 2)].p)) });
-    if (from >= 0 && base < 0.62) {
+    // The seven limbs laid by hand get their own close wrap below, as far as they were laid.
+    const own = from >= 0 && start < first ? line.slice(12) : line;
+    if (from >= 0 && own.length > 2 && base > 0.05) {
       // The string winds loosely along the branch.
       let turn = rand(0, 6.28);
-      strands.push({ kind: 0, bright: rand(0.75, 1.1), points: line.map(({ p, r }, k) => {
-        const dir = unit(sub(line[Math.min(line.length - 1, k + 1)].p, line[Math.max(0, k - 1)].p)), side = unit(cross(dir, [0, 1, 0.01])), up = cross(side, dir);
-        turn += 1.9;
-        return add(add(p, side, Math.cos(turn) * (r + 0.05)), up, Math.sin(turn) * (r + 0.05));
-      }) });
+      const close = base > 0.42 ? 13 : base > 0.26 ? 4 : 1, bend = base > 0.42 ? 0.72 : close > 1 ? 1.05 : 1.9, points: V[] = [];
+      own.forEach(({ p, r }, k) => {
+        const next = own[Math.min(own.length - 1, k + 1)], dir = unit(sub(next.p, own[Math.max(0, k - 1)].p)), side = unit(cross(dir, [0, 1, 0.01])), up = cross(side, dir);
+        // Close turns while the branch is thick, a loose spiral where it is thin.
+        for (let s = 0; s < (k === own.length - 1 ? 1 : close); s++) {
+          const t = s / close, R = (r + (next.r - r) * t + 0.04) / (close > 1 ? Math.cos(bend / 2) : 1);
+          turn += bend;
+          points.push(add(add(add(p, sub(next.p, p), t), side, Math.cos(turn) * R), up, Math.sin(turn) * R));
+        }
+      });
+      strands.push({ kind: 0, bright: rand(0.75, 1.1), points });
     }
   }
   chain(0, -1);
@@ -168,19 +182,19 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
     if (i % 250 === 249) await pause();
   }
   // Loose hems along the rim, so that the edge is never a clean line.
-  for (let i = 0; i < 620; i++) {
-    const a = (i / 620) * 6.283 + rand(-0.01, 0.01), t = rand(0.9, 1.01), r = rim(a) * t;
+  for (let i = 0; i < 520; i++) {
+    const a = (i / 520) * 6.283 + rand(-0.01, 0.01), t = rand(0.9, 1.01), r = rim(a) * t;
     const face = unit([Math.sin(a), rand(0.15, 0.9), Math.cos(a)]);
     card([Math.sin(a) * r, top(a, Math.min(0.985, t)) - rand(0.4, 2.8), Math.cos(a) * r], rand(1.6, 2.5), face, rand(0.7, 1.05));
   }
 
-  // ---- Strings over the dome: from the crown's top down to the rim, sagging a little between the boughs.
+  // ---- Strings thrown over the dome: each finds its own way down from bough to bough. No two alike, or the crown looks like an umbrella.
   const RADIALS = 104;
   for (let k = 0; k < RADIALS; k++) {
-    const a0 = (k / RADIALS) * 6.283, points: V[] = [], start = k % 4 === 0 ? 0.03 : k % 2 === 0 ? 0.2 : 0.42, drift = rand(-0.05, 0.05);
-    for (let t = start; t < 1.001; t += 0.062) {
-      const a = a0 + drift * t + Math.sin(t * 9 + k * 2.1) * 0.018, r = rim(a) * t * 1.004;
-      points.push([Math.sin(a) * r, top(a, Math.min(0.992, t)) + 0.55 + Math.sin(t * 21 + k) * 0.28, Math.cos(a) * r]);
+    const a0 = (k / RADIALS) * 6.283, points: V[] = [], start = k % 7 === 0 ? 0.03 : rand(0.12, 0.72), drift = rand(-0.42, 0.42), swing = rand(0.05, 0.15), beat = rand(4, 9);
+    for (let t = start; t < 1.001; t += 0.058) {
+      const a = a0 + drift * (t - start) + (Math.sin(t * beat + k * 2.1) * swing) / (0.4 + t), r = rim(a) * t * 1.004;
+      points.push([Math.sin(a) * r, top(a, Math.min(0.992, t)) + 0.05 + Math.sin(t * 21 + k) * 0.3, Math.cos(a) * r]);
     }
     // At the rim the string lets go and hangs.
     const end = points.at(-1)!, drop = rand(2.4, 5.8);
@@ -189,14 +203,14 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
   }
   // ---- Curtains: strings hanging free under the crown, thickest towards the rim.
   for (let k = 0; k < 330; k++) {
-    const a = k * golden, t = Math.sqrt(rand(0.12, 1)), r = rim(a) * t * 0.985, y = under(a, t) + rand(1, 3), end = Math.max(4.3, y - rand(2.2, 6) * (0.55 + t * 0.45));
+    const a = k * golden, t = Math.sqrt(rand(0.12, 1)), r = rim(a) * t * 0.985, y = Math.max(under(a, t) + rand(1, 3), top(a, Math.min(0.98, t)) - 6 * (1 - t) - rand(0.9, 2)), end = Math.max(4.3, y - rand(2.2, 6) * (0.55 + t * 0.45));
     const x = Math.sin(a) * r, z = Math.cos(a) * r;
     strands.push({ kind: 2, bright: rand(0.6, 1), points: [[x, y, z], [x, (y + end) / 2, z], [x, end, z]] });
   }
   // ---- Trunk and the roots of the limbs, wrapped close.
   const wrap: V[] = [];
   for (let k = 0; k <= 26 * 18; k++) {
-    const a = (k / 18) * 6.283, y = 0.35 + (k / (26 * 18)) * 5;
+    const a = (k / 18) * 6.283, y = 0.16 + (k / (26 * 18)) * 5.19;
     const foot = Math.exp(-(y + 0.3) / 0.85), r = (1.7 - y * 0.03) * (1 + 0.05 + foot * (0.75 + 0.55 * Math.pow(Math.abs(Math.sin(a * 3.5)), 0.7)) + Math.max(0, y - 3.4) * 0.09) + 0.07;
     wrap.push([Math.cos(a) * r + 0.08, y, -Math.sin(a) * r]);
   }
@@ -206,9 +220,9 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
     let turn = 0;
     for (let k = 0; k < 6; k++) {
       const a = at[ids[k]], b = at[ids[k + 1]], dir = unit(sub(b, a)), side = unit(cross(dir, [0, 1, 0.01])), up = cross(side, dir);
-      for (let s = 0; s < 40; s++) {
-        const t = s / 40, r = (k ? radius[ids[k]] : radius[ids[1]] * 1.1) * (1 - t) + radius[ids[k + 1]] * t + 0.09;
-        turn += 6.283 / 9;
+      for (let s = 0; s < 34; s++) {
+        const t = s / 34, r = (k ? radius[ids[k]] : radius[ids[1]] * 1.1) * (1 - t) + radius[ids[k + 1]] * t + 0.09;
+        turn += 6.283 / 8;
         const p = add(a, sub(b, a), t);
         points.push(add(add(p, side, Math.cos(turn) * r), up, Math.sin(turn) * r));
       }
@@ -218,13 +232,12 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
   await pause();
 
   // ---- Stars and bells under the crown, and the great star on top.
-  const hooks: TreeShape["hooks"] = [{ at: [0, TREE.height + 1.2, 0], cord: 0, size: 2.5, kind: "top" }];
+  const hooks: TreeShape["hooks"] = [{ at: [0, TREE.height + 4.4, 0], cord: 0, size: 2.8, kind: "top" }];
   for (let k = 0; k < 74; k++) {
     const a = k * golden + 0.4, t = Math.sqrt(0.05 + (k / 74) * 0.88), r = rim(a) * t;
     const y = under(a, t) + 1.2, cord = rand(1.6, 4.6), bell = k % 4 === 3;
     hooks.push({ at: [Math.sin(a) * r, Math.max(y, 6.4 + cord), Math.cos(a) * r], cord, size: bell ? rand(0.55, 0.8) : rand(0.7, 1.25), kind: bell ? "bell" : "star" });
   }
-  void first;
   return {
     wood: { position: new Float32Array(position), normal: new Float32Array(normal), uv: new Float32Array(uv), index: new Uint32Array(index) },
     leaves: { position: new Float32Array(L.position), normal: new Float32Array(L.normal), uv: new Float32Array(L.uv), shade: new Float32Array(L.shade) },

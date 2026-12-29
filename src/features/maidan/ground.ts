@@ -1,7 +1,7 @@
-// Plain grass and earth, for now: the real ground comes from the owner's own pictures of the place (docs/briefs/35-police-maidan.md).
-// Shape in field.ts, sizes in world/maidan/area.ts. Bare earth where people stand round the tree, and the light of the tree on it.
+// Bare red earth, as on the real ground, and the light of the tree on it. Its details come in the next part (docs/briefs/35-police-maidan.md).
+// Shape in field.ts, sizes in world/maidan/area.ts.
 import { BufferAttribute, BufferGeometry, Mesh, type MeshStandardNodeMaterial, type Texture } from "three/webgpu";
-import { diffuseColor, mix, positionWorld, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import { diffuseColor, float, max, mix, positionWorld, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import type { Look } from "../../core/types.ts";
 import { noiseTexture } from "../../look/textures.ts";
 import { FIELD, TREE } from "../../world/maidan/area.ts";
@@ -29,20 +29,17 @@ export function createGround(look: Look) {
   g.setIndex(index);
   g.computeVertexNormals();
 
-  const soil = look.surface("soil") as MeshStandardNodeMaterial, grass = look.surface("grass") as MeshStandardNodeMaterial;
+  const soil = look.surface("soil") as MeshStandardNodeMaterial;
   const m = soil.clone() as MeshStandardNodeMaterial, noise: Texture = noiseTexture();
   m.name = "Maidan ground";
   const at: Node = (positionWorld as Node).xz, big: Node = texture(noise, at.mul(1 / 37)), mid: Node = texture(noise, at.mul(1 / 6.7)), fine: Node = texture(noise, at.mul(1 / 1.3));
   const r: Node = at.sub(vec2(TREE.x, TREE.z)).length();
-  const worn: Node = smoothstep(27, 14, r.add(big.y.sub(0.5).mul(16)));
-  const grows: Node = big.x.mul(0.62).add(mid.y.mul(0.38)).add(fine.z.sub(0.5).mul(0.3));
-  const green: Node = smoothstep(0.42, 0.53, grows.sub(worn.mul(0.42))).toVar();
-  // Laterite: rusty, with paler dust where it is walked hard.
-  const earth: Node = (soil.colorNode as Node).rgb.mul(mix(vec3(1.32, 0.92, 0.7), vec3(1.65, 1.36, 1.1), worn.mul(mid.z)));
-  const blades: Node = (grass.colorNode as Node).rgb.mul(mix(vec3(1.15, 1, 0.55), vec3(0.85, 0.95, 0.8), big.z)).mul(fine.x.mul(0.7).add(0.62));
-  m.colorNode = vec4(mix(earth, blades, green) as Node, 1);
+  // Walked hard and dusty under the tree, darker and damp in slow patches further out, a scatter of gravel everywhere.
+  const worn: Node = smoothstep(34, 12, r.add(big.y.sub(0.5).mul(22))), damp: Node = smoothstep(0.5, 0.72, big.x.mul(0.6).add(mid.y.mul(0.4)));
+  const red: Node = mix(vec3(1.5, 0.94, 0.66), vec3(1.78, 1.3, 0.98), max(worn.mul(0.7), mid.z.mul(0.55)));
+  m.colorNode = vec4((soil.colorNode as Node).rgb.mul(red).mul(mix(float(1.08), float(0.74), damp)).mul(fine.x.mul(0.34).add(0.84)) as Node, 1);
   const patch: Node = texture(noise, at.mul(1 / 3.1)).w;
-  m.emissiveNode = ((soil.emissiveNode ?? vec3(0)) as Node).add((diffuseColor as Node).rgb.mul(treeLight(positionWorld)).mul(patch.mul(0.5).add(0.62)).mul(1.5));
+  m.emissiveNode = ((soil.emissiveNode ?? vec3(0)) as Node).add((diffuseColor as Node).rgb.mul(treeLight(positionWorld)).mul(patch.mul(0.5).add(0.62)).mul(4.6));
   const mesh = new Mesh(g, m);
   mesh.name = "Maidan ground";
   mesh.receiveShadow = true;

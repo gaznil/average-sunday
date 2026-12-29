@@ -3,7 +3,7 @@
 import {
   BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, SRGBColorSpace, TextureLoader, type Object3D,
 } from "three/webgpu";
-import { attribute, atan, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, floor, fract, max, mix, normalize, positionLocal, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, atan, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, floor, fract, max, mix, normalize, positionGeometry, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import type { Look } from "../../core/types.ts";
 import { fieldHeight, GATE, TREE } from "../../world/maidan/area.ts";
 import { contact, random } from "../../world/street/kit.ts";
@@ -52,7 +52,7 @@ export async function createCrowd(look: Look, count: number) {
 
   const m = new MeshStandardNodeMaterial({ name: "Maidan crowd" });
   m.fog = false; m.roughnessNode = float(1); m.metalnessNode = float(0);
-  const place: Node = attribute("iAt", "vec4"), self: Node = attribute("iAbout", "vec3"), p: Node = positionLocal;
+  const place: Node = attribute("iAt", "vec4"), self: Node = attribute("iAbout", "vec3"), p: Node = positionGeometry; // not positionLocal: that is the place after moving
   // Step aside for the player: straight away from him, up to a metre.
   const from: Node = place.xz.sub(me), apart: Node = from.length().max(0.01), aside: Node = from.div(apart).mul(smoothstep(1.7, 0.4, apart)).mul(1.05);
   const spot: Node = place.xz.add(aside), eye: Node = cameraPosition.xz.sub(spot), look2: Node = normalize(eye), right: Node = vec2(look2.y, look2.x.negate());

@@ -42,7 +42,7 @@ export const ICE: Node = vec3(0.62, 0.8, 1.12), GOLD: Node = vec3(1.25, 0.74, 0.
 /** Light that falls from the lit crown on a place in the world. Strongest under the tree, gone a hundred metres away. */
 export function treeLight(world: Node): Node {
   const p: Node = world.sub(vec3(TREE.x, 0, TREE.z)), r: Node = p.xz.length();
-  const pool: Node = float(1).div(r.div(31).pow(3.2).add(1));
+  const pool: Node = float(1).div(r.div(33).pow(2.5).add(1));
   return mix(ICE, GOLD, wave(p).mul(0.45).add(smoothstep(16, 3, r).mul(0.5)).add(0.12)).mul(pool).mul(lit);
 }
 

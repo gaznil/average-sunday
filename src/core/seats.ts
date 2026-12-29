@@ -4,6 +4,7 @@ import * as T from 'three/webgpu'
 import type {Rig} from './body'
 import type {Ride,Scooter} from './ride'
 import type {Vehicle} from '../world/traffic/drive'
+import {BIKE_BASE} from '../world/street/vehicles'
 import {CAR_SPECS} from '../world/street/car'
 import {relaxArms} from '../world/traffic/rider'
 
@@ -32,23 +33,24 @@ const grips=[new T.Matrix4(),new T.Matrix4()] as const,board=[new T.Vector3(),ne
 
 /** Puts a body on its place, hands on the wheel or the bar if it drives. False if this vehicle has no such place. */
 export function sitIn(v:Vehicle,place:number,body:Rig,dt:number,ride:Ride,own=false){
+  const bike=v.kind==='scooter' && v.model?.drive.base===BIKE_BASE
   const spec=v.kind==='car' && Object.values(CAR_SPECS).find(spec=>spec.size[3]===v.model?.drive.base);
-  const seat:Place|undefined=spec ? carSeat(spec.hip,place) : SEATS[v.kind]?.[place];
+  const seat:Place|undefined=bike ? (place===0?[0,.795,-.307]:place===1?[0,.795,-.612]:undefined) : spec ? carSeat(spec.hip,place) : SEATS[v.kind]?.[place];
   if(!seat) return false
   const {steer=0,lean:roll=0,pitch=0}=v.wheels??{}
-  if(v.kind==='scooter'){
+  if(v.kind==='scooter'&&!bike){
     ride.saddle({x:v.x,y:v.y??0,z:v.z,yaw:v.yaw,v:v.v,steer,lean:roll,pitch} as Scooter,place,body,dt,own)
     return true
   }
-  turn.setFromEuler(lean.set(pitch,v.yaw,roll*.16,'YXZ'))
+  turn.setFromEuler(lean.set(pitch,v.yaw,bike?roll:roll*.16,'YXZ'))
   frame.compose(at.set(v.x,v.y??0,v.z),turn,one)
-  const recline=v.kind==='car'?-.13:v.kind==='auto'?-.052:-.07;
+  const recline=bike?.10:v.kind==='car'?-.13:v.kind==='auto'?-.052:-.07;
   body.root.quaternion.copy(turn).multiply(localLean.setFromAxisAngle(axis,recline));
   body.root.position.set(...seat).applyMatrix4(frame).sub(at.copy(body.hips).applyQuaternion(body.root.quaternion))
   relaxArms(body.root)
-  const drives=place===0,bar=v.kind==='auto',wide=bar?.22:spec ? .161 : .167
-  const high=bar?.31:spec ? .39 : v.kind==='carrier'?.267:.31
-  const far=bar?.389:spec ? .425 : v.kind==='carrier'?.549:.385
+  const drives=place===0,bar=v.kind==='auto'||bike,wide=bike?.317:bar?.22:spec ? .161 : .167
+  const high=bike?.24:bar?.31:spec ? .39 : v.kind==='carrier'?.267:.31
+  const far=bike?.682:bar?.389:spec ? .425 : v.kind==='carrier'?.549:.385
   if(drives) for(const i of [0,1]){
     const side=i?-1:1,a=T.MathUtils.clamp(steer*(bar?.6:1.1),-.7,.7)
     // An auto's bar turns like that of a scooter; a wheel turns in its own plane, which leans back.
@@ -61,7 +63,7 @@ export function sitIn(v:Vehicle,place:number,body:Rig,dt:number,ride:Ride,own=fa
     grips[i].multiplyMatrices(frame,local)
   }
   const spread=bar&&drives?.135:.1,ahead=bar&&drives?.39:.36
-  for(const i of [0,1]) board[i].set(seat[0]+(i?-spread:spread),seat[1]-.31,seat[2]+ahead).applyMatrix4(frame)
+  for(const i of [0,1]) board[i].set(seat[0]+(i?-spread:spread),seat[1]-(bike?.416:.31),seat[2]+(bike?.23:ahead)).applyMatrix4(frame)
   body.gloved=0
   body.animate(dt,{distance:0,speed:0,seat:1,grips:drives?grips:undefined,board})
   return true

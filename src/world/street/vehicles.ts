@@ -297,9 +297,11 @@ export function createVehicles(ctx: Context): Part {
 
 
 
+export const BIKE_BASE = 1.236;
+
 /** Lightweight 100 cc commuter. Shallow tank, long bench, drum hubs and twin rear shocks. */
 export function motorcycle(add: Add, far = false, wheels = true): void {
-  const front=.617, rear=-.619, radius=.309;
+  const rear=-.619, front=rear+BIKE_BASE, radius=.309;
   const paintTint: Tint=[.26,.032,.042];
   const mould=(w:number,h:number,d:number,at:Point3,bevel:number)=>far?box(w,h,d,at):bevelBox(w,h,d,at,bevel);
   if(wheels) for(const z of [front,rear]) motorcycleWheel(add,z,radius,far);
@@ -328,8 +330,8 @@ export function motorcycle(add: Add, far = false, wheels = true): void {
   add("metalYellow",box(.058,.049,.031,[.171,.879,.516]),[1.42,.96,.34]);
   add("trimRed",mould(.151,.055,.039,[0,.646,-.903],.011),[2,.58,.55]);
   for(const z of [front,rear]) add("paint",mould(.107,.048,.358,[0,.634,z],.018),paintTint);
-  add("rubber",box(.142,.129,.042,[0,.506,-.94]),.73);
-  numberPlate(add,.542,-.972,-1,"2496",far,.154);
+  add("rubber",box(.142,.129,.042,[0,.506,-.979]),.73);
+  numberPlate(add,.542,-1.0,-1,"2496",far,.154);
 }
 
 export function motorcycleWheel(add: Add, z: number, radius: number, far: boolean): void {

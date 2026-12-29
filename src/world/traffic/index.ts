@@ -13,7 +13,7 @@ import { contact, lathe, matrix as atPlace, prepare, random } from "../street/ki
 import type { Point3, Tint } from "../street/kit.ts";
 import { seatedFigure } from "../street/seated.ts";
 import type { SeatedPose } from "../street/seated.ts";
-import { autoBody, motorcycle, motorcycleWheel, scooterParts } from "../street/vehicles.ts";
+import { autoBody, BIKE_BASE, motorcycle, motorcycleWheel, scooterParts } from "../street/vehicles.ts";
 import { createDrive, footprint, SIZE, type VehicleModel } from "./drive.ts";
 import type { Zebra } from "./zebra.ts";
 import type { Kind, Vehicle, Walker } from "./drive.ts";
@@ -152,20 +152,18 @@ const RANGE = {auto:36,bus:48,carrier:32,car:34};
 /** Faces and fingers of the people inside are smaller than a pixel beyond this. */
 const FACES = 18;
 
-export const MODELS: Record<Shape | "scooter",VehicleModel> = {
+export const MODELS: Record<Shape | "scooter" | "motorcycle",VehicleModel> = {
   auto: {height:1.7,door:.15,eye:[0,1.30,.15],drive:{half:{x:.65,y:.52,z:1.315},base:2,rear:.916,top:11,gas:3.6,brake:6,reverse:2,lock:.53,grip:4,slide:.42}},
   bus: {height:3.1,door:3.55,eye:[-.74,2.34,4.12],drive:{half:{x:1.25,y:.56,z:5.25},base:6.3,rear:3.1,top:12,gas:2.6,brake:5,reverse:1.7,lock:.49,grip:3,slide:.16}},
   carrier: {height:1.845,door:.95,eye:[-.364,1.53,.73],drive:{half:{x:.75,y:.52,z:1.92},base:2.1,rear:.965,top:12,gas:3.2,brake:6.6,reverse:2.3,lock:.51,grip:3.8,slide:.4}},
   scooter: {height:1.16,door:-.18,eye:[0,1.52,-.27],drive:{half:{x:.36,y:.45,z:.94},base:AXLE.front-AXLE.rear,rear:-AXLE.rear,top:19.5,gas:5.2,brake:8.5,reverse:2.8,lock:.62,grip:5.8,slide:.38}},
+  motorcycle: {height:1.052,door:-.20,eye:[0,1.49,-.26],drive:{half:{x:.36,y:.45,z:1},base:BIKE_BASE,rear:.619,top:19.5,gas:5.2,brake:8.5,reverse:1.2,lock:.62,grip:5.8,slide:.38}},
   ...Object.fromEntries(CAR_SHAPES.map(shape=>{
     const {size:[length,width,height,base],hip,rear}=CAR_SPECS[shape];
     return [shape,{height,door:hip[2]+.15,eye:[hip[0],hip[1]+.57,hip[2]-.1],
       drive:{half:{x:width/2,y:.52,z:length/2},base,rear,top:15,gas:4.5,brake:8,reverse:2.7,lock:.51,grip:5.4,slide:.72}}];
   })) as Record<CarShape,VehicleModel>,
 };
-
-const modelShapes = new Map<VehicleModel,CarShape>(CAR_SHAPES.map(shape=>[MODELS[shape],shape]));
-export const carShape = (model?: VehicleModel) => model && modelShapes.get(model);
 
 const HOLD: Point3 = [.153,.488,.172];
 const BUS_SEATS: readonly [number, number, SeatedPose, number, boolean][] = [
@@ -653,7 +651,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   for(const [i,p] of scooters.entries()){
     const yaw=p.yaw+rand(-.12,.12),x=p.x+rand(-.05,.05),z=p.z+rand(-.05,.05);
     rand(.07,.13); // Keep the same positions as the original parked row.
-    const parked=park("scooter",{...p,x,z,yaw},MODELS.scooter,false);
+    const parked=park("scooter",{...p,x,z,yaw},i===scooters.length-1?MODELS.motorcycle:MODELS.scooter,false);
     if (i===scooters.length-1) parkedBike=parked;
     scooterTints.set(parked,cornerTints[i]);
   }
@@ -820,6 +818,3 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
     },
   };
 }
-
-
-

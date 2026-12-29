@@ -297,11 +297,16 @@ function lettering(add: Add, message: string, y: number, z: number, outward: num
   }
 }
 
-function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number): Point3[][] {
+function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number, divisions = 1): Point3[][] {
   const ray = new Ray(new Vector3(),new Vector3(0,0,-outward));
   const a = new Vector3(), b = new Vector3(), c = new Vector3();
   const hit = new Vector3();
-  return lens.map(row => row.map(([x,y]): Point3 => {
+  const lerp = (a: Point3, b: Point3, t: number): Point3 => [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0];
+  const subdivide = (row: Point3[]) => [...row.slice(0,-1).flatMap((p,i)=>
+    Array.from({length:divisions},(_,j)=>lerp(p,row[i+1],j/divisions))),row.at(-1)!];
+  const lattice = lens.length===1 ? lens : Array.from({length:divisions+1},(_,i)=>
+    subdivide(lens[0].map((p,j)=>lerp(p,lens[1][j],i/divisions))));
+  return lattice.map(row => row.map(([x,y]): Point3 => {
     for (let attempt=0;attempt<12;attempt++) {
       ray.origin.set(x,y,4*outward);
       let face = -Infinity;
@@ -314,7 +319,7 @@ function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number): Po
           if (ray.intersectTriangle(a,b,c,false,hit)) face=Math.max(face,hit.z*outward);
         }
       }
-      if (Number.isFinite(face)) return [x,y,(face+.048)*outward];
+      if (Number.isFinite(face)) return [x,y,(face+.017)*outward];
       // The outer tip follows the fall of the fender.
       x*=.98;
       y-=.009;
@@ -381,9 +386,9 @@ export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = 
     add("paint", bevelBox(.158,.093,.143,[s*(belt[1]+.10),waist+.106,mirrorZ],.033),tint);
     add("wallGrey", box(.112,.054,.009,[s*(belt[1]+.101),waist+.103,mirrorZ-.071]),1.33);
     if (classic) {
-      const [cx,cy,cz]=fitLamp(shell,[[[s*headX,headY,nose]]],1)[0][0];
+      const [cx,cy,cz]=fitLamp(shell,[[[s*(headX-.027),headY,nose]]],1)[0][0];
       const round=(rows: [number,number][])=>lathe(rows,far?9:16).rotateX(Math.PI/2).translate(cx,cy,cz);
-      add("rubber",round([[0,0],[.104,0],[.104,.026],[.077,.033]]),.55);
+      add("rubber",round([[0,-.07],[.104,-.07],[.104,.026],[.077,.033]]),.55);
       add("wallGrey",round([[.104,.023],[.097,.04],[.079,.04]]),1.75);
       add("wallWhite",round([[.079,.038],[.068,.051],[0,.054]]),1.43);
     } else {
@@ -392,7 +397,7 @@ export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = 
         [[s*(headX-spread[0]),headY-.069,0],[s*headX,headY-.081,0],[s*(headX+spread[1]),headY+(van?-.067:.012),0]],
         [[s*(headX-spread[0]),headY+.044,0],[s*headX,headY+.059,0],[s*(headX+spread[1]),headY+(van?.054:.12),0]],
       ] satisfies Point3[][];
-      lamp(add,fitLamp(shell,head,1),s>0,false,far?undefined:glaze);
+      lamp(add,fitLamp(shell,head,1,far?1:3),s>0,false,far?undefined:glaze);
       if (!far && (shape==='sedan'||mpv)) {
         const [[fog]]=fitLamp(shell,[[[s*w*.72,headY-.235,0]]],1);
         add("rubber",bevelBox(.184,.108,.035,fog,.02),.59);
@@ -405,7 +410,7 @@ export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = 
       [[s*inner,Math.min(tailY,.94)-lampHeight,0],[s*outer,Math.min(tailY,.95)-lampHeight*.83,0]],
       [[s*inner,Math.min(tailY,.96)+lampHeight*.5,0],[s*outer,Math.min(tailY,.98)+lampHeight*.7,0]],
     ] satisfies Point3[][];
-    lamp(add,fitLamp(shell,rear,-1),s<0,true,far?undefined:glaze);
+    lamp(add,fitLamp(shell,rear,-1,far?1:3),s<0,true,far?undefined:glaze);
     const markerY = Math.min(tailY,.96)-lampHeight*.45;
     const marker = fitLamp(shell,[[[s*inner,markerY,0],[s*outer,markerY,0]],[[s*inner,markerY+.019,0],[s*outer,markerY+.019,0]]],-1);
     add("wallWhite",panels(marker.map(row=>row.map(([x,y,z]):Point3=>[x,y,z-.012])),s<0),1.15);

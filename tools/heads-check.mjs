@@ -3,13 +3,14 @@ import { run } from './browser.mjs'
 
 await run(async page=>{
   const results=await page.evaluate(async()=>{
-    const [{AVATAR_BODIES},{actor},{sitIn,placesIn},{MODELS,vehicleGeometry}] = await Promise.all([
-      import('/src/core/avatar.ts'),import('/src/core/body.ts'),import('/src/core/seats.ts'),import('/src/world/traffic/index.ts'),
+    const [{AVATAR_BODIES},{actor},{sitIn,placesIn},{MODELS,vehicleGeometry},{CAR_SPECS}] = await Promise.all([
+      import('/src/core/avatar.ts'),import('/src/core/body.ts'),import('/src/core/seats.ts'),import('/src/world/traffic/index.ts'),import('/src/world/street/car.ts'),
     ])
     const {ride}=window.__SUNDAY__.game
     const body=await actor()
     const point=body.root.position.clone(),a=point.clone(),b=point.clone(),c=point.clone()
-    const head=point.clone(),towards=point.clone(),up=point.clone().set(0,1,0)
+    const head=point.clone(),towards=point.clone()
+
     function roofTriangles(geometry){
       const p=geometry.getAttribute('position')
       const triangles=[]
@@ -34,14 +35,25 @@ await run(async page=>{
       }
       return y
     }
-    const names=Object.keys(MODELS).filter(name=>name!=='scooter')
+    const open=new Set(['scooter','motorcycle'])
+    const names=Object.keys(MODELS).filter(name=>!open.has(name))
     const cabins=names.map(name=>{
       const {body,glass}=vehicleGeometry(name,false)
       const model=MODELS[name]
       const kind=['auto','bus','carrier'].includes(name)?name:'car'
       const roof=roofTriangles(body).filter(tri=>tri.every(p=>p.y>=model.height-.19))
-      const glazing=glass.getAttribute('position')
-      return {name,roof,glazing,vehicle:{kind,model,x:0,y:0,z:0,yaw:0},margin:Infinity,missing:0,clips:0,count:0}
+      const positions=glass.getAttribute('position')
+      const glazing=[]
+      for(let j=0;j<positions.count;j+=3){
+        a.fromBufferAttribute(positions,j);b.fromBufferAttribute(positions,j+1);c.fromBufferAttribute(positions,j+2)
+        const origin=a.clone(),ab=b.clone().sub(a),ac=c.clone().sub(a)
+        const normal=ab.clone().cross(ac),uu=ab.dot(ab),uv=ab.dot(ac),vv=ac.dot(ac),det=uu*vv-uv*uv
+        if(det>1e-12) glazing.push({origin,ab,ac,normal,uu,uv,vv,det})
+      }
+      const hip=CAR_SPECS[name]?.hip
+      const wheelTop=hip?hip[1]+.515:{auto:1.01,bus:2.17,carrier:1.31}[name]
+      const wheelZ=hip?hip[2]+.425:{auto:.45,bus:4.64,carrier:1.396}[name]
+      return {name,roof,glazing,wheelTop,wheelZ,wheelClips:0,vehicle:{kind,model,x:0,y:0,z:0,yaw:0},margin:Infinity,missing:0,clips:0,count:0}
     })
     // Track the actual deformed skull and headwear, including the tallest body's turban.
     for(let i=0;i<AVATAR_BODIES.length;i++){
@@ -49,7 +61,7 @@ await run(async page=>{
         await body.dress({body:i,cap,top:0,bottom:0})
         for(const cabin of cabins) for(let seat=0;seat<placesIn(cabin.vehicle.kind);seat++){
           body.previewHelmet(cap===4)
-          for(let n=0;n<7;n++) sitIn(cabin.vehicle,seat,body,.1,ride)
+          sitIn(cabin.vehicle,seat,body,.1,ride)
           body.root.updateMatrixWorld(true)
           body.head.getWorldPosition(head)
           let found=false
@@ -61,22 +73,19 @@ await run(async page=>{
               mesh.getVertexPosition(index,point).applyMatrix4(mesh.matrixWorld)
               if(point.y<head.y-.021||point.distanceToSquared(head)>.105) continue
               found=true
+              if(seat===0 && point.y<=cabin.wheelTop && Math.abs(point.z-cabin.wheelZ)<.14) cabin.wheelClips++
               const limit=ceiling(cabin.roof,point.x,point.z)
               if(Number.isFinite(limit)){
                 const margin=limit-point.y
                 if(margin<cabin.margin){cabin.margin=margin;cabin.worst=[i,cap,seat]}
               }else cabin.missing++
               // Segment from the head joint to its skin or headwear must stay inside the glass.
-              for(let j=0;j<cabin.glazing.count;j+=3){
-                a.fromBufferAttribute(cabin.glazing,j);b.fromBufferAttribute(cabin.glazing,j+1);c.fromBufferAttribute(cabin.glazing,j+2)
-                const normal=b.clone().sub(a).cross(c.clone().sub(a))
-                const outside=normal.dot(towards.copy(point).sub(a)),inside=normal.dot(towards.copy(head).sub(a))
+              for(const {origin,ab,ac,normal,uu,uv,vv,det} of cabin.glazing){
+                const outside=normal.dot(towards.copy(point).sub(origin)),inside=normal.dot(towards.copy(head).sub(origin))
                 if(inside*outside>=0) continue
-                towards.copy(head).lerp(point,inside/(inside-outside)).sub(a)
-                const ab=b.clone().sub(a),ac=c.clone().sub(a),d=ab.dot(ab)*ac.dot(ac)-ab.dot(ac)**2
-                if(d<1e-12) continue
-                const s=(ac.dot(ac)*towards.dot(ab)-ab.dot(ac)*towards.dot(ac))/d
-                const t=(ab.dot(ab)*towards.dot(ac)-ab.dot(ac)*towards.dot(ab))/d
+                towards.copy(head).lerp(point,inside/(inside-outside)).sub(origin)
+                const pu=towards.dot(ab),pv=towards.dot(ac)
+                const s=(vv*pu-uv*pv)/det,t=(uu*pv-uv*pu)/det
                 if(s>=0&&t>=0&&s+t<=1) cabin.clips++
               }
             }
@@ -86,12 +95,28 @@ await run(async page=>{
         }
       }
     }
-    return cabins.map(({name,margin,missing,clips,count,worst})=>({name,mm:Math.round(margin*1000),missing,clips,count,worst}))
+    const openResults=[]
+    const tallest=AVATAR_BODIES.reduce((a,b,i)=>b.height>AVATAR_BODIES[a].height?i:a,0)
+    await body.dress({body:tallest,cap:0,top:0,bottom:0})
+    body.previewHelmet(false)
+    for(const name of open){
+      const vehicle={kind:'scooter',model:MODELS[name],x:0,y:0,z:0,yaw:0,v:2}
+      let lowest=Infinity
+      for(let place=0;place<placesIn('scooter');place++){
+        if(!sitIn(vehicle,place,body,.1,ride)) throw Error(name+' has no seat '+place)
+        body.root.updateMatrixWorld(true)
+        body.head.getWorldPosition(head)
+        lowest=Math.min(lowest,head.y)
+      }
+      openResults.push({name,mm:Math.round((lowest-MODELS[name].height)*1000),missing:0,clips:0,count:2,wheelClips:0,worst:'above roofless bodywork'})
+    }
+    return openResults.concat(cabins.map(({name,margin,missing,clips,wheelClips,count,worst})=>({name,mm:Math.round(margin*1000),missing,clips,wheelClips,count,worst})))
   })
   console.table(results)
   for(const row of results){
     assert(row.mm>=30,`${row.name} leaves only ${row.mm} mm`)
     assert.equal(row.missing,0,`${row.name} head leaves the roof footprint`)
+    assert.equal(row.wheelClips,0,`${row.name} head reaches the steering wheel or handlebar`)
     assert.equal(row.clips,0,`${row.name} head crosses its glazing`)
   }
 },{online:0,light:1})

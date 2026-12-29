@@ -44,13 +44,21 @@ export default {
     document.body.classList.add('sunday-menu')
     game.person.setStudio(true)
 
-    /** Aims at the circle from the first free place. Online everybody starts here: step aside if somebody already stands there. */
+    const alone = import.meta.env.DEV || new URLSearchParams(location.search).get('online') === '0'
+    /** Aims at the circle from a free place. Online everybody starts here: step aside if somebody already stands there. */
     function stand() {
       const others = game.network?.read().others ?? []
       const taken = (x: number, z: number) => others.some(o => Math.hypot(o.x - x, o.z - z) < 1.1)
         || game.ride.scooters.some(s => Math.hypot(s.x - x, s.z - z) < 1.65)
       const free = (x: number, z: number) => (surfaceAt(x, z) === 'footpath' || inRing(x, z, apron)) && !taken(x, z)
       const round = HERO_SPOTS.flatMap(([x, z]) => [[x, z], ...Array.from({length: 8}, (_, i) => [x + Math.sin(i * Math.PI / 4) * 1.5, z + Math.cos(i * Math.PI / 4) * 1.5])])
+      // Friends who come at the same moment do not know of each other yet. So everybody begins with another place of a grid, a
+      // step apart, on the side the still picture shows. Tests always begin with the same place.
+      if (!alone) {
+        const grid = Array.from({length: 40}, (_, i) => [HERO[0] - 3.8 + i % 8 * 1.15, HERO[2] - 1.6 + Math.floor(i / 8) * 1.15])
+        for (let i = grid.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [grid[i], grid[k]] = [grid[k], grid[i]] }
+        round.unshift(...grid)
+      }
       for (const [x, z] of round) {
         if (!free(x, z)) continue
         playHeading = Math.atan2(-1.5 - x, 1 + z)
@@ -59,6 +67,31 @@ export default {
       playHeading = game.input.look.heading
     }
     stand()
+
+    let waited = 0, known = 0
+    /** Behind the loading picture, a moment to hear who is already here, so that nobody arrives inside somebody. Never long. */
+    function met(dt: number) {
+      if (alone) return true
+      waited += dt
+      if (game.network?.read().state === 'online') known += dt
+      return known > .4 || waited > 1.6
+    }
+
+    let settled = alone, here = 0
+    const arrived = new T.Vector3()
+    /** The line was slow and somebody already stands in this very place: step aside, as long as the player has not walked. */
+    function settle(dt: number) {
+      if (!here) arrived.copy(game.player.p)
+      here += dt
+      if (here > 12 || game.ride.phase !== 'foot' || arrived.distanceTo(game.player.p) > .3) { settled = true; return }
+      if (game.network?.read().state !== 'online') return
+      if (game.network.read().others.some(o => Math.hypot(o.x - game.player.p.x, o.z - game.player.p.z) < .6)) {
+        const look = game.input.look.heading
+        stand()
+        game.input.look.heading = look
+        settled = true
+      }
+    }
 
     function setOff() {
       stand()
@@ -158,9 +191,12 @@ export default {
 
     return {
       update(dt: number) {
-        if (mode === 'wait' && game.state.ready) setOff()
+        if (mode === 'wait' && game.state.ready && met(dt)) setOff()
         if (mode === 'fly') updateFlyDown(dt)
-        else if (mode === 'play') syncRideHelmet()
+        else if (mode === 'play') {
+          if (!settled) settle(dt)
+          syncRideHelmet()
+        }
       },
       read() {
         return {

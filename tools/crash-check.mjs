@@ -1,4 +1,4 @@
-// Is solid solid? node tools/crash-check.mjs [pictures]
+// Is solid solid? node tools/crash-check.mjs
 // Drives scooter, auto, car and bus into each kind of thing at 5 to 70 km/h, with smooth and with long frames,
 // without waiting for pictures. Fixed: the middle of the vehicle never passes through it. Loose: it flies.
 // Also: a kerb costs pace only at its edge (D46), and ten presses of a horn are no louder than one.

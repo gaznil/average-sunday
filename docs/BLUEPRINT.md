@@ -61,6 +61,9 @@ Copy this list into its brief. "Not in this case" is an answer, an empty line is
 - **D5. Money is private.** There are no accounts, so a purse can always be faked in the browser. Therefore money never passes between players, buys no advantage over them and has no ranking. Then cheating hurts nobody and the purse stays on the device.
 - **D6. The head, from strongest to weakest:** helmet, turban or headscarf, cap, hair. The stronger one hides or flattens the weaker. The headscarf stays on under the helmet; a turban is worn instead of one, and police accept that. Beard goes under a scarf or strap, sunglasses under the visor.
 - **D7. One body for men, one for women, with sliders,** is tried first, with pieces cut to fit both. First candidate to look at: the MakeHuman base body (assets CC0, tool GPL and used only in Blender). It must beat today's people beside a photo and stay under 1.5 MB on a phone, otherwise today's bodies stay and get more pieces. Always at least shorts and an undershirt.
+- **D30. Ready-made first** (owner, twenty-sixth message). Before anything is modelled, rigged or animated by hand, look whether a tool or library with a clear licence does it: [brief 33](briefs/33-ready-made-tools.md). Heavy work (bodies, bones, detail baked into pictures) runs once, ahead of time, on Colab or in Blender, by an agent of its own, one element after the other. What comes out must still keep the limits of section 6.
+- **D31. All peoples, faces and bodies.** Where somebody is from is a starting point, never a cage: choosing it (Malayali, Tamil, Bengali, Marathi, Chinese and on, India first) sets face, skin, hair, names and first clothes, and every slider stays free afterwards. The 20 face shapes of his chart become a few sliders (width of forehead, cheeks, jaw and chin, length, roundness) with 20 ready settings as pictures; bodies the same way (thin to heavy, soft to strong, short to tall, age, also a walking stick or a wheelchair). It is only looks: nobody walks, earns or is spoken to differently for it. In portions, eight peoples at a time.
+- **D32. Characters from films and living people** (limits are ours, to review). Minnal Murali, Lokah, Dashamoolam Damu, Odiyan, Enthiran, Rocky Bhai and Doctor Doom belong to film companies; Alinjose Perera and Boby Chemmanur are living people. Built after the new body stands (D7). On the public site they appear as our own costume in that spirit with an own funny name, no logos, no film music, no copied lines, so that nobody can have the game taken down; the original names only with permission. The golden Rolls becomes "the golden car" with our own badge. Living people do only friendly things, and carry no weapons (D28).
 
 ### Screens and controls
 - **D8. One design for all screens** (`core/design.ts`): the shop-sign typeface everywhere, cream words, mango only for what is chosen, no boxes around words, one kind of panel, one movement, one click sound. A feature brings words, never its own style. Decided on the start menu ([brief 28](briefs/28-start-menu.md)), then every other screen follows. The owner's pictures and the places on the screen are in [brief 31](briefs/31-interface-and-what-every-game-has.md): that is the look.
@@ -90,6 +93,20 @@ Copy this list into its brief. "Not in this case" is an answer, an empty line is
 - **D21. Two in one vehicle.** Driving offences go to the driver, a missing helmet to the one without it. Petrol is the driver's. If the driver falls to health 0 the vehicle rolls out and the friend may take it. If the driver runs from the police the friend stays aboard, is not fined for it, and can get off whenever it stands.
 - **D27. Climbing onto a vehicle** (bus roof, jeep, back of a lorry): only on one that stands or goes slower than walking pace, and only on vehicles a player drives or that stand parked, since the town's own traffic is not the same for two friends (D17). Whoever is up there counts as riding along with the driver; above 40 km/h he must hold on, and in a hard curve or a crash he falls (health, D14). The town's bus is boarded through its door at the stop.
 - **D22. Quiet when alone.** With nobody within 60 m a player sends 2 messages a second instead of 8. That stretches the free allowance up to four times.
+
+### Phone, shops and earning
+Details and his pictures: [brief 34](briefs/34-a-life-in-town.md).
+- **D33. The phone is one thing with apps,** key P, standing upright at the right side while the street stays visible: Camera, Messages, Calls, Jobs, Food, Ride, Challan, Property, Bank, Settings. It is held in the hand, others see that. One app after the other; a missing app is not shown.
+- **D34. Photos.** Selfie: the arm holds the phone, the picture comes from the phone's own lens, and one turns, tilts and steps about freely until it fits, as with a real one; front and back lens, 1x and 2x, countdown, faces look into the lens, friends lean in. Ask a passer-by: he takes the phone, steps back, counts to three. Anybody may be photographed; some pose, some turn away.
+- **D35. Pictures are sent as a recipe, not as an image:** place, time, who stood how, lens. The friend's own game draws the same picture again. That costs 300 bytes, needs no storage, and nobody can ever send a foreign or indecent picture.
+- **D36. Private messages** go to people in the same street: ready sentences and pictures to everybody, free typing only between people who both accepted each other. Block and report in every chat. (to review)
+- **D37. Shops.** Every shop is entered or served at its counter the same way: walk up, one offer, then the screen that fits: clothes on your own body with the panel of the character screen and a price where "choose" stood (try first, pay after), food on a counter, tools on a wall. Dress shop first, because its screen exists already. One shop at a time, each finished.
+- **D38. Hunger, thirst, sun.** Three quiet needs, shown only when low. Hunger and thirst fall over two town days and two hours, sun only outdoors at noon; shade, water, umbrella help. At zero one walks slower and health sinks to 30, never lower (D14): a need reminds, it never punishes. Free water at the tea shop. Can be switched off in Settings. (to review)
+- **D39. Jobs** come from the phone or from a notice in the shop: tea shop (exists), food delivery, ride driver, shop help, school bus, later more. Pay is real enough to live on in one town day. Property: rent, then a home, then a plot, then what stands on it. Belongs to the life's save, never against another player (D5).
+- **D40. Emergency call.** India's number 112, and 911 works too: police, ambulance or fire service, as in open-world games where the called vehicle really drives up. One vehicle of the player's own town traffic (D17) changes its task, so nothing is added; a false call is scolded, the third costs a challan.
+- **D41. Camera of the traffic police.** Stands at fixed places, is marked on the map, flashes, and the challan comes as a notice on the phone with the photo. No chase. Same offences and same place in the law as D21.
+- **D42. Meeting somebody.** Grown-ups only, women and men, people of the street with own tempers. Talk, compliments, a tea, a walk, the cinema, the beach. They can say no, and no is taken well. It stays at tea and talk: no touching, nothing bodily.
+- **D43. Pets.** One dog, cat or bird, bought or taken in from the street; walks along, sits behind on the scooter, is never hurt.
 
 ### Sound and music
 - **D18. One output with one order of importance:** voices of players, voices of the street, horn, music, engine, street. Whoever is higher makes the lower ones step back. Today people's voices and the carol band have outputs of their own and know nothing of each other.
@@ -140,17 +157,19 @@ Changes to today: V (View) leaves the phone's driving buttons and goes to Settin
 | Every panel with its own look (D8) | menu batch, then all screens |
 
 ## 8. The order of building
-1. **Start menu** ([brief 28](briefs/28-start-menu.md)): decides the design (D8), mends M.
+1. **Start menu** ([brief 28](briefs/28-start-menu.md)): decides the design (D8), mends M. Everybody stands upright.
 2. **Carol band and music while driving** ([brief 30](briefs/30-carol-band.md)): same sound work.
-3. **The court** ([brief 25](briefs/25-the-court.md)). Its first order: all other screens in the new design, with the buttons of section 5.
+2a. **Christmas on the Police Maidan** (owner: "as prior", the season is ending): the lit tree first, then the road there and the places around it, order in [brief 35](briefs/35-police-maidan.md).
+2b. **New people** (D7, D30, D31), beside everything else, by an agent of its own: tools, one trial body beside a photo and beside today's, then eight peoples, then the face and body sliders. Files of its own until it wins.
+3. **The court** ([brief 25](briefs/25-the-court.md)). Its first order: all other screens in the new design, with the buttons of section 5. With them the first two apps of the phone: Camera (D34) and Messages (D36, D35); both need nothing from the later steps.
 4. **Light and quick:** download, D22.
 5. **Ground work without anything to see:** `use.ts` (D9), `save.ts` (D12), purse to `core`, look sent once (D2). Half of the living town would have to be rebuilt without it.
 6. **Living town A:** jump, climb, health, hospital, fists, rain. Jump first: climbing needs it.
 7. **The character** (D1, D3, D6, D7). Before money, because clothes are the first thing to buy.
 8. **The clock** (D13, D15, D16). Before police at night, homes and missions, which all need the hour.
-9. **Living town B:** money, petrol, police, challan, plates.
+9. **Living town B:** money, petrol, police, challan, plates, the traffic camera (D41), emergency call (D40), dress shop and the next shops (D37), jobs (D39), hunger, thirst and sun (D38).
 10. **Vehicles D,** two at a time between the other batches: they touch nothing else once plates exist.
-11. **Things to fight with** (D28). Then **living town C:** phone, family, homes. Then **E** (occasions, more places) and **F** (missions, race), which use everything above.
+11. **Things to fight with** (D28). Then **living town C:** phone, family, homes, meeting somebody (D42), property (D39), pets (D43). Then **E** (occasions, more places) and **F** (missions, race), which use everything above.
 
 ## 9. Every other wish, and where it belongs
 So that nothing is forgotten. "Later" means: nothing in the blueprint stands against it, and it gets its details in its own brief.
@@ -165,6 +184,11 @@ So that nothing is forgotten. "Later" means: nothing in the blueprint stands aga
 | Girlfriend, mother, brothers and sisters with names | Phone and family; names chosen once, kept in the life's save | living town C |
 | Tea gossip, selfie with a guest and bodyguards | Occasions (D16), one line list | living town E |
 | Homeless people, beggars, somebody throwing clothes | Street people, question 9 first: they are people with a name, a line and a way to help, never a joke | living town B |
+| All peoples, face shapes, body types | D31 | step 2b, eight at a time |
+| Film characters, Alinjose Perera, Boby Chemmanur with the golden car | D32 | after the new body |
+| Selfie, photos of others, "take one of us", sending them | D34, D35 | with the court's first order |
+| School | Places; children only as pupils who walk, greet and play, never in fights or harm | living town E, school bus as a job in B |
+| Food and ride booking | D33, D39 | living town B |
 | Tools, knives, guns, local bombs | D28 | after living town B |
 | Everything every game has (Settings, wheel, bag, photo mode, pause menu and more) | the list in [brief 31](briefs/31-interface-and-what-every-game-has.md) | as said there |
 | Church, mosque, temple | Places; entered like the tea shop, all three in the same care and the same batch | living town E |

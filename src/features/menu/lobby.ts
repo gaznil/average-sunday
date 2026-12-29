@@ -149,7 +149,13 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   const upright = () => innerWidth <= 780 && innerHeight > innerWidth
   /** Only for tools/menu-faces.mjs: which height of the body, and how much of it. */
   let pick: [number, number] | null = null
-  if (import.meta.env.DEV) Object.assign(state, {pick: (box: [number, number]) => { pick = box }})
+  if (import.meta.env.DEV) Object.assign(state, {pick: (box: [number, number]) => { pick = box },
+    /** For tools/menu-stance.mjs: where the joints are, in centimetres, to the side and to the front of the point between the ankles. */
+    stance: () => {
+      const at = (name: string) => person.root.worldToLocal(person.root.getObjectByName('Bip01_' + name)!.getWorldPosition(new T.Vector3())).multiplyScalar(100)
+      const l = at('L_Foot'), r = at('R_Foot'), mid = l.clone().add(r).divideScalar(2)
+      return Object.fromEntries(['L_Foot', 'R_Foot', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine2', 'Neck', 'Head'].map(n => { const p = at(n).sub(mid); return [n, [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Math.round((p.y + mid.y) * 10) / 10]] }))
+    }})
   function shot(): Shot {
     if (page === 'character') {
       const size = AVATAR_BODIES[person.avatar.body].height

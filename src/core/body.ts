@@ -1131,7 +1131,6 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
   const leftFoot = bone('L_Foot'), feet = [leftFoot, bone('R_Foot')]
   const lUpper = bone('L_UpperArm'), rUpper = bone('R_UpperArm')
   const lFore = bone('L_Forearm'), rFore = bone('R_Forearm')
-  const lThigh = bone('L_Thigh'), lCalf = bone('L_Calf')
 
   root.rotation.order = 'YXZ'
   root.traverse(o => { o.receiveShadow = o.castShadow = true; o.frustumCulled = false })
@@ -1141,7 +1140,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
     ...['L', 'R'].flatMap(s => ['UpperArm', 'Forearm', 'Hand'].map(n => bone(`${s}_${n}`))),
     ...['L', 'R'].flatMap(s => ['Thigh', 'Calf', 'Foot'].map(n => bone(`${s}_${n}`))),
   ]
-  const clean = corrected.map(b => b.quaternion.clone())
+  const clean = corrected.map(b => b.quaternion.clone()), cleanPelvis = pelvis.position.clone()
   const palms = ['L', 'R'].map((s, i) => {
     const f = new T.Vector3()
     for (const n of [1, 2, 3, 4]) f.add(bone(`${s}_Finger${n}`).position)
@@ -1196,6 +1195,57 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
   const tilt = (b: T.Bone, angle: number) => rotateBoneWorld(b, 1, 0, 0, angle)
   const yawBone = (b: T.Bone, angle: number) => rotateBoneWorld(b, 0, 1, 0, angle)
   const roll = (b: T.Bone, angle: number) => rotateBoneWorld(b, 0, 0, 1, angle)
+
+  const ankles = [new T.Vector3(), new T.Vector3()], facing = new T.Quaternion(), from = new T.Vector3(), to = new T.Vector3()
+  const legs = feet.map(f => ({foot: f, calf: f.parent as T.Bone, thigh: f.parent!.parent as T.Bone}))
+  /** The way from one joint to the next as the body sees it: x to its left, y up, z forward. */
+  const way = (a: T.Object3D, b: T.Object3D) => { root.getWorldQuaternion(worldQ).invert(); return tmpUp.subVectors(b.getWorldPosition(to), a.getWorldPosition(from)).applyQuaternion(worldQ) }
+  /** Turns a bone so that the next joint lies that way. */
+  function point(b: T.Bone, next: T.Object3D, x: number, y: number, z: number, k: number) {
+    root.getWorldQuaternion(worldQ)
+    tmpUp.subVectors(next.getWorldPosition(to), b.getWorldPosition(from)).normalize()
+    bend.identity().slerp(parent.setFromUnitVectors(tmpUp, to.set(x, y, z).normalize().applyQuaternion(worldQ)), k)
+    b.parent!.getWorldQuaternion(parent)
+    b.quaternion.premultiply(parent).premultiply(bend).premultiply(parent.invert())
+    b.updateMatrixWorld(true)
+  }
+  /** Hips over the ankles, legs nearly straight, back upright, head over the shoulders. `k`: how much of it. */
+  function stand(k: number, arms: number) {
+    head.getWorldQuaternion(facing)
+    feet.forEach((f, i) => f.getWorldPosition(ankles[i]))
+    // Both hips level and square to the front.
+    let v = way(legs[1].thigh, legs[0].thigh)
+    yawBone(pelvis, Math.atan2(v.z, v.x) * k)
+    v = way(legs[1].thigh, legs[0].thigh)
+    roll(pelvis, -Math.atan2(v.y, v.x) * k)
+    // The hips go where the legs are almost stretched.
+    root.getWorldQuaternion(worldQ); root.getWorldPosition(from)
+    const mid = tmpRight.copy(ankles[0]).add(ankles[1]).multiplyScalar(.5), hip = pelvis.getWorldPosition(tmpFwd)
+    let rise = Infinity
+    legs.forEach(({calf, foot, thigh}, i) => {
+      const at = thigh.getWorldPosition(from), knee = calf.getWorldPosition(to), length = at.distanceTo(knee) + knee.distanceTo(foot.getWorldPosition(collarAt))
+      const wide = Math.hypot(at.x - hip.x + mid.x - ankles[i].x, at.z - hip.z + mid.z - ankles[i].z)
+      rise = Math.min(rise, ankles[i].y + Math.sqrt(Math.max(.01, (length * .9988) ** 2 - wide * wide)) - at.y)
+    })
+    collarAt.set(0, 0, .012).applyQuaternion(worldQ).add(mid)
+    hip.lerp(collarAt.setY(hip.y + rise), k)
+    pelvis.position.copy(pelvis.parent!.worldToLocal(hip))
+    pelvis.updateMatrixWorld(true)
+    v = way(spine, neck)
+    tilt(spine, (-.012 - Math.atan2(v.z, v.y)) * k)
+    v = way(spine, neck)
+    roll(spine, Math.atan2(v.x, v.y) * k)
+    v = way(neck, head)
+    tilt(neck, (.13 - Math.atan2(v.z, v.y)) * k)
+    // He still looks where the recording looks.
+    head.quaternion.slerp(facing.premultiply(head.parent!.getWorldQuaternion(parent).invert()), k)
+    head.updateMatrixWorld(true)
+    // The arms hang beside the body, a little bent.
+    point(lUpper, lFore, .2, -1, -.03, arms); point(rUpper, rFore, -.2, -1, -.03, arms)
+    point(lFore, hands[0], .1, -1, .2, arms); point(rFore, hands[1], -.1, -1, .2, arms)
+    feet.forEach((f, i) => solveLimb(f, ankles[i], k))
+    pelvis.updateMatrixWorld(true)
+  }
 
   /** What the own eyes see: on foot everything below the neck, in the saddle only arms, hands and legs. */
   const whole: T.SkinnedMesh[] = [], limbs: T.SkinnedMesh[] = [], saddle: T.SkinnedMesh[] = []
@@ -1321,38 +1371,27 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       idle.weight = idleAmt * (1 - lookPulse) * (1 - waveW)
       walking.weight = afoot * moving * (1 - fast)
       running.weight = afoot * moving * fast
-      corrected.forEach((b, i) => b.quaternion.copy(clean[i]))
+      corrected.forEach((b, i) => b.quaternion.copy(clean[i])); pelvis.position.copy(cleanPelvis)
       mixer.update(dt)
-      corrected.forEach((b, i) => clean[i].copy(b.quaternion))
+      corrected.forEach((b, i) => clean[i].copy(b.quaternion)); cleanPelvis.copy(pelvis.position)
 
       crouch = T.MathUtils.damp(crouch, g.crouch ?? 0, 7, dt)
       root.updateMatrixWorld(true)
 
-      // Relaxed character-screen idle: weight shifted onto one leg, slow breathing, subtle sway, natural elbows, and reactions.
+      // The recorded idle pushes the hips forward, bends the knees and hangs the head. Whoever stands, stands upright.
+      if (idleAmt > .002) stand(idleAmt, idleAmt * (1 - waveW))
+
+      // Character screen: slow breathing, a touch of sway, and reactions.
       const sWeight = studioBlend * idleAmt * (1 - waveW * .85)
       if (sWeight > .002) {
-        const sway = Math.sin(studioClock * .58) * .018
         const breath = Math.sin(studioClock * 1.45)
-        // Contrapposto weight shift onto right leg with soft counter-roll in spine.
-        roll(pelvis, (.044 + sway) * sWeight)
-        yawBone(pelvis, -.09 * sWeight)
-        roll(spine, (-.038 - sway * .85) * sWeight)
-        tilt(spine, (.012 + breath * .016) * sWeight)
-        if (spine1) tilt(spine1, (.010 + breath * .014) * sWeight)
-        // Unloaded left leg relaxed slightly forward at the knee.
-        tilt(lThigh, -.055 * sWeight)
-        tilt(lCalf, .095 * sWeight)
-        // Soft natural elbow bend & relaxed shoulders so arms clear the torso and never hang stiffly.
-        roll(lUpper, .065 * sWeight)
-        roll(rUpper, -.065 * sWeight)
-        tilt(lUpper, .055 * sWeight)
-        tilt(rUpper, .045 * sWeight)
-        tilt(lFore, -.22 * sWeight)
-        tilt(rFore, -.26 * sWeight)
+        roll(spine, Math.sin(studioClock * .58) * .008 * sWeight)
+        tilt(spine, breath * .007 * sWeight)
+        if (spine1) tilt(spine1, breath * -.009 * sWeight)
         // Gentle curious gaze drift when no customization reaction is playing.
         const gazeScale = sWeight * (1 - reactEnv)
         yawBone(neck, (.07 + Math.sin(studioClock * .41) * .08) * gazeScale)
-        tilt(head, (-.015 + Math.sin(studioClock * .29 + 1.1) * .032) * gazeScale)
+        tilt(head, Math.sin(studioClock * .29 + 1.1) * .024 * gazeScale)
       }
 
       if (reactKind && reactEnv > .001 && afoot > .5) {

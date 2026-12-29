@@ -322,3 +322,35 @@ Design whole game interface and ui with these ref.
 
 save and do appropriate
 ```
+
+## Twenty-fifth message, 29 December 2026, while the start menu was being built: all peoples, faces and bodies, film characters, the phone, selfies, shops, jobs, the tree on the Police Maidan
+
+With a chart of 20 face shapes and six pictures of a phone with a selfie app in another game (his folder left out; described in [brief 34](briefs/34-a-life-in-town.md)). His word "breed" means the peoples of the world and of India.
+
+```text
+note: we can choose breed, asian, chinese, all breed available, and in asia, malayali, annan, bengali, chinese, marathi and all of the versions, dont do all at once if takes time, 
+all face shapes in the world, all body types in the world not only thwe one;s in the image.
+
+and also in the loading and customise screen the charector is bend or its posture, movements or standing way is bend or i tbink you understand, 
+
+dont drift save according to blue print or save acordingly whre or when it fits, 
+And also need charectors of minnal murali, lokah, dashamoolam damu, odiyan, enthiran, rocky bhai in kgf, doctordoom, alinjose perera, bobby chemmannur with his golden rolls royse. school, ai camera, all shops is accessible and buy option, we can shop in dress shop, when buying should show a customise screen like in the dashbord panel or according to the shop i think you understand. and also we can selfie or take photos of us or other peaple also and we can ask to other peaple for take a picture of us and also we cn take a photo of them. if we break rules near ai camera we get challan notice in phone. can private message to user in games, and if we take a pucture in the game we can share the same image to him in dm on thier phone in the game. in mobile, job vacancies, call, message to all peaple in server, food booking, uber type booing, we can buy pets, when called 911 , police or ambulance or fireforce likeb  that  find way which already used by some games, we can buy plot, real estate, we can do jobs and earn money to live survive, we get hungry and also we get thirsty and also eavy sunlight we get chreate christms tree in police maidan as prior, christams seasoon is ending so we devolop plaaces near police maidan too. girlfriend should flirt and get them to date. npc's i meant, just go tea na dlike that no haram 
+
+selfie ref: (six pictures)
+
+include like which suit to our's 
+
+save and do appropriate in bluprint or accurate queue
+```
+
+## Twenty-sixth message, 29 December 2026: ready-made tools, Colab, a separate agent
+
+```text
+the elements whoich need max quality can do in colab using a seperate agent one by one we need every element i mentioned in high quality so can we model it in collab dont waste time? the human shape and evevryother not only i mention or dont rely only on my wrds, there is tools for giving bones to charectors and its 3d movements, and every other things which i didnt mentioned also, lots of tools i already sharedyou cand other things which i not shared too. everything there is a tools ouththere in github or in internet, you can check. maybe we are doing hard when there is already sim[ple way availabble.
+```
+
+## Twenty-seventh message, 29 December 2026: the selfie
+
+```text
+when taking selfie we can turn around and take perfectly like eally taking
+```

@@ -34,7 +34,7 @@ Order: the owner's twenty-fourth message ([OWNER-NOTES.md](../OWNER-NOTES.md)). 
 | --- | --- | --- | --- |
 | Settings | quality, sound on or off, voices, subtitles, view, pedals or stick, screen, speed effects | **steering and look sensitivity (now)**, up and down turned round, separate levels (music, voices, street), brightness, size of words, field of view, camera distance, own keys, vibration, buttons for left-handers, colours for colour-blind people, "start again" | court's first order |
 | Screen | offers, map, speed dial, messages | health, breath for running, stars, money, clock, what is in the hand, damage from which side, hints that teach once | A and B |
-| Map | small and large, places | zoom with two fingers, own mark, way to it drawn on the road, friends' names | court's first order |
+| Map | small and large, places | own mark (zoom with two fingers exists), way to it drawn on the road, friends' names | court's first order |
 | Movement | walk, run, ride, drive, drift, ride along | jump, climb, crouch, swim, sit anywhere | A |
 | Doing | talk, push, tea, milk booth | wheel to choose from (things, gestures, songs), bag, picking up and giving | A, B |
 | Fighting | push, scuffle | fists, block, step back, aim, things D28 | A, then after B |

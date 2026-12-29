@@ -1,0 +1,11 @@
+from pathlib import Path
+p=Path('src/world/street/vehicles.ts')
+s=p.read_text().replace('scooterParts(lite = false)','scooterParts(lite = false, plate = false)').replace('  numberPlate(add,.536,-.922,-1,\'5831\',lite,.205);','  if (plate) numberPlate(add,.536,-.922,-1,"5831",lite,.205);')
+p.write_text(s)
+p=Path('src/world/traffic/index.ts')
+s=p.read_text().replace('import { car, CAR_SPECS }','import { car, CAR_SPECS, numberPlate }').replace('[...scooterParts()]','[...scooterParts(false,true)]').replace('[...scooterParts(true)]','[...scooterParts(true,true)]')
+s=s.replace('shell(light?"far":"parked",add,add);','shell(light?"far":"parked",add,add);\n      numberPlate(add,.536,-.922,-1,"5831",!!light,.205);')
+p.write_text(s)
+p=Path('.car-render.ts')
+s=p.read_text().replace('of scooterParts())','of scooterParts(false,true))')
+p.write_text(s)

@@ -208,11 +208,59 @@ export const CAR_SPECS = {
     doors: [.64,-.49,-1.24], hip: [-.347,.59,.045], lamps: [.718,.57,.927],
     plate: '1847', badge: 'Kite',
   },
+  sedan: {
+    size: [3.995,1.735,1.515,2.45], rear: 1.225, radius: .302, tyre: .181, track: .756,
+    stations: [
+      [-1.9975,.70,.37,.852],[-1.95,.787,.287,.937],[-1.73,.831,.267,.953],[-1.30,.862,.245,.927],
+      [-.92,.866,.225,.918],[.10,.852,.208,.885],[.81,.863,.21,.868],[1.35,.851,.23,.826],
+      [1.73,.796,.263,.779],[1.92,.744,.291,.718],[1.9975,.642,.33,.66],
+    ],
+    belt: [.877,.795,.877,-1.517], roof: [1.428,.647,.179,-.98],
+    doors: [.67,-.42,-1.28], hip: [-.347,.555,.087], lamps: [.704,.616,.831],
+    plate: '3162', badge: 'Plover',
+  },
+  van: {
+    size: [3.370,1.410,1.640,1.840], rear: 1.089, radius: .256, tyre: .145, track: .61,
+    stations: [
+      [-1.685,.621,.362,.965],[-1.655,.684,.306,.975],[-1.54,.704,.279,.978],
+      [-1.07,.705,.275,.969],[-.44,.704,.27,.964],[.39,.703,.27,.961],
+      [1.08,.704,.277,.955],[1.53,.691,.306,.947],[1.642,.651,.326,.937],[1.685,.587,.362,.902],
+    ],
+    belt: [.943,.671,1.647,-1.638], roof: [1.576,.628,1.235,-1.583],
+    doors: [1.421,.62,-.91], hip: [-.317,.65,.775], lamps: [.714,.474,.825],
+    plate: '6259', badge: 'Jetty',
+  },
+  mpv: {
+    size: [4.555,1.770,1.755,2.750], rear: 1.398, radius: .324, tyre: .205, track: .773,
+    stations: [
+      [-2.2775,.738,.405,.963],[-2.208,.822,.331,1.066],[-1.99,.872,.263,1.074],
+      [-1.43,.885,.263,1.068],[-.8,.878,.252,1.022],[.35,.875,.249,1.011],
+      [1.0,.878,.251,.996],[1.57,.858,.273,.927],[1.97,.814,.293,.865],
+      [2.18,.769,.342,.801],[2.2775,.671,.397,.744],
+    ],
+    belt: [.993,.829,1.075,-2.166], roof: [1.685,.711,.291,-1.872],
+    doors: [.854,-.345,-1.38], hip: [-.382,.745,.174], lamps: [.81,.63,1.13],
+    plate: '4736', badge: 'Estuary',
+  },
+  classic: {
+    size: [4.325,1.662,1.593,2.464], rear: 1.228, radius: .322, tyre: .164, track: .714,
+    stations: [
+      [-2.1625,.607,.382,.674],[-2.074,.711,.311,.781],[-1.89,.777,.287,.855],[-1.59,.795,.279,.892],
+      [-1.26,.821,.257,.902],[-.72,.828,.234,.891],[.03,.823,.223,.872],[.72,.822,.247,.869],
+      [1.17,.831,.267,.884],[1.66,.807,.26,.881],[1.97,.739,.299,.825],[2.1625,.603,.35,.771],
+    ],
+    belt: [.864,.747,.855,-1.536], roof: [1.473,.593,.376,-.931],
+    doors: [.715,-.343,-1.18], hip: [-.333,.596,.118], lamps: [.715,.589,.764],
+    plate: '0274', badge: 'Regent',
+  },
 } satisfies Record<string, CarSpec>;
 export type CarShape = keyof typeof CAR_SPECS;
 
 const GLYPHS: Record<string, string> = {
   K:"101101110101101", L:"100100100100111", A:"010101111101101", B:"110101110101110",
+  I:"111010010010111", T:"111010010010010", E:"111100110100111", P:"110101110100100",
+  O:"010101101101010", V:"101101101101010", R:"110101110101101", S:"111100111001111",
+  U:"101101101101111", Y:"101101010010010", G:"111100101101111", N:"101111111111101",
   "0":"111101101101111","1":"010110010010111","2":"111001111100111",
   "3":"111001111001111","4":"101101111001001","5":"111100111001111",
   "6":"111100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001111",
@@ -224,7 +272,14 @@ export function numberPlate(add: Add, y: number, z: number, outward: number, id:
   add("rubber", box(width + .015,height + .012,.012,[0,y,z]), .6);
   add(yellow ? "metalYellow" : "wallWhite", box(width,height,.005,[0,y,z+outward*.008]), 1.42);
   if (far) return;
-  const message = 'KL 13 ' + id;
+  lettering(add,'KL 13 ' + id,y,z+outward*.012,outward,width,'rubber');
+}
+
+function badge(add: Add, name: string, y: number, z: number, outward: number, width: number) {
+  lettering(add,name.toUpperCase(),y,z,outward,width,'wallGrey');
+}
+
+function lettering(add: Add, message: string, y: number, z: number, outward: number, width: number, material: SurfaceName) {
   const dot = width / (message.length * 4 + 2);
   for (const [i, char] of [...message].entries()) {
     const glyph = GLYPHS[char];
@@ -235,8 +290,8 @@ export function numberPlate(add: Add, y: number, z: number, outward: number, id:
         const start = col++;
         while (col < 3 && glyph[row*3+col] === "1") col++;
         const x = (i*4 + (start+col-1)/2 - (message.length*4-2)/2) * dot * outward;
-        add("rubber", new PlaneGeometry(dot*(col-start),dot*1.27)
-          .rotateY(outward === 1 ? 0 : Math.PI).translate(x,y+(2-row)*dot*1.27,z+outward*.012), .41);
+        add(material, new PlaneGeometry(dot*(col-start),dot*1.27)
+          .rotateY(outward === 1 ? 0 : Math.PI).translate(x,y+(2-row)*dot*1.27,z), material==="rubber"?.41:1.74);
       }
     }
   }
@@ -259,12 +314,12 @@ function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number): Po
           if (ray.intersectTriangle(a,b,c,false,hit)) face=Math.max(face,hit.z*outward);
         }
       }
-      if (Number.isFinite(face)) return [x,y,(face+.023)*outward];
+      if (Number.isFinite(face)) return [x,y,(face+.048)*outward];
       // The outer tip follows the fall of the fender.
       x*=.98;
       y-=.009;
     }
-    return [x,y,0];
+    return [x,y,shell[0].getAttribute("position").getZ(0)*outward*-1];
   }));
 }
 
@@ -274,11 +329,10 @@ function lamp(add: Add, lens: Point3[][], reverse: boolean, rear: boolean, glaze
   add("rubber", surface.clone().translate(0,0,-outward*.009), .5);
   add(rear ? "trimRed" : "wallWhite", paint(surface, (_x,y) => rear
     ? [1.9+Math.max(0,y-.7)*2,.56,.43] : 1.35 + Math.sin(y*66)**2*.65));
-  if (glaze) glaze(surface.clone().translate(0,0,outward*.004));
+  if (glaze) glaze(surface.clone().translate(0,0,outward*.003));
 }
 
-export function car(add: Add, model: CarShape | boolean, tint: Tint, far = false, glaze = darkGlass(add)): void {
-  const shape = typeof model === 'boolean' ? 'hatch' : model;
+export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = darkGlass(add)): void {
   const spec = CAR_SPECS[shape];
   const {stations,belt,roof,doors,hip,radius,tyre,track} = spec;
   const [length,width,height,base] = spec.size, w = width/2, nose = length/2, tail = -nose;
@@ -304,35 +358,61 @@ export function car(add: Add, model: CarShape | boolean, tint: Tint, far = false
     ]);
     add(chrome ? "wallGrey" : "paint",panels(ring,forward<0),chrome?1.68:tint);
   };
-  bumper(1,.345);
-  bumper(-1,.402);
-  const grilleY = .597;
-  add("rubber", bevelBox(width*.39,.154,.037,[0,grilleY,nose+.012],.018), .68);
-  add("rubber", bevelBox(width*.57,.086,.033,[0,.452,nose+.017],.014), .49);
-  add("wallGrey", box(width*.31,.012,.014,[0,grilleY+.057,nose+.037]), 1.25);
+  const van = shape === 'van', classic = shape === 'classic', mpv = shape === 'mpv';
+  const [headY,headX,tailY] = spec.lamps;
+  bumper(1,mpv?.427:.345,classic);
+  bumper(-1,mpv?.459:.402,classic);
+  const grilleY = headY - (van ? .024 : .106);
+  const grilleWidth = width * (shape==='sedan' ? .52 : classic ? .43 : .39);
+  const grilleHeight = shape==='sedan' ? .19 : classic ? .196 : .136;
+  add("rubber", bevelBox(grilleWidth,grilleHeight,.037,[0,grilleY,nose+.012],.018), .68);
+  add("rubber", bevelBox(width*(classic?.39:.57),.086,.033,[0,mpv?.523:.452,nose+.017],.014), .49);
+  add("wallGrey", box(grilleWidth*.84,.012,.014,[0,grilleY+grilleHeight*.38,nose+.037]), 1.25);
   for (let i=0; i<(far?1:4); i++)
-    add("metalDark", box(width*.33,.007,.01,[0,grilleY-.045+i*.026,nose+.034]), 1.43);
-  add("wallWhite", box(.036,.036,.012,[0,grilleY+.022,nose+.045]),1.4);
-  numberPlate(add,.526,nose+.037,1,spec.plate,far);
-  numberPlate(add,.645,tail-.014,-1,spec.plate,far);
+    add("metalDark", box(grilleWidth*.83,.007,.01,[0,grilleY-.045+i*.026,nose+.034]), 1.43);
+  add("wallWhite", bevelBox(.045,.034,.009,[0,grilleY+.025,nose+.044],.009),1.4);
+  if (!far) badge(add, spec.badge, grilleY-.013, nose+.05, 1, .055);
+  numberPlate(add,mpv?.592:.526,nose+.037,1,spec.plate,far);
+  numberPlate(add,van?.71:mpv?.787:.645,tail-.014,-1,spec.plate,far);
   for (const s of [-1,1]) {
     for (const [z,r] of axles) roadWheel(add,s*track,z,r,tyre,far,true,far?9:14);
-    const mirrorZ = front-.28;
+    const mirrorZ = front-(van?.42:.28);
     add("rubber", box(.15,.047,.075,[s*(belt[1]+.038),waist+.085,mirrorZ]),.83);
     add("paint", bevelBox(.158,.093,.143,[s*(belt[1]+.10),waist+.106,mirrorZ],.033),tint);
     add("wallGrey", box(.112,.054,.009,[s*(belt[1]+.101),waist+.103,mirrorZ-.071]),1.33);
-    const head = [
-      [[s*w*.385,.62,nose+.008],[s*w*.62,.609,nose+.007],[s*w*.802,.672,nose-.018],[s*w*.926,.748,nose-.144]],
-      [[s*w*.379,.698,nose+.015],[s*w*.64,.72,nose-.015],[s*w*.825,.761,nose-.082],[s*w*.929,.807,nose-.212]],
+    if (classic) {
+      const [cx,cy,cz]=fitLamp(shell,[[[s*headX,headY,nose]]],1)[0][0];
+      const round=(rows: [number,number][])=>lathe(rows,far?9:16).rotateX(Math.PI/2).translate(cx,cy,cz);
+      add("rubber",round([[0,0],[.104,0],[.104,.026],[.077,.033]]),.55);
+      add("wallGrey",round([[.104,.023],[.097,.04],[.079,.04]]),1.75);
+      add("wallWhite",round([[.079,.038],[.068,.051],[0,.054]]),1.43);
+    } else {
+      const spread = van ? [.108,.108] : [.148,.198];
+      const head = [
+        [[s*(headX-spread[0]),headY-.069,0],[s*headX,headY-.081,0],[s*(headX+spread[1]),headY+(van?-.067:.012),0]],
+        [[s*(headX-spread[0]),headY+.044,0],[s*headX,headY+.059,0],[s*(headX+spread[1]),headY+(van?.054:.12),0]],
+      ] satisfies Point3[][];
+      lamp(add,fitLamp(shell,head,1),s>0,false,far?undefined:glaze);
+      if (!far && (shape==='sedan'||mpv)) {
+        const [[fog]]=fitLamp(shell,[[[s*w*.72,headY-.235,0]]],1);
+        add("rubber",bevelBox(.184,.108,.035,fog,.02),.59);
+        add("wallWhite",box(.052,.038,.02,[fog[0],fog[1],fog[2]+.021]),1.14);
+      }
+    }
+    const lampHeight = van ? .085 : shape==='sedan' ? .068 : classic ? .10 : .105;
+    const inner=w*(shape==='sedan'?.56:.65), outer=w*.91;
+    const rear = [
+      [[s*inner,Math.min(tailY,.94)-lampHeight,0],[s*outer,Math.min(tailY,.95)-lampHeight*.83,0]],
+      [[s*inner,Math.min(tailY,.96)+lampHeight*.5,0],[s*outer,Math.min(tailY,.98)+lampHeight*.7,0]],
     ] satisfies Point3[][];
-    lamp(add,fitLamp(shell,head,1),s>0,false,far?undefined:glaze);
-    const rearLamp = [
-      [[s*w*.61,.755,tail-.009],[s*w*.778,.755,tail-.012],[s*w*.927,.79,tail+.13]],
-      [[s*w*.62,.929,tail-.01],[s*w*.785,.951,tail+.016],[s*w*.943,1.013,tail+.166]],
-    ] satisfies Point3[][];
-    lamp(add,fitLamp(shell,rearLamp,-1),s<0,true,far?undefined:glaze);
-    const marker = fitLamp(shell,[[[s*w*.65,.817,tail],[s*w*.76,.817,tail]],[[s*w*.65,.836,tail],[s*w*.76,.836,tail]]],-1);
-    add("wallWhite",panels(marker.map(row=>row.map(([x,y,z]):Point3=>[x,y,z-.01])),s<0),1.15);
+    lamp(add,fitLamp(shell,rear,-1),s<0,true,far?undefined:glaze);
+    const markerY = Math.min(tailY,.96)-lampHeight*.45;
+    const marker = fitLamp(shell,[[[s*inner,markerY,0],[s*outer,markerY,0]],[[s*inner,markerY+.019,0],[s*outer,markerY+.019,0]]],-1);
+    add("wallWhite",panels(marker.map(row=>row.map(([x,y,z]):Point3=>[x,y,z-.012])),s<0),1.15);
+    if (mpv) {
+      const x=s*.766,z=back+.085;
+      add("trimRed",bevelBox(.098,.305,.054,[x,1.11,z],.019),[1.63,.64,.56]);
+    }
     if (far) continue;
     for (const [i,z] of doors.entries()) {
       const edge: Point3[] = [0,.36,.7,1].map(k=>{
@@ -352,6 +432,9 @@ export function car(add: Add, model: CarShape | boolean, tint: Tint, far = false
     add("rubber",box(.035,.29,radius*1.7,[s*(track-.113),radius,-spec.rear]),.41);
   }
   if (far) return;
+  badge(add,spec.badge,van?.873:.742,tail-.039,-1,.126);
+  if (van) for (const x of [-.38,.38]) add("metalDark",box(.019,.023,1.34,[Math.sign(x)*.707,.795,-.158]),.8);
+  if (classic) for (const sign of [-1,1]) add("wallGrey",bar([sign*.775,.78,-1.676],[sign*.825,.78,.845],.016),1.42);
   add("rubber",bevelBox(width*.85,.148,.32,[0,waist-.02,front-.098],.043),1.49);
   add("rubber",bevelBox(.195,.16,.38,[0,hip[1]-.035,hip[2]+.14],.026),1.21);
   const wheelRadius=.161;

@@ -13,3 +13,5 @@ The owner's thirty-fifth message and the FIRST list of the handoff. One release,
 | **rooms** | `docs/briefs/38` only | the quickest exact way to see each shop's room, tried on three shops |
 
 Order: arms, fast, scene, cars first; carol, people, rooms as places become free. Then join, a judge who did not build it, release checks, publish, live check.
+
+**Two Indian Coffee Houses** (owner, thirty-sixth message). The game has one, on the north road (B24 in [brief 38](38-shops-and-rooms.md)). The rooms lane finds the second one's exact place and looks at both rooms. Both get their front, and they are the first rooms built after the tea shop, with the waiters in white and the fan-shaped turban. Not part of this release.

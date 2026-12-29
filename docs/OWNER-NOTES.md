@@ -419,3 +419,22 @@ With the painted loading picture twice, now with its progress line and the small
 this scenes 1 and 2 also change and match to kite scee and customisescene and ith same naming typography also.
 note and can fix in new
 ```
+
+## Thirty-fifth message, 29 December 2026, 19:20: iPhone too slow, cars weak, carol dances, people
+
+Opening the new chat. Pictures: [the car from behind, a turban through the roof](feedback/2026-12-29-d1-car-plain-head-through-roof.jpg), [two people standing inside each other at the tea stall](feedback/2026-12-29-d2-people-inside-each-other.jpg), [the cars at the circle](feedback/2026-12-29-d3-cars-weak.jpg). Sorted in [brief 40](briefs/40-fast-and-real.md).
+
+```text
+read docs/OWNER-NOTES.md and the first section of docs/HANDOFF.md, then do the "FIRST" list in order: arms, loading scenes, credits page, room pictures. Use Astra or Sol for the building.
+
+feedback nots: when carol dancing all songs same dance and no need of full song if given and also when choosing drums also they are dancing and fetch real chendamuttu or drums function used in onam kerala and dance also similar try to change tiny moves in each song. 
+and click esc for stop
+bug found: binladen head is ouside: and i dint checked other. and other vehicles.
+we can go through other person someplace. some are standing midway for traffic everything should have realistic approach, and also thats not the place peaple wait for signal.
+and main issue my iphone took so much time to load. no one will wait that much time play this. and in iphone chrome its laggy, i cant get full screena nd showing e for entering. 
+cars didnt look a bit realism its weak all vehicles, if its is queue do it on time. 
+
+use agents and do most utilise agents credits too every credits of me is valuable dont waste , dont burn, every .00001 token should be spend calculated, so go god mode and surprise me and make it live s fast as can
+```
+
+"make it live" is the owner's yes for the release of this batch.

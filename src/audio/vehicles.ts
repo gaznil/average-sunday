@@ -146,7 +146,7 @@ export function honk(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,kind:V
     const now=ctx.currentTime
     for(const [source,gain] of made){
       gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now)
-      gain.gain.linearRampToValueAtTime(0,now+.015);source.stop(now+.02)
+      gain.gain.linearRampToValueAtTime(0,now+.008);source.stop(now+.015)
     }
   }}
 }

@@ -63,6 +63,10 @@ export function reach(root: Object3D, side: "L" | "R", grip: Vector3): void {
     arms.set(root,pair);
   }
   const { upper, fore, hand } = pair[side];
+  // Always from the real length: the extra reach of the last picture must not add up.
+  fore.position.copy(pair[side].elbow);
+  hand.position.copy(pair[side].wrist);
+  upper.updateWorldMatrix(false,true);
   upper.getWorldPosition(shoulder);
   fore.getWorldPosition(elbow);
   hand.getWorldPosition(wrist);

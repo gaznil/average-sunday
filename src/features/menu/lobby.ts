@@ -151,6 +151,8 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   let pick: [number, number] | null = null
   if (import.meta.env.DEV) Object.assign(state, {pick: (box: [number, number]) => { pick = box },
     /** For tools/menu-stance.mjs: where the joints are, in centimetres, to the side and to the front of the point between the ankles. */
+    /** For tools/arms-check.mjs: length of both arms in centimetres, shoulder to wrist. */
+    arms: () => ['L', 'R'].map(s => { const at = (n: string) => person.root.getObjectByName(`Bip01_${s}_${n}`)!.getWorldPosition(new T.Vector3()); return (at('UpperArm').distanceTo(at('Forearm')) + at('Forearm').distanceTo(at('Hand'))) * 100 }),
     stance: () => {
       const at = (name: string) => person.root.worldToLocal(person.root.getObjectByName('Bip01_' + name)!.getWorldPosition(new T.Vector3())).multiplyScalar(100)
       const l = at('L_Foot'), r = at('R_Foot'), mid = l.clone().add(r).divideScalar(2)

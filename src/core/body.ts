@@ -10,7 +10,7 @@ import {makeLoader} from '../people/models'
 import {STYLES, costumeCloth, costumeParts, costumeSkin, joinParts, type Part, type Style} from './costumes'
 import {fabricGeometry, fitCloth, shoulderDrape, waistRoll, type Fit, type Girth} from '../people/clothes'
 import type {Garment} from '../people/routines'
-import {reach} from '../world/traffic/rider'
+import {reach, relaxArms} from '../world/traffic/rider'
 import {SHADOW_ONLY} from '../look/light'
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, SCARF_COLORS, SKIN_TONES, TOP_COLORS,
@@ -1372,6 +1372,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       walking.weight = afoot * moving * (1 - fast)
       running.weight = afoot * moving * fast
       corrected.forEach((b, i) => b.quaternion.copy(clean[i])); pelvis.position.copy(cleanPelvis)
+      relaxArms(root)
       mixer.update(dt)
       corrected.forEach((b, i) => clean[i].copy(b.quaternion)); cleanPelvis.copy(pelvis.position)
 

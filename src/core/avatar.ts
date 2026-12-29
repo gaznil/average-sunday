@@ -54,7 +54,7 @@ export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Nikhil', index: 5, file: bodies[5], height: 1.75, female: false},
   {label: 'Biju', index: 6, file: bodies[6], height: 1.76, female: false},
   {label: 'Meera', index: 7, file: bodies[7], height: 1.63, female: true, headscarf: true},
-  {label: 'Ananya', index: 8, file: bodies[8], height: 1.61, female: true},
+  {label: 'Ananya', index: 8, file: bodies[8], height: 1.61, female: true, headscarf: true},
   {label: 'Devika', index: 10, file: bodies[10], height: 1.64, female: true},
 ]
 

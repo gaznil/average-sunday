@@ -66,6 +66,70 @@ function darkenHair(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.putImageData(picture, x, y)
 }
 
+const pictures = new Map<string, ImageData>()
+/** The colour of a body's own picture at one place, 0 to 255. Read once per picture. */
+function texel(map: T.Texture, u: number, v: number): [number, number, number] {
+  let picture = pictures.get(map.uuid)
+  if (!picture) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 512
+    const ctx = canvas.getContext('2d', {willReadFrequently: true})!
+    ctx.drawImage(map.image as CanvasImageSource, 0, 0, 512, 512)
+    pictures.set(map.uuid, picture = ctx.getImageData(0, 0, 512, 512))
+  }
+  const at = (Math.min(511, Math.max(0, Math.floor(v * 512))) * 512 + Math.min(511, Math.max(0, Math.floor(u * 512)))) * 4
+  return [picture.data[at], picture.data[at + 1], picture.data[at + 2]]
+}
+
+/**
+ * The pieces a mesh's picture is cut into: hands, a sleeve, the face, the headscarf. Their borders are the real seams, so
+ * deciding per piece what is skin and what is cloth gives a clean edge, which a soft mask on a coarse mesh never does.
+ */
+interface Piece {
+  /** Every vertex of the piece, and every corner of its triangles. */
+  verts: number[]
+  box: T.Box3
+  /** Middle colour of the picture over the piece. */
+  colour: [number, number, number]
+  /** How much of the piece moves with the arms and hands. */
+  arms: number
+}
+
+function piecesOf(o: T.SkinnedMesh): Piece[] {
+  const g = o.geometry, index = g.index!, uv = g.getAttribute('uv'), n = g.getAttribute('position').count
+  const joints = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight')
+  const map = getMat(o).map
+  const parent = Array.from({length: n}, (_, i) => i)
+  const find = (i: number) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i }
+  for (let i = 0; i < index.count; i += 3) for (let j = 1; j < 3; j++) parent[find(index.getX(i + j))] = find(index.getX(i))
+  const found = new Map<number, {verts: number[]; samples: [number, number, number][]}>()
+  const get = (v: number) => {
+    const root = find(v)
+    let p = found.get(root)
+    if (!p) found.set(root, p = {verts: [], samples: []})
+    return p
+  }
+  for (let i = 0; i < n; i++) get(i).verts.push(i)
+  if (map?.image && typeof document !== 'undefined') for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
+    get(a).samples.push(texel(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3))
+  }
+  const point = new T.Vector3()
+  return [...found.values()].map(({verts, samples}) => {
+    const box = new T.Box3()
+    let arms = 0
+    for (const v of verts) {
+      box.expandByPoint(o.getVertexPosition(v, point))
+      for (let j = 0; j < 4; j++) if (/UpperArm|Forearm|Hand|Finger/.test(o.skeleton.bones[joints.getComponent(v, j)]?.name ?? '')) arms += weights.getComponent(v, j)
+    }
+    const middle = (k: number) => samples.length ? samples.map(c => c[k]).sort((x, y) => x - y)[samples.length >> 1] : 128
+    return {verts, box, colour: [middle(0), middle(1), middle(2)], arms: arms / verts.length}
+  })
+}
+
+/** Reddish like skin: tan and olive cloth leans further to yellow. */
+const skinColoured = ([r, g, b]: Piece['colour']) => r > 60 && r - b > 28 && r - g > 18 && (g - b) / (r - b) < .46
+
 /** Single expandable canvas atlas so all 8 Rocketbox bodies share one texture and one GPU pipeline. */
 function createPlayerAtlas() {
   const columns = 8, rows = 4, tile = 256
@@ -157,9 +221,9 @@ function createPlayerMaterial(atlas: T.Texture) {
     .mul(smoothstep(.008, .055, rgb.g))
     // Strong reds are cloth, not skin. But very light skin is also far from green: measured against its own brightness it stays skin.
     .mul(float(1).sub(smoothstep(.22, .55, rgb.r.sub(rgb.g))).max(float(1).sub(smoothstep(.66, .85, rgb.r.sub(rgb.g).div(rgb.r.max(.05))))))
-  const skinMask: Node = warm.mul(role.x)
-  // On headscarf bodies, colourAttr.r marks the scarf & fringed hem outside the face opening.
-  const scarfMask: Node = role.y.mul(colourAttr.r).mul(float(1).sub(skinMask))
+  const skinMask: Node = warm.mul(role.x.min(1)).max(smoothstep(1.5, 2, role.x))
+  // On headscarf bodies, colourAttr.r marks the scarf.
+  const scarfMask: Node = role.y.mul(colourAttr.r)
   const hairMask: Node = float(1).sub(smoothstep(.013, .16, tone)).mul(role.y).mul(float(1).sub(skinMask)).mul(float(1).sub(scarfMask))
   const clothMask: Node = role.z.mul(float(1).sub(skinMask))
 
@@ -232,7 +296,10 @@ function createPlayerMaterial(atlas: T.Texture) {
   // ---- Inner crew-neck T-shirt revealed through the open front of the 3D jacket.
   const teeCrew: Node = smoothstep(.15, .19, neckT).mul(float(1).sub(smoothstep(.23, .28, neckT))).mul(float(1).sub(isArm))
   const teeColFinal: Node = teeCol.mul(microTone).mul(foldTop).mul(weaveTex).mul(float(1).sub(teeCrew.mul(.18)))
-  const upperDye: Node = mix(shirtCol, teeColFinal, jacketAmt)
+  // Only the open front shows the T-shirt: anywhere else a gap in the shell must show the jacket's own colour.
+  const opening: Node = float(1).sub(smoothstep(.068, .078, absX)).mul(smoothstep(0, .012, relZ)).mul(float(1).sub(isArm))
+  const underJacket: Node = mix(topCol.mul(microTone).mul(weaveTex), teeColFinal, opening)
+  const upperDye: Node = mix(shirtCol, underJacket, jacketAmt)
 
   // ---- Trousers / chinos: clean single colour, sharp waist shadow under belt, subtle outer seam, cloth folds.
   const waistShadow: Node = smoothstep(-.048, -.038, relY).mul(float(1).sub(smoothstep(-.032, -.026, relY))).mul(beltOn)
@@ -549,6 +616,24 @@ function buildBodyPieces(
     const newSkin: number[] = [], newWeights: number[] = [], indices: number[] = []
     const vertex = new T.Vector3()
 
+    // What each vertex is, decided for a whole piece of the picture at once.
+    const bare = new Uint8Array(pos.count), shod = new Uint8Array(pos.count), scarf = new Uint8Array(pos.count), fringe = new Uint8Array(pos.count)
+    for (const piece of piecesOf(o)) {
+      const {box, colour} = piece, [r, gr, b] = colour
+      const large = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) > .06
+      let kind: Uint8Array | null = null
+      if (isAlpha) {
+        if (hasScarf && large) kind = fringe
+      } else if (isHead) {
+        // Anything large, pale and grey in a head's picture is the headscarf. Eyes and teeth are small.
+        if (hasScarf && large && !skinColoured(colour) && Math.max(r, gr, b) - Math.min(r, gr, b) < 40 && r > 110) kind = scarf
+      } else if (box.max.y < .17) kind = shod
+      else if (skinColoured(colour) && (piece.arms > .45 || (box.max.y > neckY - .12 && box.min.y > neckY - .42))) kind = bare
+      // A hood that is part of the dress.
+      else if (hasScarf && box.max.y > neckY + .1) kind = scarf
+      if (kind) for (const v of piece.verts) kind[v] = 1
+    }
+
     for (let i = 0; i < pos.count; i++) {
       o.getVertexPosition(i, vertex)
       position.push(vertex.x, vertex.y, vertex.z)
@@ -566,29 +651,20 @@ function buildBodyPieces(
         if (/Forearm/.test(name)) forearm += w
         if (/Foot|Toe/.test(name)) foot += w
       }
-      const neckSkin = T.MathUtils.smoothstep(y, neckY - .10, neckY + .015) * Number(ax < .115)
-      const throat = T.MathUtils.smoothstep(y, neckY - .025, neckY + .04) * Number(ax < .075)
-      const face = hasScarf && isHead && vertex.z > headFit.cz
-        && ((vertex.x - headFit.cx) / .052) ** 2 + ((y - headFit.browY + .064) / .068) ** 2 < 1
+      // coatA.x: 1 = the shader tells skin from hair by colour (heads), 2 = all skin. y: may be hair or scarf. z: cloth.
+      const headOrHair = (isHead || isAlpha) && !scarf[i]
       coatA.push(
-        isHead ? 1 : isAlpha ? 0 : Math.max(hands, neckSkin),
-        face ? 0 : isHead || isAlpha ? 1 : 0,
-        isHead || isAlpha ? 0 : 1 - Math.max(T.MathUtils.smoothstep(hands, .35, .75), throat) * .92,
+        headOrHair ? (isHead ? 1 : 0) : bare[i] ? 2 : 0,
+        scarf[i] || (headOrHair && !hasScarf) ? 1 : 0,
+        isHead || isAlpha || bare[i] || scarf[i] ? 0 : 1,
         0,
       )
       // Store exact bind-pose body coordinates so fragment shader borders stay millimeter sharp.
       coatB.push(y - waistY, vertex.x - torsoX, vertex.z - torsoZ, hands + fingers)
 
-      let rChan = 0
-      if (isHead || isAlpha) {
-        if (hasScarf) {
-          // Eyes and mouth are never tinted; the whole headscarf and its fringe are.
-          rChan = face ? 0 : 1
-        }
-      } else {
-        rChan = T.MathUtils.smoothstep(arms, .25, .55)
-      }
-      const isShoe = (!isHead && !isAlpha && (foot > .45 || y < .115)) ? 1 : 0
+      // Red channel: the scarf on a head or hood, otherwise how much of the vertex belongs to an arm.
+      const rChan = scarf[i] ? 1 : isHead || isAlpha ? 0 : T.MathUtils.smoothstep(arms, .25, .55)
+      const isShoe = shod[i]
       const neckT = T.MathUtils.clamp((neckY - y) / .26, 0, 1)
       const cuffT = T.MathUtils.smoothstep(forearm, .55, .85) * T.MathUtils.smoothstep(hands, .02, .28)
       colourBytes.push(
@@ -631,6 +707,8 @@ function buildBodyPieces(
     }
     for (let i = 0; i < index.count; i += 3) {
       const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+      // The fringe of a headscarf shows as a torn edge at this size: the cloth ends in its own clean hem without it.
+      if (face.some(v => fringe[v])) continue
       if (!fit) { indices.push(...face); continue }
       const clipped: number[] = []
       for (let j = 0; j < 3; j++) {
@@ -642,6 +720,7 @@ function buildBodyPieces(
     }
     const out = new T.BufferGeometry()
     out.setIndex(indices)
+    out.userData.body = !isHead && !isAlpha
     out.setAttribute('position', new T.Float32BufferAttribute(position, 3))
     out.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
     out.setAttribute('uv', new T.Float32BufferAttribute(texcoords, 2))
@@ -725,10 +804,10 @@ function buildJacketPieces(
       const shY = T.MathUtils.smoothstep(v.y, neckY - .16, neckY - .055) * (1 - T.MathUtils.smoothstep(v.y, neckY - .015, neckY + .04))
       const shX = T.MathUtils.smoothstep(absX, .095, .185)
       const shoulder = shY * shX
-      const collar = T.MathUtils.smoothstep(v.y, neckY - .072, neckY - .026) * (1 - T.MathUtils.smoothstep(absX, .095, .145))
+      const collar = T.MathUtils.smoothstep(v.y, neckY - .072, neckY - .026) * (1 - T.MathUtils.smoothstep(absX, .095, .145)) * (1 - T.MathUtils.smoothstep(rz, -.01, .04))
 
-      const outAmt = .016 + shoulder * (hasScarf ? .007 : .015) + collar * .009
-      const upAmt = shoulder * (hasScarf ? .004 : .010) + collar * .013
+      const outAmt = hasScarf ? .006 + collar * .004 : .016 + shoulder * .015 + collar * .009
+      const upAmt = hasScarf ? 0 : shoulder * .010 + collar * .013
       const px = v.x + dx * outAmt
       const py = v.y + dy * outAmt + upAmt
       const pz = v.z + dz * outAmt
@@ -774,7 +853,11 @@ function buildJacketPieces(
     const indexMap = o.skeleton.bones.map(b => target.bones.findIndex(bone => bone.name === b.name))
     const verts: ClipVert[] = []
     const pt = new T.Vector3()
-    const isHandVert = new Uint8Array(pos.count)
+    const isHandVert = new Uint8Array(pos.count), hood = new Uint8Array(pos.count)
+    // Left out of the shell: a hood, and the shirt's own collar, which puffed outwards stands up in torn-looking flaps.
+    for (const {box, verts: own} of piecesOf(o)) {
+      if ((hasScarf && box.max.y > neckY + .1) || (box.min.y > neckY - .11 && box.max.y > neckY - .02)) for (const v of own) hood[v] = 1
+    }
 
     for (let i = 0; i < pos.count; i++) {
       o.getVertexPosition(i, pt)
@@ -805,10 +888,12 @@ function buildJacketPieces(
 
     for (let i = 0; i < index.count; i += 3) {
       const ia = index.getX(i), ib = index.getX(i + 1), ic = index.getX(i + 2)
-      if (isHandVert[ia] || isHandVert[ib] || isHandVert[ic]) continue
+      if (isHandVert[ia] || isHandVert[ib] || isHandVert[ic] || hood[ia] || hood[ib] || hood[ic]) continue
       const va = verts[ia], vb = verts[ib], vc = verts[ic]
       if (va.y < hemY && vb.y < hemY && vc.y < hemY) continue
-      const clippedHem = clipPoly([va, vb, vc], v => v.y - hemY)
+      // The neckline is one level cut, a little lower in front than behind.
+      const neckline = (v: ClipVert) => neckY - (v.z > torsoZ ? Math.min(.04, (v.z - torsoZ) * .5) : 0) + .005 - v.y
+      const clippedHem = clipPoly(clipPoly([va, vb, vc], v => v.y - hemY), neckline)
       if (clippedHem.length < 3) continue
       const front = clippedHem.some(v => v.z > torsoZ + .005)
       if (!front) {
@@ -1397,7 +1482,7 @@ export async function actor() {
     const skel = source.rig.skeleton
     const fit = garment ? fitCloth(skel, garment, folded, y => girthOf(source.scene, y)) : undefined
     const pieces = buildBodyPieces(source.scene, skel, atlas, source.headFit, hasScarf, fit)
-    const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.getAttribute('coatA').getY(0) < 1), false)
+    const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.userData.body), false)
     if (fit) pieces.push(...lowerLegsFor(skel, fit, female, atlas))
     if (fit && garment) {
       pieces.push(stampFabric(fabricGeometry(skel, fit, garment, false), atlas, 1))

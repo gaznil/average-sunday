@@ -314,19 +314,36 @@ function moustache(f: Face, colour: (p: T.Vector3) => T.Color, thick: number, dr
   return [dress(roll, f.head, colour), ...hairs]
 }
 
-/** Short hair combed flat from a parting: ridges the way the comb went, a groove at the parting, thin at the hairline. */
-function combed(f: Face, colour: (p: T.Vector3) => T.Color): T.BufferGeometry {
-  const place = scalpPlace(f), {smoothstep} = T.MathUtils
-  const parting = (p: T.Vector3) => (1 - smoothstep(Math.abs(p.x - f.cx - .03), .0015, .009)) * smoothstep(p.y, f.eyeY + .045, f.eyeY + .065) * smoothstep(p.z, f.back + .04, f.back + .07)
-  const layer = grow(f, place, (p, d) => {
-    const ridge = Math.sin(p.z * 620 + Math.sin((p.x - f.cx) * 55) * 1.8 + p.y * 190) * .0013
-    const full = smoothstep(d, 0, .022)
-    // The longer side of the parting stands a little higher.
-    const lift = .0022 * smoothstep(f.cx + .03 - p.x, .004, .03) * smoothstep(p.y, f.eyeY + .05, f.eyeY + .08)
-    return .0012 + full * (.0052 + ridge + lift) * (1 - .8 * parting(p))
-  }, 1)
-  const shade = new T.Color(), skin = new T.Color('#7a4a30'), tone = feathered(colour, place)
-  return dress(layer, f.head, p => shade.copy(tone(p)).lerp(skin, parting(p) * .5))
+/** Short white hair combed back flat: a thin close layer and many fine strands lying along it from brow to nape. */
+function combed(f: Face, colour: (p: T.Vector3) => T.Color): T.BufferGeometry[] {
+  const usual = scalpPlace(f), {smoothstep} = T.MathUtils
+  // It comes lower at the temples and the nape than other hair, over what the face's picture has of its own; not over the ears.
+  const place = (p: T.Vector3) => {
+    const ear = Math.abs(p.x - f.cx) > f.half - .006 && p.y < f.eyeY + .016 && Math.abs(p.z - f.earZ) < .026
+    return ear ? -.02 : usual(p) + .023 * (1 - smoothstep(p.z, f.earZ + .035, f.nose.z - .028))
+  }
+  const layer = grow(f, place, (_, d) => .0012 + smoothstep(d, 0, .02) * .0026, 0)
+  const at = layer.getAttribute('position'), taken: T.Vector3[] = [], strandsOf: T.BufferGeometry[] = []
+  const middle = v3(f.cx, f.eyeY + .02, (f.nose.z + f.back) / 2)
+  /** The same way from the middle of the skull, `lift` above the skin. */
+  const onSkin = (q: T.Vector3, lift: number) => {
+    const way = q.clone().sub(middle).normalize()
+    const found = f.hit(middle.clone().addScaledVector(way, .3), way.clone().negate())
+    return found ? found.addScaledVector(way, lift) : q
+  }
+  const tones = ['#f4f2ec', '#a5a097', '#87827a']
+  for (let n = 0; n < at.count && taken.length < 115; n++) {
+    const p = new T.Vector3().fromBufferAttribute(at, (n * 41) % at.count)
+    if (place(p) < .004 || taken.some(q => q.distanceToSquared(p) < .0105 ** 2)) continue
+    taken.push(p)
+    // Back and a little down; beside the parting, away from it.
+    const side = p.x - f.cx > .03 ? .007 : -.001
+    const step = (k: number) => p.clone().add(v3(side * k, -.004 * k * k, -.012 * k))
+    const points = [onSkin(p, .0038), onSkin(step(1.5), .0054), onSkin(step(3.1), .004)]
+    if (points.some(q => place(q) < -.004)) continue
+    strandsOf.push(dress(taper(points, t => .0013 * (1 - t * .7), 2, 2), f.head, plain(tones[n % 3])))
+  }
+  return [dress(layer, f.head, feathered(colour, place)), ...strandsOf]
 }
 
 function glasses(f: Face, round: boolean): T.BufferGeometry[] {
@@ -938,7 +955,8 @@ function shawl(w: Wearer, side: 1 | -1, from: [number, number, number], over: [n
       const y = t < .36 ? lerp(waist + end[1], axisY, t / .36) : t > .64 ? lerp(waist + end[1], axisY, (1 - t) / .36) : axisY
       const way = v3(0, Math.sin(a), Math.cos(a)), p = v3(x, y, axisZ).addScaledVector(way, reach)
       const fold = Math.max(0, Math.cos(s * 24)) * .006 + Math.sin(t * 19 + s * 5) * .0012
-      const lift = .0135 + fold
+      // A little higher over the back of the shoulder, where the skin curves most and would come through.
+      const lift = .0135 + fold + .004 * Math.max(0, 1 - Math.abs(t - .6) / .14)
       // In from outside until the cloth's height above the skin is reached.
       for (let step = 0, gone = 0; step < 60 && gone < reach; step++) {
         const d = far(p) - lift
@@ -991,10 +1009,10 @@ function closedJacket(w: Wearer, coatHex: string, shirtHex: string): T.BufferGeo
     return under < rest ? [under, true] : [rest, false]
   })
   // The sleeves take in the whole shoulder, so that the armhole always has shirt under it.
-  const sleeves = cloth(.008, shirtHex, p => {
+  const sleeves = cloth(.0155, shirtHex, p => {
     const a = sideOf(p), t = ((p.x - a.el.x) * a.fore.x + (p.y - a.el.y) * a.fore.y + (p.z - a.el.z) * a.fore.z) / a.foreLength
-    const lateral = Math.abs(p.x - neck.x) - Math.abs(a.sh.x - neck.x) + .065
-    return [Math.min(lateral, (1.03 - t) * a.foreLength, Math.max(down(p) * a.length - .03, p.y - a.sh.y + .1)), false]
+    const lateral = Math.abs(p.x - neck.x) - Math.abs(a.sh.x - neck.x) + (p.y > a.sh.y - .05 ? .08 : .045)
+    return [Math.min(lateral, (1.03 - t) * a.foreLength, Math.max(down(p) * a.length - .03, p.y - a.sh.y + .075)), false]
   })
   // It widens towards the hem, to lie over the top of the long shirt.
   const hem = coat.g.getAttribute('position')
@@ -1069,9 +1087,8 @@ export function costumeParts(id: CostumeId, w: Wearer): Part[] {
   }
   if (id === 'modi') {
     const white = strands('#8f8b84', '#eceae4', .65, 3)
-    const a = new T.Color('#aaa69f'), b = new T.Color('#eceae4'), shade = new T.Color()
-    const locks = (p: T.Vector3) => shade.copy(a).lerp(b, .5 + .5 * Math.sin(p.z * 620 + Math.sin((p.x - f.cx) * 55) * 1.8 + p.y * 190))
-    return [...face([...glasses(f, false), shortBeard(f, white, .0062), ...moustache(f, white, .0058, .008)]), ...hair([combed(f, locks)])]
+    const under = strands('#b5b1a9', '#d6d3cb', .6, 8)
+    return [...face([...glasses(f, false), shortBeard(f, white, .0062), ...moustache(f, white, .0058, .008)]), ...hair(combed(f, under))]
   }
   if (id === 'escobar') return [...face(moustache(f, strands('#0f0b09', '#2d211b', .25, 5), .0092, .012)), ...hair(curls(f))]
   const dark = strands('#120e0c', '#3d3631', .4, 6)

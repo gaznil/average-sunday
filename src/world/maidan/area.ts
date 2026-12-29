@@ -1,15 +1,17 @@
 // The way west and the Police Maidan, as plain numbers: the server reads this file too, so nothing here may build or load anything.
-// Road from OpenStreetMap; place and outline of the bare ground measured in docs/briefs/37-maidan-place.md (rough: plus or minus 10 to 40 m).
+// Road from OpenStreetMap; place and outline of the bare ground measured in docs/briefs/37-maidan-place.md (plus or minus 3 to 8 m).
 export type Spot = [number, number];
 
 /** How far one gets round the junction itself, metres from the middle of the circle. */
 export const TOWN = 146;
 /** Middle of the trunk, and the size of the crown. */
-export const TREE = { x: -393, z: 30, height: 36, reach: 37 };
+export const TREE = { x: -399, z: 12, height: 36, reach: 37 };
 /** Middle of the gate in the north edge of the ground, half its opening, and how it stands to the road. */
-export const GATE = { x: -402, z: -98, half: 3.4, yaw: 0.13 };
+export const GATE = { x: -414, z: -95, half: 3.4, yaw: 0.15 };
 /** The bare earth. The gate lies on the second edge's beginning. */
-export const EARTH: Spot[] = [[-439, -90], [-402, -98], [-350, -104], [-344, -33], [-288, -23], [-286, 75], [-454, 83], [-441, 19]];
+export const EARTH: Spot[] = [
+  [-434, -89], [-414, -95], [-366, -99], [-359, -30], [-308, -33], [-304, 85], [-480, 66], [-481, -29], [-439, -30], [-432, -51],
+];
 /** Middle of the road's end, and the way the road runs there (radians, out of town). */
 export const ROAD_END = { x: -455, z: -97.2, yaw: -1.342 };
 /** Middle of the carriageway out of town, from the bend to beyond the end, for everything that stands beside it. */
@@ -17,7 +19,8 @@ export const ROAD_OUT: Spot[] = [[-272, -115.5], [-327, -115], [-344, -114], [-3
 
 /** Everything on the way west. Wider than the walls, which do the real stopping. */
 const OPEN: Spot[] = [
-  [-72, -32], [-160, -78], [-245, -100], [-340, -101], [-341, -36], [-285, -26], [-283, 78], [-458, 86], [-445, 19], [-442, -86],
+  [-72, -32], [-160, -78], [-245, -100], [-340, -101], [-356, -97], [-356, -34], [-310, -37], [-305, -36], [-300, 89], [-483, 70], [-485, -33],
+  [-442, -34], [-436, -52], [-438, -86],
   [-461, -82], [-461, -118], [-380, -135], [-140, -140], [-72, -92],
 ];
 
@@ -49,5 +52,5 @@ export function roadZ(x: number): number {
 /** Height of the earth, metres above the road: level, with a few centimetres of relief. */
 export function fieldHeight(x: number, z: number): number {
   const waves = Math.sin(x * 0.21 + 1.3) * Math.sin(z * 0.17 - 0.6) * 0.012 + Math.sin(x * 0.083 - z * 0.061) * 0.018;
-  return 0.014 + ease((z + 98) / 12) * (0.03 + waves);
+  return 0.014 + ease((z + 95) / 12) * (0.03 + waves);
 }

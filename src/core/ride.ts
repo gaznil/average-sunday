@@ -10,7 +10,7 @@ import type {Actor,Rig} from './body'
 import {EDGE,type Controls,type Walker} from './player'
 import {contact,prepare} from '../world/street/kit'
 import {surfaceAt} from '../world/street/geo'
-import {onField,onWay,reachable} from '../world/maidan/area'
+import {onWay,reachable} from '../world/maidan/area'
 import {ANKLES,AXIS,AXLE,BASE,DIAL,EYE,GRIPS,HEADSET,HIPS,LAMPS} from '../world/street/scooterSpec'
 import {relaxArms} from '../world/traffic/rider'
 import {scooterParts} from '../world/street/vehicles'
@@ -33,8 +33,8 @@ const GAS=5.2,BRAKE=8.5,BACK=1.2
 const REAR=-AXLE.rear
 /** Sideways pull a rider dares, m/s2. */
 const GRIP=5.8
-/** A kerb is taken at a walking pace. */
-const KERB=2.4
+/** Going up a kerb costs this much pace, once, and never takes it below a walking pace. */
+const KERB=2.4,EDGE_COST=3
 const HALF={x:.29,y:.46,z:.92},MIDDLE=.8
 /** How a vehicle drives: half its size for touching things, axles, and what the engine and the bar can do. Without one it is a scooter. */
 export interface Shape {
@@ -75,6 +75,8 @@ export interface Scooter {
   left:number
   boxed:boolean
   shape?:Shape
+  /** Height under the leading wheel last time, to find an edge. */
+  lead?:number
   /** How far the nose points away from where it goes, radians, while the rear wheels slide. */
   slip?:number
 }
@@ -284,7 +286,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const course=(s:Scooter)=>s.yaw-(s.slip??0)
   /** The fastest it may go so that nothing is hit: walls, vehicles, people, kerbs and the edge of the map. */
   function allowed(s:Scooter,way:number){
-    const {half,base,top,reverse}=s.shape??SCOOTER
+    const {half,top,reverse}=s.shape??SCOOTER
     const v=Math.abs(s.v),fx=Math.sin(course(s))*way,fz=Math.cos(course(s))*way,look=1.2+v*.25+v*v/18
     let cap=way>0?top:reverse
     held=''
@@ -302,11 +304,6 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         cap=Math.min(cap,Math.sqrt(15*Math.max(0,free)))
         if(free<.05) held='person'
       }
-    }
-    for(const d of [.2,.2+v*.2,.2+v*.42,.2+v*.62]){
-      const under=floor(s.x+fx*(base/2+d),s.y+.34,s.z+fz*(base/2+d))
-      // The ground of the maidan rolls gently: no kerb there.
-      if(under&&Math.abs(under.y-s.y)>.07&&!onField(s.x,s.z)) cap=Math.min(cap,KERB)
     }
     const out=Math.hypot(s.x,s.z)
     if(s.x*fx+s.z*fz>0&&!onWay(s.x,s.z)){
@@ -353,6 +350,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const {base:BASE}=s.shape??SCOOTER
     const fx=Math.sin(s.yaw)*BASE/2,fz=Math.cos(s.yaw)*BASE/2
     const a=floor(s.x+fx,s.y+.4,s.z+fz)?.y??s.y,b=floor(s.x-fx,s.y+.4,s.z-fz)?.y??s.y
+    // The leading wheel climbs an edge: pace is lost there, once (D46). On top it drives as on the road, a little rougher.
+    const lead=s.v<0?b:a
+    if(s.lead!==undefined&&lead-s.lead>.07&&Math.abs(s.v)>KERB) s.v=Math.sign(s.v)*Math.max(KERB,Math.abs(s.v)-EDGE_COST)
+    s.lead=lead
+    if(floor(s.x,s.y+.4,s.z)?.name==='footpath') bobV+=Math.sin(performance.now()*.047)*Math.min(1,Math.abs(s.v)/6)*7*dt
     // A kerb under one of the wheels.
     const step=Math.abs((a+b)/2-s.y)
     jolt-=dt

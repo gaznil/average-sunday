@@ -78,7 +78,7 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 function send(ws:Socket,msg:Reply){
   if(ws.readyState===1) ws.send(JSON.stringify(msg))
 }
-const bounds={x:462,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
+const bounds={x:488,y:1,z:146,yaw:6.29,v:21,lean:1,pitch:1,steer:.7,seat:1,dx:4.2,dy:2,dz:4.2,facing:6.29}
 function valid(p:Pose,driving:boolean){
   return p&&['foot','on','off','riding'].includes(p.phase)&&p.seat>=0&&
     Object.keys(p).length===Object.keys(bounds).length+1&&

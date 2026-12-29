@@ -225,7 +225,9 @@ export function weatheredPlaster(
   for (let i = 1; i < ys.length; i++) {
     if (ys[i] - rows[rows.length - 1] > 0.08) rows.push(ys[i]);
   }
-  if (rows[rows.length - 1] < high) rows[rows.length - 1] = high;
+  // A strip under 8 cm (between a shop opening and the board above it) keeps its two rows: it was a slit of sky.
+  if (rows.length === 1) rows.push(high);
+  else rows[rows.length - 1] = high;
 
   for (let c = 0; c < cols; c++) {
     const x0 = a + ((b - a) * c) / cols;

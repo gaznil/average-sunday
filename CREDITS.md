@@ -17,6 +17,7 @@ Add a row **before** committing any outside asset. No row, no merge.
 | Sky: evening_road_01_puresky | Jarod Guest, Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/evening_road_01_puresky) | CC0 | 1K |
 | Sky: kloofendal_overcast_puresky | Greg Zaal | [Poly Haven](https://polyhaven.com/a/kloofendal_overcast_puresky) | CC0 | 1K |
 | Loading picture and title lettering (`public/assets/menu`) | Made for this game with an image model (Codex), own prompts | own work | Own | Resized, lettering cut out |
+| Five songs of the carol band and the driving music, short loops | Not recorded here | Not published here | Used with permission, confirmed by the game's owner, 29 December 2026 | Cut to loops, made equally loud |
 | Font: Baloo Chettan 2 (shop signs, English and Malayalam) | The Baloo 2 Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/baloochettan2) | SIL OFL 1.1 | None; licence text beside the file |
 | Font: Barlow Condensed Bold (shop signs) | The Barlow Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | SIL OFL 1.1 | None; licence text beside the file |
 

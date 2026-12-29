@@ -138,14 +138,15 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     return best&&start(best,why)?why:null
   }
   /** A vehicle comes at him, `ahead` is where it drives. He turns to it and lifts his hands; the quick ones jump aside. */
-  function brace(who:T,from:Point,ahead:number){
+  function brace(who:T,from:Point,ahead:number,jump=false){
     if(who.routine.child||who.routine.crossing||!traits[who.index]) return
     let v=victims.find(v=>v.who===who)
     if(v&&v.stage!=='brace') return
     if(!v){
       v={who,home:who===target?home:{x:who.x,z:who.z},stage:'brace',age:0,yaw:0,fall:0,hold:0,vx:0,vz:0,room:1,blocked:0}
       victims.push(v)
-      if(traits[who.index].temper==='runner'){
+      // On the footpath nobody stands and waits: everybody jumps aside (D46).
+      if(jump||traits[who.index].temper==='runner'){
         const side=Math.sign((who.x-from.x)*Math.cos(ahead)-(who.z-from.z)*Math.sin(ahead))||1
         v.vx=side*Math.cos(ahead)*2.9;v.vz=-side*Math.sin(ahead)*2.9
       }

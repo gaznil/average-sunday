@@ -2,7 +2,7 @@
 // node tools/maidan-speed.mjs ["time=evening&quality=high"] ["x,z,heading" ...]     UNCAP=1 shows what is left over 60.
 import {run} from './browser.mjs'
 const [q='time=evening&quality=high',...given]=process.argv.slice(2)
-const spots=given.length?given:['0,-17.4,180','-40,-14,-60','-230,-118,-90','-399,-90,-3','-388,0,-10']
+const spots=given.length?given:['0,-17.4,180','-40,-14,-60','-230,-118,-90','-412,-86,-8','-394,-18,-10']
 await run(async page=>{
   await page.waitForTimeout(2500)
   for(const at of spots){

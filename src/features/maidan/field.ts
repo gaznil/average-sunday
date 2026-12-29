@@ -2,7 +2,7 @@
 import { fieldHeight, roadZ } from "../../world/maidan/area.ts";
 
 /** How far the grid goes. The outline itself (EARTH) lies inside it. */
-export const SPAN = { west: -470, east: -268, south: 97 };
+export const SPAN = { west: -497, east: -291, south: 100 };
 const STEP = 7, across = Math.round((SPAN.east - SPAN.west) / STEP), along = Math.round((SPAN.south + 104) / STEP);
 export const GRID = { across, along };
 

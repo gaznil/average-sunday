@@ -5,7 +5,7 @@ import { EARTH, GATE, ROAD_END, TREE } from '../../world/maidan/area.ts'
 import { MAP_EXTENT, PX_PER_M, worldToCanvasX, worldToCanvasY } from './render.ts'
 
 /** How far west and east of the middle the big map can be pushed, metres. */
-export const WEST = -430, EAST = 145
+export const WEST = -440, EAST = 145
 
 export function createWest(): { picture: HTMLImageElement; label: HTMLSpanElement } {
   const x0 = -500, z0 = -MAP_EXTENT, wide = (-MAP_EXTENT - x0) * PX_PER_M, high = 2 * MAP_EXTENT * PX_PER_M

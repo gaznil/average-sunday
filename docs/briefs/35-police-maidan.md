@@ -28,3 +28,15 @@ Where things lie: the open field of the map begins 262 m west of the circle (its
 
 ## Done when
 Ridden there from Caltex without a stop, pictures by evening and night beside photos of real lit rain trees, the walk round the tree, two players see each other there, all checks pass.
+
+## How the real place looks (owner's recordings, 29 December 2026)
+The place is real, only the tree is our idea. Looked at, never copied: no picture, lettering or face from the recordings goes into the repo. The full list, picture by picture, with places in metres, is [brief 37](37-maidan-place.md), written by the agent who looked through all of them.
+
+First reading by the lead:
+- **The way:** from the Caltex circle north past the Civil Station and the Taluk office, then west along the two-lane road with a narrow planted divider. Everywhere black and white kerbs, white steel railings with black posts, red and yellow paving, laterite walls with brick pillars, big old rain trees hanging over the road, old-fashioned black lamp posts.
+- **Along the south side of that road:** the children's park, the traffic police, a fenced green **turf pitch**, and only then the Maidan.
+- **The Maidan:** a **plain, wide, bare ground of red earth**, no grass, no track. A wide opening in a low wall between two square pillars, steel gate leaves standing open, a heap of gravel and steel railings on the footpath in front. Inside: rows of parked cars, lamp posts with four to six floodlights, far trees all round. When a fair is on: banners along the wall, a rope of hanging lights, a green roof and white tents at the far end.
+- **Opposite:** shops with flats above, a junction where the road to the north leaves.
+- **Size:** the map outline "Police Ground" is 332 x 322 m (7.6 hectares) but holds more than the bare ground (turf, park, buildings). The bare part is measured separately in brief 37.
+
+**Wrong and thrown away:** worn grass with wheel tracks (our first plan), and the renovated parade ground with track and red arch (pictures found online, another place).

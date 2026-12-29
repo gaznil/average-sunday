@@ -16,6 +16,7 @@ import { NOT_MIRRORED } from "../../look/light.ts";
 import { createPose } from "../../people/pose.ts";
 import { angleDelta, between, type Walker } from "../../people/routines.ts";
 import { gesture } from "../../people/social.ts";
+import { solidsOf } from "../../people/solid.ts";
 import { groundAt, inBuilding } from "../../world/street/geo.ts";
 import { building, byBuilding, PAVEMENT } from "../../world/street/placements.ts";
 import { loadSongs } from "../music/songs.ts";
@@ -604,6 +605,7 @@ export function createCarolGroup(game: Game) {
     mesh.matrix.copy(root.matrixWorld);
 
     members.push({ root, mesh, geometries: actor.geometries, melam: { mid: melamMid, low: melamLow }, walker, pose, sole: srcActor.sole, dancer, dancing: 0, shape: "arc" });
+    solidsOf(game.world)?.add("carol " + i, walker);
   }
 
   game.scene.add(group);

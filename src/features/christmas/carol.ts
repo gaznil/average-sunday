@@ -67,7 +67,7 @@ const FINALE = 3.5;
 
 // Words of the one design (core/design.ts): a night panel on the right, cream words, mango for what is chosen.
 const CAROL_UI_STYLE = `
-#carol-prompt{position:fixed;left:50%;bottom:max(16%,104px);transform:translateX(-50%);z-index:12;
+#carol-prompt{position:fixed;left:50%;bottom:calc(max(16%,104px) + 48px);transform:translateX(-50%);z-index:12;
   pointer-events:auto;min-height:46px;padding:7px 20px 7px 8px;border:0;border-radius:24px;
   background:var(--panel);color:var(--cream);font:700 17px/1.2 var(--face);text-shadow:var(--shade);
   display:inline-flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer}
@@ -75,9 +75,9 @@ const CAROL_UI_STYLE = `
 #carol-prompt:is(:hover,:focus-visible){color:var(--mango)}
 #carol-prompt kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;
   background:var(--mango);color:var(--ink);font:800 14px/1 var(--face);text-shadow:none}
-body.sunday-touch #carol-prompt{bottom:max(22%,136px)}
-#carol-stopkey,#carol-call{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16%,104px) + 56px);z-index:12;white-space:nowrap}
-body.sunday-touch :is(#carol-stopkey,#carol-call){bottom:calc(max(22%,136px) + 56px)}
+body.sunday-touch #carol-prompt{bottom:calc(max(22%,136px) + 48px)}
+#carol-stopkey,#carol-call{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16%,104px) + 102px);z-index:12;white-space:nowrap}
+body.sunday-touch :is(#carol-stopkey,#carol-call){bottom:calc(max(22%,136px) + 102px)}
 #carol-stopkey{pointer-events:auto;min-height:44px;min-width:44px;padding:6px 18px 6px 8px;border:0;border-radius:22px;background:var(--panel);
   color:var(--cream);font:700 16px/1 var(--face);display:inline-flex;align-items:center;gap:9px;cursor:pointer}
 #carol-stopkey kbd{display:inline-grid;place-items:center;height:28px;padding:0 9px;border-radius:14px;background:var(--mango);color:var(--ink);font:800 13px/1 var(--face)}

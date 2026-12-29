@@ -58,7 +58,8 @@ await run(async (page) => {
   }
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.keyboard.press("Escape");
-  for (let n = 1; n <= joints.length; n++) {
+  // The carols; the melam, slower, comes after them.
+  for (let n = 1; n < joints.length; n++) {
     await open();
     await page.keyboard.press(String(n));
     await page.waitForFunction((title) => window.__SUNDAY__.features.christmas.carol.sound.songTitle === title, joints[n - 1].title, { timeout: 8000 });

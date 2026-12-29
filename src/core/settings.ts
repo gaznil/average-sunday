@@ -61,6 +61,12 @@ function build(){
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Settings')
   root.innerHTML=`<div class="sheet"><h2>Settings</h2><div class="rows"></div><dl>${KEYS.map(([what,key])=>`<div><dt>${what}</dt><dd>${key}</dd></div>`).join('')}</dl><button type="button" class="back">Back to the game</button><p class="legal">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p></div>`
   rows=root.querySelector('.rows')
+  if(/iPhone/.test(navigator.userAgent)&&!document.fullscreenEnabled&&
+     !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!(navigator as Navigator&{standalone?:boolean}).standalone){
+    const tip=document.createElement('p')
+    tip.textContent='For more room, tap Share, then Add to Home Screen and open the game there.'
+    rows!.before(tip)
+  }
   document.head.append(style);document.body.append(root)
   toBar('settings',gear)
   gear.addEventListener('click',()=>show(true))

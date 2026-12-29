@@ -5,30 +5,45 @@ import {fileNames} from '../people/models'
 import type {Params} from './types'
 
 const SURFACES=['asphalt_02','painted_concrete_02','red_brick_pavers','red_dirt_mud_01','concrete_moss','plastered_wall_04','clay_roof_tiles_02','painted_metal_shutter','bark_willow_02']
+const sky=light?'/assets/phone/sky/':'/assets/sky/'
+const people=light?'/assets/phone/people/':'/assets/people/'
+const textures=light?'/assets/phone/tex/':'/assets/tex/'
 const list=({time}:Params)=>[
-  ...SURFACES.flatMap(t=>['col','nor','arm'].map(k=>`/assets/tex/${light?'small/':''}${t}_${k}.jpg`)),
-  ...fileNames.filter(n=>!light||!n.endsWith('.mid')).map(n=>`/assets/people/${n}.glb`),
-  `/assets/sky/${MOODS[time].sky}.hdr`,'/assets/fonts/BalooChettan2.ttf','/assets/fonts/BarlowCondensed.ttf',
+  sky+MOODS[time].sky+'.hdr',
+  ...SURFACES.flatMap(t=>['col','nor','arm'].map(k=>textures+t+'_'+k+(light?'.webp':'.jpg'))),
+  ...fileNames.filter(n=>!light||!n.endsWith('.mid')).map(n=>people+n+'.glb'),
 ]
 
-/** Call it to begin; call it again with `tell` to hear how far it is. Both promises end when all files are there. */
+function warm(url:string){
+  // Match TextureLoader's image request so Chrome can reuse it across Play.
+  if(/\.(webp|jpg)$/.test(url)){
+    const image=new Image()
+    image.crossOrigin='anonymous'
+    image.fetchPriority='high'
+    image.src=url
+    return image.decode()
+  }
+  return fetch(url,{priority:'high'}).then(r=>r.arrayBuffer())
+}
+
+/** Play joins queued requests. Scene construction can begin as soon as the sky is ready. */
 export function fetchQuietly(params:()=>Params){
   const had=new Map<string,Promise<void>>()
-  let tell:((part:number)=>void)|undefined
+  let generation=0
   return async(listen?:(part:number)=>void)=>{
-    tell=listen??tell
-    const wanted=list(params())
-    let next=0,done=0
+    const id=++generation,wanted=list(params())
+    let next=0
     const one=async()=>{
-      while(next<wanted.length){
+      while(id===generation&&next<wanted.length){
         const url=wanted[next++]
-        // A file that fails is asked for again by whoever needs it, and that one reports the error.
         let got=had.get(url)
-        if(!got) had.set(url,got=fetch(url,{priority:listen?'auto':'low'} as RequestInit).then(r=>r.arrayBuffer()).then(()=>{},()=>{}))
+        if(!got)had.set(url,got=warm(url).then(()=>{},()=>{}))
         await got
-        tell?.(++done/wanted.length)
       }
     }
-    await Promise.all(Array.from({length:listen?8:3},one))
+    const workers=Array.from({length:listen?6:3},one)
+    if(!listen){await Promise.all(workers);return}
+    await had.get(wanted[0])
+    listen(1)
   }
 }

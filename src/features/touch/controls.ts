@@ -473,7 +473,7 @@ export function createTouchControls(game: Game) {
       lastReady = ready
       lastHotelAct = hotelAct
       const riding = phase !== 'foot'
-      const rideText = riding ? 'Get off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
+      const rideText = driving && game.ride.phase === 'foot' ? 'Get out' : riding ? 'Get off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
       rideBtn.labelEl.textContent = rideText
       rideBtn.el.setAttribute('aria-label', rideText)
       rideBtn.el.classList.toggle('accent', !riding && (ready || !!hotelAct))

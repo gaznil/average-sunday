@@ -3,13 +3,13 @@ import {createServer} from 'vite'
 import {mkdir} from 'node:fs/promises'
 import {chip} from './chip.mjs'
 
-export async function run(test,options={}){
+export async function run(test,options={},setup={}){
   const free=await chip()
-  const server=await createServer({// No reloading while a builder saves a file.
+  const server=setup.preview?await setup.preview():await createServer({// No reloading while a builder saves a file.
     server:{host:'127.0.0.1',port:5182,strictPort:true,hmr:false,watch:null},logLevel:'error'})
   let browser
   try{
-    await server.listen()
+    if(!setup.preview)await server.listen()
     // Hidden by default: a visible window (SHOW=1) gets slowed when another window covers it.
     // Without these Chrome drops to one frame a second whenever another window covers the test.
     browser=await chromium.launch({channel:'chrome',headless:!process.env.SHOW,args:['--window-size=1920,1080','--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11',
@@ -17,7 +17,8 @@ export async function run(test,options={}){
       '--disable-features=CalculateNativeWinOcclusion',
       // UNCAP=1 shows the time really needed for a picture instead of stopping at 60 a second.
       ...(process.env.UNCAP?['--disable-gpu-vsync','--disable-frame-rate-limit']:[])]})
-    const page=await browser.newPage({viewport:{width:1920,height:1080}})
+    const page=await browser.newPage({viewport:{width:1920,height:1080},...setup.device})
+    await setup.before?.(page)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.stack))
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text()+' '+(m.location()?.url??''))})

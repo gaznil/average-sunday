@@ -4,7 +4,7 @@ import {
 
 import { light } from "../core/device.ts";
 
-const loader = new TextureLoader(), folder = light ? "/assets/tex/small" : "/assets/tex";
+const loader = new TextureLoader(), folder = light ? "/assets/phone/tex" : "/assets/tex";
 
 export interface SurfaceMaps {
   col: Texture;
@@ -30,7 +30,7 @@ function meanColor(image: CanvasImageSource): Color {
 
 export async function loadMaps(name: string): Promise<SurfaceMaps> {
   const [col, nor, arm] = await Promise.all(
-    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`${folder}/${name}_${kind}.jpg`)),
+    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`${folder}/${name}_${kind}.${light?'webp':'jpg'}`)),
   );
   for (const map of [col, nor, arm]) {
     map.wrapS = map.wrapT = RepeatWrapping;

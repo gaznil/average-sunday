@@ -1,3 +1,6 @@
-# Phones keep the downloads for a day, and use the old copy while they look for a newer one.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
 /assets/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=31536000, immutable

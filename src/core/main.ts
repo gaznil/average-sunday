@@ -1,8 +1,16 @@
 // The way in. First only the player and a still picture of the junction, so that nobody waits; the street comes after Play.
 // `?off=menu` and `?cam=` go straight into the street, for the tests.
 import {actor} from './body'
-import {note} from './device'
+import {light,note} from './device'
+import {DefaultLoadingManager} from 'three/webgpu'
+import {phoneUI} from '../features/touch/phone'
+
 import {canvas,openStage,output,params,query,state,step} from './stage'
+
+phoneUI()
+if(light) DefaultLoadingManager.setURLModifier(url=>url
+  .replace('/assets/people/','/assets/phone/people/')
+  .replace('/assets/sky/','/assets/phone/sky/'))
 
 const direct=params.cam!==null||(query.get('off')??'').split(',').includes('menu')
 async function start(){

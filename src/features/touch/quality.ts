@@ -50,7 +50,7 @@ export function createQuality(game: Game) {
   let step: QualityStep = 'high'
   let ceiling: QualityStep = 'high'
   let drawnPeople = 0
-  let warmup = 1.5
+  let warmup = light ? .25 : 1.5
   let cooldown = 0
   let sumMs = 0
   let sampleFrames = 0
@@ -153,11 +153,11 @@ export function createQuality(game: Game) {
     if (cooldown > 0) { cooldown -= dt; return }
 
     const frameMs = typeof game.state.frameMs === 'number' ? game.state.frameMs : 0
-    if (frameMs <= 0 || frameMs > 120) return
+    if (frameMs <= 0 || frameMs > (light ? 500 : 120)) return
     sumMs += frameMs
     sampleFrames++
     windowSec += dt
-    if (windowSec < 2.5 || sampleFrames < 20) return
+    if (light ? windowSec < .8 || sampleFrames < 8 : windowSec < 2.5 || sampleFrames < 20) return
 
     const mean = sumMs / sampleFrames
     sumMs = 0
@@ -172,7 +172,7 @@ export function createQuality(game: Game) {
       fastStreak = 0
       cooldown = 2.5
       apply(lower)
-    } else if (mean < 20 && index > capIndex) {
+    } else if (!light && mean < 20 && index > capIndex) {
       fastStreak++
       if (fastStreak >= 2) {
         fastStreak = 0

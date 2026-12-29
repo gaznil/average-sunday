@@ -27,7 +27,7 @@ function isSong(v: unknown): v is Song {
 
 let list: Promise<Song[]> | null = null;
 export function loadSongs(): Promise<Song[]> {
-  list ??= fetch("/assets/music/songs.json", { cache: "no-store" })
+  list ??= fetch("/assets/music/songs.json")
     .then(async (res) => {
       const json: unknown = res.ok ? await res.json() : [];
       return Array.isArray(json) ? json.filter(isSong).map((s) => ({ ...s, by: s.by ?? "", licence: s.licence ?? "" })) : [];

@@ -7,7 +7,8 @@ import {createPose} from "./pose.ts";
 import {advance,angleDelta,createRoutines,type Mover,type Walker} from "./routines.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
-export const drawLimit=26;
+import {light as phone} from "../core/device.ts";
+export const drawLimit=phone?15:26;
 export const triangleLimit=90_000;
 export const nearLOD=12;
 let assets: ReturnType<typeof createModels> | undefined;
@@ -58,7 +59,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
   /** Near people move in every picture, further ones in every second or third. */
-  const often=(range:number,index:number)=>range<=22 || (frame+index)%(range<=45?2:3)===0;
+  const often=(range:number,index:number)=>range<=(phone?12:22) || (frame+index)%(range<=45?2:3)===0;
   function update(dt:number,_time?:number) {
     frame++;
     // Split the movement at low frame rates so a large delta cannot cross a neighbour's space.
@@ -85,7 +86,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.root.position.set(person.x,person.y-actor.sole,person.z);
       actor.root.rotation.y=yaw;
       entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
-      entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
+      entry.on=entry.range<(phone?48:80) && frustum.intersectsSphere(bounds);
       actor.root.visible=actor.mesh.visible=false;
     }
     candidates.sort((a,b)=>a.range-b.range);

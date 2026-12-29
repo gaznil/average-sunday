@@ -1,3 +1,4 @@
+import { assetVersion } from './tools/asset-version'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -80,5 +81,5 @@ export default defineConfig({
   publicDir,
   server: { fs: { allow: [".", "../.."] } },
   build: { target: "esnext" },
-  plugins: [onlyClearedSongs(), credits()],
+  plugins: [onlyClearedSongs(), assetVersion(publicDir), credits()],
 });

@@ -180,7 +180,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
       // Behind the loading screen already: the moment before the start is where a phone runs out of memory.
       if(light&&++drawn===2) slim(scene,renderer)
       smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
-      if(smooth>=20||now-begun>20000){
+      if(smooth>=(light?8:20)||now-begun>(light?5500:20000)){
         output.value='';state.ready=true;step(1)
         // Another quarter of a minute without trouble: this phone can hold the street.
         setTimeout(note.clear,15000)
@@ -189,7 +189,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
         Object.defineProperty(state,'online',{enumerable:true,get:network.read})
       }
     }
-    if(!query.has('scale')&&!document.hidden&&state.ready){
+    if(!light&&!query.has('scale')&&!document.hidden&&state.ready){
       total+=state.frameMs;count++
       if(total>=2500){
         const mean=total/count

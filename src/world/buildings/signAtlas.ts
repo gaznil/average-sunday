@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three/webgpu";
 import type { BufferGeometry } from "three/webgpu";
-import { fitted } from "../../core/device.ts";
+import { fitted, light } from "../../core/device.ts";
 import { random } from "../street/kit.ts";
 import { INTERIOR_TYPES, paintInterior } from "./interiorArt.ts";
 import type { Interior } from "./interiorArt.ts";
@@ -10,8 +10,8 @@ import type { PlaceArt } from "./placeArt.ts";
 
 if (typeof document !== "undefined") {
   const fonts = [
-    new FontFace("Baloo Chettan 2", "url(/assets/fonts/BalooChettan2.ttf)", { weight: "400 800" }),
-    new FontFace("Barlow Condensed", "url(/assets/fonts/BarlowCondensed.ttf)", { weight: "700" }),
+    new FontFace("Baloo Chettan 2", light ? "url(/assets/phone/fonts/BalooChettan2.woff2)" : "url(/assets/fonts/BalooChettan2.ttf)", { weight: "400 800" }),
+    new FontFace("Barlow Condensed", light ? "url(/assets/phone/fonts/BarlowCondensed.woff2)" : "url(/assets/fonts/BarlowCondensed.ttf)", { weight: "700" }),
   ];
   // A font that fails to load must not stop the game: the plain fallback is drawn.
   await Promise.allSettled(fonts.map(async font => document.fonts.add(await font.load())));

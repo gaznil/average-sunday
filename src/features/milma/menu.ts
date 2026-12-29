@@ -86,7 +86,7 @@ export function makeMenu(actions: {
       if (hint !== previousHint) {
         previousHint = hint
         prompt.hidden = !hint
-        prompt.textContent = hint
+        prompt.textContent = document.documentElement.classList.contains('finger') ? hint.replace(/^E \u00b7 /, '') : hint
       }
       if (stage !== previousStage) {
         scrim.hidden = stage !== 'order' && stage !== 'pay'

@@ -1,9 +1,10 @@
-﻿import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, Vector3 } from "three/webgpu";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Sphere, Vector3 } from "three/webgpu";
 import type { Material } from "three/webgpu";
 import { DoubleSide } from "three/webgpu";
 import { attribute, float, mix, normalView, positionGeometry, positionViewDirection, pow, smoothstep, texture, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
+import { light as phone } from "../../core/device.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { canopy } from "../../look/shade.ts";
 import { car } from "../street/car.ts";
@@ -537,10 +538,11 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           if(m[13] < -100) continue;
           const dx=m[12]-camera.position.x, dz=m[14]-camera.position.z;
           const distSq=dx*dx+dz*dz;
-          const threshold=RANGE[shape]+(entry.close?3:0);
+          const threshold=(phone?32:RANGE[shape])+(entry.close?3:0);
           sphere.radius=shape==="bus"?5.58:2.38;
           sphere.center.set(m[12],m[13]+(shape==="bus"?1.55:.85),m[14]);
           const inView=!detail || frustum.intersectsSphere(sphere);
+          if(phone && detail && (!inView && distSq>28*28 || distSq>115*115)) continue;
           entry.close=detail && distSq<threshold*threshold && inView;
           if(entry.hero && entry.close) stats.hero="near";
           const batch=entry.close?near:far;

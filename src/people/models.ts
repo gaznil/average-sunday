@@ -12,13 +12,19 @@ type LOD = "mid" | "low";
 type Person = Walker["routine"];
 type Source = (name: string) => Promise<GLTF>;
 const recorded=new Map<string,Promise<GLTF>>();
-export const makeLoader = () => {const made=makeGLTFLoader(),load=made.loadAsync.bind(made);
+export const makeLoader = (player=false) => {const made=makeGLTFLoader(),load=made.loadAsync.bind(made);
   // The crowd and the player move by the same recordings: one copy for all.
   made.loadAsync=url=>{
     if(!url.includes("-anims-")) return load(url);
-    const kept=recorded.get(url)??load(url);
-    recorded.set(url,kept);
-    return kept;
+    const shared=(name:string)=>{
+      const kept=recorded.get(name)??load(name);
+      recorded.set(name,kept);
+      return kept;
+    };
+    if(!light)return shared(url);
+    const solo=shared('solo-'+url);
+    if(player)return solo;
+    return Promise.all([solo,shared('crowd-'+url)]).then(([a,b])=>({...a,animations:a.animations.concat(b.animations)}));
   };
   return made;
 };

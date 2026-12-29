@@ -1,9 +1,28 @@
 # Handoff: start here
 
-## Live state (29 December 2026): start here
+## Running now (29 December 2026, 20:00): the batch of [brief 40](briefs/40-fast-and-real.md)
+The owner's messages 35 to 39 ([OWNER-NOTES.md](OWNER-NOTES.md)). **He said yes to publishing this batch** ("make it live as fast as can"); the yes covers one release. He wants no chatter: work, then report the result.
+
+| Lane | Folder, branch | Builder | State |
+| --- | --- | --- | --- |
+| arms | joined in `n-dress` | lead | **done.** `reach()` in `traffic/rider.ts` added its stretch with every picture. Check: `tools/arms-check.mjs` |
+| solid world (brief 36, part A) | joined in `n-dress` | | its checks still have to run on the joined version (`crash-check`, `address-check`, `moving-check`, `walls-check`) |
+| rooms | brief 38, "Rooms seen" | done | 12 shops looked at on Google profiles, about 2 minutes each. The second Indian Coffee House (one-storey, red front, juice counter) has no known place: the owner knows the road |
+| fast: iPhone | `.worktrees/boards`, `n-fast` | Astra, order `p41.txt` | running |
+| scene: loading, credits | `.worktrees/dress2`, `n-scene` | Sol, `p42.txt` | running |
+| cars, heads under the roof | `.worktrees/sol`, `n-cars2` | Sol, `p43.txt` | running |
+| people: solid, waiting places | `.worktrees/people`, `n-walk` | Sol, `p45.txt` | running |
+| carol: a dance per song, chenda melam, Esc | `.worktrees/solid`, `n-carol2` | Claude Sonnet, `p44.txt` | running inside the chat that started it: if that chat closes, start it again with `go.ps1` |
+
+Orders, logs and reports: `.worktrees/lanes/p4*.txt`, `.worktrees/lanes/log/<lane>.done`. The Codex jobs outlive a chat; `save.sh` commits and pushes each when it ends. A job that ended on "usage limit" goes on with `p47.txt` under another account (session memory "codex-three-accounts").
+**Then, in this order:** 1. join into `n-dress`: scene, fast (both touch `index.html`, `settings.ts`, `vite.config.ts`), cars, carol, people. 2. Look at the pictures yourself; a judge who did not build it (Gemini Neon with file tools only, or Sonnet). 3. Release checks as listed for the last version, plus `arms`, `weight`, `heads`, `solid`, `crash`, `address`. 4. `git -C <main folder> merge --ff-only n-dress`, push, build, `npx wrangler deploy`, `tools/live-check.mjs`. 5. Tell the owner what to try on his iPhone.
+**Watch the disk:** it reached zero once this evening, because the Windows page file grew to 12 GB. Stop at 500 MB free. A restart of the laptop gives it back.
+**Later, ask him first:** profiles and saved games ([IDEAS.md](IDEAS.md)).
+
+## Live version (29 December 2026)
 **The game is live: https://averagesunday.gaznil.com** (and the old https://average-sunday.gaznil-work.workers.dev). Cloudflare version `da4982b4`, published 29 December about 18:30 with the owner's yes ("if some main tasks done then deploy it"). **That yes is used up: every new deploy needs a new one.** Pull request 2 is not merged to `main`, that needs a yes too.
 - **New in this version:** the start menu ([brief 28](briefs/28-start-menu.md)), everybody stands upright, the carol band dances and flips to his five songs ([brief 30](briefs/30-carol-band.md)), walls are solid from both sides, the footpath no longer slows, the horn is right, sensitivity in Settings, the map arrow turns. All release checks passed (types, six offline, menu, arrival, music, christmas, small-life, touch, walls, settings, people/take, complete online) and `live-check` on the live address. **Known faults, not new:** `people/knock-check car` (the car drives over him, he does not move) and `moving-check` with seed 70267; both are in the solid lane. Not checked: speed on a real phone.
-- **FIRST, his thirty-third and thirty-fourth messages (29 December, evening), nothing of them is done.** His pictures: `.worktrees/lanes/ref/29dec/5.png` to `8.png`, not in git.
+- **His thirty-third and thirty-fourth messages (now lanes of brief 40, see the top).** His pictures: `.worktrees/lanes/ref/29dec/5.png` to `8.png`, not in git.
   1. **Arms grow longer the longer the character page is open** (live fault, seen on Gandhiji and Modi, arms down to the ankles; not intended). Cause not found. Looked at so far: `stand()` and `point()` in `src/core/body.ts` (about 1203 to 1250) turn the arm bones every frame with `premultiply` and never normalise; the list `corrected` (1138) and `clean` (1374 to 1376) put the bones back before each frame, so by reading alone it should not add up. Next: open the character page in the hidden browser, log the length of the quaternion, position and scale of both arms' bones once a second for two or three minutes, also after changing person and clothes; then fix, and keep the measurement as a check (no growth).
   2. **The painted loading picture goes, in both places** (`index.html`, `public/assets/menu`; pictures `5.png`, `9.png`, `10.png`): the first screen when the link is opened, and the loading screen with the progress line after Play. His thirty-fourth message: both must change to match the kite scene of the menu and the character page, with the same lettering for the name. So link, menu, character page, loading and street look like one world: same sky, hills, grass and light, same title lettering and typeface. When the link is opened the kite menu is the first thing seen, so what shows during the 5 to 8 s it needs must already look like it (for example a still picture of the same scene from the same eye, which turns into the live one without a jump). Keep on the loading screen: progress, the line of text, the map credit (it must stay readable). Look at the joins on a computer and a phone.
   3. **Credits page** in the look of the menu: the same kite scene with the texts placed in it, not the raw file. Links: `src/features/menu/home.ts` line 37, `src/core/settings.ts` line 62; `credits.txt` is made from `CREDITS.md` in `vite.config.ts` line 33. Every author, source and licence must stay readable, without the notes meant for builders.

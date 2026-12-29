@@ -209,3 +209,24 @@ Shortly after, on hearing that the court starts with controls and multiplayer:
 ```text
 note: court is not onlyfor controls and multiplayer, for full game. and for future games too , any type of games, web, pc, mobile, anything you can improve my idea this is raw thought of me.
 ```
+
+His yes for the release of brief 24, 29 December 2026:
+
+```text
+yes go live when the characters are done
+```
+
+## Seventeenth message, 29 December 2026, while the new version was being checked live
+
+With a picture of a post by Claude, "All six in one prompt" (its text is in [brief 25](briefs/25-the-court.md), "How an order is written"), and the sheet of phone start screens open:
+
+```text
+bro in mobile, typography, layouts, ui it should be neat not stcjed and full on screen, 
+
+
+in court include an agent for this wheni add some tweaks,or say the notes, ideas, improvements, eg: this message itself is coming in a middle of task, an agent seperately for that too, he asks sudden fix or add in queue and do along with others, and if said now, it give tocurrent agent that suits for that, and if i said queue or laer it chose a better place and say where added and when will happen like after current two this tass i added this and may be half hour or when this two done we'll do that like that. for dont drifting and all use the prompting technique if needed in the image i attached that framework is given by who build you, use only appropriate way dont just use everywhere like use it best way
+
+improve my thoughts for this agent think like pro and include or create this agent too for similar task keep in mind this should be a whole pipeline or workflow, not just each seperate agent. we can use one also if needed using slash commants or by saying too. 
+
+dont do now just do when we start court things
+```

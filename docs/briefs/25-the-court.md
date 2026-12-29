@@ -6,6 +6,7 @@ From the owner's sixteenth message and his addition ([OWNER-NOTES.md](../OWNER-N
 | Name | Only job | May change files | Model |
 | --- | --- | --- | --- |
 | **Emperor** | Sets the bar, then says NO until it is reached. Looks in this order: as a game, as a multiplayer game, quality, smoothness, speed, screens and controls, missing features | never | Opus |
+| **Herald** | Receives every word the owner says in the middle of the work and brings it to the right place (see "The Herald") | the order book only | Haiku, Sonnet when it is unclear |
 | **Scribe** | Reads the owner's exact words against the plan and the result. Stops work nobody asked for | the order book only | Haiku |
 | **Minister** (the lead) | Turns each NO into one order, hands it out, joins the results. Adds no ideas of his own | plan, joins | the session's own |
 | **Scout** | Finds tools, methods and features that reach the bar, with licence, cost and proof that they work in a browser | notes only | Sonnet |
@@ -53,6 +54,8 @@ The owner, 29 December: "court is not only for controls and multiplayer, for ful
 | 11. For everybody | Language, colour blindness, one hand, motion sickness, children |
 | 12. Missing | What the best games of this kind have and this one has not |
 
+**First order in the book, from the owner on 29 December:** the phone. "Typography, layouts, ui it should be neat, not stacked and full on screen." The start screen on a phone today is five rows of names over the character's legs, and the title, lists and buttons each stand for themselves. Study how the best phone games lay out the choice of a character, then redraw start screen, loading, buttons in play, map and Settings as one design, upright and on its side. Check on small and large phones that nothing is crowded and nothing covers the player.
+
 **Order of work:** the first round is a full review of all twelve, so that the weakest subject leads, not our favourite. Known to go in: controls and multiplayer (the owner named them), the rest of [brief 21](21-owner-feedback.md) and the lanes at the top of [HANDOFF](../HANDOFF.md).
 
 ## For every later game: web, PC, phone
@@ -61,6 +64,39 @@ Three layers, so that nothing about Kannur is in the court itself:
 2. **The platform sheet**, one each for web, PC and phone: how to start the game, take pictures, record, measure frames and memory there, and its hard limits.
 3. **The game's own sheet**: kind of game, for whom, devices, the owner's words, its references, `docs/BAR.md`.
 A new game needs only layer 3, written in one talk with the owner. It is proven general when it has judged a second, different game without a change in layer 1. Then it can be published by itself.
+
+## The Herald: what happens with a message in the middle of the work
+The owner writes while others build. Nothing he says may be lost, and nothing he says may throw the running work off its path.
+1. **Save first:** his exact words, before anything else.
+2. **Split:** one message often holds several things. Each becomes its own entry, with his words behind it.
+3. **Sort each one:**
+   | He says or means | What happens |
+   | --- | --- |
+   | "now", "stop", something live is broken, or it makes the running work wrong | goes at once to the agent who holds that part. If nobody does, the running order is saved at a safe point first |
+   | "later", "queue", "don't do now" | into the order book, at the place where it fits best: beside orders on the same files, before what depends on it |
+   | nothing about time | small and in the part somebody has open: joins that order. Everything else: the queue. Never "now" by guess |
+   | an answer or a yes | goes to the order that waits for it, and only for that action |
+   | a new idea for the game | [IDEAS.md](../IDEAS.md), and the Emperor hears of it at the next full review |
+4. **Answer in two lines:** where it stands and when it comes. "Added as number 3, after phone controls and before sound, because both change the same screen. Two orders are ahead of it." A time only when there is one measured from earlier orders, otherwise "after these two".
+5. **Merge and warn:** the same wish twice becomes one entry. If a new wish contradicts an old one, he shows both sentences and asks which counts.
+6. **Close the loop:** when it is done, the owner is told in his own words what he asked for and what came of it.
+
+The Herald never builds, never judges and never makes a wish larger than it was.
+
+## One pipeline, and each one alone
+The whole chain runs as one: Herald, Emperor, Scribe, Minister, Scout, builders, Treasurer, attackers, Physician, Emperor. One order book connects them; no agent passes work on by any other way. Each can also be called alone, by a slash command or in plain words:
+`/court` a full round, `/court small` for a small change, `/emperor` judge what is there now, `/herald` a note, `/assassin` try to break it, `/scout` find a way, `/queue` what comes when.
+
+## How an order is written
+From the picture the owner sent ("All six in one prompt", by the makers of Claude). It is for work that is **made and looked at**: places, people, vehicles, screens, sound.
+1. The idea in one or two sentences.
+2. "I'll notice small details like if [one tree or the water in the background] looks fake." Name the real details of this order.
+3. "Take your time. If a question comes up, make your best call and flag it so I can review it at the end."
+4. "Start by studying references of the real thing and get a rough version working. Zoom in and compare it to your references. Fix whatever looks off, then look again."
+5. "When you think you're done, treat that as your first draft. I'll get a second opinion and bring back notes for another full pass." The second opinion is the Emperor.
+6. "At the end, tell me what still feels rough and what you couldn't check."
+
+**Not for everything:** a bug gets steps that repeat it, the cause, and a test. A search gets a question and what counts as an answer. A measurement gets a number. Point 6 belongs in every order.
 
 ## Improvements to the raw idea
 - **It learns:** every NO that turned out right, and every method that failed, goes into one casebook that the next game reads first.

@@ -8,8 +8,9 @@ const every=(r,from,to)=>{const out=[];for(let i=from;i<=to;i+=4) out.push([r.x[
 const away=routes.find(r=>r.from==='north'&&r.to==='northwest'),home=routes.find(r=>r.from==='northwest'&&r.to==='north')
 const pick=(r,test)=>every(r,0,r.length-1).filter(test)
 const round=Array.from({length:15},(_,i)=>{const a=.35-i/14*2*Math.PI;return [TREE.x+Math.sin(a+Math.PI)*17,TREE.z+Math.cos(a+Math.PI)*17]})
+const back=pick(home,([x])=>x>-383) // the same route goes on out of town to the north: cut where it first reaches the town
 const way=[[-9.6,28],[-11,20],[-14,8],[-15,0],...pick(away,([x,z])=>Math.hypot(x,z)>17&&x<0&&z<0&&x>-402),[-411,-101.5],[GATE.x,GATE.z],[-413,-84],[-409,-55],[-402,-26],...round,
-  [-403,-30],[-412.5,-82],[GATE.x+.5,GATE.z],[-411,-101.5],[-402,-107],[-391,-113],...pick(home,([x,z])=>x>-383&&Math.hypot(x,z)>95)] // back into town; the junction itself, with its queues, is tools/playtest.mjs
+  [-403,-30],[-412.5,-82],[GATE.x+.5,GATE.z],[-411,-101.5],[-402,-107],[-391,-113],...back.slice(0,back.findIndex(([x,z])=>Math.hypot(x,z)<95))] // back into town; the junction itself, with its queues, is tools/playtest.mjs
 await run(async page=>{
   await page.waitForTimeout(2500)
   // Nobody may slip out between two walls: steps of half a metre from the road, wherever a walker fits.

@@ -275,3 +275,11 @@ Sent at the end of the chat ("dont reply save appropriate"). Worked out in [brie
 i have oracle server but its free version and i dont know howmany space left and also note: we can customise our own costume, hair style, even face, body, types, beard, hairs, eyebrows, sunglasses, shoes, chappals, accessories, tattoo, so many options, everything possible for a human should be there, you can add more any thing can be.
 and also the screen with public and new server and setings like that, should be animated like a live scene, dont think of a kannur scene think of a high end game visual. and also you dont add everything one by one without looking what it gdo our game means everything is connected, should look through all angles and everything go through one blue print , it will be conflict if we add one by one without looking what conflict each other or like that i think you understand. iam gonna start a new chat dont reply save appropriate
 ```
+
+## Twenty-second message, 29 December 2026: music while driving, premium screens
+
+Sent right after the one before ("dont reply"). Worked out in [brief 29](briefs/29-one-blueprint.md), "Music while driving" and "The look of all screens".
+
+```text
+i can play music when driving with a button to off an on defaulty it play, and also i will share songs, carol band songs in new chat 5 songs we can choose the choosing ui and all ui should be improved like premium one iam not satisfied with current dont reply
+```

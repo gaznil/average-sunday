@@ -27,6 +27,7 @@ Already there: `features/menu/where.ts` (Public street, Friends only, I have a c
 Limits: the start screen must stay light on a phone (today 108 MB of memory, 5 to 8 s), stop moving when the system asks for less motion, and not hold up Play. Ways to compare: a real 3D scene of few parts, painted layers with depth, a short loop as video. The player's own character should be seen in it or one touch away.
 
 ## Rules
+- It is the first screen of the one new design for all screens ([brief 29](29-one-blueprint.md), "The look of all screens"): the owner is not satisfied with those of today.
 - Phone sideways first (844 x 390), then upright, then computer. Neat, not stretched, not full: his seventeenth message.
 - Mouse, finger, arrow keys with Enter and Esc. Touch targets 44 px. Key hints only with a keyboard.
 - Typeface and colours of the game (cream, mango, the shop-sign letters). No boxes, no icons in the list.

@@ -32,5 +32,13 @@ Goes into the blueprint as one system, then gets its own building brief.
 - **How they are:** walk, way of standing, voice, laugh, greeting.
 Way to look for first: one body for men and one for women with sliders (morph targets) and pieces that fit both, instead of ready-made people. Check licence, size on a phone and look beside the people of today before deciding. Nobody can be undressed below shorts or an undershirt.
 
+## Music while driving (twenty-second message)
+- Music plays by itself as soon as you drive; one button turns it off and on, and the choice is remembered. Five songs, carol band songs, which **the owner shares in the new chat**; a small, beautiful way to choose the song.
+- To decide in the blueprint: which button on a phone (the driving row is full: Drift, Horn, View, Get off) and which key; music against engine, horn, street voices and voice chat (it goes quieter when somebody speaks); whether people riding along and people outside hear the same song at the same moment; a level of its own in Settings; the tea shop radio and the band in the street stay as they are; what plays when you get out.
+- Before a song goes on the public site: ask the owner once whose recording it is. A recording of others needs their permission, also a carol whose tune is free. The files stay out of this public repo, small (about 1 MB each) and loaded only when a song starts.
+
+## The look of all screens (twenty-second message)
+**The owner is not satisfied with any screen of today: all must look premium**, not only the start menu. So one design for everything, decided once: type, sizes, spacing, colours, sounds of the buttons, movement, for the start menu, character, song choice, Settings, map, speed dial, phone buttons, offers ("E Get off"), messages, friends' streets, loading. Study five to eight high-end games, make two or three directions, show the owner the best on real screens (phone sideways first), then rebuild every screen in it. This is also the court's first order ([brief 25](25-the-court.md)): do it once, not twice.
+
 ## Done when
 A builder who reads only the blueprint can say for any wish of briefs 27 and 28 what it touches. Somebody who did not write it (the court's Emperor, once he exists) tried ten wishes against it and found no conflict left without a decision. The owner gets the result on half a page in plain words.

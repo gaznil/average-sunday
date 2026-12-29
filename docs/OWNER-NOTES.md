@@ -399,3 +399,14 @@ this is a satelight view use and look every tiny places and frames calculate cle
 ```text
 it covers mostly caltex also
 ```
+
+## Thirty-third message, 29 December 2026: after the new version went live
+
+With four pictures: the painted loading picture (banyan, pillar, scooter), Gandhiji and Modi on the character page with arms down to the ankles, the raw text page behind "Credits".
+
+```text
+interior photos can by looking buisness profile of each using chrome and opening each building if no other way find if any way else we can do like this new chat. if there is best way then do that, find or look for a best way i think there will be a faster way to get exact.  remove the first screen show when open link, why hands are getting bigger eventually? you did that on purpose?when clicking credits its opening thiis if needed create a page with same kite scene with texts placed
+```
+```text
+new chat
+```

@@ -6,6 +6,8 @@ import type {Vehicle} from '../../world/traffic/drive'
 import R from '@dimforge/rapier3d-compat'
 import {cue} from '../../audio'
 import {talk} from '../../audio/talk'
+import {addressed} from '../../people/address'
+import {AVATAR_BODIES} from '../../core/avatar'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
 import {KNOCK,SCOOTER} from '../../core/ride'
@@ -93,7 +95,9 @@ function start(game:Game){
       // Never in front of something that drives.
       if(!thrown&&game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
         nearer({x:s.x+Math.sin(v.yaw)*v.v*.5,z:s.z+Math.cos(v.yaw)*v.v*.5},(v.model?.drive.half.x??.65)+.75)))) return 0
-      if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body)) return 0
+      // Somebody thrown starts against the bumper: the vehicle that threw him must not hold him where he stands.
+      const own=thrown?(cars.car??ride.mine)?.body:undefined
+      if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body,undefined,c=>c!==own)) return 0
       p.x=x;p.z=z;p.y+=(floor.y-p.y)*Math.min(1,step*6)
       return step
     },
@@ -107,6 +111,11 @@ function start(game:Game){
   events.addEventListener('street-reaction',e=>{
     const {point,kind}=(e as CustomEvent<{point:Point;kind:'poop'|'crash'}>).detail
     scene.react(point,kind)
+  })
+  // The driver of a town vehicle somebody drove into. He stands where his vehicle is.
+  events.addEventListener('driver-scold',e=>{
+    const {x,y,z}=(e as CustomEvent<{x:number;y:number;z:number}>).detail
+    scene.speak({index:0,x,y,z,yaw:0,length:0,routine:{id:'driver',height:1.5}} as unknown as Walker,'struck','annoyed')
   })
   /** The player's scooter or vehicle among the people: who sees it coming, and who is knocked over. */
   function collide(){
@@ -174,9 +183,11 @@ function start(game:Game){
       zoom=player.speed>0||input.forward||input.right?0:chat?Math.min(1,zoom+dt*3):Math.max(0,zoom-dt*7)
       if(scene.target) framePerson(scene.target,dt)
       const line=scene.speech
+      // To a woman the line is said as to a woman (D47). Its recording is another one, or none yet.
+      const words=line?addressed(line.text,AVATAR_BODIES[person.avatar.body].female):''
       if(line&&line!==last){
         const {who}=line
-        void voice.say(who.routine.id,line.text,line.mood,{get x(){return who.x},get y(){return who.y},get z(){return who.z},height:who.routine.height})
+        void voice.say(who.routine.id,words,line.mood,{get x(){return who.x},get y(){return who.y},get z(){return who.z},height:who.routine.height})
       }
       last=line
       if(voice.count||voiced){
@@ -185,7 +196,7 @@ function start(game:Game){
         for(const p of locals) p.gesture.mouth=voice.mouth(p.routine.id)
         if(cars.driver) cars.driver.gesture.mouth=voice.mouth('driver')
       }
-      ui.show(active?line?.text??'':'',active?cars.message:'')
+      ui.show(active?words:'',active?cars.message:'')
       let buttons=''
       if(active){
         if(trip.vehicle) buttons='RH'

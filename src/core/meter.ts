@@ -3,12 +3,12 @@ import {swing} from '../world/street/scooterFine'
 import {choice,onOff} from './settings'
 
 const STYLE=`
-#meter{position:fixed;right:26px;bottom:34px;z-index:8;width:154px;height:154px;pointer-events:none;transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 4px 14px #0008)}
+#meter{position:fixed;right:max(26px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));z-index:8;width:154px;height:154px;pointer-events:none;transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 4px 14px #0008)}
 #meter.off{opacity:0;transform:translateY(14px) scale(.94)}
 #meter text{font:700 40px/1 system-ui;fill:#fff;text-anchor:middle;font-variant-numeric:tabular-nums}
 #meter .unit{font:600 12px/1 system-ui;fill:#ffffffb0}
 #meter .n{font:600 11px/1 system-ui;fill:#ffffffb0}
-@media (max-width:620px){#meter{width:112px;height:112px;right:12px;bottom:92px}}
+@media (max-width:620px){#meter{width:112px;height:112px;right:max(12px,env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#meter{transition:none}}`
 const KEY='sunday-calm'
 const at=(v:number,r:number)=>{const a=-swing(v);return [80+Math.sin(a)*r,80-Math.cos(a)*r].map(n=>n.toFixed(1)).join(' ')}

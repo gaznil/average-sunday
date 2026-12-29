@@ -74,6 +74,8 @@ export interface Scooter {
   left:number
   boxed:boolean
   shape?:Shape
+  /** Seconds until the next crash can be heard. */
+  quiet?:number
   /** Height under the leading wheel last time, to find an edge. */
   lead?:number
   /** How far the nose points away from where it goes, radians, while the rear wheels slide. */
@@ -269,6 +271,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
   const blocked=(s:Scooter,x:number,z:number,yaw:number)=>!!world.intersectionWithShape({x,y:s.y+MIDDLE,z},quat(yaw),slimOf(s),undefined,undefined,s.body,undefined,c=>c!==me.body)
 
+  /** Is there something fixed between here and there? Nobody is moved through a wall to get him free. */
+  function walled(s:Scooter,x:number,z:number){
+    const start={x:s.x,y:s.y+.6,z:s.z},dx=x-s.x,dz=z-s.z,n=Math.hypot(dx,dz)
+    return !!world.castRay(new R.Ray(start,{x:dx/n,y:0,z:dz/n}),n,true,undefined,undefined,s.body,undefined,c=>c!==me.body&&!loose.has(c.handle)&&!c.containsPoint(start))
+  }
   /** A vehicle rolled into us, or a corner closed in: go to the nearest place that is free. */
   function unstick(s:Scooter){
     if(!blocked(s,s.x,s.z,s.yaw)) return
@@ -276,7 +283,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       // Sideways first: that looks like a step aside.
       const a=s.yaw+Math.PI/2*(k%2?1:-1)+Math.ceil(k/2)*(k%4<2?1:-1)*Math.PI/6
       const x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r,under=floor(x,s.y+.32,z)
-      if(under&&!blocked(s,x,z,s.yaw)){s.x=x;s.z=z;settle(s);return}
+      if(under&&!blocked(s,x,z,s.yaw)&&!walled(s,x,z)){s.x=x;s.z=z;settle(s);return}
     }
     back(s)
   }
@@ -290,10 +297,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     let cap=way>0?top:reverse
     held=''
     const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slimOf(s),0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
-    if(hit){
-      cap=Math.min(cap,Math.sqrt(18*Math.max(0,hit.time_of_impact-.1))+.3)
-      if(hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
-    }
+    // Walls and vehicles do not brake for anybody: he hits them (D44). Only the reason for standing still is kept.
+    if(hit&&hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
     for(const p of people){
       // Knocked down he flies ahead; once he lies there, nobody rolls over him.
       if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.45:v>KNOCK)) continue
@@ -314,6 +319,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     return cap
   }
 
+  /** Who answers for a crash: gets the thing hit and the speed into it (m/s), and may give the vehicle's new speed. */
+  let struck:((s:Scooter,thing:R.Collider,into:number)=>number|void)|null=null
   /** `twist`: how fast the tail comes round on top of the steering, radians a second. */
   function step(s:Scooter,dt:number,twist:number){
     const way=Math.sign(s.v)||1
@@ -338,10 +345,19 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       if(!blocked(s,nx,nz,yaw)){x=nx;z=nz;turned=true}
     }
     const fx=Math.sin(along),fz=Math.cos(along),went=((x-s.x)*fx+(z-s.z)*fz)/dt
+    let thing:R.Collider|null=null,into=1
+    for(let i=kcc.numComputedCollisions();i--;){
+      const c=kcc.computedCollision(i)
+      if(!c?.collider) continue
+      const v=Math.abs(s.v*(fx*c.normal1.x+fz*c.normal1.z))
+      if(v>into){into=v;thing=c.collider}
+    }
+    const after=thing?struck?.(s,thing,into):undefined
     moved+=Math.hypot(x-s.x,z-s.z)
     s.x=x;s.z=z
     if(turned) s.yaw=yaw
-    if(went*way<Math.abs(s.v)*.85) s.v=T.MathUtils.damp(s.v,went,18,dt)
+    if(after!==undefined) s.v=after
+    else if(went*way<Math.abs(s.v)*.85) s.v=T.MathUtils.damp(s.v,went,18,dt)
     settle(s)
   }
 
@@ -541,7 +557,22 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     /** 1 when looking through the rider's eyes. */
     get through(){return through},
     get first(){return first},set first(on:boolean){first=on},
-    set calm(on:boolean){calm=on},
+    set calm(on:boolean){calm=on},get calm(){return calm},
+    onHit(fn:typeof struck){struck=fn},
+    /** A crash throws the rider off the scooter, which lies down where it is. */
+    throwOff(){
+      const s=mine
+      if(!s||phase!=='riding') return false
+      const spot=footing(s)??safe?.spot
+      if(!spot) return false
+      s.v=0;s.left=0;s.slip=0;s.lean=1.35;skid=0;leaving=false;pedals.gas=pedals.brake=0
+      mine=null;phase='foot'
+      me.body.setEnabled(true)
+      me.place(spot.x,spot.y,spot.z,Math.PI-s.yaw)
+      actor.gloved=0;hat.visible=false
+      me.throwDown(s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw))
+      return true
+    },
     /** World matrix of the scooter under the player, for the picture. */
     get matrix(){return mine&&phase!=='off'?poseOf(mine,new T.Matrix4()):null},
     share(ask:typeof request){

@@ -39,6 +39,8 @@ export interface Vehicle {
   /** Seats of the people of the street that players sit on now (their number in the vehicle's own list). */
   seated?: number[];
   yielding?: boolean;
+  /** Just crashed into: it stands where it was thrown, off its route, until it drives on. */
+  struck?: boolean;
   left?: number;
   queued?: boolean;
   wheels?: { steer: number; spin: number; rearSpin: number; pitch: number; lean: number };
@@ -62,7 +64,7 @@ export function footprint(a: Vehicle): void {
   }
 }
 
-const offRoute = (v: Vehicle) => v.parked || v.borrowed || v.left !== undefined;
+const offRoute = (v: Vehicle) => v.parked || v.borrowed || v.struck || v.left !== undefined;
 /** Somebody to stop for. A rider also has a width of his own and a speed, and goes round the circle like the rest. */
 export interface Walker { x: number; z: number; r?: number; v?: number; vx?: number; vz?: number }
 

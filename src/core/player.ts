@@ -104,6 +104,13 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     if(!first) course=Math.atan2(-push.x,push.z)
     return 'down'
   }
+  /** Thrown from a vehicle: down at once, on past (x,z) seen from behind, and up again. */
+  function throwDown(x:number,z:number){
+    if(knock.fall) return
+    push.set(x-p.x,0,z-p.z).normalize()
+    knock.fall=.001;knock.side=0;knock.recoil=0;knock.room=1
+    if(!first) course=Math.atan2(push.x,-push.z)
+  }
   function knocked(dt:number){
     calm-=dt
     if(knock.recoil){
@@ -118,7 +125,7 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     }
   }
 
-  return {p,body,hit,/** Lying or getting up. */get down(){return knock.fall>0},
+  return {p,body,hit,throwDown,/** Lying or getting up. */get down(){return knock.fall>0},
     /** Push with both hands. */
     swing(){if(!knock.fall&&!knock.swing){knock.swing=.06;knock.shove=true}},
     get moved(){return moved},get ground(){return ground},get speed(){return speed},get course(){return course},

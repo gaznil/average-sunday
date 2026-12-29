@@ -61,8 +61,8 @@ await run(async page=>{
         if(go==='scooter'||go==='vehicle'){did.push('take');await key.press('e');await page.waitForTimeout(500)}
       }
       if((await see()).phase==='foot'&&random()<.75){const k=pick(['e','e','g','g','m','c','v','h']);did.push(k);await key.press(k);await page.waitForTimeout(random(60,900))
-        if(k==='m'){await key.press(pick(['m','Escape']));did.push('close')}
-        if(k==='c') await key.press('Escape')}
+        // Close only what did open: Escape with nothing open opens Settings, which holds the player, rightly.
+        if((k==='m'||k==='c')&&(await see()).holds.length){await key.press(k==='m'?pick(['m','Escape']):'Escape');did.push('close')}}
       s=await settled()
     }
     if(s.phase==='foot'){

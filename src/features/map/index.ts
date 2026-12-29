@@ -10,7 +10,7 @@ import { SHOP_NAMES } from '../../world/buildings/names.ts'
 import { map as streetMap } from '../../world/street/geo.ts'
 
 const STYLE = `
-#map-hud{position:fixed;left:22px;bottom:22px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:17px;
+#map-hud{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:17px;
   pointer-events:none;font:500 13px/1.25 system-ui;--mini-size:clamp(150px,12vw,232px)}
 #map-hud[hidden]{display:none}
 #map-banner{max-width:calc(var(--mini-size) + 48px);padding:0 4px;display:flex;flex-direction:column;gap:2px;color:#fff;
@@ -79,7 +79,7 @@ const STYLE = `
 .map-lbl.road{background:#14110ef0;color:#ffb02e;font:700 11px/1.2 system-ui;border:1px solid #ffb02e66;
   transform:translate(-50%,-50%) scale(var(--inv-zoom));transform-origin:50% 50%}
 
-#map-big{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;box-sizing:border-box;
+#map-big{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box;
   background:rgba(12,11,10,.56);backdrop-filter:blur(4px);font:500 14px/1.3 system-ui;color:#fff;animation:mapOpen .2s ease}
 #map-big[hidden]{display:none}
 @keyframes mapOpen{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
@@ -109,7 +109,7 @@ const STYLE = `
 #map-big-foot .credit{margin-left:auto;color:#ffffff80;font-size:11px}
 
 @media (max-width:620px){
-  #map-hud{left:12px;bottom:12px;--mini-size:150px}
+  #map-hud{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));--mini-size:150px}
   #map-banner{max-width:196px}
 }
 /* On phones the bottom left corner belongs to the thumb stick. */

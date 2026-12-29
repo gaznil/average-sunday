@@ -25,5 +25,5 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-First [brief 25](docs/briefs/25-the-court.md): the court of agents, its first order is the phone screens. Then:
+First finish [brief 26](docs/briefs/26-play-together.md) (built; waits for a yes to publish and the owner's remarks on the lines). Then [brief 25](docs/briefs/25-the-court.md): the court of agents, its first order is the phone screens. Then [brief 27](docs/briefs/27-the-living-town.md), the living town, one batch at a time. Then:
 The lanes at the top of HANDOFF and the rest of [brief 21](docs/briefs/21-owner-feedback.md), then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

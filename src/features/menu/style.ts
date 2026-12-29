@@ -172,6 +172,13 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 #menu-root .menu-quiet:hover { color: var(--mango); }
 #menu-random { margin-left: clamp(8px, 1.4vw, 28px) !important; white-space: nowrap; }
 
+/* ---- ...on the public street, or with friends ---- */
+.menu-where { margin-top: clamp(8px, 1.6vh, 18px); min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; column-gap: clamp(18px, 1.8vw, 34px); font-size: clamp(17px, min(1.15vw, 2.2vh), 22px); text-shadow: 0 1px 6px rgba(11, 15, 13, .8); }
+#menu-root .menu-where .menu-word { min-height: 44px; font-weight: 600; }
+.menu-where strong { color: var(--mango); font-weight: 800; letter-spacing: .1em; }
+.menu-where input { width: 6.4em; padding: 0 .1em; border: 0; border-bottom: 2px solid var(--mango); border-radius: 0; background: none; color: inherit; font: inherit; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; pointer-events: auto; outline: 0; }
+.menu-where [role=status] { flex-basis: 100%; font-size: .86em; user-select: text; pointer-events: auto; overflow-wrap: anywhere; }
+
 .menu-say { position: absolute; margin: 0; left: 50%; top: clamp(14px, 2.4vh, 26px); transform: translateX(-50%); width: max-content; max-width: min(60ch, 78vw); font-size: 16px; line-height: 1.3; text-align: center; text-shadow: 0 1px 6px rgba(11, 15, 13, .9); }
 .menu-turn { position: absolute; right: var(--edge); bottom: clamp(36px, 6vh, 72px); display: flex; gap: 20px; text-shadow: 0 1px 6px rgba(11, 15, 13, .8); }
 #menu-root .menu-turn-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -180,7 +187,7 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 @media (max-width: 780px) and (orientation: portrait) {
   #menu-root { --edge: 20px; --word: 18px; }
   .menu-scrim { background: linear-gradient(180deg, rgba(11, 15, 13, .66) 0%, rgba(11, 15, 13, 0) 22%, rgba(11, 15, 13, 0) 52%, rgba(11, 15, 13, .84) 70%, rgba(11, 15, 13, .94) 100%); }
-  .menu-stage { width: 100vw; padding: max(18px, env(safe-area-inset-top)) 0 calc(34px + env(safe-area-inset-bottom, 0px)); }
+  .menu-stage { width: 100vw; padding: max(18px, env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
   .menu-title { padding-left: var(--edge); }
   .menu-title img { height: clamp(72px, 21vw, 92px); }
   .menu-studio { display: block; }
@@ -198,6 +205,8 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
   .menu-as { font-size: 17px; min-width: 0; gap: .35em; }
   #menu-name { max-width: 7.6em; }
   #menu-random { margin-left: auto !important; white-space: normal; line-height: 1.05; max-width: 3.6em; font-size: 15px !important; }
+  .menu-where { margin-top: 2px; padding: 0 var(--edge); column-gap: 18px; font-size: 16px; }
+  #menu-root .menu-where .menu-word { min-height: 40px; }
   .menu-turn { display: none; }
 }
 
@@ -216,6 +225,8 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
   .menu-actions { margin-top: 10px; }
   #menu-root #menu-play { height: 46px; padding: 3px 28px 0; font-size: 24px; }
   .menu-as { font-size: 19px; }
+  .menu-where { margin-top: 0; min-height: 34px; font-size: 16px; column-gap: 16px; }
+  #menu-root .menu-where .menu-word { min-height: 34px; }
   .menu-turn { display: none; }
 }
 

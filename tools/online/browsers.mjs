@@ -241,7 +241,7 @@ async function autoTrip(a,b){
     const s=window.__SUNDAY__
     for(let i=0;i<24;i++){
       const t=i*Math.PI/12
-      if(s.place(x+4*Math.sin(t),z+4*Math.cos(t),-t*180/Math.PI)) return
+      if(s.place(x+3*Math.sin(t),z+3*Math.cos(t),-t*180/Math.PI)) return
     }
     throw Error('No viewing place')
   },pickup)
@@ -254,12 +254,33 @@ async function autoTrip(a,b){
   await a.keyboard.press('e')
   await b.waitForFunction(id=>window.__SUNDAY__.game.traffic.vehicles[id].borrowed&&
     window.__SUNDAY__.online.others[0]?.vehicle===id,pickup.id)
+  // The driver is the friend himself, not somebody from the traffic.
+  await b.waitForFunction(id=>{
+    const s=window.__SUNDAY__,v=s.game.traffic.vehicles[id],other=s.online.others[0]
+    const body=s.game.person.root.parent.children.find(o=>o.name==='Visitor'&&o.visible)
+    return !v.occupied&&other.visible&&body&&Math.hypot(body.position.x-v.x,body.position.z-v.z)<1.5
+  },pickup.id)
+  // The other one gets in with E, is carried along, and gets out.
+  await b.evaluate(id=>{const {position:[x,,z],game}=window.__SUNDAY__,v=game.traffic.vehicles[id];game.input.look.heading=Math.atan2(v.x-x,z-v.z)},pickup.id)
+  await b.keyboard.down('w')
+  await b.waitForFunction(()=>window.__SUNDAY__.features.aboard.offer)
+  await b.keyboard.up('w')
+  await b.keyboard.press('e')
+  await b.waitForFunction(()=>window.__SUNDAY__.phase==='aboard')
+  await a.waitForFunction(()=>window.__SUNDAY__.online.others[0]?.aboard===window.__SUNDAY__.online.id)
+  await b.screenshot({path:'captures/online/passenger.png'})
   await a.keyboard.down('s')
   await b.waitForFunction(({id,x,z})=>{
     const v=window.__SUNDAY__.game.traffic.vehicles[id]
     return v.v<-.12&&Math.hypot(v.x-x,v.z-z)>.2
   },pickup)
   await a.keyboard.up('s')
+  assert(distance((await read(a)).position,(await read(b)).position)<1.2,'the passenger was left behind')
+  await a.screenshot({path:'captures/online/driver.png'})
+  await b.keyboard.press('e')
+  await b.waitForFunction(()=>window.__SUNDAY__.phase==='foot')
+  await a.waitForFunction(()=>window.__SUNDAY__.online.others[0]?.aboard==='')
+  console.log('A friend drives as himself, the other rides along and gets out')
   await a.keyboard.press('e')
   await b.waitForFunction(id=>!window.__SUNDAY__.game.traffic.vehicles[id].borrowed&&window.__SUNDAY__.online.others[0]?.vehicle===-1,pickup.id)
   console.log('Auto taken, seen reversing and returned')

@@ -1,4 +1,6 @@
 export const reasons=['Harassment','Inappropriate voice','Disrupting play'] as const
+/** The code of a friends' street: six capitals, without I, L and O, which look like something else. */
+export const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ',CODE=/^[A-HJKMNP-Z]{6}$/
 export interface Point {x:number;y:number;z:number;yaw:number}
 export interface Pose extends Point {
   phase:'foot'|'on'|'riding'|'off'

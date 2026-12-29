@@ -6,6 +6,7 @@ import type {Actor} from '../../core/body'
 import {AVATAR_BODIES,randomAvatar,type Avatar} from '../../core/avatar'
 import {lastEnded,light} from '../../core/device'
 import {fetchQuietly} from '../../core/files'
+import {turn} from '../../core/screen'
 import {AIM,EYE,FORWARD,HERO,LENS,SHAPE} from '../../core/lobbyView'
 import {params,state,type Stage} from '../../core/stage'
 import {MOODS} from '../../look/light'
@@ -100,6 +101,7 @@ export async function openLobby({renderer,camera}:Stage,person:Actor,canvas:HTML
   function go(){
     if(leaving) return
     leaving=true
+    void turn()
     if(helmet) person.previewHelmet(false)
     person.react('wave')
     panel.leave()

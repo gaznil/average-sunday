@@ -104,6 +104,7 @@ const STYLE = `
   font:500 12px/1 system-ui;color:#ffffffcc}
 #map-big-foot .item{display:inline-flex;align-items:center;gap:6px}
 #map-big-foot .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+@media (pointer:coarse){#map-big .key{display:none}}
 #map-big-foot .credit{margin-left:auto;color:#ffffff80;font-size:11px}
 
 @media (max-width:620px){
@@ -113,8 +114,22 @@ const STYLE = `
 /* On phones the bottom left corner belongs to the thumb stick. */
 /* A finger opens the map by touching it. */
 body.sunday-touch #map-expand{display:none}
-body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:21px;--mini-size:104px}
+body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:21px;--mini-size:118px}
 body.sunday-touch #map-banner{max-width:170px}
+/* The large map takes the whole phone: two fingers make it larger, one moves it. */
+@media (max-width:620px),(max-height:520px){
+  #map-big{padding:0}
+  #map-big-card{width:100%;height:100%;border:0;border-radius:0}
+  #map-big-head{position:absolute;z-index:9;top:0;left:0;right:0;border:0;pointer-events:none;flex-wrap:nowrap;
+    padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#0f1711e6,#0f171100)}
+  #map-big-head h2,#map-big-foot .item,#map-big-compass{display:none}
+  #map-big-loc{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #map-big-controls{pointer-events:auto}
+  #map-big-controls button{height:44px;min-width:44px;border-radius:22px;background:#14110eed;font-size:15px}
+  #map-big-foot{position:absolute;z-index:9;bottom:env(safe-area-inset-bottom);right:0;border:0;padding:6px 12px;pointer-events:none}
+}
+/* Seen from far, only the large names; the others come closer up. */
+#map-world.far .map-lbl:not(.major,.road,.tea){display:none}
 @media (prefers-reduced-motion:reduce){
   #map-banner,#map-banner.fade,#map-big,#map-expand{animation:none;transition:none}
 }`
@@ -354,7 +369,7 @@ function createMapFeature(game: Game): Live {
           <button type="button" data-act="out" aria-label="Zoom out">−</button>
           <button type="button" data-act="in" aria-label="Zoom in">+</button>
           <button type="button" data-act="me" aria-label="Center on player">Me</button>
-          <button type="button" class="close" data-act="close" aria-label="Close map (M)">Close · M</button>
+          <button type="button" class="close" data-act="close" aria-label="Close map (M)">Close<span class="key"> · M</span></button>
         </div>
       </div>
       <div id="map-big-frame">
@@ -442,6 +457,20 @@ function createMapFeature(game: Game): Live {
     worldEl.style.transform = `matrix(${z.toFixed(6)},0,0,${z.toFixed(6)},${tx.toFixed(2)},${ty.toFixed(2)})`
     worldEl.style.setProperty('--unrot', '0rad')
     worldEl.style.setProperty('--inv-zoom', (1 / z).toFixed(4))
+    worldEl.classList.toggle('far', z < .72)
+  }
+  const pixels = () => (Math.min(bigFrame.clientWidth || 680, bigFrame.clientHeight || 580) / (MAP_CSS * 0.94)) * bigZoom * PX_PER_M
+  function pan(dx: number, dy: number): void {
+    const k = pixels()
+    bigPanX = MathUtils.clamp(bigPanX - dx / k, -145, 145)
+    bigPanZ = MathUtils.clamp(bigPanZ - dy / k, -145, 145)
+  }
+  /** Larger or smaller around one point of the screen: what lies there stays there. */
+  function zoomAt(by: number, x: number, y: number): void {
+    const r = bigFrame.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2
+    pan(-dx, -dy)
+    bigZoom = MathUtils.clamp(bigZoom * by, 0.7, 6)
+    pan(dx, dy)
   }
 
   function setOpen(next: boolean): void {
@@ -451,14 +480,17 @@ function createMapFeature(game: Game): Live {
     worldEl.classList.toggle('big', open)
     if (open) {
       game.input.holds.add('map')
-      bigZoom = 1.0
-      bigPanX = 0
-      bigPanZ = 0
+      // On a phone it opens where the player is, close enough to read.
+      const phone = matchMedia('(max-width:620px),(max-height:520px)').matches
+      bigZoom = phone ? 2.4 : 1.0
+      bigPanX = phone ? MathUtils.clamp(game.player.p.x, -145, 145) : 0
+      bigPanZ = phone ? MathUtils.clamp(game.player.p.z, -145, 145) : 0
       bigFrame.append(worldEl)
       applyBigTransform(true)
       updatePlayerMarkerBig(true)
     } else {
       game.input.holds.delete('map')
+      fingers.clear()
       plane.append(worldEl)
       measureMini()
       applyMiniTransform(game.player.p.x, game.player.p.z, game.input.look.heading, miniZoom)
@@ -487,33 +519,45 @@ function createMapFeature(game: Game): Live {
     if (!btn) return
     const act = btn.dataset.act
     if (act === 'close') setOpen(false)
-    else if (act === 'in') { bigZoom = MathUtils.clamp(bigZoom * 1.32, 0.7, 3.0); applyBigTransform() }
-    else if (act === 'out') { bigZoom = MathUtils.clamp(bigZoom / 1.32, 0.7, 3.0); applyBigTransform() }
+    else if (act === 'in') { bigZoom = MathUtils.clamp(bigZoom * 1.32, 0.7, 6); applyBigTransform() }
+    else if (act === 'out') { bigZoom = MathUtils.clamp(bigZoom / 1.32, 0.7, 6); applyBigTransform() }
     else if (act === 'me') { bigPanX = game.player.p.x; bigPanZ = game.player.p.z; bigZoom = Math.max(bigZoom, 1.5); applyBigTransform() }
     btn.blur()
   })
 
-  // Pan and wheel zoom on the big map
-  let dragId: number | null = null, dragX = 0, dragY = 0
+  // One finger or the mouse moves the big map, two fingers or the wheel change its size, two quick taps go closer.
+  const fingers = new Map<number, [number, number]>()
+  let tapAt = 0, moved = 0
+  const middle = () => {
+    const [a, b = a] = [...fingers.values()]
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, apart: Math.hypot(a[0] - b[0], a[1] - b[1]) }
+  }
   bigFrame.addEventListener('pointerdown', e => {
-    dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY
-    bigFrame.setPointerCapture(e.pointerId)
+    if (fingers.size >= 2) return
+    fingers.set(e.pointerId, [e.clientX, e.clientY])
+    if (fingers.size === 1) moved = 0
+    else moved = 99
+    try { bigFrame.setPointerCapture(e.pointerId) } catch { /* a made-up pointer in a test */ }
   })
   bigFrame.addEventListener('pointermove', e => {
-    if (dragId !== e.pointerId) return
-    const fw = bigFrame.clientWidth || 680, fh = bigFrame.clientHeight || 580
-    const pxScale = (Math.min(fw, fh) / (MAP_CSS * 0.94)) * bigZoom * PX_PER_M
-    bigPanX = MathUtils.clamp(bigPanX - (e.clientX - dragX) / pxScale, -145, 145)
-    bigPanZ = MathUtils.clamp(bigPanZ - (e.clientY - dragY) / pxScale, -145, 145)
-    dragX = e.clientX; dragY = e.clientY
+    if (!fingers.has(e.pointerId)) return
+    const was = middle()
+    fingers.set(e.pointerId, [e.clientX, e.clientY])
+    const now = middle()
+    moved += Math.hypot(now.x - was.x, now.y - was.y)
+    pan(now.x - was.x, now.y - was.y)
+    if (was.apart > 8 && now.apart > 8) zoomAt(now.apart / was.apart, now.x, now.y)
     applyBigTransform()
   })
-  const endDrag = (e: PointerEvent) => { if (dragId === e.pointerId) dragId = null }
-  bigFrame.addEventListener('pointerup', endDrag)
-  bigFrame.addEventListener('pointercancel', endDrag)
+  bigFrame.addEventListener('pointerup', e => {
+    if (!fingers.delete(e.pointerId) || moved > 9) return
+    const t = performance.now()
+    if (t - tapAt < 320) { zoomAt(1.8, e.clientX, e.clientY); applyBigTransform(); tapAt = 0 } else tapAt = t
+  })
+  bigFrame.addEventListener('pointercancel', e => { fingers.delete(e.pointerId) })
   bigFrame.addEventListener('wheel', e => {
     e.preventDefault()
-    bigZoom = MathUtils.clamp(bigZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 0.7, 3.0)
+    zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY)
     applyBigTransform()
   }, { passive: false })
 
@@ -635,6 +679,7 @@ function createMapFeature(game: Game): Live {
       const px = game.player.p.x, pz = game.player.p.z
       return {
         open,
+        big: { zoom: Number(bigZoom.toFixed(3)), x: Number(bigPanX.toFixed(2)), z: Number(bigPanZ.toFixed(2)) },
         draws,
         view: viewSwitch.read(),
         road: shownRoad,

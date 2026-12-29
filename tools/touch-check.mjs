@@ -125,7 +125,34 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.waitForFunction(() => window.__SUNDAY__.phase === 'riding', null, { timeout: 4000 })
   await page.waitForTimeout(450)
   const rideLabel = await page.locator('#touch-actions [data-action="ride"] span').textContent()
-  assert.equal(rideLabel, 'Off', `${name}: ride button did not switch to Off`)
+  assert.equal(rideLabel, 'Get off', `${name}: ride button did not switch to Get off`)
+
+  // Arrows and pedals: the usual way to drive. Gas goes, the right arrow turns right, brake stops.
+  await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
+  const boxes = await page.evaluate(() => ['#touch-steer', '#touch-pedals', '#touch-actions'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }))
+  for (const [i, a] of boxes.entries()) {
+    assert(a[0] >= 0 && a[1] >= 0 && a[2] <= width + 1 && a[3] <= height + 1, `${name}: pads outside the screen ${boxes}`)
+    for (const b of boxes.slice(i + 1)) assert(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${name}: pads lie on each other ${boxes}`)
+  }
+  const round = await page.evaluate(() => [...document.querySelectorAll('#touch-actions button')].filter(b => b.offsetParent).map(b => b.dataset.action + Math.round(b.getBoundingClientRect().left)))
+  assert(round.length === 4 && new Set(round.map(r => r.replace(/\D/g, ''))).size === 4, `${name}: buttons on each other while driving ${round}`)
+  const gas = await centerOf(page, '[data-pedal=gas]'), brakes = await centerOf(page, '[data-pedal=brake]'), steer = await centerOf(page, '#touch-steer')
+  const finger = (x, y, id) => ({ x: Math.round(x), y: Math.round(y), id })
+  const before = await read(page), yaw = () => page.evaluate(() => window.__SUNDAY__.game.ride.mine.yaw), from = await yaw()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger(gas.x, gas.y, 1)] })
+  await page.waitForTimeout(700)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger(gas.x, gas.y, 1), finger(steer.x + steer.width / 4, steer.y, 2)] })
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `captures/touch-pedals-${name}.png` })
+  const held = await page.evaluate(() => ({ ...window.__SUNDAY__.game.input.stick })), turnedBy = (await yaw()) - from
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  assert.deepEqual([held.forward, held.right], [1, 1], `${name}: gas and right arrow not both pressed`)
+  assert(Math.atan2(Math.sin(turnedBy), Math.cos(turnedBy)) < -.05, `${name}: the right arrow did not turn right (${turnedBy})`)
+  assert(Math.hypot((await read(page)).position[0] - before.position[0], (await read(page)).position[2] - before.position[2]) > .8, `${name}: gas did not go`)
+  await touchDrag(page, cdp, brakes.x, brakes.y, brakes.x, brakes.y, 1, 900)
+  assert.equal((await read(page)).features.touch.stick.forward, 0, `${name}: pedal stayed down`)
+  await page.evaluate(() => document.querySelector('[data-driving=stick]').click())
+  await page.waitForFunction(() => !document.body.classList.contains('touch-pedals'))
 
   // Drive scooter forward with thumb stick.
   const beforeDrive = await read(page)
@@ -158,6 +185,10 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.waitForTimeout(550)
 
   // Get off with touch button.
+  await page.evaluate(() => document.querySelector('[data-driving=pedals]').click())
+  await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
+  const off = await centerOf(page, '#touch-actions [data-action="ride"]')
+  rideBtn.x = off.x; rideBtn.y = off.y
   await page.touchscreen.tap(rideBtn.x, rideBtn.y)
   await page.waitForFunction(() => window.__SUNDAY__.phase === 'foot', null, { timeout: 8000 })
   await page.waitForTimeout(200)
@@ -181,6 +212,23 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   })
   assert(seenKeys.includes('KeyF'), `${name}: Talk button did not dispatch KeyF`)
   assert(seenKeys.includes('KeyG'), `${name}: Push button did not dispatch KeyG`)
+
+  // The large map: open with a finger, two fingers apart make it larger, one finger moves it.
+  const small = await centerOf(page, '#minimap')
+  await page.touchscreen.tap(small.x, small.y)
+  await page.locator('#map-big').waitFor({ state: 'visible' })
+  const chart = async () => (await read(page)).features.map.big, opened = await chart(), cx = width / 2, cy = height / 2
+  await page.screenshot({ path: `captures/touch-map-${name}.png` })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger(cx - 30, cy, 1), finger(cx + 30, cy, 2)] })
+  for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger(cx - 30 - i * 10, cy, 1), finger(cx + 30 + i * 10, cy, 2)] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const larger = await chart()
+  assert(larger.zoom > opened.zoom * 1.7, `${name}: two fingers did not make the map larger ${JSON.stringify([opened, larger])}`)
+  await touchDrag(page, cdp, cx, cy, cx + 90, cy + 40, 5)
+  const aside = await chart()
+  assert(aside.x < larger.x - 3 && aside.z < larger.z - 1, `${name}: one finger did not move the map`)
+  await page.locator('#map-big [data-act=close]').tap()
+  await page.locator('#map-big').waitFor({ state: 'hidden' })
 
   console.log(`${name} (${width}x${height}): walked ${walked.toFixed(2)}m, turned ${turned.toFixed(0)}deg, rode ${rode.toFixed(2)}m, off ok`)
 }
@@ -278,6 +326,14 @@ await run(async (desktopPage) => {
     await phone.waitForTimeout(800)
 
     const cdp = await phoneContext.newCDPSession(phone)
+    // Held upright, the game asks to turn the phone, and lets everybody play upright who wants to.
+    await phone.locator('#turn').waitFor({ state: 'visible' })
+    await phone.screenshot({ path: 'captures/touch-turn.png' })
+    await phone.setViewportSize({ width: 844, height: 390 })
+    await phone.locator('#turn').waitFor({ state: 'hidden' })
+    await phone.setViewportSize({ width: 390, height: 844 })
+    await phone.locator('#turn button').tap()
+    await phone.locator('#turn').waitFor({ state: 'hidden' })
     await testOrientation(phone, cdp, 'portrait', 390, 844, 0)
     // A phone offers only what it can hold: no High, and it starts on Medium.
     assert.equal((await read(phone)).features.touch.quality, 'medium', 'A phone must not start on High')

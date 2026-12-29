@@ -5,10 +5,10 @@ import {emptyPolicy,moderate,removed,blocked} from '../../server/moderation.ts'
 import {relay} from '../../server/relay.ts'
 import WebSocket from 'ws'
 
-export async function socket(origin,token=randomBytes(16).toString('hex'),source=origin,start={},avatar='103000121.Rider'){
-  const ws=new WebSocket(origin.replace('http','ws')+'/online',['sunday',token],{origin:source,handshakeTimeout:5000})
+export async function socket(origin,token=randomBytes(16).toString('hex'),source=origin,start={},avatar='103000121.Rider',street=''){
+  const ws=new WebSocket(origin.replace('http','ws')+'/online'+(street&&'?room='+street),['sunday',token],{origin:source,handshakeTimeout:5000})
   const received=[]
-  let hello,latest,code,error,taken
+  let hello,latest,code,error,taken,aboard
   ws.on('error',e=>{error=e})
   ws.on('close',n=>{code=n})
   ws.on('message',raw=>{
@@ -18,6 +18,7 @@ export async function socket(origin,token=randomBytes(16).toString('hex'),source
     if(m.type==='welcome') hello=m
     if(m.type==='snapshot') latest=m.data
     if(m.type==='take') taken=m.bike
+    if(m.type==='aboard') aboard=m
   })
   await until(()=>hello||error||code,'handshake')
   if(error||!hello) throw error??Error('No greeting')
@@ -25,7 +26,7 @@ export async function socket(origin,token=randomBytes(16).toString('hex'),source
   const send=msg=>ws.send(JSON.stringify(msg))
   send({type:'profile',avatar,pushing:true})
   send({type:'move',pose})
-  return {ws,token,send,pose,received,...hello,get data(){return latest},get closed(){return code},get taken(){return taken}}
+  return {ws,token,send,pose,received,...hello,get data(){return latest},get closed(){return code},get taken(){return taken},get aboard(){return aboard}}
 }
 async function until(fn,what){
   for(let i=0;i<120;i++){
@@ -50,6 +51,46 @@ async function homecoming(c,[x,z]){
   assert.equal(c.closed,undefined)
   c.ws.close()
 }
+/** A street for friends: made, looked at, entered with the code, closed to everybody else. */
+async function friends(origin){
+  const make=(from=origin)=>fetch(origin+'/room',{method:'POST',headers:{Origin:from}})
+  assert.equal((await make('https://elsewhere.invalid')).status,403)
+  const res=await make(),{code}=await res.json()
+  assert.equal(res.status,201);assert.match(code,/^[A-HJKMNP-Z]{6}$/)
+  const look=c=>fetch(origin+'/room/'+c)
+  assert.deepEqual(await (await look(code)).json(),{people:0,full:false})
+  const wrong=code.slice(0,5)+(code[5]==='A'?'B':'A')
+  assert.equal((await look(wrong)).status,404)
+  await assert.rejects(socket(origin,undefined,undefined,{},undefined,wrong),/404/)
+  await assert.rejects(socket(origin,undefined,undefined,{},undefined,'abc'),/400/)
+  const inside=[],enter=async(x,avatar)=>{const c=await socket(origin,undefined,undefined,{x},avatar,code);inside.push(c);return c}
+  try{
+    const a=await enter(11),b=await enter(12.5,'103000121.Friend'),stranger=await socket(origin)
+    inside.push(stranger)
+    assert.equal(a.room,'friends-'+code);assert.equal(b.room,a.room);assert.notEqual(stranger.room,a.room)
+    await until(()=>a.data?.people.length===1&&b.data?.people.length===1,'two friends')
+    assert.equal(a.data.people[0].name,'Friend');assert.equal(stranger.data?.people.length??0,0)
+    // One takes an auto, the other gets in, is carried along, and stands again when he stops driving.
+    a.send({type:'event',event:{kind:'take',action:'take',id:'driver',x:11,y:0,z:-22,vehicleId:3}})
+    await until(()=>a.received.some(m=>m.type==='loan'&&m.vehicle===3),'the auto')
+    b.send({type:'board',to:a.id,place:1})
+    await until(()=>b.aboard?.driver===a.id,'a seat')
+    stranger.send({type:'board',to:a.id,place:2})
+    await until(()=>stranger.aboard&&!stranger.aboard.driver,'no seat for a stranger')
+    await wait(300);a.send({type:'move',pose:{...a.pose,x:15,v:5}})
+    await until(()=>a.data.people[0].x===15&&a.data.people[0].aboard===a.id&&a.data.people[0].place===1,'the passenger comes along')
+    b.send({type:'move',pose:{...b.pose,x:12}});await wait(250)
+    assert.equal(a.data.people[0].x,15)
+    a.send({type:'event',event:{kind:'take',action:'return',id:'driver',x:15,y:0,z:-22,vehicleId:3}})
+    await until(()=>b.aboard?.driver==='','out again')
+    for(let i=inside.length;i<17;i++) await enter(11+i*.3)
+    assert.deepEqual(await (await look(code)).json(),{people:16,full:true})
+    await assert.rejects(enter(20),/409/)
+  }finally{for(const c of inside) c.ws.close()}
+  await wait(300)
+  assert.equal((await look(code)).status,200)
+  console.log('A street with a code: made, entered, closed to others, full at 16; riding along')
+}
 export async function protocol(origin){
   assert.equal(await relay({}),null)
   const member=(id,network=id)=>({id,network,joined:100})
@@ -68,6 +109,7 @@ export async function protocol(origin){
   assert(removed(policy,victim)&&removed(policy,member('fresh','target')))
   assert(!removed(emptyPolicy(),victim))
   console.log('Two-minute boundary, duplicate device/network, room removal, reset and no TURN configuration passed')
+  await friends(origin)
   const clients=[]
   async function join(start){
     const c=await socket(origin,undefined,undefined,start)

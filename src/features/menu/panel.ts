@@ -6,6 +6,7 @@ import {
 } from '../../core/avatar'
 import {knows, learn} from '../../core/settings'
 import {MENU_STYLE} from './style'
+import {createWhere} from './where'
 
 const LIGHTS = [
   {id: 'sunny', label: 'Sunny'},
@@ -118,7 +119,8 @@ export function createPanel(hooks: PanelHooks) {
   randomBtn.addEventListener('click', () => hooks.onRandom())
 
   actions.append(playBtn, nameWrap, randomBtn)
-  stage.append(head, studio, actions)
+  const where = createWhere()
+  stage.append(head, studio, actions, where.root)
 
   // ---- Turning: drag the character. The hint goes for good after the first drag; the buttons show only for the keyboard.
   const turnBar = document.createElement('div')
@@ -309,7 +311,7 @@ export function createPanel(hooks: PanelHooks) {
     stepOption,
     get category() { return activeCategory },
     get helmetPreview() { return helmetPreview },
-    isTyping: () => document.activeElement === nameInput,
+    isTyping: () => document.activeElement === nameInput || where.typing,
     say(text: string) { word.textContent = text; word.hidden = false },
     leave() {
       drag.hidden = true

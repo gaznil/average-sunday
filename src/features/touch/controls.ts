@@ -1,4 +1,6 @@
 import type { Game } from '../../core/feature'
+import { choice } from '../../core/settings'
+import { screenChoice } from '../../core/screen'
 
 const LOOK_X = 0.0065
 const LOOK_Y = 0.005
@@ -42,9 +44,27 @@ const STYLE = `
 #touch-actions button[data-action="push"]{grid-column:2;grid-row:1}
 #touch-actions button[data-action="view"]{grid-column:3;grid-row:1}
 #touch-actions button[data-action="horn"]{grid-column:2;grid-row:2}
+#touch-actions button[data-action="brake"]{grid-column:1;grid-row:2}
+#touch-actions button[hidden],#touch-steer[hidden],#touch-pedals[hidden],#touch-pad-left[hidden]{display:none}
+
+/* Driving with arrows and pedals: steering under the left thumb, gas and brake under the right one. */
+#touch-steer,#touch-pedals{position:fixed;z-index:9;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;touch-action:none;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#touch-steer{left:max(14px,env(safe-area-inset-left));gap:8px}
+#touch-pedals{right:max(14px,env(safe-area-inset-right));gap:10px}
+#touch-steer i,#touch-pedals i{box-sizing:border-box;width:72px;height:76px;border-radius:20px;border:1.5px solid #ffffff2b;background:#14110ec4;color:#fff;
+  display:grid;place-content:center;justify-items:center;gap:4px;font:600 12px/1 system-ui;font-style:normal;box-shadow:0 4px 14px #0006;pointer-events:none;transition:transform .08s,background .12s}
+#touch-pedals i{pointer-events:auto;touch-action:none}
+#touch-pedals [data-pedal=gas]{width:68px;height:104px}
+#touch-steer svg,#touch-pedals svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#touch-steer i.on,#touch-pedals i.on{background:#ffb02e;color:#1d1303;transform:scale(.95)}
+body.touch-pedals #touch-actions{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 118px);grid-template-columns:repeat(4,48px);grid-template-rows:48px;align-items:end}
+body.touch-pedals #touch-actions button{grid-row:1!important;width:48px;height:48px;font-size:10px}
+body.touch-pedals #touch-actions button[data-action=horn]{grid-column:2}
+body.touch-pedals #touch-actions button[data-action=view]{grid-column:3}
+body.touch-pedals #touch-actions button.primary{grid-column:4}
 
 /* Keep existing HUD clear of the thumb stick and action buttons on phones. */
-body.sunday-touch :is(#keys,#social [data-key=H]){display:none!important}
+body.sunday-touch :is(#keys,#social [data-key=H]),body.touch-driving #social [data-key=E]{display:none!important}
 body.sunday-touch #meter{top:122px;right:max(14px,env(safe-area-inset-right));bottom:auto;left:auto;width:88px;height:88px}
 body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px;opacity:.75}
 
@@ -61,11 +81,12 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
 }
 
 @media (prefers-reduced-motion:reduce){
+  #touch-steer i,#touch-pedals i{transition:none}
   #touch-stick,#touch-knob,#touch-actions button{transition:none}
 }`
 
 interface ButtonSpec {
-  action: 'ride' | 'horn' | 'view' | 'talk' | 'push'
+  action: 'ride' | 'horn' | 'view' | 'talk' | 'push' | 'brake'
   code: string
   key: string
   label: string
@@ -89,6 +110,10 @@ const BUTTONS: readonly ButtonSpec[] = [
   {
     action: 'horn', code: 'KeyH', key: 'h', label: 'Horn',
     icon: '<path d="M4 13v-2a1 1 0 0 1 1-1h3l6-4v12l-6-4H5a1 1 0 0 1-1-1Zm13-2.5a3.5 3.5 0 0 1 0 3m2.5-5.5a7 7 0 0 1 0 8"/>',
+  },
+  {
+    action: 'brake', code: 'Space', key: ' ', label: 'Drift',
+    icon: '<circle cx="12" cy="12" r="5.500"/><path d="M12 9.300v3.400M12 15v.010M4.500 5.500a10 10 0 0 0 0 13M19.500 5.500a10 10 0 0 1 0 13"/>',
   },
   {
     action: 'ride', code: 'KeyE', key: 'e', label: 'Ride', primary: true,
@@ -192,7 +217,49 @@ export function createTouchControls(game: Game) {
     buttons.set(spec.action, { el, labelEl, release })
   }
 
-  root.append(lookPad, leftPad, actionsEl)
+  // ---- Arrows and pedals, for driving.
+  const arrow = (d: string) => `<i><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i>`
+  const steerEl = document.createElement('div')
+  steerEl.id = 'touch-steer'
+  steerEl.hidden = true
+  steerEl.setAttribute('aria-hidden', 'true')
+  steerEl.innerHTML = arrow('M15 5l-7 7 7 7') + arrow('M9 5l7 7-7 7')
+  const pedalsEl = document.createElement('div')
+  pedalsEl.id = 'touch-pedals'
+  pedalsEl.hidden = true
+  pedalsEl.setAttribute('aria-hidden', 'true')
+  pedalsEl.innerHTML = '<i data-pedal="brake"><svg viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6"/></svg>Brake</i><i data-pedal="gas"><svg viewBox="0 0 24 24"><path d="M12 20V6M6 12l6-6 6 6"/></svg>Gas</i>'
+  const [leftArrow, rightArrow] = [...steerEl.children] as HTMLElement[]
+  const [brakePedal, gasPedal] = [...pedalsEl.children] as HTMLElement[]
+  /** Fingers on the arrows (x of each) and on the pedals. */
+  const steering = new Map<number, number>()
+  const pressed = { gas: new Set<number>(), brake: new Set<number>() }
+  function drivePads() {
+    const r = steerEl.getBoundingClientRect(), last = [...steering.values()].at(-1)
+    const way = last === undefined ? 0 : last < r.left + r.width / 2 ? -1 : 1
+    leftArrow.classList.toggle('on', way < 0)
+    rightArrow.classList.toggle('on', way > 0)
+    gasPedal.classList.toggle('on', pressed.gas.size > 0)
+    brakePedal.classList.toggle('on', pressed.brake.size > 0)
+    game.input.stick.right = way
+    game.input.stick.forward = pressed.brake.size ? -1 : pressed.gas.size ? 1 : 0
+    game.input.stick.run = false
+  }
+  // One pad for both arrows: the thumb slides from left to right without being lifted.
+  steerEl.addEventListener('pointerdown', e => { e.stopPropagation(); capture(steerEl, e.pointerId); steering.set(e.pointerId, e.clientX); drivePads() })
+  steerEl.addEventListener('pointermove', e => { if (steering.has(e.pointerId)) { steering.set(e.pointerId, e.clientX); drivePads() } })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) steerEl.addEventListener(type, e => { if (steering.delete(e.pointerId)) drivePads() })
+  for (const [el, set] of [[gasPedal, pressed.gas], [brakePedal, pressed.brake]] as const) {
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); capture(el, e.pointerId); set.add(e.pointerId); drivePads() })
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(type, e => { if (set.delete(e.pointerId)) drivePads() })
+  }
+  function liftPedals() {
+    if (!steering.size && !pressed.gas.size && !pressed.brake.size) return
+    steering.clear(); pressed.gas.clear(); pressed.brake.clear()
+    drivePads()
+  }
+
+  root.append(lookPad, leftPad, steerEl, pedalsEl, actionsEl)
   document.body.append(root)
 
   // ---- Left thumb stick state.
@@ -317,6 +384,7 @@ export function createTouchControls(game: Game) {
   function releaseAll() {
     resetStick()
     resetLook()
+    liftPedals()
     for (const btn of buttons.values()) btn.release()
   }
 
@@ -334,7 +402,11 @@ export function createTouchControls(game: Game) {
 
   let touchEnabled = forced === '1' || (forced !== '0' && coarse.matches)
   let shown = false
+  const PEDALS = 'sunday-pedals'
+  let pedals = true
+  try { pedals = localStorage.getItem(PEDALS) !== '0' } catch { /* private window */ }
   let lastPhase = ''
+  let lastDriving = ''
   let lastReady = false
   let lastThrough = false
   let lastHotelAct = ''
@@ -355,18 +427,43 @@ export function createTouchControls(game: Game) {
   }
 
   syncVisibility()
+  if (touchEnabled) {
+    choice('driving', 'Driving', '', [['pedals', 'Arrows and pedals'], ['stick', 'Stick']], () => pedals ? 'pedals' : 'stick', v => {
+      pedals = v === 'pedals'
+      try { localStorage.setItem(PEDALS, pedals ? '1' : '0') } catch { /* it holds until the page closes */ }
+    })
+    screenChoice(on => { if (on) game.input.holds.add('turn'); else game.input.holds.delete('turn') })
+  }
 
   const rideBtn = buttons.get('ride')!
   const hornBtn = buttons.get('horn')!
   const viewBtn = buttons.get('view')!
   const talkBtn = buttons.get('talk')!
   const pushBtn = buttons.get('push')!
+  const brakeBtn = buttons.get('brake')!
 
   function update() {
     syncVisibility()
     if (!shown) return
 
-    const phase = game.ride.phase
+    // On a scooter of his own, or in anything taken from the traffic. Riding along he steers nothing.
+    const along = game.state.phase === 'aboard'
+    const driving = game.ride.phase === 'riding' || (game.ride.phase === 'foot' && game.state.phase !== 'foot' && !along)
+    const mode = driving ? pedals ? 'pedals' : 'stick' : along ? 'aboard' : 'foot'
+    if (mode !== lastDriving) {
+      lastDriving = mode
+      releaseAll()
+      const withPedals = mode === 'pedals'
+      document.body.classList.toggle('touch-pedals', withPedals)
+      document.body.classList.toggle('touch-driving', driving)
+      steerEl.hidden = pedalsEl.hidden = !withPedals
+      leftPad.hidden = withPedals || along
+      brakeBtn.el.hidden = !driving
+      talkBtn.el.hidden = pushBtn.el.hidden = driving || along
+      hornBtn.el.hidden = along
+      lastPhase = ''
+    }
+    const phase = driving ? 'riding' : along ? 'aboard' : game.ride.phase
     const ready = !!game.ride.offer?.ready
     const through = game.ride.through > 0.5
     const hotelAct = phase === 'foot' ? (document.body.dataset.hotelAction ?? '') : ''
@@ -376,7 +473,7 @@ export function createTouchControls(game: Game) {
       lastReady = ready
       lastHotelAct = hotelAct
       const riding = phase !== 'foot'
-      const rideText = riding ? 'Off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
+      const rideText = riding ? 'Get off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
       rideBtn.labelEl.textContent = rideText
       rideBtn.el.setAttribute('aria-label', rideText)
       rideBtn.el.classList.toggle('accent', !riding && (ready || !!hotelAct))

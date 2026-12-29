@@ -4,7 +4,7 @@ import {decodeAvatar,encodeAvatar,MAX_AVATAR_TEXT} from '../src/core/avatar'
 import {checkedEvent} from './street'
 import {blocked,emptyPolicy,moderate,removed,type Policy} from './moderation'
 import {configured,relay,type RelayEnv} from './relay'
-import {choices,reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
+import {choices,CODE,LETTERS,reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
 
 declare const WebSocketPair:typeof CF.WebSocketPair
 declare const WebSocketRequestResponsePair:typeof CF.WebSocketRequestResponsePair
@@ -13,12 +13,30 @@ type Socket=CF.WebSocket
 type Env=RelayEnv&{LOCAL_VOICE_TEST?:string;ROOMS:CF.DurableObjectNamespace;/** For the tests: how long a left scooter stays, in ms. */LEFT_MS?:string}
 
 const local=(host:string)=>['localhost','127.0.0.1','[::1]'].includes(host)
+const DAY=86400000,FULL=16
 const deny=(status:number)=>new Response(null,{status})
+
+/** Streets for friends. POST /room makes one and answers with its code; GET /room/CODE tells whether it is there and how full it is. */
+async function rooms(req:CF.Request,env:Env,url:URL){
+  const known=url.pathname.match(/^\/room\/([A-Z]{6})$/)?.[1]
+  if(req.method==='GET'&&known&&CODE.test(known)) return env.ROOMS.getByName('friends-'+known).fetch('https://internal/look')
+  if(req.method!=='POST'||url.pathname!=='/room') return deny(404)
+  if(req.headers.get('Origin')!==url.origin) return deny(403)
+  for(let i=0;i<4;i++){
+    const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>LETTERS[n%LETTERS.length]).join('')
+    const res=await env.ROOMS.getByName('friends-'+code).fetch('https://internal/make')
+    if(res.ok) return Response.json({code},{status:201})
+  }
+  return deny(503)
+}
 
 export default {
   async fetch(req:CF.Request,env:Env){
     const url=new URL(req.url)
+    if(url.pathname.startsWith('/room')) return rooms(req,env,url)
     if(url.pathname!=='/online') return deny(404)
+    const code=url.searchParams.get('room')
+    if(code!==null&&!CODE.test(code)) return deny(400)
     if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket') return deny(426)
     if(req.headers.get('Origin')!==url.origin||(!local(url.hostname)&&url.protocol!=='https:')) return deny(403)
     const token=req.headers.get('Sec-WebSocket-Protocol')?.match(/^sunday,\s*([0-9a-f]{32})$/)?.[1]
@@ -26,6 +44,7 @@ export default {
     // Only the edge supplies the address. No client-supplied forwarding or identity headers.
     const network=req.headers.get('CF-Connecting-IP')||'unknown'
     const headers={Upgrade:'websocket',token,network,direct:String(local(url.hostname)&&env.LOCAL_VOICE_TEST==='1')}
+    if(code) return env.ROOMS.getByName('friends-'+code).fetch('https://internal/friends-'+code,{headers})
     for(let i=1;i<=8;i++){
       const room='caltex-'+i
       const res=await env.ROOMS.getByName(room).fetch('https://internal/'+room,{headers})
@@ -79,7 +98,17 @@ export class Room {
   }
 
   async fetch(req:CF.Request):Promise<CF.Response>{
-    const room=new URL(req.url).pathname.slice(1)
+    const room=new URL(req.url).pathname.slice(1),{kv}=this.ctx.storage
+    if(room==='make'){
+      if(kv.get('friends')) return deny(409)
+      kv.put('friends',Date.now())
+      // Nobody ever came: the code goes back after three days.
+      await this.ctx.storage.setAlarm(Date.now()+3*DAY)
+      return deny(204)
+    }
+    if(room==='look') return kv.get('friends')?Response.json({people:this.members.size,full:this.members.size>=FULL},{headers:{'Cache-Control':'no-store'}}):deny(404)
+    // Only streets that somebody made: a mistyped code must not end in an empty one.
+    if(room.startsWith('friends-')&&!kv.get('friends')) return deny(404)
     const salt=this.salt
     const tag=async(key:string)=>{
       const bytes=new TextEncoder().encode(salt+':'+key+':'+req.headers.get(key))
@@ -90,7 +119,7 @@ export class Room {
     if(salt!==this.salt) return this.fetch(req)
     if(removed(this.policy,{id,network})) return deny(409)
     for(const [socket,m] of this.members) if(m.id===id) this.leave(socket,4001,true)
-    if(this.members.size>=16) return deny(409)
+    if(this.members.size>=FULL) return deny(409)
     const [client,ws]=Object.values(new WebSocketPair())
     const now=Date.now()
     const m:Session={id,salt,network,joined:now,name:'',avatar:'',vehicle:-1,aboard:'',place:0,drivingSince:0,pushing:true,
@@ -176,9 +205,15 @@ export class Room {
       this.policy=emptyPolicy()
       this.salt=crypto.randomUUID()
       this.ctx.storage.kv.delete('policy')
+      if(this.ctx.storage.kv.get('friends')) void this.ctx.storage.setAlarm(Date.now()+30*DAY)
     }
     if(ws.readyState===1) ws.close(code)
     this.schedule()
+  }
+  /** A friends' street that nobody used for thirty days. */
+  async alarm(){
+    if(this.members.size) await this.ctx.storage.setAlarm(Date.now()+30*DAY)
+    else await this.ctx.storage.deleteAll()
   }
   webSocketClose(ws:Socket){this.leave(ws,1000)}
   webSocketError(ws:Socket){this.leave(ws,1011)}

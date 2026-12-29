@@ -12,6 +12,7 @@ import {wheel} from './wheel'
 import {panel} from './panel'
 import {visitors} from './visitors'
 import {calls} from './voice'
+import {room as street} from './room'
 
 function identity(){
   const key='average-sunday.device'
@@ -28,7 +29,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   const lights=game&&clock(game)
   const forced=!game||new URLSearchParams(location.search).get('online')==='0'
   let solo=forced||import.meta.env.DEV,ws:WebSocket|null=null,retry=0,timer=0,heartbeat=0,last='',pending=false
-  let id='',room='',pong=0,lastSent=0
+  let id='',room='',note='',pong=0,lastSent=0
   function send(c:Command){if(ws?.readyState===1) ws.send(JSON.stringify(c))}
   const voice=calls(audio,send,refresh)
   let pushing=true,avatar='',motion:Motion|null=null,vehicle=-1,claim=false,renew=0
@@ -39,7 +40,13 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     solo=!solo
     if(solo) disconnect()
     else connect()
-  },forced,on=>{pushing=on;profile()})
+  },forced,on=>{pushing=on;profile()},()=>{
+    // Another street: leave this one, enter that one.
+    solo=false;retry=0;note=''
+    disconnect()
+    window.clearTimeout(timer)
+    connect()
+  })
   function profile(){
     avatar=body.code
     send({type:'profile',avatar,pushing})
@@ -71,7 +78,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
       send({type:'event',event:{kind,action,id:who,x,y,z,text}})
     }
   })
-  function refresh(){ui(!!room,guests.read(),solo)}
+  function refresh(){ui(!!room,guests.read(),solo,note)}
   function disconnect(){
     window.clearTimeout(timer);window.clearInterval(heartbeat)
     const old=ws;ws=null;old?.close()
@@ -101,7 +108,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
       case 'welcome':
         if(ride.mine||game.input.holds.has('borrow')){disconnect();return}
         window.clearTimeout(timer)
-        id=msg.id;room=msg.room;retry=0
+        id=msg.id;room=msg.room;retry=0;note=''
         lights.sync(msg.time)
         send({type:'clock',sent:performance.now()})
         profile()
@@ -176,7 +183,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     // Finish a solo ride before joining a room where that scooter may already be taken.
     if(ride.mine||game.input.holds.has('borrow')){timer=window.setTimeout(connect,1000);return}
     try{
-      const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/online',['sunday',identity()])
+      const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/online'+(street.code?'?room='+street.code:''),['sunday',identity()])
       ws=socket
       timer=window.setTimeout(disconnect,8000)
       socket.onmessage=e=>{
@@ -187,7 +194,14 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
       socket.onclose=e=>{
         if(ws!==socket) return
         if(e.code===4003||e.code===4001) solo=true
+        const turned=!room&&!!street.code
         disconnect()
+        // Turned away at a friends' door: say why, and never slip into the public street instead.
+        if(turned&&!solo) void street.look(street.code).then(found=>{
+          note=found==='unknown'?'This street is closed':found==='full'?'This street is full, 16 people':''
+          if(found==='unknown'){solo=true;window.clearTimeout(timer)}
+          refresh()
+        })
       }
     }catch{disconnect()}
   }

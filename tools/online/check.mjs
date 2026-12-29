@@ -49,7 +49,8 @@ try{
   await start()
   const jobs=[]
   // One after the other: both fill the same rooms.
-  for(const part of [()=>protocol(origin),()=>browsers(origin,stop,start)]) jobs.push(...await Promise.allSettled([part()]))
+  const parts=[()=>protocol(origin),()=>browsers(origin,stop,start)] // `node tools/online/check.mjs server` leaves the browsers out: half a minute.
+  for(const part of process.argv[2]==='server'?parts.slice(0,1):parts) jobs.push(...await Promise.allSettled([part()]))
   const errors=jobs.filter(j=>j.status==='rejected').map(j=>j.reason)
   const failure=await typecheck
   if(failure) errors.push(failure)

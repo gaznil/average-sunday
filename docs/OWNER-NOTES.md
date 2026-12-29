@@ -380,3 +380,5 @@ save everything according in queue or blueprint and do without drift
 ```text
 if some main tasks done then deploy it using sol or something. dont do evrything onyour own and burn credits and also try to get every building and note: the names of the building can see in recording you can use browser or find exact images of the buisness profile of stores you can find and look interiors and build exact interiors that can possible right? the profiles which give interior images? so use another agents for those sol or like that. and if time to switch chat tell me its burning my tokens only if good to or if wait for a task to complete then wait
 ```
+
+**The five songs, 29 December 2026.** Asked "do you have permission to use those five recordings publicly?", the owner answered: "yes i have". All five are marked `cleared` and go into the public game.

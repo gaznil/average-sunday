@@ -14,6 +14,8 @@ export interface Song {
   readonly loopLength?: number;
   /** Only a cleared song goes into the public build (vite.config.ts). */
   readonly cleared?: boolean;
+  /** For the car. The band's carols are not (docs/BLUEPRINT.md, D23). */
+  readonly drive?: boolean;
 }
 
 function isSong(v: unknown): v is Song {

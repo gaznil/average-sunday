@@ -382,3 +382,9 @@ if some main tasks done then deploy it using sol or something. dont do evrything
 ```
 
 **The five songs, 29 December 2026.** Asked "do you have permission to use those five recordings publicly?", the owner answered: "yes i have". All five are marked `cleared` and go into the public game.
+
+## Thirty-first message, 29 December 2026: other songs for driving
+
+```text
+music while driving should not use the carol songs those use diff songs donload and use movie sogs. nd can do in new chat
+```

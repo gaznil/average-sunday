@@ -686,7 +686,7 @@ export function createCarolGroup(game: Game) {
     if (!songsFetched) {
       songsFetched = true;
       void loadSongs().then((list) => {
-        songs = list;
+        songs = list.filter((s) => !s.drive);
         if (menuOpen) renderMenu();
       });
     }

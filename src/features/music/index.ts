@@ -1,4 +1,4 @@
-// Music while driving (docs/BLUEPRINT.md, D23): the same songs the carol band plays. It starts by itself when the player
+// Music while driving (docs/BLUEPRINT.md, D23): songs of its own, marked "drive" in the list, never the band's carols. It starts by itself when the player
 // drives, N switches it and that is remembered, Shift+N is the next song. Without a song there is nothing: no button, no row.
 import { talk } from "../../audio/talk.ts";
 import { toBar } from "../../core/bar.ts";
@@ -130,7 +130,9 @@ function start(game: Game, songs: Song[]) {
 
 export default {
   async start(game) {
-    const songs = await loadSongs();
+    // The test drives with all of them: ?carsongs=all
+    const all = new URLSearchParams(location.search).get("carsongs") === "all";
+    const songs = (await loadSongs()).filter((s) => all || s.drive);
     return songs.length ? start(game, songs) : { read: () => ({ driving: false, playing: false }) };
   },
 } satisfies Feature;

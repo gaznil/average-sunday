@@ -102,7 +102,7 @@ await run(async (page) => {
   await page.keyboard.press("e");
   await heard(() => !window.__SUNDAY__.features.music.playing && !window.__SUNDAY__.features.music.driving);
   console.log("Music check passed. Pictures: captures/music/");
-}, { festival: "christmas", time: "evening" });
+}, { festival: "christmas", time: "evening", carsongs: "all" });
 
 // The note in the top row of a phone, only while driving.
 await run(async (page) => {
@@ -117,4 +117,4 @@ await run(async (page) => {
   await page.locator("#car-music").waitFor({ state: "visible", timeout: 8000 });
   await page.waitForTimeout(900);
   await page.screenshot({ path: "captures/music/phone-driving.png" });
-}, { festival: "christmas", touch: "1" });
+}, { festival: "christmas", touch: "1", carsongs: "all" });

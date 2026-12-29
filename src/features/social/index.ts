@@ -124,7 +124,7 @@ function start(game:Game){
         // Whoever drives gets a fright and brakes: nobody is rolled over.
         s.v*=half.z<1.1?.35:half.z<2.6?.36:.45
         emit('bump',p,'bump')
-      }else if(gap>0&&gap<speed*.55&&aside<half.x+.55) scene.brace(p,s,ahead)
+      }else if(gap>0&&gap<speed*.55&&aside<half.x+.55) scene.brace(p,s,ahead,game.floor(p.x,p.y+.4,p.z)?.name==='footpath')
     }
   }
   function framePerson(p:Walker,dt:number){

@@ -306,8 +306,10 @@ function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number, div
     Array.from({length:divisions},(_,j)=>lerp(p,row[i+1],j/divisions))),row.at(-1)!];
   const lattice = lens.length===1 ? lens : Array.from({length:divisions+1},(_,i)=>
     subdivide(lens[0].map((p,j)=>lerp(p,lens[1][j],i/divisions))));
-  return lattice.map(row => row.map(([x,y]): Point3 => {
-    for (let attempt=0;attempt<12;attempt++) {
+  // Seen from the front a lens may climb onto the bonnet; there it would lie flat and sink in and out of the sheet.
+  const foot: number[] = [];
+  return lattice.map(row => row.map(([x,y],column): Point3 => {
+    for (let attempt=0;attempt<40;attempt++) {
       ray.origin.set(x,y,4*outward);
       let face = -Infinity;
       for (const g of shell) {
@@ -319,7 +321,11 @@ function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number, div
           if (ray.intersectTriangle(a,b,c,false,hit)) face=Math.max(face,hit.z*outward);
         }
       }
-      if (Number.isFinite(face)) return [x,y,(face+.017)*outward];
+      if (Number.isFinite(face) && face > (foot[column]??face)-.11) {
+        foot[column]??=face;
+        return [x,y,(face+.017)*outward];
+      }
+      if (foot[column]!==undefined) { y-=.006; continue; }
       // The outer tip follows the fall of the fender.
       x*=.98;
       y-=.009;
@@ -397,7 +403,7 @@ export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = 
         [[s*(headX-spread[0]),headY-.069,0],[s*headX,headY-.081,0],[s*(headX+spread[1]),headY+(van?-.067:.012),0]],
         [[s*(headX-spread[0]),headY+.044,0],[s*headX,headY+.059,0],[s*(headX+spread[1]),headY+(van?.054:.12),0]],
       ] satisfies Point3[][];
-      lamp(add,fitLamp(shell,head,1,far?1:3),s>0,false,far?undefined:glaze);
+      lamp(add,fitLamp(shell,head,1,far?1:6),s>0,false,far?undefined:glaze);
       if (!far && (shape==='sedan'||mpv)) {
         const [[fog]]=fitLamp(shell,[[[s*w*.72,headY-.235,0]]],1);
         add("rubber",bevelBox(.184,.108,.035,fog,.02),.59);
@@ -410,7 +416,7 @@ export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = 
       [[s*inner,Math.min(tailY,.94)-lampHeight,0],[s*outer,Math.min(tailY,.95)-lampHeight*.83,0]],
       [[s*inner,Math.min(tailY,.96)+lampHeight*.5,0],[s*outer,Math.min(tailY,.98)+lampHeight*.7,0]],
     ] satisfies Point3[][];
-    lamp(add,fitLamp(shell,rear,-1,far?1:3),s<0,true,far?undefined:glaze);
+    lamp(add,fitLamp(shell,rear,-1,far?1:6),s<0,true,far?undefined:glaze);
     const markerY = Math.min(tailY,.96)-lampHeight*.45;
     const marker = fitLamp(shell,[[[s*inner,markerY,0],[s*outer,markerY,0]],[[s*inner,markerY+.019,0],[s*outer,markerY+.019,0]]],-1);
     add("wallWhite",panels(marker.map(row=>row.map(([x,y,z]):Point3=>[x,y,z-.012])),s<0),1.15);

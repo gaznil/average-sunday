@@ -88,7 +88,7 @@ await run(async page=>{
       const flew=t.vehicle?+Math.hypot(t.vehicle.x-t.x,t.vehicle.z-t.z).toFixed(1):t.loose?test.read().props.find(p=>p.kind===t.kind&&p.x===t.x&&p.z===t.z).moved:null
       // A parked scooter goes over, and slides if nothing stands behind it. At walking pace it only rocks.
       const fell=!!t.vehicle&&(t.vehicle.wheels?.lean??0)>1
-      return {through,met:Math.round(met*3.6),flew,fell,ok:t.loose?fell||flew>(t.vehicle?Math.min(.5,kmh/30):.6):!through&&(met>0||Math.hypot(s.x-a.x,s.z-a.z)>a.back-h.z-t.thick-.5)}
+      return {through,met:Math.round(met*3.6),flew,fell,way:+Math.hypot(s.x-a.x,s.z-a.z).toFixed(1),need:+(a.back-h.z-t.thick).toFixed(1),dt,left:+s.v.toFixed(2),at:[+s.x.toFixed(1),+s.z.toFixed(1)],ok:t.loose?fell||flew>(t.vehicle?Math.min(.5,kmh/30):.6):!through&&(met>0||Math.hypot(s.x-a.x,s.z-a.z)>a.back-h.z-t.thick-.5)}
     }
 
     const table=[],tried={}
@@ -100,7 +100,7 @@ await run(async page=>{
         const r=drive(t,v,kmh,dt)
         const cell=cells[kmh]??={ok:true,through:false,met:0,flew:null,fell:false}
         cell.fell||=r.fell
-        cell.ok&&=r.ok;cell.through||=r.through;cell.met=Math.max(cell.met,r.met)
+        cell.ok&&=r.ok;if(!r.ok)(cell.why??=[]).push(r);cell.through||=r.through;cell.met=Math.max(cell.met,r.met)
         if(r.flew!==null) cell.flew=Math.max(cell.flew??0,r.flew)
       }
       table.push({thing:kind,vehicle:v.name,cells})
@@ -153,11 +153,13 @@ await run(async page=>{
   console.log('Loose things:',found.loose.join(', '))
   console.log('thing                 vehicle  '+[5,15,30,50,70].map(n=>(n+' km/h').padEnd(12)).join(''))
   let failed=0,untried=0
+  const why=[]
   for(const row of found.table){
     let line=row.thing.padEnd(22)+row.vehicle.padEnd(9)
     if(typeof row.cells==='string'){untried++;line+=row.cells}
     else for(const c of Object.values(row.cells)){
       if(!c.ok) failed++
+      if(!c.ok) why.push(`${row.thing}, ${row.vehicle}: ${JSON.stringify(c.why)}`)
       line+=((c.ok?c.fell&&c.flew<.5?'falls':c.flew!==null?'flies '+c.flew.toFixed(1):'stops '+c.met:c.through?'THROUGH':c.flew!==null?'STAYS':'not met')).padEnd(12)
     }
     console.log(line)
@@ -165,6 +167,7 @@ await run(async page=>{
   console.log('("stops N": the pace in km/h it was met with; "flies N": metres it went)')
   console.log('Kerb, m/s:',found.pace??'no straight way from road to footpath found')
   console.log('Horn, loudest sample: one press',found.horn.one,', ten presses',found.horn.ten)
+  for(const line of why) console.log(line)
   console.log('Failed cells:',failed,' rows without a clear way:',untried)
   if(failed||!found.pace||found.pace.after<found.pace.before-1||found.horn.ten>found.horn.one*1.15) process.exitCode=1
 })

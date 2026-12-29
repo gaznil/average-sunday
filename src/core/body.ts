@@ -51,6 +51,8 @@ export interface Rig {
   readonly root: T.Object3D
   readonly hips: T.Vector3
   readonly head: T.Bone
+  /** Metres from the hips to the top of the head, with whatever is on it. */
+  readonly tall?: number
   gloved: number
   animate(dt: number, g: Gait): void
 }
@@ -1764,6 +1766,16 @@ export async function actor() {
     hips,
     get head(): T.Bone { return activeRig!.head },
     get avatar(): Avatar { return {...current} },
+    get tall(): number {
+      const pelvis = activeBodyMesh!.skeleton, bone = pelvis.bones.findIndex(b => b.name === 'Bip01_Pelvis')
+      const hip = new T.Matrix4().copy(pelvis.boneInverses[bone]).invert().elements[13]
+      let top = hip
+      for (const mesh of [activeBodyMesh, activeCapMesh, activeHelmetMesh]) if (mesh?.visible) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        top = Math.max(top, mesh.geometry.boundingBox!.max.y)
+      }
+      return (top - hip) * activeSource!.scale
+    },
     get code(): string { return encodeAvatar(current) },
     get helmetMesh(): T.SkinnedMesh | null { return activeHelmetMesh },
     get gloved(): number { return glovedVal },

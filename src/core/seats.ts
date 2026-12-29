@@ -5,7 +5,7 @@ import type {Rig} from './body'
 import type {Ride,Scooter} from './ride'
 import type {Vehicle} from '../world/traffic/drive'
 import {BIKE_BASE} from '../world/street/vehicles'
-import {CAR_SPECS} from '../world/street/car'
+import {CAR_SPECS,type CarShape} from '../world/street/car'
 import {relaxArms} from '../world/traffic/rider'
 
 type Place=readonly[number,number,number]
@@ -21,10 +21,13 @@ export const placesIn=(kind:string)=>SEATS[kind]?.length??1
 /** Somebody of the street sits here in an auto from the traffic: he makes room. See `seated` in world/traffic/drive.ts. */
 export const neighbour=(kind:string,place:number)=>kind!=='auto'?-1:place===2?1:place===1?2:-1
 
-function carSeat([x,y,z]:readonly number[],place:number):Place|undefined{
+function carSeat([x,y,z]:readonly number[],place:number,row:number):Place|undefined{
   if(place<0||place>=4) return;
-  return [place===0||place===3?x:-x,y-.045,z-(place>=2?.803:0)];
+  return [place===0||place===3?x:-x,y-.045,z-(place>=2?row:0)];
 }
+
+/** Metres from the hips to the roof lining, less a hand's breadth of 3.5 cm. Whoever is taller, with turban or helmet, sinks lower. */
+const ROOM:Record<string,number>={auto:.862,carrier:.954,hatch:.878,sedan:.903,van:.949,mpv:.964,classic:.914}
 
 const at=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(),one=new T.Vector3(1,1,1),frame=new T.Matrix4(),local=new T.Matrix4()
 const localLean=new T.Quaternion(),axis=new T.Vector3(1,0,0)
@@ -34,8 +37,9 @@ const grips=[new T.Matrix4(),new T.Matrix4()] as const,board=[new T.Vector3(),ne
 /** Puts a body on its place, hands on the wheel or the bar if it drives. False if this vehicle has no such place. */
 export function sitIn(v:Vehicle,place:number,body:Rig,dt:number,ride:Ride,own=false){
   const bike=v.kind==='scooter' && v.model?.drive.base===BIKE_BASE
-  const spec=v.kind==='car' && Object.values(CAR_SPECS).find(spec=>spec.size[3]===v.model?.drive.base);
-  const seat:Place|undefined=bike ? (place===0?[0,.795,-.307]:place===1?[0,.795,-.612]:undefined) : spec ? carSeat(spec.hip,place) : SEATS[v.kind]?.[place];
+  const shape=v.kind==='car' ? (Object.keys(CAR_SPECS) as CarShape[]).find(name=>CAR_SPECS[name].size[3]===v.model?.drive.base) : undefined;
+  const spec=shape && CAR_SPECS[shape];
+  const seat:Place|undefined=bike ? (place===0?[0,.795,-.307]:place===1?[0,.795,-.612]:undefined) : spec ? carSeat(spec.hip,place,shape==='classic'?.72:.76) : SEATS[v.kind]?.[place];
   if(!seat) return false
   const {steer=0,lean:roll=0,pitch=0}=v.wheels??{}
   if(v.kind==='scooter'&&!bike){
@@ -46,7 +50,8 @@ export function sitIn(v:Vehicle,place:number,body:Rig,dt:number,ride:Ride,own=fa
   frame.compose(at.set(v.x,v.y??0,v.z),turn,one)
   const recline=bike?.10:v.kind==='car'?-.13:v.kind==='auto'?-.052:-.07;
   body.root.quaternion.copy(turn).multiply(localLean.setFromAxisAngle(axis,recline));
-  body.root.position.set(...seat).applyMatrix4(frame).sub(at.copy(body.hips).applyQuaternion(body.root.quaternion))
+  const low=Math.max(0,(body.tall??0)-(ROOM[shape??v.kind]??9));
+  body.root.position.set(seat[0],seat[1]-low,seat[2]).applyMatrix4(frame).sub(at.copy(body.hips).applyQuaternion(body.root.quaternion))
   relaxArms(body.root)
   const drives=place===0,bar=v.kind==='auto'||bike,wide=bike?.317:bar?.22:spec ? .161 : .167
   const high=bike?.24:bar?.31:spec ? .39 : v.kind==='carrier'?.267:.31

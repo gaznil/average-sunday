@@ -77,7 +77,7 @@ function build(){
       // The street does not hear the keys now. Tab stays inside.
       e.stopImmediatePropagation()
       if(e.code!=='Tab') return
-      const all=[...root!.querySelectorAll('button')].filter(b=>b.checkVisibility()),i=all.indexOf(document.activeElement as HTMLButtonElement)
+      const all=[...root!.querySelectorAll<HTMLElement>('button, a[href]')].filter(b=>b.checkVisibility()),i=all.indexOf(document.activeElement as HTMLElement)
       e.preventDefault()
       all[(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus()
     }

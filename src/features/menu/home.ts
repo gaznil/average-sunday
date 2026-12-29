@@ -1,5 +1,6 @@
 // The menu: five plain words, one of them marked. Friends only and the code are pages in the same place, with the same list.
 import {design} from '../../core/design'
+import {state} from '../../core/stage'
 import {room} from '../../online/room'
 
 export type Line = 'play' | 'friends' | 'code' | 'character' | 'settings'
@@ -15,27 +16,9 @@ export interface HomeHooks {
 interface Item {id: string, line?: Line, label: string, hint: string, go(): void}
 interface Page {title?: string, big?: string, field?: boolean, items: Item[]}
 
-const KITE = '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 1 24 12 13 27 2 12Z" fill="#1a130a"/><path d="M13 1V27M2 12Q13 8 24 12" fill="none" stroke="#ffb02e" stroke-width="1.3"/><path d="M13 27q-4 2-1 4t-2 3" fill="none" stroke="#1a130a" stroke-width="1.6" stroke-linecap="round"/></svg>'
-
 export function createHome(hooks: HomeHooks) {
   design()
-  const root = document.createElement('section')
-  root.id = 'menu-home'
-  root.setAttribute('aria-label', 'Start menu')
-  root.innerHTML = `
-    <h1 class="menu-title"><img src="/assets/menu/title.webp" alt="Average Sunday" width="1200" height="492"></h1>
-    <div class="menu-page">
-      <p class="menu-head" hidden></p><p class="menu-big" hidden></p>
-      <input class="menu-code" hidden maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC DEF" aria-label="Code of your friends">
-      <div class="menu-list" role="group" aria-label="Menu"><span class="menu-band" aria-hidden="true">${KITE}</span></div>
-      <p class="menu-hint" role="status"></p>
-    </div>
-    <footer class="menu-foot">
-      <span>A game by Gaznil</span>
-      <a href="https://www.instagram.com/gznl.ai/" target="_blank" rel="noopener">Follow @gznl.ai</a>
-      <a href="https://gaznil.com" target="_blank" rel="noopener">Visit gaznil.com</a>
-      <a href="/credits.txt" target="_blank" rel="noopener">Credits</a>
-    </footer>`
+  const root = document.querySelector<HTMLElement>('#menu-home')!
   const $ = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!
   const head = $('.menu-head'), big = $('.menu-big'), field = $<HTMLInputElement>('.menu-code'), list = $('.menu-list'), band = $('.menu-band'), hint = $('.menu-hint')
   let where: 'home' | 'friends' | 'code' = 'home', busy = false, said = '', at = 0, items: Item[] = []
@@ -142,7 +125,6 @@ export function createHome(hooks: HomeHooks) {
   void document.fonts?.ready.then(() => mark(at, false))
   const again = () => mark(at, false)
   window.addEventListener('resize', again)
-  document.body.append(root)
   render()
   // Came by a link: is the street still there?
   if (room.code && !import.meta.env.DEV) void room.look(room.code).then(found => {
@@ -159,7 +141,7 @@ export function createHome(hooks: HomeHooks) {
     press() { items[at]?.go() },
     /** False: nothing to go back from. */
     back() { if (where === 'home') return false; open('home', where === 'friends' ? 1 : 2); return true },
-    show(on: boolean, keep = at) { root.classList.toggle('away', !on); root.inert = !on; if (on) render(keep) },
+    show(on: boolean, keep = at) { root.classList.toggle('away', !on); root.inert = !on || !state.lobby; if (on) render(keep) },
     remove() { window.removeEventListener('resize', again); root.remove() },
   }
 }

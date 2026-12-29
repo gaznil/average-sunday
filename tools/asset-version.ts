@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {copyFileSync,cpSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync} from 'node:fs'
+import {copyFileSync,cpSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs'
 import {resolve,join,relative} from 'node:path'
 import type {Plugin} from 'vite'
 
@@ -10,7 +10,9 @@ export function assetVersion(publicDir:string):Plugin {
   const local=resolve('public/assets/phone')
   const overlay=local!==join(assets,'phone')&&existsSync(local)
   let out='',version=''
-  const rewrite=(code:string)=>code.replace(/\/assets\/(?=fonts\/|menu\/|music\/|people\/|phone\/|sky\/|sound\/|tex\/|voice\/)/g,'/assets/'+version+'/')
+  // The name may end the string: textures.ts puts the slash behind it later.
+  const old=/\/assets\/(?=(?:fonts|menu|music|people|phone|sky|sound|tex|voice)(?:\/|["'`]))/g
+  const rewrite=(code:string)=>code.replace(old,'/assets/'+version+'/')
   return {
     name:'asset-version',
     configResolved(config){
@@ -45,6 +47,13 @@ export function assetVersion(publicDir:string):Plugin {
         if(existsSync(join(root,dir)))renameSync(join(root,dir),join(target,dir))
       }
       copyFileSync('public/_headers',join(out,'_headers'))
+      // Styles inside a page come back only after transformIndexHtml.
+      for(const page of readdirSync(out).filter(f=>f.endsWith('.html')).map(f=>join(out,f))) writeFileSync(page,rewrite(readFileSync(page,'utf8')))
+      // An address that was missed stops the built game at its first picture, and no check on the development server sees it.
+      for(const file of [...readdirSync(out).filter(f=>f.endsWith('.html')).map(f=>join(out,f)),...readdirSync(root).filter(f=>f.endsWith('.js')||f.endsWith('.css')).map(f=>join(root,f))]){
+        const found=readFileSync(file,'utf8').match(new RegExp(old.source+'.{0,40}'))
+        if(found)throw Error(`${file} still asks for ${found[0]}`)
+      }
     }},
   }
 }

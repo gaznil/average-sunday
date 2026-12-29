@@ -1,5 +1,7 @@
 # Brief 40: fast on the iPhone, real cars, people who are solid
 
+**Done and published on 29 December 2026, night** (all lanes; rooms only as notes in brief 38). State and what is rough: first section of [HANDOFF](../HANDOFF.md).
+
 The owner's thirty-fifth message and the FIRST list of the handoff. One release, his yes is given. Three builders at a time; the graphics chip is shared through `tools/chip.mjs`.
 
 | Lane | Files it owns | Done when |

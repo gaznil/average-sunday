@@ -112,7 +112,10 @@ export function layers(m:Motion,kind:VehicleKind,clock:number){
 /** Short taps as they are given on Indian roads: [start, length] in seconds. */
 const TAPS:[number,number][][]=[[[0,.16]],[[0,.1],[.18,.14]],[[0,.34]],[[0,.09],[.15,.09],[.3,.22]]]
 
-/** One go on the horn of this kind. `which` is the vehicle's own number, so it always has the same horn. */
+/**
+ * One go on the horn of this kind. `which` is the vehicle's own number, so it always has the same horn.
+ * `cut` silences this go within 20 ms: a vehicle has one horn, a new press takes it from the old one.
+ */
 export function honk(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,kind:VehicleKind,which:number,to:AudioNode,level:number,random:()=>number){
   const horns=KINDS[kind].horns,horn=horns[which%horns.length]
   const buffer=buffers.get(horn.name)
@@ -122,6 +125,7 @@ export function honk(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,kind:V
   const rate=(kind==='ksrtc'?.9:1)*(.97+random()*.06)
   const taps:[number,number][]=horn.long?[[0,Math.min(2.4,buffer.duration/rate)]]:TAPS[Math.floor(random()*TAPS.length)]
   let last:AudioBufferSourceNode|null=null
+  const made:[AudioBufferSourceNode,GainNode][]=[]
   for(const [start,length] of taps){
     const source=ctx.createBufferSource(),gain=ctx.createGain(),at=ctx.currentTime+start
     const long=Math.min(length,buffer.duration/rate-.01)
@@ -135,7 +139,14 @@ export function honk(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer>,kind:V
     const offset=horn.long?0:Math.min(.06,Math.max(0,buffer.duration-long*rate-.01))
     source.start(at,offset);source.stop(at+long)
     source.addEventListener('ended',()=>gain.disconnect())
+    made.push([source,gain])
     last=source
   }
-  return last
+  return last&&{last,cut(){
+    const now=ctx.currentTime
+    for(const [source,gain] of made){
+      gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now)
+      gain.gain.linearRampToValueAtTime(0,now+.015);source.stop(now+.02)
+    }
+  }}
 }

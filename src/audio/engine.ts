@@ -352,11 +352,16 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     }
     return mine
   }
+  /** One voice per horn: the go that still sounds, by vehicle. */
+  const sounding=new Map<Vehicle|'me',()=>void>()
   /** The horn of one vehicle, from where it is. */
   function blow(v:Vehicle,at:Point,level:number,to:AudioNode){
     const s=spot(at,8,1.2,to),muffle=filterNode('lowpass',7000,s.panner)
-    const last=honk(ctx,buffers,v.kind,motion(v).horn,muffle,level,random)
-    if(last) last.addEventListener('ended',()=>{muffle.disconnect();drop(s)});else{muffle.disconnect();drop(s)}
+    sounding.get(v)?.()
+    const go=honk(ctx,buffers,v.kind,motion(v).horn,muffle,level,random)
+    if(!go){muffle.disconnect();drop(s);return}
+    sounding.set(v,go.cut)
+    go.last.addEventListener('ended',()=>{muffle.disconnect();drop(s)})
   }
 
   const under=(ground:SurfaceName)=>ground==='asphalt'||ground==='marking'?'asphalt':ground==='soil'||ground==='laterite'?'soil':ground==='grass'||ground==='leaves'?'grass':'paving'
@@ -405,9 +410,15 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
     else if(name==='bump') sound(made.bump[variant%3],.25+.55*Math.max(0,Math.min(1,strength)))
     else if(name==='horn'){
       // The horn of whichever vehicle is at that place.
-      const v=at&&[...vehicles].find(v=>level2(v,at)<1.5)
+      // The nearest one: another that stands beside it keeps its own horn.
+      const v=at&&[...vehicles].filter(v=>level2(v,at)<1.5).sort((a,b)=>level2(a,at)-level2(b,at))[0]
       if(at&&distance(at,ear)>9){if(v) blow(v,at,.6,buses.me)}
-      else honk(ctx,buffers,v?.kind??'scooter',v?motion(v).horn:0,buses.me,.55,random)
+      else{
+        const key=v??'me'
+        sounding.get(key)?.()
+        const go=honk(ctx,buffers,v?.kind??'scooter',v?motion(v).horn:0,buses.me,.55,random)
+        if(go) sounding.set(key,go.cut)
+      }
     }
     else if(name==='tap') shot(made.tap[variant%2],buses.me,.45)
     else if(name==='join') shot(made.join,buses.me,.3)

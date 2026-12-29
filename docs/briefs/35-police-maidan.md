@@ -16,7 +16,10 @@ Order: the owner's twenty-fifth message, "as prior, Christmas season is ending".
 ## Done when
 Ridden there from Caltex without a stop, pictures by evening and night beside photos of real lit rain trees, the walk round the tree, two players see each other there, all checks pass.
 
-## How the real place looks (checked 29 December 2026)
+## How the real place looks: WAITS for the owner's screen recording
+**Do not build from the list below.** The owner, 29 December 2026: "your images are not the one i'll give screenrecording". The pictures found online show another ground (the arch says Police Parade Ground) or cannot be trusted to show his. His recording decides road, gate, ground and where the tree stands; until then ground, walls and gate stay plain and easy to replace. The tree is our idea, the place is real.
+
+### Found online, NOT the place he means
 The owner asked for the real road and place. **The place is real, only the tree is our idea** (his words the same day: "police maidanam doesnt have christmas tree we imagined it"). Seen in preview pictures of public videos and one travel page, looked at only, never copied into the repo:
 - Name on the arch: **POLICE PARADE GROUND**, red capital letters on a white arch with a dark blue edge, over two pink-red pillars; below it a low, wide gate of dark bars with crossed braces.
 - The ground was **renovated**: green football pitch, brick-red running track with white lanes round it, a strip of pale paving outside the track, floodlight masts at the corners, a row of trees and low white buildings behind.

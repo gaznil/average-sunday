@@ -50,3 +50,6 @@ They touch other files than the online work, so they run beside it.
 2. **Real shop names.** Take them from OpenStreetMap (`data/osm-caltex.json`, about 25 named shops and offices within 130 m, some with Malayalam), on the building where they really are:
    Sheen Bakery, Golden Dish, Milma, Lakshmi Medical Supplies, Indian Coffee House and so on. Plain hand-painted lettering, no copied logos. Not from the Google recording.
    Names the map lacks: from the owner's own photos or from the owner. Real names never go on anything unflattering or made up. Unknown plots keep an invented name.
+
+## 29 December 2026, evening: blueprint first, then agents side by side
+From here on the order of building is section 8 of the [blueprint](BLUEPRINT.md), not this page. Done: blueprint (brief 29), start menu (brief 28). Begun: carol band (30), Police Maidan (35), new people (33).

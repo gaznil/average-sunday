@@ -1,4 +1,4 @@
-import {recording,voiceOf} from '../people/spoken'
+import {recording,voiceOf} from '../people/spoken.ts'
 import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
 import {speech} from '../core/settings.ts'
@@ -25,8 +25,11 @@ export function createTalk(base='/assets/voice/'){
     }
     if(ctx.state==='suspended'&&!document.hidden) void ctx.resume()
   }
-  for(const type of ['pointerdown','keydown']) window.addEventListener(type,begin,true)
-  document.addEventListener('visibilitychange',()=>document.hidden?void ctx?.suspend():void ctx?.resume())
+  // The offline checks load this file without a browser.
+  if(typeof window!=='undefined'){
+    for(const type of ['pointerdown','keydown']) window.addEventListener(type,begin,true)
+    document.addEventListener('visibilitychange',()=>document.hidden?void ctx?.suspend():void ctx?.resume())
+  }
 
   function fetched(id:string){
     let got=kept.get(id)

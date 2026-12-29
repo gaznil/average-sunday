@@ -1,14 +1,16 @@
 # Handoff: start here
 
-## Live state (28 December 2026, midnight): start here tomorrow
-**NOT LIVE YET.** The owner said yes to going live on 28 December (thirteenth message), then closed the PC before the last checks were through ("stop everything and save, tomorrow we start exactly here"). `npx wrangler login` was done by the owner at 23:39.
+## Live state (29 December 2026): start here
+@@LIVE@@
 
-**Start exactly here, in this order:**
-1. `node tools/menu-check.mjs`, then look at `captures/menu-skin.png` (face, hands and legs must have one skin colour: changed at 23:48 in `src/core/body.ts` and `src/people/models.ts`, **types pass, no picture seen yet**) and `captures/menu-hero.png` (new title lettering at the top left, not seen yet in the game).
-2. `node tools/milma-check.mjs`, `node tools/settings-check.mjs`, `node tools/online/check.mjs`, `node tools/people/check.mjs`: not finished on this version. Passed tonight before the skin change: the 6 offline checks, `stuck`, `ride1 12345`, `menu`, `touch`, `hotel keyboard`, `tools/online/reports.mjs`. `ride1` with seed 29601 got into a parked auto that stood nearer than the scooter: the test's start, not a fault of the ride.
-3. `npx vite build` (the present `dist` is older than the poster and the lettering), then `npx wrangler deploy` with the owner's yes, then `node tools/live-check.mjs <address>` (new, never run) and write the address here.
+**Done on 29 December, before going live:**
+- The skin colour reaches the lightest hands and faces (`body.ts`, `models.ts`: the limit follows measured texture colours, `.66` to `.85`).
+- The start screen is redrawn after the owner's fourteenth message: words instead of icons, the shop-sign typeface (`tools/menu-font.py` cuts it), cream and mango only, "Play as <name>", weather as the seventh list. Gone: heading over the title, Enter badge, pencil, turn buttons (still there for the keyboard), purse, glow. Pictures in every size: `node tools/menu-views.mjs`.
+- Tests put right, the game was not at fault: the online test has its own address (5196), because an open `play.cmd` window joined it as a third player; three reports instead of two; E is pressed only when the offer has no message.
 
-**New tonight, all on `realism-1`:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
+**Seen, for the next batch:** collars and wrists fade to white on some bodies; Ananya wears a hood under "Hair"; panels inside the game still use the system typeface; Settings too.
+
+**New on the night of 28 December:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
 **Work begun, saved and pushed, not joined. Nobody is running. Go on in this order:**
 | Lane | Branch, folder | State and next step |

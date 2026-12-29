@@ -6,7 +6,10 @@
 <title>Average Sunday · Caltex</title>
 <meta name="description" content="Walk, ride and drink tea at the Caltex junction in Kannur, Kerala. A game in your browser, nothing to install.">
 <link rel="icon" href="data:,">
+<link rel="preload" href="/assets/fonts/sunday-menu.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* The typeface of the shop signs, cut down to these screens by tools/menu-font.py. */
+  @font-face{font-family:Sunday;src:url(/assets/fonts/sunday-menu.woff2) format('woff2');font-weight:400 800;font-display:swap}
   html,body{margin:0;height:100%;background:#090807;color:#fff;font:14px system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh;touch-action:none}
   .osm{position:fixed;bottom:6px;right:8px;z-index:5;background:#14110e88;color:#ffffff99;padding:3px 8px;border-radius:8px;font-size:11px}
@@ -21,9 +24,9 @@
   .intro-shade{position:absolute;inset:0;background:radial-gradient(ellipse 42% 30% at 46% 19%,rgba(6,18,18,.5),rgba(6,18,18,0)),linear-gradient(0deg,rgba(7,9,10,.88) 0%,rgba(7,9,10,0) 26%)}
   .intro-title{position:absolute;margin:0;left:46%;top:5.5vh;transform:translateX(-50%);line-height:0;text-align:center;transition:opacity .5s ease}
   .intro-title img{width:auto;height:min(25vh,17vw)}
-  .intro-ml{position:absolute;margin:0;left:46%;top:calc(6.5vh + min(25vh,17vw));transform:translateX(-50%);white-space:nowrap;font:400 clamp(16px,1.3vw,24px)/1.4 'Nirmala UI','Noto Sans Malayalam','Manjari',system-ui,sans-serif;color:#ffecba;text-shadow:0 1px 12px rgba(6,14,14,.9);transition:opacity .4s ease}
+  .intro-ml{position:absolute;margin:0;left:46%;top:calc(6.5vh + min(25vh,17vw));transform:translateX(-50%);white-space:nowrap;font:400 clamp(16px,1.3vw,24px)/1.4 Sunday,'Nirmala UI','Noto Sans Malayalam',sans-serif;color:#ffecba;text-shadow:0 1px 12px rgba(6,14,14,.9);transition:opacity .4s ease}
   .intro-dock{--p:.08;position:absolute;left:clamp(24px,3.6vw,72px);right:clamp(24px,3.6vw,72px);bottom:max(clamp(26px,5vh,58px),env(safe-area-inset-bottom));transition:opacity .4s ease}
-  #intro-line{margin:0 0 34px;min-height:22px;font:400 clamp(15px,1.15vw,19px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:rgba(255,255,255,.86);transition:opacity .32s ease}
+  #intro-line{margin:0 0 34px;min-height:22px;font:500 clamp(17px,1.3vw,22px)/1.35 Sunday,system-ui,sans-serif;color:#ffecba;transition:opacity .32s ease}
   #intro-line.swap{opacity:0}
   .intro-track{position:relative;height:2px;border-radius:2px;background:rgba(255,255,255,.2)}
   #intro-fill{position:absolute;inset:0;border-radius:2px;background:#ffb02e;transform-origin:left;transform:scaleX(var(--p));transition:transform .9s cubic-bezier(.22,1,.36,1)}

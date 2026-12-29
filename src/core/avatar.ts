@@ -85,7 +85,7 @@ export const SCARF_COLORS: readonly SwatchOption[] = [
 ]
 
 export const CAP_STYLES: readonly {readonly label: string; readonly color: string}[] = [
-  {label: 'None', color: '#262422'},
+  {label: 'No cap', color: '#262422'},
   {label: 'Cap', color: '#20242b'},
   {label: 'Beanie', color: '#2e333a'},
   {label: 'Flat cap', color: '#4b3f33'},
@@ -111,7 +111,7 @@ export const BOTTOM_STYLES: readonly BottomOption[] = [
   {label: 'Trousers', color: '#23272e', garment: null, folded: false},
   {label: 'Chinos', color: '#8a7860', garment: null, folded: false},
   {label: 'Mundu', color: '#e4decb', garment: 'white', folded: false},
-  {label: 'Folded', color: '#e4decb', garment: 'white', folded: true},
+  {label: 'Folded mundu', color: '#e4decb', garment: 'white', folded: true},
   {label: 'Lungi', color: '#3d4c60', garment: 'blue', folded: false},
   {label: 'Kasavu', color: '#d5c49d', garment: 'cream', folded: false, femaleGarment: 'drape'},
 ]

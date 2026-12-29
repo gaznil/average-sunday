@@ -61,8 +61,10 @@ export async function protocol(origin){
   assert(!vote(member('one')))
   assert(!vote(member('one')))
   assert(!vote(member('tab','one')))
+  // Three reports from three connections, see tools/online/reports.mjs.
+  assert(!vote(member('two')))
   assert(!removed(policy,victim))
-  assert(vote(member('two')))
+  assert(vote(member('three')))
   assert(removed(policy,victim)&&removed(policy,member('fresh','target')))
   assert(!removed(emptyPolicy(),victim))
   console.log('Two-minute boundary, duplicate device/network, room removal, reset and no TURN configuration passed')

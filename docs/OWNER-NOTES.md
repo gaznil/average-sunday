@@ -169,3 +169,9 @@ use typography like this and artistic image like this and which suits us too
 ```text
 done iam gonna close this its time stop everything and save tomorrow we start exactly ehere stop
 ```
+
+## Fourteenth message, 29 December 2026 (morning), looking at the start screen before going live
+
+```text
+title is good, but remaining typography and ui,ux, layout, and also remove unwanted things that make feels unwanted too
+```

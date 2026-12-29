@@ -249,7 +249,8 @@ async function autoTrip(a,b){
   await Promise.all(pair.map(together))
   // Let go of it as if somebody had left it there: it waits, and it is free to take.
   await a.evaluate(id=>{const v=window.__SUNDAY__.game.traffic.vehicles[id];delete v.borrowed;v.left=0},pickup.id)
-  await a.waitForFunction(id=>window.__SUNDAY__.features.social.offer===id,pickup.id)
+  // The offer still says "Someone is driving it" for one frame: E counts only when the message is gone.
+  await a.waitForFunction(id=>{const f=window.__SUNDAY__.features.social;return f.offer===id&&!f.message},pickup.id)
   await a.keyboard.press('e')
   await b.waitForFunction(id=>window.__SUNDAY__.game.traffic.vehicles[id].borrowed&&
     window.__SUNDAY__.online.others[0]?.vehicle===id,pickup.id)

@@ -183,6 +183,20 @@ await run(async page => {
   assert(changed, 'Random button did not produce a different avatar')
 
   // 4. Mobile portrait viewport check.
+  // The longest name must be readable whole, also on a narrow phone. A character has no list for the legs.
+  for (const [width, body] of [[390, 9], [390, 11], [360, 9], [360, 11]]) {
+    await page.setViewportSize({width, height: 700})
+    await page.locator('[data-cat="body"]').click()
+    await page.locator(`[data-opt="body-${body}"]`).click()
+    await page.waitForTimeout(250)
+    const [need, has, end, random] = await page.evaluate(() => { const n = document.getElementById('menu-name'), r = document.getElementById('menu-random').getBoundingClientRect(); return [n.scrollWidth, n.clientWidth, n.getBoundingClientRect().right, r.left] })
+    assert(need <= has + 1, `The name of person ${body} is cut off at ${width} px: ${need} in ${has}`)
+    assert(end <= random, `Name and Random touch at ${width} px`)
+    assert.equal(await page.locator('[data-cat="bottom"]').isVisible(), false, 'A character offers a list that changes nothing')
+    await page.screenshot({path: `captures/menu-name-${width}-${body}.png`})
+  }
+  await page.setViewportSize({width: 1920, height: 1080})
+  await page.locator('[data-opt="body-0"]').click()
   await page.locator('[data-cat="bottom"]').click()
   await page.setViewportSize({width: 390, height: 844})
   await page.waitForTimeout(550)

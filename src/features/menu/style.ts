@@ -193,12 +193,15 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
   .menu-row { grid-template-columns: repeat(8, max-content); gap: 9px; padding: 4px 3px; }
   #menu-root .menu-swatch { width: 34px; height: 34px; }
   .menu-actions { margin-top: 10px; padding: 0 var(--edge); gap: 12px; }
-  #menu-root #menu-play { height: 58px; padding: 4px 32px 0; }
-  .menu-as { font-size: 21px; min-width: 0; }
-  #menu-name { max-width: 5.6em; }
-  #menu-random { margin-left: auto !important; white-space: normal; line-height: 1.05; max-width: 4.4em; }
+  #menu-root #menu-play { height: 58px; padding: 4px 25px 0; }
+  /* "Pablo Escobar" must fit. Not under 16 px: an iPhone enlarges the page for smaller fields. */
+  .menu-as { font-size: 17px; min-width: 0; gap: .35em; }
+  #menu-name { max-width: 7.6em; }
+  #menu-random { margin-left: auto !important; white-space: normal; line-height: 1.05; max-width: 3.6em; font-size: 15px !important; }
   .menu-turn { display: none; }
 }
+
+@media (max-width: 374px) { .menu-as { font-size: 16px; } #menu-root #menu-play { padding: 4px 18px 0; } }
 
 /* ---- Phone on its side ---- */
 @media (max-height: 540px) {

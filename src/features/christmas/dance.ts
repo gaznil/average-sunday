@@ -94,7 +94,7 @@ function stepPose(step: number, b: number, amp: number, out: Body) {
   if (step === 0) {
     // Knees up, left and right by turns, arms out.
     const up = k % 2, s = up ? -1 : 1, rise = Math.sin(Math.PI * p);
-    feet[up].set(-s * 0.04, 0.38 * amp * rise, 0.16 * rise);
+    feet[up].set(-s * 0.04 * rise, 0.38 * amp * rise, 0.16 * rise);
     hip.x = -s * 0.09 * rise; hip.y = 0.09 + 0.04 * down; out.roll = s * 0.08 * rise; out.stance = 0.23;
     for (let i = 0; i < 2; i++) {
       hand(i, 0.66, 1.22 + 0.13 * amp * Math.sin(Math.PI * b + i * Math.PI), 0.16);
@@ -150,6 +150,24 @@ function stepPose(step: number, b: number, amp: number, out: Body) {
 }
 
 const v = new Vector3();
+
+/** `into` beats after a change: from the pose before into the new one. */
+function blend(from: Body, to: Body, into: number) {
+  const t = smooth(into, 0, 0.6);
+  to.hip.lerpVectors(from.hip, to.hip, t);
+  to.lean = lerp(from.lean, to.lean, t); to.twist = lerp(from.twist, to.twist, t);
+  to.roll = lerp(from.roll, to.roll, t);
+  // The feet change their places by a little hop of each, not by sliding.
+  const moves = Math.abs(from.stance - to.stance) > 0.005 || from.feet.some((f, i) => Math.hypot(f.x - to.feet[i].x, f.z - to.feet[i].z) > 0.01);
+  const hop = moves ? Math.sin(Math.PI * smooth(into, 0, 0.6)) : 0;
+  to.stance = lerp(from.stance, to.stance, smooth(into, 0.05, 0.55));
+  for (let i = 0; i < 2; i++) {
+    to.hands[i].lerpVectors(from.hands[i], to.hands[i], t);
+    to.elbows[i].lerpVectors(from.elbows[i], to.elbows[i], t);
+    to.feet[i].lerpVectors(from.feet[i], to.feet[i], smooth(into, 0.05, 0.55));
+    to.feet[i].y += 0.05 * hop;
+  }
+}
 /** The one in front: run-up, over, landing with bent knees and both arms up. `t` is the beat in the block of 32. */
 function flipPose(t: number, out: Body) {
   const { hip, feet, hands, elbows } = out;
@@ -219,7 +237,9 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
   ).applyMatrix4(inverses[find("Spine1")]);
 
   /** For the check: how far a standing foot moved from where it was put down, and how far off the ground it was. */
-  let slip = 0, sink = 0;
+  let slip = 0, sink = 0, slipAt = 0;
+  // He turns in a step only if he was dancing fully when it began: a turn that fades in would drag the feet.
+  let stepNo = -1, turns = false;
   const anchor = [new Vector3(), new Vector3()], stood = [false, false];
 
   function turnBone(boneNow: Bone, x: number, y: number, z: number, angle: number) {
@@ -259,6 +279,7 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
 
   return {
     slip: () => slip,
+    slipAt: () => slipAt,
     sink: () => sink,
     /** Before the walking pose is worked out again: undo the dance, the mixer leaves still bones alone. */
     restore() {
@@ -287,26 +308,18 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
         pose.lean = 0;
       } else if (flying) {
         flipPose(inBlock, pose);
+        if (inBlock < RUN + 0.6) {
+          stepPose((Math.floor(beat / STEP_BEATS) % STEPS + STEPS - 1) % STEPS, STEP_BEATS + inBlock - RUN, amp, other);
+          blend(other, pose, inBlock - RUN);
+        }
       } else {
         const step = ((Math.floor(beat / STEP_BEATS) % STEPS) + STEPS) % STEPS, into = ((beat % STEP_BEATS) + STEP_BEATS) % STEP_BEATS;
         stepPose(step, into, amp, pose);
+        // Half a beat from the last step, or from the landing, into the next: no jump.
         if (into < 0.6 && beat > 1) {
-          // Half a beat from the last step into the next, no jump.
-          stepPose((step + STEPS - 1) % STEPS, STEP_BEATS + into, amp, other);
-          const t = smooth(into, 0, 0.6);
-          pose.hip.lerpVectors(other.hip, pose.hip, t);
-          pose.lean = lerp(other.lean, pose.lean, t); pose.twist = lerp(other.twist, pose.twist, t);
-          pose.roll = lerp(other.roll, pose.roll, t);
-          const width = lerp(other.stance, pose.stance, smooth(into, 0.05, 0.55));
-          // The feet change width by a little hop of each, not by sliding.
-          const hop = Math.abs(other.stance - pose.stance) > 0.005 ? Math.sin(Math.PI * smooth(into, 0, 0.6)) : 0;
-          pose.stance = width;
-          for (let i = 0; i < 2; i++) {
-            pose.hands[i].lerpVectors(other.hands[i], pose.hands[i], t);
-            pose.elbows[i].lerpVectors(other.elbows[i], pose.elbows[i], t);
-            pose.feet[i].lerpVectors(other.feet[i], pose.feet[i], t);
-            pose.feet[i].y += 0.05 * hop;
-          }
+          if (flip && inBlock < 1) flipPose(FLIP_EVERY + into, other);
+          else stepPose((step + STEPS - 1) % STEPS, STEP_BEATS + into, amp, other);
+          blend(other, pose, into);
         }
       }
       if (moment.cheer > 0 && role !== "drummer") {
@@ -320,6 +333,9 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
         if (reduced) { place[i].turn = 0; place[i].z = 0; place[i].lift = 0; }
         else footPlace(beat, i, flip, place[i]);
       }
+      const now = Math.floor(beat / STEP_BEATS);
+      if (now !== stepNo) { stepNo = now; turns = weight >= 1; }
+      if (!turns) place[0].turn = place[1].turn = 0;
       const t0 = place[0].turn;
       const t1 = t0 + Math.atan2(Math.sin(place[1].turn - t0), Math.cos(place[1].turn - t0));
       const turn = (t0 + t1) / 2, ahead = (place[0].z + place[1].z) / 2;
@@ -329,7 +345,7 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
       const inAir = flying && inBlock >= TAKEOFF && inBlock < LAND;
       const over = inAir ? TAU * lerp(p, smooth(p, 0, 1), 0.35) : 0;
       const jump = inAir ? 2.3 * p * (1 - p) : 0;
-      const standing = yaw + turn * weight;
+      const standing = yaw + turn;
       face.setFromEuler(e.set(0, standing, 0));
       const forwardX = Math.sin(yaw), forwardZ = Math.cos(yaw);
       const baseX = root.position.x, baseZ = root.position.z;
@@ -364,7 +380,7 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
         const s = i ? -1 : 1, f = pose.feet[i], fp = place[i];
         const stance = reduced ? 0.14 : pose.stance;
         // Each foot keeps the turn and the place it last landed with.
-        const own = yaw + (i ? t1 : t0) * weight;
+        const own = yaw + (i ? t1 : t0);
         const x = (s * stance * size + f.x) * leftX, z = f.z + 0.02;
         const fx = baseX + forwardX * fp.z * weight + Math.cos(own) * x + Math.sin(own) * z;
         const fz = baseZ + forwardZ * fp.z * weight - Math.sin(own) * x + Math.cos(own) * z;
@@ -386,7 +402,10 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
           feet[i].getWorldPosition(c);
           sink = Math.max(sink, Math.abs(c.y - floor - ankle));
           // Against the same spot as long as it has not been lifted.
-          if (stood[i]) slip = Math.max(slip, Math.hypot(c.x - anchor[i].x, c.z - anchor[i].z));
+          if (stood[i]) {
+            const moved = Math.hypot(c.x - anchor[i].x, c.z - anchor[i].z);
+            if (moved > slip) { slip = moved; slipAt = beat; }
+          }
           else anchor[i].copy(c);
         }
         stood[i] = still;
@@ -410,8 +429,9 @@ export function createDancer(root: Object3D, bones: readonly Bone[], inverses: r
           world(-(0.36 + 0.05 * sway), (1.06 + 0.1 * (0.5 + 0.5 * Math.cos(TAU * beat)) + 0.45 * moment.cheer) * size - pose.hip.y * 0.5, 0.3 - pose.hip.y * 0.3, target);
           pole.set(-leftX, -1, -0.3).normalize().applyQuaternion(face);
         }
-        c.lerp(target, weight);
-        reach(uppers[i], hands[i], c, pole);
+        // reach() works with c itself: the goal goes in target.
+        target.lerpVectors(c, target, weight);
+        reach(uppers[i], hands[i], target, pole);
         if (lantern) {
           // The pole stands upright and rocks a little.
           yawQ.copy(face).multiply(r.setFromEuler(e.set(0.08, -s * leftX * 1.57, reduced ? 0 : 0.14 * Math.sin(Math.PI * beat), "YXZ")));

@@ -4,7 +4,7 @@
 // Props are baked directly into each caroler's cloned skinned geometry so all 5 carolers cost at most 5 draw calls total.
 import {
   BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Frustum, Group, LatheGeometry,
-  Matrix4, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector2, Vector3,
+  Matrix4, Quaternion, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector2, Vector3,
   type Bone, type Object3D, type PerspectiveCamera,
 } from "three/webgpu";
 import R from "@dimforge/rapier3d-compat";
@@ -230,6 +230,7 @@ function buildSantaClothes(
   crown: { x: number; topY: number; z: number; radius: number },
   spine: { idx: number; pos: Vector3 },
   pelvis: { idx: number; pos: Vector3 },
+  legs: readonly { idx: number; from: Vector3; to: Vector3; top: number; low: number }[],
   whiteUV: readonly [number, number],
 ): BufferGeometry[] {
   const red = hexRGB("#b9161d");
@@ -238,12 +239,22 @@ function buildSantaClothes(
   const round = (r: number, y0: number, y1: number, points: readonly (readonly [number, number])[], depth: number) =>
     new LatheGeometry(points.map(([t, k]) => new Vector2(r * k, y0 + (y1 - y0) * t)), 18).scale(1, 1, depth);
   const px = pelvis.pos.x, pz = pelvis.pos.z + 0.015, py = pelvis.pos.y;
-  parts.push(skinProp(round(0.25, py - 0.56, py + 0.10, [[0, 1.42], [0.45, 1.24], [1, 0.88]], 1.0).translate(px, 0, pz), pelvis.idx, red, whiteUV));
-  parts.push(skinProp(new TorusGeometry(0.352, 0.034, 6, 22).rotateX(Math.PI / 2).translate(px, py - 0.55, pz), pelvis.idx, white, whiteUV));
-  parts.push(skinProp(new SphereGeometry(0.225, 16, 10).scale(0.98, 1.05, 0.92).translate(px, py + 0.17, pz + 0.05), spine.idx, red, whiteUV));
-  parts.push(skinProp(new TorusGeometry(0.222, 0.026, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.94).translate(px, py + 0.12, pz + 0.05), spine.idx, hexRGB("#17130f"), whiteUV));
-  parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.283), spine.idx, hexRGB("#d3a63a"), whiteUV));
-  parts.push(skinProp(new BoxGeometry(0.05, 0.40, 0.02).rotateX(-0.2).translate(px, py - 0.16, pz + 0.285), pelvis.idx, white, whiteUV));
+  // A short coat: his legs bend, kick and go over, a long one would stand out round them like a bell.
+  parts.push(skinProp(round(0.2, py - 0.24, py + 0.10, [[0, 1.24], [0.5, 1.1], [1, 0.92]], 0.86).translate(px, 0, pz), pelvis.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.246, 0.028, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 0.86).translate(px, py - 0.23, pz), pelvis.idx, white, whiteUV));
+  // Red trousers with a white cuff, a tube on each bone of the legs.
+  for (const { idx, from, to, top, low } of legs) {
+    const along = to.clone().sub(from), long = along.length();
+    const tube = new CylinderGeometry(top, low, long + 0.03, 10);
+    tube.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), along.normalize()));
+    const mid = from.clone().add(to).multiplyScalar(0.5);
+    parts.push(skinProp(tube.translate(mid.x, mid.y, mid.z), idx, red, whiteUV));
+    if (low < 0.07) parts.push(skinProp(new TorusGeometry(low + 0.006, 0.018, 6, 14).rotateX(Math.PI / 2).translate(to.x, to.y + 0.03, to.z), idx, white, whiteUV));
+  }
+  parts.push(skinProp(new SphereGeometry(0.2, 16, 10).scale(0.98, 1.1, 0.88).translate(px, py + 0.17, pz + 0.035), spine.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.197, 0.024, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.9).translate(px, py + 0.12, pz + 0.035), spine.idx, hexRGB("#17130f"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.246), spine.idx, hexRGB("#d3a63a"), whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.05, 0.30, 0.02).rotateX(-0.12).translate(px, py - 0.06, pz + 0.205), pelvis.idx, white, whiteUV));
   const chin = crown.topY - 0.205, front = crown.z + crown.radius * 0.72;
   const tufts: readonly (readonly [number, number, number, number])[] = [
     [-0.062, 0.030, -0.025, 0.036], [0.062, 0.030, -0.025, 0.036], [-0.045, -0.012, 0.004, 0.044], [0.045, -0.012, 0.004, 0.044],
@@ -255,7 +266,7 @@ function buildSantaClothes(
   for (const side of [-1, 1]) {
     parts.push(skinProp(new SphereGeometry(0.026, 8, 6).scale(1.35, 0.55, 0.7).rotateZ(-side * 0.35).translate(crown.x + side * 0.026, chin + 0.048, front + 0.036), headIdx, white, whiteUV));
   }
-  parts.push(skinProp(new SphereGeometry(0.19, 12, 9).scale(1, 1.2, 0.85).translate(spine.pos.x + 0.05, spine.pos.y + 0.03, spine.pos.z - 0.30), spine.idx, hexRGB("#8a6a42"), whiteUV));
+  parts.push(skinProp(new SphereGeometry(0.15, 12, 9).scale(1, 1.25, 0.72).translate(spine.pos.x + 0.04, spine.pos.y + 0.03, spine.pos.z - 0.21), spine.idx, hexRGB("#6b4f2e"), whiteUV));
   return parts;
 }
 
@@ -377,14 +388,18 @@ export function createCarolGroup(game: Game) {
   const chosen: typeof entries = [];
   const usedBodies = new Set<number>();
 
-  // Pick 5 distinct adults without pre-baked props (tea/paper/phone/umbrella).
-  for (const e of entries) {
-    if (chosen.length >= 5) break;
-    if (e.person.routine.child || e.person.routine.prop) continue;
+  // Pick 5 distinct adults without pre-baked props (tea/paper/phone/umbrella). The one in front, the fifth, is the man
+  // in trousers if the street has him: he kicks and goes over, which a mundu does not allow.
+  const fit = entries.filter((e) => !e.person.routine.child && !e.person.routine.prop);
+  const nimble = fit.find((e) => e.person.routine.body === 1 && !e.person.routine.garment);
+  if (nimble) usedBodies.add(nimble.person.routine.body);
+  for (const e of fit) {
+    if (chosen.length >= (nimble ? 4 : 5)) break;
     if (usedBodies.has(e.person.routine.body)) continue;
     usedBodies.add(e.person.routine.body);
     chosen.push(e);
   }
+  if (nimble) chosen.push(nimble);
   if (chosen.length < 5) return null;
 
   const santa = 4; // the singer, who dances in front
@@ -462,7 +477,11 @@ export function createCarolGroup(game: Game) {
     const whiteUV = findWhiteUV(srcActor.geometries.mid);
     const props = [
       ...buildSantaHat(headIdx, crown, whiteUV),
-      ...(i === santa ? buildSantaClothes(headIdx, crown, { idx: spineIdx, pos: spinePos }, { idx: pelvisIdx, pos: bindPosition(inverses, pelvisIdx) }, whiteUV) : []),
+      ...(i === santa ? buildSantaClothes(headIdx, crown, { idx: spineIdx, pos: spinePos }, { idx: pelvisIdx, pos: bindPosition(inverses, pelvisIdx) },
+        ["L", "R"].flatMap((side) => [["Thigh", "Calf", 0.098, 0.074], ["Calf", "Foot", 0.072, 0.056]].map(([upper, lower, top, low]) => {
+          const idx = findBoneIdx(`Bip01_${side}_${upper}`);
+          return { idx, from: bindPosition(inverses, idx), to: bindPosition(inverses, findBoneIdx(`Bip01_${side}_${lower}`)), top: top as number, low: low as number };
+        })), whiteUV) : []),
       ...buildRoleProps(role, { spineIdx, spinePos, rHandIdx, rHandPos, lHandIdx, lHandPos }, whiteUV),
     ];
 
@@ -919,6 +938,8 @@ export function createCarolGroup(game: Game) {
           slip: Number(Math.max(...members.map((m) => m.dancer.slip())).toFixed(4)),
           sink: Number(Math.max(...members.map((m) => m.dancer.sink())).toFixed(4)),
           flips,
+          slipAt: members.map((m) => Number(m.dancer.slipAt().toFixed(2))),
+          slips: members.map((m) => Number((m.dancer.slip() * 100).toFixed(1))),
           room: free(members[santa].walker.x, members[santa].walker.y, members[santa].walker.z),
           front: [members[santa].walker.x, members[santa].walker.y, members[santa].walker.z, members[santa].walker.yaw],
         },

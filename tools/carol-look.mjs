@@ -17,6 +17,8 @@ const hold = async (page, beat) => {
 
 await run(async (page) => {
   await mkdir("captures/carol", { recursive: true });
+  // Their open stop: room for the flip and for a camera.
+  await page.waitForFunction(() => { const c = window.__SUNDAY__.features.christmas.carol; return c.stop === "Corner shops" && c.state === "singing"; }, null, { timeout: 90000 });
   await hold(page, 0);
   // Somebody has to look at them, or nothing is worked out.
   const look = async (side, far, height, aim) => {
@@ -41,12 +43,13 @@ await run(async (page) => {
   }));
   const { dance } = await carol(page);
   console.log(`Feet: a standing foot moves at most ${(dance.slip * 100).toFixed(1)} cm and is at most ${(dance.sink * 100).toFixed(1)} cm off the ground. Flips: ${dance.flips}. Room for one here: ${dance.room}.`);
+  console.log(`Per dancer: ${dance.slips.join(", ")} cm at beats ${dance.slipAt.join(", ")}.`);
 
   const shot = async () => (await page.screenshot({ type: "jpeg", quality: 92, clip: { x: 660, y: 90, width: 600, height: 900 } })).toString("base64");
-  for (const view of [{ name: "front", side: 0, far: 6.2 }, { name: "side", side: 1.25, far: 5.4 }]) {
+  for (const view of [{ name: "front", side: -0.55, far: 5.2 }, { name: "side", side: 1.25, far: 5.0 }]) {
     const rows = [];
     for (const row of ROWS.filter((r) => !wanted || wanted.includes(r.id))) {
-      await look(view.side, view.far, 1.55, 1.05);
+      await look(view.side, view.far, 2.1, 0.95);
       // The flip is decided one beat before its run-up.
       await hold(page, row.id === "flip" ? 23.5 : row.beats[0]);
       const frames = [];

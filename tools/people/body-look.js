@@ -1,6 +1,6 @@
 // A studio in the game's own light: the trial bodies and today's, one at a time, moved by today's clips. Driven by body-look.mjs.
 import * as T from 'three/webgpu'
-import {texture, uv} from 'three/tsl'
+import {float, mix, step, texture, uv} from 'three/tsl'
 import {createLook} from '../../src/look/index.ts'
 import {createModels, makeLoader} from '../../src/people/models.ts'
 
@@ -34,6 +34,9 @@ for (const body of trial) {
     const old = o.material
     old.map.anisotropy = 4
     const m = new T.MeshStandardNodeMaterial({roughness: .84, metalness: 0, side: T.DoubleSide, normalMap: old.normalMap})
+    // Skin has its own shine: its picture is the square at the top left of the atlas (make-body.py, RECTS).
+    const skin = float(1).sub(step(1280 / 2048, uv().x)).mul(float(1).sub(step(1280 / 2048, uv().y)))
+    m.roughnessNode = mix(float(.9), float(.66), skin)
     m.colorNode = texture(old.map, uv())
     m.maskNode = texture(old.map, uv()).a.greaterThan(.35)
     o.material = m

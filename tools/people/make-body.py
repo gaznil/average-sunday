@@ -310,6 +310,10 @@ def build(spec, defaults):
         normals = [n.vector.copy() for n in mesh.vertex_normals]
         for v, n in zip(mesh.vertices, normals): v.co += n * out_by
 
+    # The hair cards lie close to the head and look like a cap: a little room between them.
+    mesh = objects['hair'].data
+    for v, n in zip(mesh.vertices, [n.vector.copy() for n in mesh.vertex_normals]): v.co += n * .004
+
     # Pictures.
     colour = np.zeros((SIZE, SIZE, 4), np.float32); colour[..., 3] = 1
     normal = np.ones((SIZE // 2, SIZE // 2, 4), np.float32); normal[..., :2] = .5
@@ -325,8 +329,12 @@ def build(spec, defaults):
             normal[y // 2:(y + h) // 2, x // 2:(x + w) // 2] = resize(normals, w // 2, h // 2)
 
     a = pixels(mhmat(glob.glob(skin_dir + '/*.mhmat')[0])['diffuseTexture'])
-    face = a[..., :3][(a[..., :3].sum(2) > .6) & (a[..., 3] > .5)]
-    gain = rgb(spec['tone']) / np.median(face, 0)
+    # The tone is measured where the head lies in the picture: skins have different, often dark, backgrounds.
+    mesh, head = objects['skin'].data, region(objects['skin'], {'head'})
+    at = np.array([mesh.uv_layers.active.data[l.index].uv for l in mesh.loops if l.vertex_index in head])
+    face = a[((1 - at[:, 1] % 1) * (a.shape[0] - 1)).astype(int), ((at[:, 0] % 1) * (a.shape[1] - 1)).astype(int), :3]
+    # The head's part holds the painted scalp too, which is darker: the face is among its lighter places.
+    gain = rgb(spec['tone']) / np.percentile(face, 68, 0)
     # A gain keeps the shading; lips and lids stay a step redder than the skin round them.
     a[..., :3] = np.clip(a[..., :3] * gain, 0, 1)
     # A light unsharp mask: at this size lips, lids and creases go soft.
@@ -339,7 +347,8 @@ def build(spec, defaults):
         tone = a[..., :3] @ np.array([.3, .59, .11], np.float32)
         mean = max(float(tone[a[..., 3] > .5].mean()), .03)
         # Half the picture's own light and dark: in full, black turns glossy and grey turns white.
-        a[..., :3] = np.clip(dark * ((1 + (tone / mean - 1) * .5) * strength)[..., None], 0, 1)
+        k = .8 if dark.mean() < .2 else .45
+        a[..., :3] = np.clip(dark * ((1 + (tone / mean - 1) * k) * strength)[..., None], 0, 1)
         return a
     for slot, file, kind in things:
         mhclo = os.path.join(DATA, file)

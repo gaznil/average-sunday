@@ -1,49 +1,253 @@
 {
-  "defaults": {
-    "eyes": "eyes/low-poly/low-poly.mhclo", "eyeTexture": "eyes/materials/brown_eye.png", "lashes": "eyelashes/eyelashes01/eyelashes01.mhclo",
-    "brows": "eyebrows/eyebrow001/eyebrow001.mhclo",
-    "triangles": {"all": 15000, "head": 4400, "hands": 1500, "skin": 500, "top": 2800, "bottom": 1600, "hair": 2000, "shoes": 700, "moustache": 500, "brows": 200, "lashes": 180}
+ "defaults": {
+  "eyes": "eyes/low-poly/low-poly.mhclo",
+  "eyeTexture": "eyes/materials/brown_eye.png",
+  "lashes": "eyelashes/eyelashes01/eyelashes01.mhclo",
+  "brows": "eyebrows/eyebrow001/eyebrow001.mhclo",
+  "triangles": {
+   "all": 15000,
+   "head": 4400,
+   "hands": 1500,
+   "skin": 500,
+   "top": 2800,
+   "bottom": 1600,
+   "hair": 2000,
+   "shoes": 700,
+   "moustache": 500,
+   "brows": 200,
+   "lashes": 180
+  }
+ },
+ "people": [
+  {
+   "name": "man-20s-thin",
+   "rig": "male",
+   "height": 1.72,
+   "macro": {
+    "gender": 1,
+    "age": 0.47,
+    "muscle": 0.45,
+    "weight": 0.3,
+    "proportions": 0.6,
+    "race": {
+     "asian": 0.2,
+     "caucasian": 0.65,
+     "african": 0.15
+    }
+   },
+   "face": {
+    "head/head-oval": 0.7,
+    "nose/nose-hump-incr": 0.3,
+    "chin/chin-width-decr": 0.3,
+    "cheek/l-cheek-bones-incr": 0.5,
+    "cheek/r-cheek-bones-incr": 0.5,
+    "mouth/mouth-lowerlip-volume-incr": 0.5,
+    "nose/nose-scale-vert-incr": 0.3,
+    "forehead/forehead-scale-vert-decr": 0.3
+   },
+   "skin": "young_caucasian_male",
+   "tone": "#8b6553",
+   "hair": "hair/short01/short01.mhclo",
+   "hairColour": "#14100f",
+   "top": {
+    "clothes": "clothes/male_casualsuit01/male_casualsuit01.mhclo",
+    "material": "clothes/male_casualsuit01/toigo_male_casual_suit_01_white_shirt"
+   },
+   "shoesTint": "#3b2a1f",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
   },
-  "people": [
-    {"name": "man-20s-thin", "rig": "male", "height": 1.72,
-     "macro": {"gender": 1, "age": 0.47, "muscle": 0.45, "weight": 0.3, "proportions": 0.6, "race": {"asian": 0.2, "caucasian": 0.65, "african": 0.15}},
-     "face": {"head/head-oval": 0.7, "nose/nose-hump-incr": 0.3, "chin/chin-width-decr": 0.3, "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5},
-     "skin": "young_caucasian_male", "tone": "#8b6553", "hair": "hair/short02/short02.mhclo", "hairColour": "#151110",
-     "top": {"clothes": "clothes/male_casualsuit01/male_casualsuit01.mhclo", "material": "clothes/male_casualsuit01/toigo_male_casual_suit_01_white_shirt"},
-     "shoesTint": "#3b2a1f", "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"},
-    {"name": "man-40s-heavy", "rig": "male", "height": 1.67,
-     "macro": {"gender": 1, "age": 0.66, "muscle": 0.5, "weight": 0.95, "proportions": 0.45, "race": {"asian": 0.25, "caucasian": 0.55, "african": 0.2}},
-     "face": {"head/head-round": 0.8, "nose/nose-flaring-incr": 0.5, "chin/chin-width-incr": 0.5, "cheek/l-cheek-volume-incr": 0.4, "cheek/r-cheek-volume-incr": 0.4},
-     "skin": "middleage_caucasian_male", "tone": "#775444", "hair": "hair/short04/short04.mhclo", "hairColour": "#1a1412",
-     "moustache": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo",
-     "top": {"clothes": "clothes/namuhekam_male_polo_shirt/namuhekam_male_polo_shirt.mhclo", "tint": "#7d2f33"},
-     "bottom": {"clothes": "clothes/toigo_wool_pants/toigo_wool_pants.mhclo", "tint": "#2f3138"},
-     "shoesTint": "#3b2a1f", "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"},
-    {"name": "man-60s-average", "rig": "male", "height": 1.64,
-     "macro": {"gender": 1, "age": 0.86, "muscle": 0.4, "weight": 0.5, "proportions": 0.5, "race": {"asian": 0.2, "caucasian": 0.7, "african": 0.1}},
-     "face": {"head/head-rectangular": 0.7, "nose/nose-curve-convex": 0.5, "chin/chin-height-incr": 0.4},
-     "skin": "old_caucasian_male", "tone": "#7f5f4f", "hair": "hair/short01/short01.mhclo", "hairColour": "#8d8a86",
-     "top": {"clothes": "clothes/male_casualsuit03/male_casualsuit03.mhclo"},
-     "shoesTint": "#3b2a1f", "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"},
-    {"name": "woman-20s-average", "rig": "female", "height": 1.6,
-     "macro": {"gender": 0, "age": 0.48, "muscle": 0.45, "weight": 0.52, "proportions": 0.65, "cupsize": 0.5, "race": {"asian": 0.25, "caucasian": 0.65, "african": 0.1}},
-     "face": {"head/head-invertedtriangular": 0.5, "nose/nose-hump-decr": 0.4, "chin/chin-width-decr": 0.4},
-     "skin": "young_caucasian_female", "tone": "#9c7562", "hair": "hair/long01/long01.mhclo", "hairColour": "#130f0e",
-     "top": {"clothes": "clothes/female_elegantsuit01/female_elegantsuit01.mhclo"},
-     "shoesTint": "#4a2c20", "shoes": "clothes/dressupdoc_sandals1/dressupdoc_sandals1.mhclo"},
-    {"name": "woman-40s-heavy", "rig": "female", "height": 1.55,
-     "macro": {"gender": 0, "age": 0.66, "muscle": 0.4, "weight": 0.9, "proportions": 0.5, "cupsize": 0.65, "race": {"asian": 0.3, "caucasian": 0.55, "african": 0.15}},
-     "face": {"head/head-round": 0.9, "nose/nose-flaring-incr": 0.3, "cheek/l-cheek-volume-incr": 0.5, "cheek/r-cheek-volume-incr": 0.5},
-     "skin": "middleage_caucasian_female", "tone": "#866250", "hair": "hair/ponytail01/ponytail01.mhclo", "hairColour": "#1b1513",
-     "top": {"clothes": "clothes/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo", "tint": "#2f6660", "flat": 0.6},
-     "bottom": {"clothes": "clothes/toigo_harem_pants/toigo_harem_pants.mhclo", "tint": "#d8c9a8"},
-     "shoesTint": "#4a2c20", "shoes": "clothes/dressupdoc_sandals1/dressupdoc_sandals1.mhclo"},
-    {"name": "woman-60s-thin", "rig": "female", "height": 1.52,
-     "macro": {"gender": 0, "age": 0.87, "muscle": 0.35, "weight": 0.28, "proportions": 0.5, "cupsize": 0.4, "race": {"asian": 0.2, "caucasian": 0.7, "african": 0.1}},
-     "face": {"head/head-diamond": 0.6, "nose/nose-curve-convex": 0.4, "chin/chin-prominent-incr": 0.3},
-     "skin": "old_caucasian_female", "tone": "#826352", "hair": "hair/short03/short03.mhclo", "hairColour": "#918d88",
-     "top": {"clothes": "clothes/toigo_basic_tucked_t-shirt/toigo_basic_tucked_t-shirt.mhclo", "tint": "#6d3346"},
-     "bottom": {"clothes": "clothes/toigo_wool_pants/toigo_wool_pants.mhclo", "tint": "#3a3f55"},
-     "shoesTint": "#4a2c20", "shoes": "clothes/dressupdoc_sandals1/dressupdoc_sandals1.mhclo"}
-  ]
+  {
+   "name": "man-40s-heavy",
+   "rig": "male",
+   "height": 1.67,
+   "macro": {
+    "gender": 1,
+    "age": 0.66,
+    "muscle": 0.5,
+    "weight": 0.95,
+    "proportions": 0.45,
+    "race": {
+     "asian": 0.25,
+     "caucasian": 0.55,
+     "african": 0.2
+    }
+   },
+   "face": {
+    "head/head-round": 0.8,
+    "nose/nose-flaring-incr": 0.5,
+    "chin/chin-width-incr": 0.5,
+    "cheek/l-cheek-volume-incr": 0.4,
+    "cheek/r-cheek-volume-incr": 0.4,
+    "nose/nose-scale-horiz-incr": 0.6,
+    "mouth/mouth-scale-horiz-incr": 0.4,
+    "mouth/mouth-lowerlip-volume-incr": 0.6
+   },
+   "skin": "middleage_caucasian_male",
+   "tone": "#775444",
+   "hair": "hair/short04/short04.mhclo",
+   "hairColour": "#1a1412",
+   "moustache": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo",
+   "top": {
+    "clothes": "clothes/namuhekam_male_polo_shirt/namuhekam_male_polo_shirt.mhclo",
+    "tint": "#7d2f33"
+   },
+   "bottom": {
+    "clothes": "clothes/toigo_wool_pants/toigo_wool_pants.mhclo",
+    "tint": "#2f3138"
+   },
+   "shoesTint": "#3b2a1f",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
+  },
+  {
+   "name": "man-60s-average",
+   "rig": "male",
+   "height": 1.64,
+   "macro": {
+    "gender": 1,
+    "age": 0.86,
+    "muscle": 0.4,
+    "weight": 0.5,
+    "proportions": 0.5,
+    "race": {
+     "asian": 0.2,
+     "caucasian": 0.7,
+     "african": 0.1
+    }
+   },
+   "face": {
+    "head/head-rectangular": 0.7,
+    "nose/nose-curve-convex": 0.5,
+    "chin/chin-height-incr": 0.4,
+    "nose/nose-scale-vert-incr": 0.6,
+    "mouth/mouth-upperlip-volume-decr": 0.6,
+    "forehead/forehead-scale-vert-incr": 0.5
+   },
+   "skin": "old_caucasian_male",
+   "tone": "#7f5f4f",
+   "hair": "hair/short04/short04.mhclo",
+   "hairColour": "#57534f",
+   "top": {
+    "clothes": "clothes/male_casualsuit03/male_casualsuit03.mhclo"
+   },
+   "shoesTint": "#3b2a1f",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
+  },
+  {
+   "name": "woman-20s-average",
+   "rig": "female",
+   "height": 1.6,
+   "macro": {
+    "gender": 0,
+    "age": 0.48,
+    "muscle": 0.45,
+    "weight": 0.52,
+    "proportions": 0.65,
+    "cupsize": 0.5,
+    "race": {
+     "asian": 0.25,
+     "caucasian": 0.65,
+     "african": 0.1
+    }
+   },
+   "face": {
+    "head/head-invertedtriangular": 0.5,
+    "nose/nose-hump-decr": 0.4,
+    "chin/chin-width-decr": 0.4,
+    "mouth/mouth-upperlip-volume-incr": 0.5,
+    "mouth/mouth-lowerlip-volume-incr": 0.6,
+    "nose/nose-point-width-incr": 0.3
+   },
+   "skin": "young_caucasian_female",
+   "tone": "#9c7562",
+   "hair": "hair/long01/long01.mhclo",
+   "hairColour": "#130f0e",
+   "top": {
+    "clothes": "clothes/female_elegantsuit01/female_elegantsuit01.mhclo"
+   },
+   "shoesTint": "#4a2c20",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
+  },
+  {
+   "name": "woman-40s-heavy",
+   "rig": "female",
+   "height": 1.55,
+   "macro": {
+    "gender": 0,
+    "age": 0.66,
+    "muscle": 0.4,
+    "weight": 0.9,
+    "proportions": 0.5,
+    "cupsize": 0.65,
+    "race": {
+     "asian": 0.3,
+     "caucasian": 0.55,
+     "african": 0.15
+    }
+   },
+   "face": {
+    "head/head-round": 0.9,
+    "nose/nose-flaring-incr": 0.3,
+    "cheek/l-cheek-volume-incr": 0.5,
+    "cheek/r-cheek-volume-incr": 0.5,
+    "nose/nose-scale-horiz-incr": 0.5,
+    "mouth/mouth-scale-horiz-incr": 0.3,
+    "forehead/forehead-scale-vert-decr": 0.5
+   },
+   "skin": "middleage_caucasian_female",
+   "tone": "#866250",
+   "hair": "hair/ponytail01/ponytail01.mhclo",
+   "hairColour": "#1b1513",
+   "top": {
+    "clothes": "clothes/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo",
+    "tint": "#2f6660",
+    "flat": 0.6
+   },
+   "bottom": {
+    "clothes": "clothes/toigo_harem_pants/toigo_harem_pants.mhclo",
+    "tint": "#d8c9a8"
+   },
+   "shoesTint": "#4a2c20",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
+  },
+  {
+   "name": "woman-60s-thin",
+   "rig": "female",
+   "height": 1.52,
+   "macro": {
+    "gender": 0,
+    "age": 0.87,
+    "muscle": 0.35,
+    "weight": 0.28,
+    "proportions": 0.5,
+    "cupsize": 0.4,
+    "race": {
+     "asian": 0.2,
+     "caucasian": 0.7,
+     "african": 0.1
+    }
+   },
+   "face": {
+    "head/head-diamond": 0.6,
+    "nose/nose-curve-convex": 0.4,
+    "chin/chin-prominent-incr": 0.3,
+    "nose/nose-point-down": 0.5,
+    "mouth/mouth-scale-horiz-decr": 0.4,
+    "forehead/forehead-scale-vert-incr": 0.3
+   },
+   "skin": "old_caucasian_female",
+   "tone": "#826352",
+   "hair": "hair/ponytail01/ponytail01.mhclo",
+   "hairColour": "#5c5855",
+   "top": {
+    "clothes": "clothes/toigo_basic_tucked_t-shirt/toigo_basic_tucked_t-shirt.mhclo",
+    "tint": "#6d3346"
+   },
+   "bottom": {
+    "clothes": "clothes/toigo_wool_pants/toigo_wool_pants.mhclo",
+    "tint": "#3a3f55"
+   },
+   "shoesTint": "#4a2c20",
+   "shoes": "clothes/elvs_male_flip_flop_sandals1/elvs_male_flip_flop_sandals1.mhclo"
+  }
+ ]
 }

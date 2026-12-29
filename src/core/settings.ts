@@ -9,7 +9,7 @@ const STYLE=`
 #settings-btn svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #settings-btn:focus-visible,#settings button:focus-visible{outline:3px solid #ffb02e;outline-offset:3px;border-radius:8px}
 #settings{position:fixed;inset:0;z-index:30;color:var(--cream);font-family:var(--face);-webkit-font-smoothing:antialiased;
-  background:linear-gradient(270deg,rgba(11,15,13,.92) 0%,rgba(11,15,13,.84) 36%,rgba(11,15,13,.36) 60%,rgba(11,15,13,.08) 100%);opacity:1;transition:opacity .22s ease}
+  background:linear-gradient(270deg,rgba(11,15,13,.93) 0,rgba(11,15,13,.88) min(540px,100vw),rgba(11,15,13,.34) calc(min(560px,100vw) + 180px),rgba(11,15,13,.1) 100%);opacity:1;transition:opacity .22s ease}
 #settings[hidden]{display:none}
 #settings .sheet{position:absolute;top:0;right:0;bottom:0;width:min(560px,100vw);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
   padding:max(clamp(24px,5vh,56px),env(safe-area-inset-top)) max(clamp(22px,3.4vw,64px),env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) clamp(22px,2.4vw,40px);

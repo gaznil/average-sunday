@@ -1,7 +1,7 @@
 // The start screen: the player with a kite on a windy hill, the menu over it, and the character screen a turn of the camera away.
 // Only the player's own files are loaded. It opens in seconds; the street comes after Play.
 import * as T from 'three/webgpu'
-import {float, pass, screenUV, smoothstep, uniform, vec4} from 'three/tsl'
+import {float, fract, pass, screenCoordinate, screenUV, sin, smoothstep, uniform, vec2, vec4} from 'three/tsl'
 import {cue} from '../../audio'
 import type {Actor} from '../../core/body'
 import {AVATAR_BODIES, randomAvatar, type Avatar} from '../../core/avatar'
@@ -41,14 +41,16 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   const dim = uniform(0) as Node
   {
     const from: Node = (screenUV as Node).sub(.5), edge: Node = smoothstep(.34, .82, from.length())
-    pipeline.outputNode = vec4(view.rgb.mul(float(1).sub(edge.mul(.5))).mul(float(1).sub(dim)), 1)
+    // A grain too fine to see: without it the wide smooth sky shows steps.
+    const grain: Node = (fract((sin((screenCoordinate as Node).dot(vec2(12.9898, 78.233))) as Node).mul(43758.5453)) as Node).sub(.5).mul(.016).add(1)
+    pipeline.outputNode = vec4(view.rgb.mul(grain).mul(float(1).sub(edge.mul(.5))).mul(float(1).sub(dim)), 1)
   }
 
   // ---- Kites: the own one, and those of others.
   const own = createKite(hill, {paper: '#ff8a00', cross: '#ffe6b0', tail: '#c9301f', close: true})
   const others = [
     {paper: '#d3362b', cross: '#ffe3b4', tail: '#ffd9a0', size: .92, near: [2.5, 4.9, -10], far: [9, 9, -34], from: [5, -3, -30]},
-    {paper: '#1f8f86', cross: '#ffe9c0', tail: '#ffe3b4', size: .92, near: [-1.6, 5.6, -11.5], far: [-9, 12, -44], from: [-9, -4, -34]},
+    {paper: '#1f8f86', cross: '#ffe9c0', tail: '#ffe3b4', size: .92, near: [-1.9, 3.7, -11.5], far: [-9, 12, -44], from: [-9, -4, -34]},
     {paper: '#f4ead2', cross: '#c9382c', tail: '#c9382c', size: .92, near: [4.9, 4.2, -13], far: [21, 11, -52], from: [15, -5, -40]},
   ].slice(0, light ? 2 : 3).map((k, i) => ({...k, kite: createKite(hill, {...k, seed: i + 1}), goal: new T.Vector3(...k.far as [number, number, number]), hand: new T.Vector3(...k.from as [number, number, number])}))
 
@@ -153,7 +155,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
       const size = AVATAR_BODIES[person.avatar.body].height
       if (pick) return {round: Math.PI - .25, far: 3.55, high: size * pick[0] + .04, x: 0, y: size * pick[0], z: 0, tall: pick[1] / 1.9, across: .5}
       const up = zoom ? size - (upright() ? .3 : .19) : size * (upright() ? .3 : .5)
-      return {round: Math.PI - .16, far: 3.55, high: zoom ? size - .08 : 1.12, x: 0, y: up, z: 0, tall: zoom ? (upright() ? .16 : .125) : upright() ? .43 : .305, across: upright() ? .5 : zoom ? .46 : .45}
+      return {round: Math.PI - .16, far: 3.55, high: zoom ? size - .08 : 1.12, x: 0, y: up, z: 0, tall: zoom ? (upright() ? .17 : .145) : upright() ? .43 : .305, across: upright() ? .5 : innerHeight < 540 ? .4 : .45}
     }
     return upright()
       ? {round: -.2, far: 6, high: 1.1, x: .35, y: leaving ? 6.4 : 1.7, z: -4.2, tall: .52, across: .5}
@@ -194,7 +196,8 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   const goal = new T.Vector3(), ray = new T.Vector3(), spot = new T.Vector3()
   function grip(i: 0 | 1, size: number, clock: number) {
     const pull = Math.sin(clock * (i ? 1.9 : 1.3) + i) * .03
-    at.set(i ? -.33 : .2, size * (i ? .97 : .7) + pull, i ? .27 : .34).applyMatrix4(person.root.matrixWorld)
+    const s = size / 1.75
+    at.set((i ? -.47 : .16) * s, (i ? 1.72 : 1.2) * s + pull, (i ? .33 : .36) * s).applyMatrix4(person.root.matrixWorld)
     Z.subVectors(own.at, at).normalize().lerp(ray.set(0, 0, 1).transformDirection(person.root.matrixWorld), i ? .45 : .8).normalize()
     X.crossVectors(up, Z).normalize(); Y.crossVectors(Z, X)
     grips[i].makeBasis(X, Y, Z).setPosition(at)
@@ -207,12 +210,13 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
     const dt = Math.min(.1, last ? (now - last) / 1000 : 0), step = still ? 0 : dt
     last = now; clock += step
     const face = frame(dt)
+    hill.face = face
     led.lerp(seen, 1 - Math.exp(-3 * step))
     touched = Math.max(0, touched - step * .5)
     // The kite stands where the eye of the first page sees it, and leans towards the finger.
     const tall = upright()
     if (page === 'home') {
-      ray.set((tall ? .3 : .28) + led.x * .2, (tall ? .3 : .5) + led.y * .16, .5).unproject(camera).sub(camera.position).normalize()
+      ray.set((tall ? .3 : .25) + (led.x > 0 ? .08 : .2) * led.x, (tall ? .3 : .5) + led.y * .16, .5).unproject(camera).sub(camera.position).normalize()
       if (face < .1) goal.copy(camera.position).addScaledVector(ray, tall ? 9.5 : 8.6)
       if (leaving) goal.y += 9
     }

@@ -104,6 +104,11 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 #menu-done::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--mango); clip-path: polygon(1.5% 9%, 98% 0, 100% 91%, 3.5% 100%); transition: clip-path var(--move), background .16s ease; }
 #menu-done:hover::before { background: #ffc35c; clip-path: polygon(0 0, 100% 7%, 97.5% 100%, 1% 93%); }
 .menu-turn { position: absolute; left: 50%; bottom: clamp(24px, 5.6vh, 64px); transform: translateX(-50%); display: flex; gap: 20px; text-shadow: var(--shade); }
+/* More below: the list runs out into the dark. */
+.menu-options::after { content: ''; position: sticky; bottom: calc(-1 * clamp(14px, 1.2vw, 24px)); flex: none; height: 44px; margin: -44px -24px 0; background: linear-gradient(0deg, rgba(11, 15, 13, .92), rgba(11, 15, 13, 0)); opacity: 0; pointer-events: none; transition: opacity .16s ease; }
+.menu-options.more::after { opacity: 1; }
+.menu-turn { transition: opacity .3s ease; }
+.near .menu-turn:not(:focus-within) { opacity: 0; }
 #menu-root .menu-turn-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- Phone on its side ---- */
@@ -120,11 +125,12 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
   .menu-who { top: 12px; }
   .menu-as { font-size: 13px; }
   #menu-name { font-size: 25px; }
-  .menu-cats { top: auto; bottom: 6px; transform: none; max-height: calc(100vh - 84px); overflow-y: auto; scrollbar-width: none; }
-  #menu-root .menu-cat { min-height: clamp(40px, 11.4vh, 46px); font-size: 19px; }
-  .menu-options { top: 12px; width: min(318px, 40vw); padding: 12px; gap: 12px; max-height: calc(100vh - 88px); }
+  .menu-cats { top: auto; bottom: 10px; transform: none; max-height: calc(100vh - 84px); overflow-y: auto; scrollbar-width: none; }
+  #menu-root .menu-cat { min-height: clamp(40px, 11.2vh, 46px); font-size: 19px; }
+  .menu-options { top: 12px; width: min(372px, 44vw); padding: 12px; gap: 12px; max-height: calc(100vh - 88px); }
   #menu-root .menu-picture { font-size: 13px; }
-  .menu-pictures { gap: 8px; }
+  .menu-pictures { gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .menu-row { grid-template-columns: repeat(6, 44px); justify-content: start; }
   #menu-root .menu-swatch { width: 44px; }
   #menu-root #menu-done { bottom: 14px; height: 50px; font-size: 23px; padding: 3px 38px 0; }
   .menu-turn { bottom: 10px; font-size: 14px; }

@@ -82,6 +82,10 @@ export function createPanel(hooks: PanelHooks) {
   optionsCol.className = 'menu-options'
   optionsCol.setAttribute('role', 'tabpanel')
   studio.append(catBar, optionsCol)
+  /** Says with a shade at the lower edge that there is more. */
+  const edge = () => optionsCol.classList.toggle('more', optionsCol.scrollTop + optionsCol.clientHeight < optionsCol.scrollHeight - 8)
+  optionsCol.addEventListener('scroll', edge, {passive: true})
+  new ResizeObserver(edge).observe(optionsCol)
 
   // ---- The name, and a throw of the dice.
   const who = document.createElement('div')
@@ -288,6 +292,8 @@ export function createPanel(hooks: PanelHooks) {
         break
     }
     if (!fresh) optionsCol.scrollTop = keep
+    edge()
+    root.classList.toggle('near', !!CATEGORIES.find(c => c.id === activeCategory)?.portrait)
     fresh = false
   }
 

@@ -17,11 +17,11 @@ await run(async page=>{
   const click=opt=>page.evaluate(o=>document.querySelector(o)?.click(),opt)
   const HEAD=[1.0,.2],TORSO=[.76,.3],LEGS=[.36,.46]
   await page.evaluate(()=>window.__SUNDAY__.pick([.93,.2]));await page.waitForTimeout(1500)
-  for(const i of names.bodies){await click(`[data-opt="body-${i}"]`);await page.waitForFunction(b=>window.__SUNDAY__.features.menu.avatar.body===b,i);await page.waitForTimeout(500);await shoot('body-'+i,[.93,.2])}
+  for(const i of names.bodies){await click(`[data-opt="body-${i}"]`);await page.waitForFunction(b=>window.__SUNDAY__.features.menu.avatar.body===b,i);await page.waitForTimeout(500);await shoot('body-'+i,[.9,.16])}
   await click('[data-opt="body-0"]');await page.waitForTimeout(500)
   await click('[data-cat="top"]');for(let i=0;i<names.tops;i++){await click(`[data-opt="top-${i}"]`);await page.waitForTimeout(200);await shoot('top-'+i,TORSO)}
   await click('[data-opt="top-0"]');await click('[data-cat="bottom"]');for(let i=0;i<names.bottoms;i++){await click(`[data-opt="bottom-${i}"]`);await page.waitForTimeout(200);await shoot('bottom-'+i,LEGS)}
-  await click('[data-opt="bottom-0"]');await click('[data-cat="hair"]');for(let i=0;i<names.caps;i++){await click(`[data-opt="cap-${i}"]`);await page.waitForTimeout(200);await shoot('cap-'+i,[.955,.14])}
+  await click('[data-opt="bottom-0"]');await click('[data-cat="hair"]');for(let i=0;i<names.caps;i++){await click(`[data-opt="cap-${i}"]`);await page.waitForTimeout(200);await shoot('cap-'+i,[.925,.13])}
 },{off:''})
 execFileSync('python',['-c',`
 import glob,os

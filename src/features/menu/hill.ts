@@ -106,7 +106,7 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
     cloudLight: colour(start.cloudLight), cloudShade: colour(start.cloudShade), haze: colour(start.haze), root: colour(start.grassRoot), tip: colour(start.grassTip), woods: colour(start.woods),
     power: uniform(1) as Node, cover: uniform(.5) as Node, thick: uniform(.006) as Node, wind: uniform(1) as Node, rain: uniform(0) as Node,
     to: uniform(new T.Vector3(0, .3, -1)) as Node, time: uniform(0) as Node, blown: uniform(0) as Node,
-    finger: uniform(new T.Vector3(0, 0, -999)) as Node, touch: uniform(0) as Node,
+    finger: uniform(new T.Vector3(0, 0, -999)) as Node, touch: uniform(0) as Node, portrait: uniform(0) as Node,
   }
   const pic = (at: Node, level?: number): Node => level === undefined ? texture(map, at) as Node : (texture(map, at) as Node).level(level)
 
@@ -116,7 +116,8 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
   const warm: Node = mix(u.haze, u.glow, pow(toSun, 5).mul(.85).mul(u.power))
   const air = (c: Node, deep: Node = float(0)): Node => {
     const far: Node = length((positionWorld as Node).sub(cameraPosition))
-    return mix(c, warm, saturate(float(1).sub(exp(far.mul(u.thick).negate())).add(deep)))
+    // On the page of the person the land behind him steps back into shade.
+    return mix(c, warm, saturate(float(1).sub(exp(far.mul(u.thick).negate())).add(deep))).mul(float(1).sub(smoothstep(9, 60, far).mul(u.portrait).mul(.5)))
   }
 
   // ---- Sky.
@@ -131,12 +132,12 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
     const at: Node = d.xz.div(up.add(.2)).mul(.085), drift: Node = vec2(u.blown.mul(.0021), u.blown.mul(-.0009))
     const cloud = (p: Node): Node => pic(p.add(drift)).r.mul(.6).add(pic(p.mul(2.7).add(drift.mul(1.8))).g.mul(.27)).add(pic(p.mul(6.1).add(drift.mul(2.6))).b.mul(.13))
     const n: Node = cloud(at), lit: Node = saturate(n.sub(cloud(at.add(u.to.xz.mul(.012)))).mul(5).add(.52))
-    const body: Node = (smoothstep(u.cover, u.cover.add(.2), n) as Node).mul(smoothstep(.015, .13, up))
+    const body: Node = (smoothstep(u.cover, u.cover.add(.2), n) as Node).mul(smoothstep(.015, .13, up)).mul(float(1).sub(smoothstep(.982, .9975, s).mul(smoothstep(.4, .9, u.power)).mul(.96)))
     const lining: Node = pow(s, 7).mul(float(1).sub(body)).mul(1.5).mul(u.power)
     const cloudColour: Node = mix(u.cloudShade, u.cloudLight, lit).add(u.glow.mul(lining))
     c = mix(c.add(u.glow.mul(halo)), mix(cloudColour, c, smoothstep(.16, .02, up)), body.mul(.93))
     const disc: Node = (smoothstep(.9995, .99994, s) as Node).mul(smoothstep(.4, .9, u.power)).mul(float(1).sub(body.mul(.85)))
-    skyMat.colorNode = vec4(c.add(u.sun.mul(disc).mul(9)), 1)
+    skyMat.colorNode = vec4(mix(c, vec3(2.1, 1.95, 1.6), disc).mul(float(1).sub(u.portrait.mul(.28))), 1)
   }
   const sky = new T.Mesh(new T.SphereGeometry(400, 48, 24), skyMat)
   sky.frustumCulled = false; sky.renderOrder = -10
@@ -332,7 +333,8 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
   scene.add(sun, sun.target, hemi, back, back.target)
 
   const now = {...start}, from = {...start}, dir = new T.Vector3(), mixed = new T.Color(), other = new T.Color()
-  let to = start, part = 1, wind = start.wind
+  let to = start, part = 1, wind = start.wind, face = 0
+  const lamp = new T.Vector3(), studio = new T.Vector3()
   const PAIRS: [Node, keyof Air][] = [[u.sun, 'sun'], [u.zenith, 'zenith'], [u.middle, 'middle'], [u.horizon, 'horizon'], [u.glow, 'glow'], [u.cloudLight, 'cloudLight'], [u.cloudShade, 'cloudShade'], [u.haze, 'haze'], [u.root, 'grassRoot'], [u.tip, 'grassTip'], [u.woods, 'woods']]
   function apply() {
     const k = T.MathUtils.smootherstep(part, 0, 1)
@@ -346,9 +348,18 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
     const a = T.MathUtils.degToRad(now.sunAt), e = T.MathUtils.degToRad(now.sunUp)
     dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e))
     u.to.value.copy(dir)
-    sun.color.set(now.sun); sun.intensity = now.lamp
-    sun.position.copy(dir).multiplyScalar(9).add(sun.target.position)
-    hemi.color.set(now.above); hemi.groundColor.set(now.below); hemi.intensity = now.fill
+    sun.color.set(now.sun)
+    hemi.color.set(now.above); hemi.groundColor.set(now.below)
+    lamps()
+  }
+  /** From behind he stands against the sun. From the front the light comes from one side, with a cool edge on the other. */
+  function lamps() {
+    lamp.copy(dir).lerp(studio.set(.86, .5, -.42), face).normalize()
+    sun.position.copy(lamp).multiplyScalar(9).add(sun.target.position)
+    sun.intensity = now.lamp * (1 - .18 * face)
+    hemi.intensity = now.fill * (1 - .42 * face)
+    back.position.set(T.MathUtils.lerp(2.4, -3.4, face), 3, T.MathUtils.lerp(5, 2.6, face))
+    back.intensity = .5 + 2.3 * face * Math.min(1, now.lamp / 5)
   }
 
   return {
@@ -360,6 +371,8 @@ export function createHill({blades, still}: {blades: number, still: boolean}) {
       Object.assign(from, now); to = AIR[next]; part = at || still ? 1 : 0
       apply()
     },
+    /** 0: seen from behind, on the start screen. 1: seen from the front, on his own page. */
+    set face(k: number) { if (Math.abs(k - face) > .0005) { face = u.portrait.value = k; lamps() } },
     /** `calm` lets the wind drop, for the quiet pages. */
     update(dt: number, camera: T.Camera, calm = 1) {
       if (part < 1) { part = Math.min(1, part + dt / 1.6); apply() }

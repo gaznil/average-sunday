@@ -48,3 +48,6 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 - The standard is the best open-world games, such as GTA 6: learn from how they solve camera, crowds, driving, sound and small reactions. Never copy their content.
 - It must still run in a browser on the owner's laptop. Something that cannot be done at full quality waits.
 - No blood or cruelty; weapons only within decision D28 of the [blueprint](BLUEPRINT.md).
+
+## Profiles, saved games, guests (owner, 29 December 2026): LATER, ask him first
+Everybody can make a profile and keep what they have (look, purse, home, progress), or play at once as a guest, as big games do; perhaps on his free Oracle server, which is mostly used by other projects. He wants no work on it now. **When its time comes: ask him, and give an opinion.** Belongs to D12 (one save) in the [blueprint](BLUEPRINT.md) and to "Own server, to look at" in the [handoff](HANDOFF.md). Compare then: his Oracle server (room, load, risk for his other projects), and the Cloudflare account the game already runs on.

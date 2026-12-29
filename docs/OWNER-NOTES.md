@@ -456,3 +456,9 @@ Straight after it:
 ```text
 if no image in profile can look other or can look other but fast scan
 ```
+
+## Thirty-eighth message, 29 December 2026, 19:50: profiles and saved games, for later
+
+```text
+also my idea or note: we can use my oracle server if available and everyone can create profile, save data, or play as guest if its possible in a free oracle or similar how big games do and almsost mostly used for other projects leave it later dont think about it now add in notes later when time ask me or say opinion.
+```

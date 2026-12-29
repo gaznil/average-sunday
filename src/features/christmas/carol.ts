@@ -101,6 +101,7 @@ body.sunday-touch #carol-prompt{bottom:max(22%,136px)}
 #carol-foot{display:flex;gap:28px;justify-content:space-between;margin-top:8px}
 #carol-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-height:460px){#carol-menu h2{display:none}#carol-card{padding-top:8px;padding-bottom:8px}}
+body:has(#carol-menu:not([hidden])) :is(#keys,#map-hud,#social,#use){visibility:hidden}
 @media(prefers-reduced-motion:reduce){#carol-card{animation:none}#carol-menu button{transition:none}}
 `;
 

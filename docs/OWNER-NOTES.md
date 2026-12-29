@@ -450,3 +450,9 @@ there is 2 indian coffee house nearby that same area
 ```text
 so dont conflict interior i think only using interirs shown in google profile and images in its is enough if getting diff interios in same profile think of another room or top floor like thatm dont waste long time on one
 ```
+
+Straight after it:
+
+```text
+if no image in profile can look other or can look other but fast scan
+```

@@ -1,6 +1,6 @@
 ﻿# Brief 38 · Caltex to Police Maidan buildings and shop rooms
 
-**Owner, 29 December 2026:** a room is built only from the photos on the shop's own Google business profile (look only). Different-looking rooms in one profile are another room or an upper floor. At most 3 minutes for one shop; no room photos: skip it.
+**Owner, 29 December 2026:** a room is built only from the photos on the shop's own Google business profile (look only). Different-looking rooms in one profile are another room or an upper floor. At most 3 minutes for one shop; no room photos: a fast look at other sources (1 to 2 minutes), marked as less sure, or skip it.
 
 Research list for [D37 and D53](../BLUEPRINT.md). The survey opens a building by its street front first, then adds one customer room at a time. Recorded imagery spans March 2023 and January–February 2026. The date on a frame describes the street imagery. It does not establish which tenants trade today.
 

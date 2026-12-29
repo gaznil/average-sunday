@@ -203,3 +203,9 @@ use an seperate agent to say no only means look as every aspect, first as a game
 ```
 
 **Order, from his first line:** finish brief 24 (phone, characters, scarf, short address) first, then build this pipeline, then let it lead the queue.
+
+Shortly after, on hearing that the court starts with controls and multiplayer:
+
+```text
+note: court is not onlyfor controls and multiplayer, for full game. and for future games too , any type of games, web, pc, mobile, anything you can improve my idea this is raw thought of me.
+```

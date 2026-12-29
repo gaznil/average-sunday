@@ -1,6 +1,6 @@
 # Brief 25: the court (planned 29 December 2026, starts after brief 24)
 
-From the owner's sixteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)). His two priorities, in this order: **1. quality, 2. light and smooth.** His complaint: "we think and do our own and drift sometimes". So nobody here judges his own work, and nobody chooses his own work.
+From the owner's sixteenth message and his addition ([OWNER-NOTES.md](../OWNER-NOTES.md)). His two priorities, in this order: **1. quality, 2. light and smooth.** His complaint: "we think and do our own and drift sometimes". So nobody here judges his own work, and nobody chooses his own work.
 
 ## Who sits in it
 | Name | Only job | May change files | Model |
@@ -35,13 +35,37 @@ From the owner's sixteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)). His tw
 - **After each round** one line for the owner: what passed, what is still NO, what it cost.
 - Deploying still needs the owner's yes. A PASS is not a yes.
 
-## First subjects, in his order
-1. Controls like premium games: walking, camera, aiming the look, phone stick and buttons, controller, vibration, remapping, sensitivity.
-2. Multiplayer: joining friends by a link, seeing who is there, names, smooth others at a bad connection, coming back after a lost one, voice, things to do together. First the list of what is missing.
-3. Smoothness: even frame times, no stutter on the first vehicle, phone.
-4. The rest of [brief 21](21-owner-feedback.md) and the lanes at the top of [HANDOFF](../HANDOFF.md).
+## What it judges: the whole game
+The owner, 29 December: "court is not only for controls and multiplayer, for full game. and for future games too, any type of games, web, pc, mobile". The Emperor walks through all twelve subjects in every full review. None is left out; a subject that a game does not have is marked "not in this game" with the reason.
 
-## To use it for other builds later
-The roles go into `.claude/agents/`, one file each, with nothing about this game in them. What belongs to this game stays in `docs/BAR.md` and the order book. Then the folder can be copied to any project and published by itself.
+| Subject | Asked of any game |
+| --- | --- |
+| 1. The game itself | What do I do, why do I stay, what do I tell a friend? First minute, first ten, second day |
+| 2. Controls and camera | Answers at once, feels right on every device the game is for |
+| 3. Picture | Light, materials, people, moving things, compared with its reference pictures |
+| 4. Movement | Bodies, vehicles, cloth, weight, contact with the ground |
+| 5. Sound | Place, distance, voices, music, silence |
+| 6. World and life | Does it live without me? Do people and things react? |
+| 7. Screens | Start, menus, signs in the game, text, reading on a small screen |
+| 8. Playing together | Joining, seeing others, bad connection, coming back, safety |
+| 9. Smooth and light | Even frames, memory, heat, download, time to play |
+| 10. Solid | Bugs, odd use, saving, losing the connection |
+| 11. For everybody | Language, colour blindness, one hand, motion sickness, children |
+| 12. Missing | What the best games of this kind have and this one has not |
 
-**Done when:** the agents exist, `docs/BAR.md` has a bar for each subject with its source, and one complete round has run on subject 1 with a verdict the owner can read in a minute.
+**Order of work:** the first round is a full review of all twelve, so that the weakest subject leads, not our favourite. Known to go in: controls and multiplayer (the owner named them), the rest of [brief 21](21-owner-feedback.md) and the lanes at the top of [HANDOFF](../HANDOFF.md).
+
+## For every later game: web, PC, phone
+Three layers, so that nothing about Kannur is in the court itself:
+1. **The court** (`.claude/agents/` and one command that runs a round): roles and rules, the same for every game and engine.
+2. **The platform sheet**, one each for web, PC and phone: how to start the game, take pictures, record, measure frames and memory there, and its hard limits.
+3. **The game's own sheet**: kind of game, for whom, devices, the owner's words, its references, `docs/BAR.md`.
+A new game needs only layer 3, written in one talk with the owner. It is proven general when it has judged a second, different game without a change in layer 1. Then it can be published by itself.
+
+## Improvements to the raw idea
+- **It learns:** every NO that turned out right, and every method that failed, goes into one casebook that the next game reads first.
+- **Small and full court:** a small change meets the Emperor, Treasurer and Assassin only. All twelve sit at the end of a batch. This saves most of the credits.
+- **The judge is tested too:** now and then he is given a known bad picture and a known good one. If he passes the bad one, his instructions are repaired first.
+- **The owner is above the Emperor:** what he dislikes is NO, also after a PASS, and the bar is corrected.
+
+**Done when:** the agents exist, `docs/BAR.md` has a bar for each subject with its source, and one full review of all twelve subjects and one complete round on the weakest have run, with a verdict the owner can read in a minute.

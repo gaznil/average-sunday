@@ -94,7 +94,7 @@
   #intro{position:fixed;inset:0;z-index:17;overflow:hidden;background:#456854;transition:opacity .62s ease;pointer-events:none}
   #intro[hidden]{display:none}
   #intro.intro-open{opacity:0;visibility:hidden;transition:opacity .62s ease,visibility 0s .62s}
-  #intro.intro-street{z-index:40;background:#263b2e;transition:opacity .86s cubic-bezier(.22,1,.36,1),visibility 0s .86s}
+  #intro.intro-street{z-index:40;will-change:opacity;background:#263b2e;transition:opacity .86s cubic-bezier(.22,1,.36,1),visibility 0s .86s}
   .intro-art,.intro-art img,.intro-hold,.intro-load{position:absolute;inset:0;width:100%;height:100%}
   .intro-art img,.intro-hold{object-fit:cover;object-position:center}
   .intro-hold[hidden],.intro-load[hidden]{display:none}
@@ -226,7 +226,7 @@
           <path d="M13 1V27M2 12Q13 8 24 12M13 27q-4 2-1 4t-2 3" fill="none" stroke="#ffecba" stroke-width="1.3"/>
         </svg>
       </div>
-      <p class="intro-map">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">? OpenStreetMap contributors</a></p>
+      <p class="intro-map">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></p>
     </div>
   </div>
 </div>

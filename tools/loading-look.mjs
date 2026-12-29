@@ -6,7 +6,7 @@ const screens = {desk: [1920, 1080], side: [844, 390], phone: [390, 844]}
 const screen = process.argv[2] ?? 'desk'
 assert(screen in screens, 'Usage: node tools/loading-look.mjs desk|side|phone')
 const [width, height] = screens[screen]
-const folder = `captures/scene/${screen}`
+const folder = `captures/scene-verified/${screen}`
 await mkdir(folder, {recursive: true})
 for (const shape of ['wide', 'tall']) assert((await stat(`src/features/menu/art/hill-${shape}.webp`)).size < 90000)
 const credits = (await readFile('CREDITS.md', 'utf8')).split(/\r?\n/)

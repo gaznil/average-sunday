@@ -51,3 +51,8 @@ is put into a step of the [roadmap](ROADMAP.md). When a step is planned, read th
 
 ## Profiles, saved games, guests (owner, 29 December 2026): LATER, ask him first
 Everybody can make a profile and keep what they have (look, purse, home, progress), or play at once as a guest, as big games do; perhaps on his free Oracle server, which is mostly used by other projects. He wants no work on it now. **When its time comes: ask him, and give an opinion.** Belongs to D12 (one save) in the [blueprint](BLUEPRINT.md) and to "Own server, to look at" in the [handoff](HANDOFF.md). Compare then: his Oracle server (room, load, risk for his other projects), and the Cloudflare account the game already runs on.
+
+## Thursday: repo check (31 December 2026, morning; asked for on 29 December)
+1. Find the right GitHub repo "fastanything": what it does, does it help us.
+2. Check it, the 20 below and every tool the owner shared in earlier build sessions (his messages in the session memory, `docs/briefs/33-ready-made-tools.md`) against the owner's lists of tools and finds. Add the missing useful ones with licence and purpose, commit. Installing anything is a separate decision.
+3. The 20 of the post by @m4lkxx: anthropics/claude-code, anthropics/skills, modelcontextprotocol/servers, mrdoob/three.js, pmndrs/react-three-fiber, pmndrs/drei, playcanvas/engine, BabylonJS/Babylon.js, godotengine/godot, bevyengine/bevy, Blender MCP (ahujasid), Unity MCP (CoplayDev), Godot MCP (Coding-Solo), dimforge/rapier, Hunyuan3D-2 (Tencent), UniRig (VAST-AI-Research), pmndrs/postprocessing, three.quarks (Alchemist0823), Tonejs/Tone.js, microsoft/playwright. The post names as most useful for a film: Blender MCP, Hunyuan3D-2, UniRig.

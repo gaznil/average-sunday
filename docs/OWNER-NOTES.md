@@ -476,3 +476,11 @@ Order from it: first the release; then a short answer about Hunyuan3D-2 on Colab
 ```text
 After the release is live: look up the repo "fastanything" (find the right one on GitHub, tell me what it does and if it helps us). Then check it, the 20 repos from the @m4lkxx post, and later need to cj=heck all tools I shared in earlier build sessions against C:\Projects\stack and C:\Projects\finds. Add the missing useful ones with licence and what they are for, and commit, not now later on thurstday morning. after release think of using Hunyuan3D-2 on Colab is it helps?
 ```
+
+## Forty-first message, 29 December 2026, straight after it: the list itself
+
+```text
+It isn't a separate guide, bro. The whole thing is one long post where @m4lkxx lists 20 free GitHub repos to hand Claude so it builds proper 3D games and scenes instead of slop.
+```
+
+The 20 names are in [IDEAS.md](IDEAS.md), "Thursday: repo check".

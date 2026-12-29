@@ -53,7 +53,7 @@ await run(async page=>{
       const hip=CAR_SPECS[name]?.hip
       const wheelTop=hip?hip[1]+.515:{auto:1.01,bus:2.17,carrier:1.31}[name]
       const wheelZ=hip?hip[2]+.425:{auto:.45,bus:4.64,carrier:1.396}[name]
-      return {name,roof,glazing,wheelTop,wheelZ,wheelClips:0,vehicle:{kind,model,x:0,y:0,z:0,yaw:0},margin:Infinity,missing:0,clips:0,count:0}
+      return {name,roof,glazing,wheelTop,wheelZ,wheelClips:0,vehicle:{kind,model,x:0,y:0,z:0,yaw:0},each:{},margin:Infinity,missing:0,clips:0,count:0}
     })
     // Track the actual deformed skull and headwear, including the tallest body's turban.
     for(let i=0;i<AVATAR_BODIES.length;i++){
@@ -77,6 +77,7 @@ await run(async page=>{
               const limit=ceiling(cabin.roof,point.x,point.z)
               if(Number.isFinite(limit)){
                 const margin=limit-point.y
+                const who=i+'/'+cap+(seat>1?'r':'f');cabin.each[who]=Math.min(cabin.each[who]??9,margin)
                 if(margin<cabin.margin){cabin.margin=margin;cabin.worst=[i,cap,seat]}
               }else cabin.missing++
               // Segment from the head joint to its skin or headwear must stay inside the glass.
@@ -110,7 +111,7 @@ await run(async page=>{
       }
       openResults.push({name,mm:Math.round((lowest-MODELS[name].height)*1000),missing:0,clips:0,count:2,wheelClips:0,worst:'above roofless bodywork'})
     }
-    return openResults.concat(cabins.map(({name,margin,missing,clips,wheelClips,count,worst})=>({name,mm:Math.round(margin*1000),missing,clips,wheelClips,count,worst})))
+    return openResults.concat(cabins.map(({name,each,margin,missing,clips,wheelClips,count,worst})=>({name,mm:Math.round(margin*1000),missing,clips,wheelClips,count,worst,low:Object.entries(each).filter(([,m])=>m<.045).sort((a,b)=>a[1]-b[1]).slice(0,9).map(([w,m])=>w+' '+Math.round(m*1000)).join(', ')})))
   })
   console.table(results)
   for(const row of results){

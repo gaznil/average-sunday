@@ -1,4 +1,5 @@
 // The scooters anybody may take: riding, getting on and off, and never getting stuck.
+import {sense} from './settings'
 import * as T from 'three/webgpu'
 import R from '@dimforge/rapier3d-compat'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -382,7 +383,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     unstick(s)
     const before=s.v,most=Math.min(lock,Math.atan(BASE*GRIP*(sliding?1.35:1)/Math.max(.01,s.v*s.v)))
     // The bar turns more slowly at speed. Right is a smaller yaw.
-    s.steer=T.MathUtils.damp(s.steer,-(leaving?0:input.right)*most,T.MathUtils.lerp(6.5,3.2,Math.min(1,Math.abs(s.v)/TOP)),dt)
+    // Settings can make the bar calmer or quicker, never the tyres better.
+    const feel=sense('steering')
+    s.steer=T.MathUtils.damp(s.steer,-(leaving?0:input.right)*most*Math.min(1,.4+feel*.6),T.MathUtils.lerp(6.5,3.2,Math.min(1,Math.abs(s.v)/TOP))*feel,dt)
     s.steer=T.MathUtils.clamp(s.steer,-Math.max(most,Math.abs(s.steer)-3*dt),Math.max(most,Math.abs(s.steer)-3*dt))
     if(brake) s.v-=Math.sign(s.v)*Math.min(Math.abs(s.v),BRAKE*dt)
     else if(back) s.v=s.v>.05?Math.max(0,s.v-BRAKE*dt):Math.max(-BACK,s.v-1.8*dt)

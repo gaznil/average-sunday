@@ -1,4 +1,5 @@
 // Walking and running. Steps ease in and out, the body turns with weight, and the camera follows.
+import {sense} from './settings'
 import * as T from 'three/webgpu'
 import R from '@dimforge/rapier3d-compat'
 import type {SurfaceName} from './types'
@@ -35,8 +36,8 @@ export function controls(canvas:HTMLCanvasElement){
   canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
   canvas.onpointermove=e=>{
     if(!canvas.hasPointerCapture(e.pointerId)) return
-    look.heading+=e.movementX*.005
-    look.pitch=T.MathUtils.clamp(look.pitch+e.movementY*.004,limits.min,limits.max)
+    look.heading+=e.movementX*.005*sense('mouse')
+    look.pitch=T.MathUtils.clamp(look.pitch+e.movementY*.004*sense('mouse'),limits.min,limits.max)
     look.idle=0
   }
   const down=(...codes:string[])=>Number(!holds.size&&codes.some(c=>keys.has(c)))

@@ -103,8 +103,7 @@ export function createAudio(camera:Camera,params:Params):Audio{
     level(.15)
   }
   document.documentElement.classList.toggle('sunday-muted',muted)
-  const show=choice('sound','Sound','',onOff,()=>muted?'off':'on',v=>mute(v==='off'))
-  window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){mute(!muted);show()}})
+  choice('sound','Sound','',onOff,()=>muted?'off':'on',v=>mute(v==='off'))
 
   return {voice:stream=>context&&engine?speaker(context,stream,engine.output):null,update(dt,hearing){
     // Old cues must not all sound at once when the sound starts.

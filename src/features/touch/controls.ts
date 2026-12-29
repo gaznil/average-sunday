@@ -1,5 +1,5 @@
 import type { Game } from '../../core/feature'
-import { choice } from '../../core/settings'
+import { sense, choice } from '../../core/settings'
 import { screenChoice } from '../../core/screen'
 
 const LOOK_X = 0.0065
@@ -369,8 +369,8 @@ export function createTouchControls(game: Game) {
     lastLookX = e.clientX
     lastLookY = e.clientY
     const look = game.input.look
-    look.heading += dx * LOOK_X
-    look.pitch = Math.max(-0.45, Math.min(0.44, look.pitch + dy * LOOK_Y))
+    look.heading += dx * LOOK_X * sense('finger')
+    look.pitch = Math.max(-0.45, Math.min(0.44, look.pitch + dy * LOOK_Y * sense('finger')))
     look.idle = 0
   })
   lookPad.addEventListener('pointerup', (e) => {

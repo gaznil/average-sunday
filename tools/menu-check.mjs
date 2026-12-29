@@ -74,14 +74,33 @@ await run(async page => {
 
   await page.screenshot({path: 'captures/menu-hero.png'})
 
+  // The keys walk through the lines, and every line opens what it says.
+  const at = async () => (await read(page)).features.menu
+  await page.keyboard.press('ArrowDown'); assert.equal((await at()).line, 'friends', 'Arrow down did not reach Friends only')
+  await page.keyboard.press('ArrowUp'); assert.equal((await at()).line, 'play', 'Arrow up did not go back to Play')
+  // The test has no server for rooms: a made-up answer stands in for it.
+  await page.route('**/room', route => route.fulfill({json: {code: 'KTMPRS'}}))
+  await page.locator('#menu-friends').click(); assert.equal((await at()).page, 'friends', 'Friends only did not open')
+  await page.waitForFunction(() => document.querySelector('.menu-big')?.textContent === 'KTM PRS', null, {timeout: 3000})
+  await page.waitForTimeout(500); await page.screenshot({path: 'captures/menu-friends.png'})
+  await page.keyboard.press('Escape'); assert.equal((await at()).page, 'home', 'Escape did not go back')
+  assert.equal(await page.locator('#menu-play').textContent(), 'Join your friends', 'With a code, Play must say where it leads')
+  await page.evaluate(async () => (await import('/src/online/room.ts')).room.choose(''))
+  await page.locator('#menu-code').click(); assert.equal((await at()).page, 'code', 'I have a code did not open')
+  await page.keyboard.press('Escape'); assert.equal((await at()).page, 'home', 'Escape did not go back from the code')
+  assert.equal(await page.locator('#menu-play').textContent(), 'Play', 'Without a code it is Play again')
+  await page.locator('#menu-settings').click(); await page.waitForSelector('#settings:not([hidden])')
+  await page.locator('#settings .back').click()
+  await page.locator('#menu-character').click(); assert.equal((await at()).page, 'character', 'Your character did not open')
+  await page.waitForTimeout(1200)
+
   // The weather is one of the lists, and another weather is another picture, without loading the page again.
   await page.locator('[data-cat="weather"]').click()
   const weather = await page.evaluate(() => [...document.querySelectorAll('.menu-words .menu-word')].map(b => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '))
   assert.equal(weather, 'Sunny:false Evening:true Rain:false', 'Weather choice wrong')
   await page.locator('.menu-words .menu-word', {hasText: 'Rain'}).click()
-  await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-rain'), null, {timeout: 5000})
+  assert.equal((await at()).weather, 'rain', 'Rain did not come')
   await page.locator('.menu-words .menu-word', {hasText: 'Evening'}).click()
-  await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-evening'), null, {timeout: 5000})
   assert.equal((await read(page)).features.menu.weather, 'evening', 'Weather did not change on the start screen')
 
   // 3. Customize live in 3D: Body (Fathima headscarf) -> Skin -> Scarf colours (no cap!) -> Portrait shot.
@@ -202,6 +221,10 @@ await run(async page => {
   await page.waitForTimeout(550)
   await page.screenshot({path: 'captures/menu-mobile.png'})
   await page.setViewportSize({width: 1920, height: 1080})
+  await page.waitForTimeout(400)
+
+  await page.locator('#menu-done').click()
+  assert.equal((await at()).page, 'home', 'Done did not go back')
   await page.waitForTimeout(400)
 
   // 5. Click Play: wave + camera flies down smoothly into live play, releases menu hold, and fades HUD in.

@@ -27,7 +27,7 @@ async function open(){
   await page.waitForFunction(()=>window.parts)
   return page
 }
-// The button, the M key, the remembered choice and the click.
+// The button (M belongs to the map), the remembered choice and the click.
 async function controls(){
   const page=await open()
   await page.evaluate(()=>window.controls())
@@ -39,7 +39,10 @@ async function controls(){
   await expect(true,'wrong first choice')
   await page.locator('#settings .back').click()
   await page.keyboard.press('m')
-  await expect(false,'M did not mute')
+  await expect(true,'M belongs to the map and must not mute')
+  await page.locator('#settings-btn').click()
+  await page.locator('#settings [data-sound=off]').click()
+  await expect(false,'click did not mute')
   await page.reload()
   await page.waitForFunction(()=>window.controls)
   await page.evaluate(()=>window.controls())

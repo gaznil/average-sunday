@@ -1,212 +1,292 @@
-// The start screen: only the player, live, in a still picture of the junction. It opens in seconds; the street comes after Play.
-// The picture was taken from the same eye (core/lobbyView.ts). Moving closer is a longer lens, which enlarges picture and player alike.
+// The start screen: the player with a kite on a windy hill, the menu over it, and the character screen a turn of the camera away.
+// Only the player's own files are loaded. It opens in seconds; the street comes after Play.
 import * as T from 'three/webgpu'
+import {float, pass, screenUV, smoothstep, uniform, vec4} from 'three/tsl'
 import {cue} from '../../audio'
 import type {Actor} from '../../core/body'
-import {AVATAR_BODIES,randomAvatar,type Avatar} from '../../core/avatar'
-import {lastEnded,light} from '../../core/device'
+import {AVATAR_BODIES, randomAvatar, type Avatar} from '../../core/avatar'
+import {lastEnded, light} from '../../core/device'
 import {fetchQuietly} from '../../core/files'
 import {turn} from '../../core/screen'
-import {AIM,EYE,FORWARD,HERO,LENS,SHAPE} from '../../core/lobbyView'
-import {params,state,type Stage} from '../../core/stage'
-import {MOODS} from '../../look/light'
-import {CATEGORIES,createPanel,type Category,type Weather} from './panel'
+import {openSettings, settingsOpen, settingsRemote, waitingRows} from '../../core/settings'
+import {params, state, type Stage} from '../../core/stage'
+import {createHill, ground} from './hill'
+import {createHome, type Line} from './home'
+import {createKite} from './kite'
+import {CATEGORIES, createPanel, type Category, type Weather} from './panel'
 
-/** Of the whole picture: half its height, one metre away. */
-const TALL=Math.tan(T.MathUtils.degToRad(LENS/2)),FAR=Math.hypot(EYE[0]-AIM[0],EYE[1]-AIM[1],EYE[2]-AIM[2])
-const STYLE=`
-canvas{position:relative;z-index:1}
-#still{position:fixed;inset:0;z-index:0;overflow:hidden;background:#1c2220}
-#still img{position:absolute;max-width:none;transform-origin:0 0;top:0;left:0;opacity:0;transition:opacity .5s ease;will-change:transform}
-#still img.on{opacity:1}
-@media (prefers-reduced-motion:reduce){#still img{transition:none}}`
-const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+// deno-lint-ignore no-explicit-any
+type Node = any
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export async function openLobby({renderer,camera}:Stage,person:Actor,canvas:HTMLCanvasElement){
-  const style=document.createElement('style'),still=document.createElement('div')
-  style.textContent=STYLE
-  document.head.append(style)
-  still.id='still';still.setAttribute('aria-hidden','true')
-  canvas.before(still)
+/** Where the camera stands: compass round the person (0 behind him, half a turn in front), metres away, height, what it looks at,
+ *  half the height of the picture at one metre, and where the person stands across the screen when it looks at him. */
+interface Shot {round: number, far: number, high: number, x: number, y: number, z: number, tall: number, across: number}
 
-  const scene=new T.Scene()
-  const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),back=new T.DirectionalLight()
-  sun.castShadow=true
-  sun.shadow.mapSize.set(1024,1024)
-  Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-1.6,near:1,far:20})
-  sun.shadow.radius=4;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02
-  const floor=new T.Mesh(new T.PlaneGeometry(9,9).rotateX(-Math.PI/2),new T.ShadowNodeMaterial({transparent:true,opacity:.5}))
-  floor.position.set(...HERO);floor.receiveShadow=true
-  sun.target.position.set(HERO[0],HERO[1]+.8,HERO[2]);back.target.position.copy(sun.target.position)
-  scene.add(sun,sun.target,sky,back,back.target,floor,person.root)
-  renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFSoftShadowMap
-  renderer.toneMapping=T.AgXToneMapping
-  renderer.setClearColor(0,0)
+export async function openLobby({renderer, camera}: Stage, person: Actor, canvas: HTMLCanvasElement) {
+  const still = calm()
+  const hill = createHill({blades: light ? 15000 : 42000, still})
+  const {scene} = hill
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.toneMapping = T.NeutralToneMapping
+  scene.add(person.root)
   person.setStudio(true)
-  person.root.visible=true
-  person.root.position.set(...HERO)
+  person.root.visible = true
+  person.root.position.set(0, ground(0, 0), 0)
 
-  // ---- Weather: another picture and another sun. The street is built with it after Play.
-  const pictures=new Map<Weather,HTMLImageElement>()
-  let weather:Weather=params.rain?'rain':params.time==='evening'?'evening':'sunny',shown:HTMLImageElement|null=null
-  async function setWeather(next:Weather){
-    weather=next
-    params.time=next==='rain'?'overcast':next
-    params.rain=next==='rain'
-    const mood=MOODS[params.time],a=T.MathUtils.degToRad(mood.azimuth),e=T.MathUtils.degToRad(mood.elevation)
-    sun.color.set(mood.sun);sun.intensity=mood.sunPower
-    sun.position.copy(sun.target.position).add(new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e)).multiplyScalar(9))
-    // What the sky, the houses and the ground throw back. In the street that comes from the whole sky picture.
-    sky.color.set(next==='evening'?'#b9b4b8':'#cfdcec');sky.groundColor.set('#8a6a55');sky.intensity=next==='evening'?1.5:next==='rain'?2.4:2.1
-    back.color.set('#dfe8f2');back.intensity=next==='sunny'?.7:.45
-    back.position.copy(back.target.position).add(new T.Vector3(3,2.5,-4))
-    floor.material.opacity=next==='rain'?.28:.5
-    renderer.toneMappingExposure=mood.exposure
-    let img=pictures.get(next)
-    if(!img){
-      img=new Image();img.alt='';img.src=`/assets/menu/street-${next}.webp`
-      pictures.set(next,img);still.append(img)
-      try{await img.decode()}catch{/* the plain colour behind it stays */}
-    }
-    if(weather!==next) return
-    shown?.classList.remove('on')
-    img.classList.add('on');shown=img
+  // ---- The picture: smooth edges for every blade, darker towards the corners.
+  const pipeline = new T.RenderPipeline(renderer), view: Node = pass(scene, camera, {samples: 4})
+  if (renderer.reversedDepthBuffer) view.renderTarget.depthTexture.type = T.FloatType
+  const dim = uniform(0) as Node
+  {
+    const from: Node = (screenUV as Node).sub(.5), edge: Node = smoothstep(.34, .82, from.length())
+    pipeline.outputNode = vec4(view.rgb.mul(float(1).sub(edge.mul(.5))).mul(float(1).sub(dim)), 1)
   }
 
-  // ---- Words and buttons.
-  let zoom=0,helmet=false,targetSpin=0,spin=0,start!:()=>void,leaving=false
-  const play=new Promise<void>(done=>{start=done})
-  function dress(patch:Partial<Avatar>,all=false){
-    const was=person.avatar
-    void person.dress(patch).then(()=>panel.render())
-    if(all||patch.body!==undefined&&patch.body!==was.body) person.react('body')
-    else if(patch.top!==undefined&&patch.top!==was.top||patch.topColor!==undefined&&patch.topColor!==was.topColor) person.react('top')
-    else if(patch.bottom!==undefined&&patch.bottom!==was.bottom) person.react('bottom')
+  // ---- Kites: the own one, and those of others.
+  const own = createKite(hill, {paper: '#ff8a00', cross: '#ffe6b0', tail: '#c9301f', close: true})
+  const others = [
+    {paper: '#d3362b', cross: '#ffe3b4', tail: '#ffd9a0', size: .92, near: [2.5, 4.9, -10], far: [9, 9, -34], from: [5, -3, -30]},
+    {paper: '#1f8f86', cross: '#ffe9c0', tail: '#ffe3b4', size: .92, near: [-1.6, 5.6, -11.5], far: [-9, 12, -44], from: [-9, -4, -34]},
+    {paper: '#f4ead2', cross: '#c9382c', tail: '#c9382c', size: .92, near: [4.9, 4.2, -13], far: [21, 11, -52], from: [15, -5, -40]},
+  ].slice(0, light ? 2 : 3).map((k, i) => ({...k, kite: createKite(hill, {...k, seed: i + 1}), goal: new T.Vector3(...k.far as [number, number, number]), hand: new T.Vector3(...k.from as [number, number, number])}))
+
+  // ---- Weather.
+  let weather: Weather = params.rain ? 'rain' : params.time === 'evening' ? 'evening' : 'sunny'
+  function setWeather(next: Weather, at = false) {
+    weather = next
+    params.time = next === 'rain' ? 'overcast' : next
+    params.rain = next === 'rain'
+    hill.setWeather(next, at)
   }
-  const panel=createPanel({
-    getAvatar:()=>person.avatar,
-    onPatch:patch=>dress(patch),
-    onRandom:()=>dress(randomAvatar(),true),
-    onCategory(cat:Category){zoom=CATEGORIES.find(c=>c.id===cat)?.portrait?1:0},
-    onHelmetPreview(show){helmet=show;person.previewHelmet(show)},
-    onTurn(by){targetSpin+=by},
-    onPlay:go,
-    getWeather:()=>weather,
-    onWeather:next=>{void setWeather(next)},
+  setWeather(weather, true)
+
+  // ---- Words.
+  let zoom = false, helmet = false, targetSpin = 0, spin = 0, start!: () => void, leaving = false, page: 'home' | 'character' = 'home', focus: Line = 'play'
+  const play = new Promise<void>(done => { start = done })
+  function dress(patch: Partial<Avatar>, all = false) {
+    const was = person.avatar
+    void person.dress(patch).then(() => panel.render())
+    if (pick) return
+    if (all || patch.body !== undefined && patch.body !== was.body) person.react('body')
+    else if (patch.top !== undefined && patch.top !== was.top || patch.topColor !== undefined && patch.topColor !== was.topColor) person.react('top')
+    else if (patch.bottom !== undefined && patch.bottom !== was.bottom) person.react('bottom')
+  }
+  const panel = createPanel({
+    getAvatar: () => person.avatar,
+    onPatch: patch => dress(patch),
+    onRandom: () => dress(randomAvatar(), true),
+    onCategory(cat: Category) { zoom = !!CATEGORIES.find(c => c.id === cat)?.portrait },
+    onHelmetPreview(show) { helmet = show; person.previewHelmet(show && page === 'character') },
+    onTurn(by) { targetSpin += by },
+    onDone: () => go('home'),
+    getWeather: () => weather,
+    onWeather: next => setWeather(next),
+  })
+  const home = createHome({
+    onPlay: leave,
+    onCharacter: () => go('character'),
+    onSettings: () => openSettings(),
+    onFocus(line) { focus = line },
+    name: () => person.avatar.name,
   })
   document.body.classList.add('sunday-menu')
-  if(lastEnded&&light) panel.say('Last time the street was too heavy for this phone. It now loads a lighter one.')
+  waitingRows()
+  if (lastEnded && light) home.say('Last time the street was too heavy for this phone. It now loads a lighter one.')
+  function go(next: typeof page) {
+    page = next
+    targetSpin = 0
+    panel.show(next === 'character')
+    home.show(next === 'home', 3)
+    person.previewHelmet(next === 'character' && helmet)
+  }
+  go('home'); home.show(true, 0)
 
-  function go(){
-    if(leaving) return
-    leaving=true
+  function leave() {
+    if (leaving) return
+    leaving = true
     void turn()
-    if(helmet) person.previewHelmet(false)
-    person.react('wave')
-    panel.leave()
-    // One moment for the wave, then the loading screen.
-    setTimeout(()=>{(window as unknown as {__INTRO_STREET__?:()=>void}).__INTRO_STREET__?.();setTimeout(start,calm()?60:420)},calm()?0:520)
+    person.previewHelmet(false)
+    home.show(false)
+    // The kite is let go and the eye follows it up, then the loading screen.
+    setTimeout(() => { (window as unknown as {__INTRO_STREET__?: () => void}).__INTRO_STREET__?.(); setTimeout(start, still ? 60 : 420) }, still ? 0 : 760)
   }
 
-  let pointer=-1,lastX=0
-  panel.drag.addEventListener('pointerdown',e=>{
-    pointer=e.pointerId;lastX=e.clientX
-    panel.drag.setPointerCapture(e.pointerId);panel.drag.classList.add('dragging')
+  // ---- Finger and mouse: turn the person on his own page, lead the kite and part the grass on the first.
+  let pointer = -1, lastX = 0, touched = 0
+  const seen = new T.Vector2(0, 0), led = new T.Vector2(0, 0)
+  panel.drag.addEventListener('pointerdown', e => {
+    pointer = e.pointerId; lastX = e.clientX
+    panel.drag.setPointerCapture(e.pointerId); panel.drag.classList.add('dragging')
   })
-  panel.drag.addEventListener('pointermove',e=>{if(e.pointerId===pointer){targetSpin+=(e.clientX-lastX)*.011;lastX=e.clientX}})
-  const end=(e:PointerEvent)=>{if(e.pointerId===pointer){pointer=-1;panel.drag.classList.remove('dragging')}}
-  panel.drag.addEventListener('pointerup',end);panel.drag.addEventListener('pointercancel',end)
-  panel.drag.addEventListener('dblclick',()=>{targetSpin=0})
+  panel.drag.addEventListener('pointermove', e => { if (e.pointerId === pointer) { targetSpin += (e.clientX - lastX) * .011; lastX = e.clientX } })
+  const end = (e: PointerEvent) => { if (e.pointerId === pointer) { pointer = -1; panel.drag.classList.remove('dragging') } }
+  panel.drag.addEventListener('pointerup', end); panel.drag.addEventListener('pointercancel', end)
+  panel.drag.addEventListener('dblclick', () => { targetSpin = 0 })
+  const move = (e: PointerEvent) => { seen.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); touched = 1 }
+  window.addEventListener('pointermove', move, {passive: true}); window.addEventListener('pointerdown', move, {passive: true})
 
-  const KEYS:Record<string,()=>void>={
-    Enter:go,ArrowUp:()=>panel.stepCategory(-1),ArrowDown:()=>panel.stepCategory(1),ArrowLeft:()=>panel.stepOption(-1),ArrowRight:()=>panel.stepOption(1),
-    KeyQ:()=>{targetSpin-=.65},KeyE:()=>{targetSpin+=.65},KeyR:()=>dress(randomAvatar(),true),KeyH:()=>panel.selectCategory('helmet'),
+  const HOME: Record<string, () => void> = {ArrowUp: () => home.step(-1), ArrowDown: () => home.step(1), Enter: () => home.press(), Escape: () => { home.back() }}
+  const CHARACTER: Record<string, () => void> = {
+    Enter: () => go('home'), Escape: () => go('home'), ArrowUp: () => panel.stepCategory(-1), ArrowDown: () => panel.stepCategory(1), ArrowLeft: () => panel.stepOption(-1), ArrowRight: () => panel.stepOption(1),
+    KeyQ: () => { targetSpin -= .65 }, KeyE: () => { targetSpin += .65 }, KeyR: () => dress(randomAvatar(), true), KeyH: () => panel.selectCategory('helmet'),
   }
-  function keys(e:KeyboardEvent){
-    if(leaving||panel.isTyping()||e.ctrlKey||e.metaKey||e.altKey||!KEYS[e.code]||e.repeat&&/^Key[RH]$/.test(e.code)) return
-    // Enter on another button presses that button.
-    if(e.code==='Enter'&&document.activeElement instanceof HTMLButtonElement&&document.activeElement.id!=='menu-play') return
-    e.preventDefault();cue('tap');KEYS[e.code]()
+  function keys(e: KeyboardEvent) {
+    const map = page === 'home' ? HOME : CHARACTER, act = map[e.code]
+    if (leaving || settingsOpen() || panel.isTyping() || home.typing() || e.ctrlKey || e.metaKey || e.altKey || !act || e.repeat && !e.code.startsWith('Arrow')) return
+    // Enter on another button or a link presses that one.
+    const on = document.activeElement
+    if (e.code === 'Enter' && (on instanceof HTMLAnchorElement || on instanceof HTMLButtonElement && !on.closest('.menu-list'))) return
+    if (on instanceof HTMLElement && on.closest('.menu-list')) on.blur()
+    e.preventDefault(); cue('tap'); act()
   }
-  window.addEventListener('keydown',keys)
+  window.addEventListener('keydown', keys)
 
-  // ---- The part of the picture that is seen: how large, and where the player stands in it.
-  let tall=0,across=.5,up=.92
-  const facing=Math.atan2(-FORWARD[0],-FORWARD[1])+.16
-  camera.position.set(...EYE);camera.lookAt(...AIM)
-  function frame(dt:number,at=8){
-    const w=innerWidth,h=innerHeight,upright=w<=780&&h>w,size=AVATAR_BODIES[person.avatar.body].height
-    const wide=zoom?(upright?.1385:.1212):upright?TALL:.2867
-    const ease=(from:number,to:number)=>dt?T.MathUtils.damp(from,to,at,dt):to
-    tall=ease(tall,wide)
-    across=ease(across,upright?.5:zoom?.66:.67)
-    up=ease(up,zoom?size-(upright?.32:.19):size*(upright?.44:.54))
-    // Never larger than the picture itself, on very wide screens.
-    const ph=Math.max(h*TALL/tall,h,w/SHAPE*1.02),pw=ph*SHAPE
-    const x=T.MathUtils.clamp(pw/2-across*w,0,pw-w),y=T.MathUtils.clamp(ph/2-h/2-(HERO[1]+up-AIM[1])/FAR*ph/2/TALL,0,ph-h)
-    camera.fov=LENS;camera.aspect=SHAPE
-    camera.setViewOffset(pw,ph,x,y,w,h)
-    for(const img of pictures.values()){img.style.width=pw.toFixed(1)+'px';img.style.height=ph.toFixed(1)+'px';img.style.transform=`translate(${-x}px,${-y}px)`}
+  // ---- Camera.
+  const upright = () => innerWidth <= 780 && innerHeight > innerWidth
+  /** Only for tools/menu-faces.mjs: which height of the body, and how much of it. */
+  let pick: [number, number] | null = null
+  if (import.meta.env.DEV) Object.assign(state, {pick: (box: [number, number]) => { pick = box }})
+  function shot(): Shot {
+    if (page === 'character') {
+      const size = AVATAR_BODIES[person.avatar.body].height
+      if (pick) return {round: Math.PI - .25, far: 3.55, high: size * pick[0] + .04, x: 0, y: size * pick[0], z: 0, tall: pick[1] / 1.9, across: .5}
+      const up = zoom ? size - (upright() ? .3 : .19) : size * (upright() ? .3 : .5)
+      return {round: Math.PI - .16, far: 3.55, high: zoom ? size - .08 : 1.12, x: 0, y: up, z: 0, tall: zoom ? (upright() ? .16 : .125) : upright() ? .43 : .305, across: upright() ? .5 : zoom ? .46 : .45}
+    }
+    return upright()
+      ? {round: -.2, far: 6, high: 1.1, x: .35, y: leaving ? 6.4 : 1.7, z: -4.2, tall: .52, across: .5}
+      : {round: -.2, far: 5.3, high: .92, x: 1.1, y: leaving ? 5.6 : 1.95, z: -3.6, tall: .385, across: .5}
   }
-  function resize(){
-    // One person is cheap to draw: more pixels than the screen has make the edges smooth.
-    const fine=Math.min((devicePixelRatio||1)*1.35,Math.sqrt(3.2e6/(innerWidth*innerHeight)))
+  const cam = shot(), pace = Object.fromEntries(Object.keys(cam).map(k => [k, 0])) as unknown as Shot, aim = new T.Vector3()
+  /** Speeds up and slows down softly, however far it has to go. */
+  function glide(key: keyof Shot, to: number, dt: number, time: number) {
+    const w = 2 / time, x = w * dt, k = 1 / (1 + x + .48 * x * x + .235 * x * x * x), off = cam[key] - to, step = (pace[key] + w * off) * dt
+    pace[key] = (pace[key] - w * step) * k
+    cam[key] = to + (off + step) * k
+  }
+  function frame(dt: number) {
+    const to = shot()
+    for (const key of Object.keys(cam) as (keyof Shot)[]) dt && !still && !pick ? glide(key, to[key], dt, leaving ? .5 : .52) : (cam[key] = to[key], pace[key] = 0)
+    const x = Math.sin(cam.round) * cam.far, z = Math.cos(cam.round) * cam.far, face = T.MathUtils.smoothstep(Math.abs(cam.round), 1.2, 2.8)
+    // A little of the hand: the picture is never dead still.
+    const t = performance.now() / 1000, hand = still ? 0 : 1 - face * .75
+    camera.position.set(x + (Math.sin(t * .31) * .05 + led.x * .1) * hand, Math.max(ground(x, z) + .5, cam.high + (Math.sin(t * .43 + 1) * .03 + led.y * .05) * hand), z)
+    camera.lookAt(aim.set(cam.x + Math.sin(t * .23) * .05 * hand, cam.y + Math.sin(t * .29 + 2) * .035 * hand, cam.z))
+    camera.fov = T.MathUtils.radToDeg(Math.atan(cam.tall)) * 2
+    camera.aspect = innerWidth / innerHeight
+    camera.setViewOffset(innerWidth, innerHeight, (.5 - cam.across) * innerWidth, 0, innerWidth, innerHeight)
+    camera.updateMatrixWorld()
+    return face
+  }
+  function resize() {
+    const fine = Math.min(devicePixelRatio || 1, Math.sqrt((light ? 1.05e6 : 2.1e6) / (innerWidth * innerHeight)))
     renderer.setPixelRatio(1)
-    renderer.setSize(Math.round(innerWidth*fine),Math.round(innerHeight*fine),false)
-    state.resolution=[canvas.width,canvas.height]
-    frame(0)
+    renderer.setSize(Math.round(innerWidth * fine), Math.round(innerHeight * fine), false)
+    state.resolution = [canvas.width, canvas.height]
   }
-  window.addEventListener('resize',resize)
-
-  await setWeather(weather)
+  window.addEventListener('resize', resize)
   resize()
-  let last=0,open=true
-  function draw(now:number){
-    if(!open) return
-    const dt=Math.min(.1,last?(now-last)/1000:0)
-    last=now
-    spin=T.MathUtils.damp(spin,targetSpin,10,dt)
-    person.root.rotation.set(0,facing+spin,0)
-    person.animate(dt,{distance:0,speed:0,seat:0})
-    if(!leaving) frame(dt,6.5)
-    renderer.render(scene,camera)
+
+  // ---- Hands on the string.
+  const grips = [new T.Matrix4(), new T.Matrix4()] as const, held = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), at = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  const goal = new T.Vector3(), ray = new T.Vector3(), spot = new T.Vector3()
+  function grip(i: 0 | 1, size: number, clock: number) {
+    const pull = Math.sin(clock * (i ? 1.9 : 1.3) + i) * .03
+    at.set(i ? -.33 : .2, size * (i ? .97 : .7) + pull, i ? .27 : .34).applyMatrix4(person.root.matrixWorld)
+    Z.subVectors(own.at, at).normalize().lerp(ray.set(0, 0, 1).transformDirection(person.root.matrixWorld), i ? .45 : .8).normalize()
+    X.crossVectors(up, Z).normalize(); Y.crossVectors(Z, X)
+    grips[i].makeBasis(X, Y, Z).setPosition(at)
+    if (i) held.copy(at).addScaledVector(Y, .03).addScaledVector(Z, .02)
+  }
+
+  let last = 0, open = true, clock = 0, flying = 1, wide = .4, near = 0
+  function draw(now: number) {
+    if (!open) return
+    const dt = Math.min(.1, last ? (now - last) / 1000 : 0), step = still ? 0 : dt
+    last = now; clock += step
+    const face = frame(dt)
+    led.lerp(seen, 1 - Math.exp(-3 * step))
+    touched = Math.max(0, touched - step * .5)
+    // The kite stands where the eye of the first page sees it, and leans towards the finger.
+    const tall = upright()
+    if (page === 'home') {
+      ray.set((tall ? .3 : .28) + led.x * .2, (tall ? .3 : .5) + led.y * .16, .5).unproject(camera).sub(camera.position).normalize()
+      if (face < .1) goal.copy(camera.position).addScaledVector(ray, tall ? 9.5 : 8.6)
+      if (leaving) goal.y += 9
+    }
+    flying = T.MathUtils.damp(flying, page === 'home' && !leaving ? 1 : 0, page === 'home' ? 3 : 7, dt)
+    if (still || pick) flying = page === 'home' ? 1 : 0
+    const size = AVATAR_BODIES[person.avatar.body].height
+    spin = T.MathUtils.damp(spin, targetSpin, 10, dt)
+    // On his page he looks at the eye, on the first one after his kite.
+    const after = Math.atan2(own.at.x, -own.at.z) * .55
+    person.root.rotation.set(0, Math.PI - after * (1 - face) + spin + .1 * face, 0)
+    person.root.updateMatrixWorld(true)
+    grip(0, size, clock); grip(1, size, clock)
+    person.animate(step || .0001, {distance: 0, speed: 0, seat: 0, grips, grab: T.MathUtils.smoothstep(flying, 0, 1)})
+    hill.update(step, camera, focus === 'settings' || settingsOpen() ? .3 : page === 'character' ? .6 : 1)
+    own.shown = T.MathUtils.smoothstep(1 - face, .35, .8)
+    own.update(step || .016, goal, held, camera.position)
+    // More kites the more company the marked line means.
+    wide = T.MathUtils.damp(wide, focus === 'friends' ? 1 : focus === 'code' ? .7 : 0, 1.6, dt)
+    near = T.MathUtils.smootherstep(wide, 0, 1)
+    others.forEach(({kite, goal: to, hand, near: a, far: b, from}, i) => {
+      const k = focus === 'code' && i ? near * .25 : near
+      to.set(T.MathUtils.lerp(b[0], a[0], k), T.MathUtils.lerp(b[1], a[1], k), T.MathUtils.lerp(b[2], a[2], k))
+      hand.set(T.MathUtils.lerp(from[0], a[0] * .7, k), T.MathUtils.lerp(from[1], -1.2, k), T.MathUtils.lerp(from[2], a[2] * .8, k))
+      kite.shown = T.MathUtils.smoothstep(1 - face, .35, .8)
+      kite.update(step || .016, to, hand, camera.position)
+    })
+    // The wind of the finger in the grass.
+    const u = hill.uniforms
+    ray.set(led.x, led.y, .5).unproject(camera).sub(camera.position).normalize()
+    if (ray.y < -.02) { spot.copy(camera.position).addScaledVector(ray, Math.min(14, (camera.position.y + .1) / -ray.y)); u.finger.value.copy(spot) }
+    u.touch.value = T.MathUtils.damp(u.touch.value, page === 'home' && ray.y < -.02 ? touched : 0, 4, dt)
+    dim.value = T.MathUtils.damp(dim.value, settingsOpen() ? .3 : 0, 6, dt)
+    renderer.toneMappingExposure = hill.exposure
+    pipeline.render()
     requestAnimationFrame(draw)
   }
-  Object.defineProperty(state,'features',{enumerable:true,configurable:true,get:()=>({menu:read()})})
-  function read(){
-    return {open:true,mode:leaving?'fly':'menu',introDone:state.lobby,category:panel.category,spin:Math.round(spin*1000)/1000,
-      helmetPreview:panel.helmetPreview,code:person.code,avatar:person.avatar,bodies:AVATAR_BODIES.length,weather}
+  Object.defineProperty(state, 'features', {enumerable: true, configurable: true, get: () => ({menu: read()})})
+  function read() {
+    return {open: true, mode: leaving ? 'fly' : 'menu', introDone: state.lobby, page: page === 'home' ? home.page : page, line: home.line, category: panel.category, spin: Math.round(spin * 1000) / 1000,
+      helmetPreview: panel.helmetPreview, code: person.code, avatar: person.avatar, bodies: AVATAR_BODIES.length, weather, kite: own.at.toArray().map(v => Math.round(v * 100) / 100)}
   }
-  await renderer.compileAsync(scene,camera)
+  frame(0)
+  await renderer.compileAsync(scene, camera)
   requestAnimationFrame(draw)
   // Two pictures later the player really stands there.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    state.lobby=true
-    ;(window as unknown as {__INTRO_CLOSE__?:()=>void}).__INTRO_CLOSE__?.()
-    if(!light) person.prefetchBodies()
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    state.lobby = true
+    ;(window as unknown as {__INTRO_CLOSE__?: () => void}).__INTRO_CLOSE__?.()
+    if (!light) person.prefetchBodies()
     void import('../../core/street')
     void quiet()
   })))
   /** The street's files come in while somebody chooses. The browser keeps them. */
-  const quiet=fetchQuietly(()=>params)
+  const quiet = fetchQuietly(() => params)
 
   return {
     play,
     /** Waits for the rest of the files. */
-    files:(tell:(part:number)=>void)=>quiet(tell),
+    files: (tell: (part: number) => void) => quiet(tell),
     /** Everything of the start screen goes, except the player. */
-    close(){
-      open=false
-      window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys)
-      panel.hide();still.remove();style.remove()
+    close() {
+      open = false
+      window.removeEventListener('resize', resize); window.removeEventListener('keydown', keys)
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', move)
+      settingsRemote()
+      panel.hide(); panel.root.remove(); panel.drag.remove(); home.remove()
       scene.remove(person.root)
-      floor.geometry.dispose();floor.material.dispose();sun.dispose();back.dispose()
+      person.root.rotation.set(0, 0, 0)
+      hill.dispose()
+      view.dispose?.(); pipeline.dispose()
       camera.clearViewOffset()
-      renderer.setClearColor(0,1)
       // The start screen's own full-size picture on the graphics chip: 38 MB on a phone. Internal to three 0.187.
-      const kept=(renderer as unknown as {_frameBufferTargets?:Map<unknown,T.RenderTarget>})._frameBufferTargets
-      for(const target of kept?.values()??[]) target.dispose()
+      const kept = (renderer as unknown as {_frameBufferTargets?: Map<unknown, T.RenderTarget>})._frameBufferTargets
+      for (const target of kept?.values() ?? []) target.dispose()
     },
   }
 }

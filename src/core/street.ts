@@ -18,7 +18,7 @@ import {spots} from './cameras'
 import {online} from '../online'
 import {createSpray} from '../look/spray'
 import {createMeter} from './meter'
-import {settingsHold,speechChoice,subtitleChoice} from './settings'
+import {settingsHold,senseChoice,speechChoice,subtitleChoice} from './settings'
 import {features,type Game,type Live} from './feature'
 
 /** The whole junction with everything in it. Loaded by main.ts, at once or after the start screen. `made` is the player from there. */
@@ -54,7 +54,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   person.root.add(patch)
   scene.add(person.root)
   const input=controls(canvas)
-  settingsHold(input.holds);speechChoice();subtitleChoice()
+  settingsHold(input.holds);senseChoice();speechChoice();subtitleChoice()
   // The camera looks past the player and the scooter under him, but not past anything else.
   const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
   const player=walker(world,person,input,view,floor)

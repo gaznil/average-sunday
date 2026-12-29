@@ -28,13 +28,14 @@ const STYLE = `
   box-shadow:0 0 0 1.5px rgba(255,255,255,.32),0 0 0 3.5px rgba(20,17,14,.78),0 16px 38px rgba(0,0,0,.62),0 4px 12px rgba(0,0,0,.42)}
 #minimap:focus-visible{outline:3px solid #ffb02e;outline-offset:4px}
 #minimap-tilt{position:absolute;inset:0;border-radius:50%;clip-path:circle(50% at 50% 50%);overflow:hidden;
-  background:#131c15;perspective:640px}
-#minimap-plane{position:absolute;inset:-24px;transform:rotateX(14deg);transform-origin:50% 50%;overflow:hidden}
+  background:#131c15}
+#minimap-plane{position:absolute;inset:-24px;overflow:hidden}
 #minimap-vignette{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;
   background:radial-gradient(circle at 50% 50%,transparent 74%,rgba(10,16,12,.52) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 14px rgba(0,0,0,.32)}
 #map-me-mini{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;
   filter:drop-shadow(0 2px 5px rgba(0,0,0,.78))}
+#map-me-mini .map-facing{transform-origin:34px 33px;transform:rotate(var(--facing,0rad))}
 #map-north{position:absolute;left:50%;top:0;width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;background:#14110ef5;border:1.5px solid #ffb02e;
   color:#ffb02e;font:800 10.5px/1 system-ui;display:grid;place-items:center;pointer-events:none;z-index:6;
   box-shadow:0 2px 8px rgba(0,0,0,.65)}
@@ -143,7 +144,7 @@ const POI_SVG: Record<PoiKind, string> = {
 }
 const TEA_SVG = '<svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 6h7.5v3.8a3.2 3.2 0 0 1-3.2 3.2H6.2A3.2 3.2 0 0 1 3 9.8V6Zm7.5 1h1.3a1.7 1.7 0 0 1 0 3.4h-1.3V9.1h1.2a.5.5 0 0 0 0-1h-1.2V7Z"/><path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" d="M5.2 2.4c.5.7.5 1.4 0 2.1M8.2 2.4c.5.7.5 1.4 0 2.1"/></svg>'
 
-const ARROW_MINI = '<svg viewBox="0 0 68 68" aria-hidden="true"><defs><radialGradient id="map-cone-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="65%" stop-color="#fff" stop-opacity=".14"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M34 34 15 6a34 34 0 0 1 38 0Z" fill="url(#map-cone-grad)"/><path d="M34 22 42 40 34 36.2 26 40Z" fill="#ffffff" stroke="#14110e" stroke-width="2.1" stroke-linejoin="round"/></svg>'
+const ARROW_MINI = '<svg viewBox="0 0 68 68" aria-hidden="true"><defs><radialGradient id="map-cone-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".42"/><stop offset="65%" stop-color="#fff" stop-opacity=".14"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M34 34 15 6a34 34 0 0 1 38 0Z" fill="url(#map-cone-grad)"/><path class="map-facing" d="M34 22 42 40 34 36.2 26 40Z" fill="#ffffff" stroke="#14110e" stroke-width="2.1" stroke-linejoin="round"/></svg>'
 const ARROW_BIG = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 25 26 16 21.4 7 26Z" fill="#ffffff" stroke="#14110e" stroke-width="2.4" stroke-linejoin="round"/></svg>'
 
 const MAX_OTHERS = 8
@@ -402,6 +403,7 @@ function createMapFeature(game: Game): Live {
   let bigPanZ = 0 // world z at center of big map
   let miniDirty = true
   let lastMiniX = NaN, lastMiniZ = NaN, lastHeading = NaN, lastZoom = NaN
+  let lastTurned = NaN
   let lastBigKey = ''
   let locClock = 1
   let lastLocX = NaN, lastLocZ = NaN
@@ -441,6 +443,12 @@ function createMapFeature(game: Game): Live {
     // In shares of the map, so that it stays on the ring when the screen turns or changes size.
     northEl.style.left = `${(50 + ux * 50).toFixed(1)}%`
     northEl.style.top = `${(50 + uy * 50).toFixed(1)}%`
+  }
+
+  /** Where the body or the vehicle points, on the compass. The map turns with the eyes, the arrow with this. */
+  function facing(): number {
+    const mine = game.ride.phase === 'foot' ? null : game.ride.mine
+    return Math.PI - (mine ? mine.yaw : game.person.root.rotation.y)
   }
 
   function applyBigTransform(force = false): void {
@@ -501,7 +509,7 @@ function createMapFeature(game: Game): Live {
 
   let lastBigMeX = NaN, lastBigMeZ = NaN, lastBigMeH = NaN
   function updatePlayerMarkerBig(force = false): void {
-    const px = game.player.p.x, pz = game.player.p.z, h = game.input.look.heading
+    const px = game.player.p.x, pz = game.player.p.z, h = facing()
     if (!force && Math.abs(px - lastBigMeX) < 1e-3 && Math.abs(pz - lastBigMeZ) < 1e-3 && Math.abs(h - lastBigMeH) < 1e-3) return
     lastBigMeX = px; lastBigMeZ = pz; lastBigMeH = h
     const cx = worldToCanvasX(px), cy = worldToCanvasY(pz)
@@ -562,7 +570,7 @@ function createMapFeature(game: Game): Live {
     applyBigTransform()
   }, { passive: false })
 
-  // Capture-phase listener so KeyM opens the map without firing audio/index.ts's bubble-phase KeyM mute handler.
+  // M opens and closes the map, nothing else (blueprint, D11).
   window.addEventListener('keydown', e => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
     if (e.target instanceof HTMLElement && e.target.isContentEditable) return
@@ -674,6 +682,11 @@ function createMapFeature(game: Game): Live {
         miniDirty = false
         lastMiniX = px; lastMiniZ = pz; lastHeading = heading; lastZoom = miniZoom
         applyMiniTransform(px, pz, heading, miniZoom)
+      }
+      const turned = facing() - heading
+      if (!(Math.abs(turned - lastTurned) <= 5e-3)) {
+        lastTurned = turned
+        meMini.style.setProperty('--facing', `${turned.toFixed(3)}rad`)
       }
     },
     read() {

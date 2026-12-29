@@ -34,6 +34,8 @@ export interface Gait {
   seat: number
   /** The left and right grip in the world, while seated: X along the bar to the rider's left, Y up, Z the way the fingers point. */
   grips?: readonly [T.Matrix4, T.Matrix4]
+  /** The same grips on foot, 0 to 1: how firmly the hands go there. */
+  grab?: number
   /** World place of the left foot when the scooter stands, and how firmly it is down. */
   foot?: T.Vector3
   footDown?: number
@@ -1399,8 +1401,8 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
         tilt(neck, -crouch * .8)
       }
       if (g.level) roll(neck, g.level)
-      if (g.grips && g.seat > .35) {
-        const k = T.MathUtils.smoothstep(g.seat, .35, 1)
+      if (g.grips && (g.seat > .35 || g.grab)) {
+        const k = g.grab ?? T.MathUtils.smoothstep(g.seat, .35, 1)
         g.grips.forEach((grip, i) => hold(i, grip, k))
       }
       if (g.board && g.seat > .35) feet.forEach((f, i) => solveLimb(f, g.board![i], T.MathUtils.smoothstep(g.seat, .35, 1)))
@@ -1749,8 +1751,10 @@ export async function actor() {
     dress,
     prefetchBodies,
     animate(dt: number, g: Gait) {
-      if (seated !== g.seat > .5) {
-        seated = g.seat > .5
+      // In the saddle and with both hands on something, a stick or a bundle is put away.
+      const busy = g.seat > .5 || (g.grab ?? 0) > .05
+      if (seated !== busy) {
+        seated = busy
         syncHeadwear()
       }
       activeRig?.animate(dt, g)

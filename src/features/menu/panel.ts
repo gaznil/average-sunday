@@ -1,12 +1,11 @@
-// Start screen: one column of words over the living street. What you can choose is written, colours are shown,
-// and only the chosen thing is mango. Play reads as a sentence: Play as Kiran.
+// Your character: groups on the left, the person in the middle, pictures to choose from on the right. The pictures are taken
+// from the game itself (tools/menu-faces.mjs). Only the chosen thing is mango.
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, MAX_NAME_LENGTH,
   PERSON_ORDER, SCARF_COLORS, SKIN_TONES, TOP_COLORS, TOP_STYLES, hasHeadscarf, isStockName, type Avatar,
 } from '../../core/avatar'
 import {knows, learn} from '../../core/settings'
 import {MENU_STYLE} from './style'
-import {createWhere} from './where'
 
 const LIGHTS = [
   {id: 'sunny', label: 'Sunny'},
@@ -34,7 +33,7 @@ export interface PanelHooks {
   onCategory(cat: Category): void
   onHelmetPreview(show: boolean): void
   onTurn(deltaRad: number): void
-  onPlay(): void
+  onDone(): void
   getWeather(): Weather
   onWeather(next: Weather): void
 }
@@ -50,17 +49,13 @@ export function createPanel(hooks: PanelHooks) {
 
   const root = document.createElement('section')
   root.id = 'menu-root'
-  root.setAttribute('aria-label', 'Character select')
+  root.setAttribute('aria-label', 'Your character')
 
   const scrim = document.createElement('div')
   scrim.className = 'menu-scrim'
 
   const stage = document.createElement('div')
   stage.className = 'menu-stage'
-
-  const head = document.createElement('header')
-  head.className = 'menu-head'
-  head.innerHTML = '<h1 class="menu-title"><img src="/assets/menu/title.webp" alt="Average Sunday" width="1200" height="492"></h1>'
 
   const studio = document.createElement('div')
   studio.className = 'menu-studio'
@@ -88,19 +83,19 @@ export function createPanel(hooks: PanelHooks) {
   optionsCol.setAttribute('role', 'tabpanel')
   studio.append(catBar, optionsCol)
 
-  // ---- One sentence: Play as <name>. The name is written straight into it.
-  const actions = document.createElement('div')
-  actions.className = 'menu-actions'
+  // ---- The name, and a throw of the dice.
+  const who = document.createElement('div')
+  who.className = 'menu-who'
 
-  const playBtn = document.createElement('button')
-  playBtn.id = 'menu-play'
-  playBtn.type = 'button'
-  playBtn.textContent = 'Play'
-  playBtn.addEventListener('click', () => hooks.onPlay())
+  const doneBtn = document.createElement('button')
+  doneBtn.id = 'menu-done'
+  doneBtn.type = 'button'
+  doneBtn.textContent = 'Done'
+  doneBtn.addEventListener('click', () => hooks.onDone())
 
   const nameWrap = document.createElement('label')
   nameWrap.className = 'menu-as'
-  nameWrap.textContent = 'as'
+  nameWrap.textContent = 'Name'
   const nameInput = document.createElement('input')
   nameInput.id = 'menu-name'
   nameInput.type = 'text'
@@ -118,9 +113,8 @@ export function createPanel(hooks: PanelHooks) {
   randomBtn.textContent = 'Random look'
   randomBtn.addEventListener('click', () => hooks.onRandom())
 
-  actions.append(playBtn, nameWrap, randomBtn)
-  const where = createWhere()
-  stage.append(head, studio, actions, where.root)
+  who.append(nameWrap, randomBtn)
+  stage.append(who, studio, doneBtn)
 
   // ---- Turning: drag the character. The hint goes for good after the first drag; the buttons show only for the keyboard.
   const turnBar = document.createElement('div')
@@ -139,17 +133,11 @@ export function createPanel(hooks: PanelHooks) {
   }
   turnBar.append(turnHint, turnButton('Turn left', -.65), turnButton('Turn right', .65))
 
-  // One line for the few things a player has to know before he starts.
-  const word = document.createElement('p')
-  word.className = 'menu-say'
-  word.setAttribute('role', 'status')
-  word.hidden = true
-
-  root.append(scrim, stage, turnBar, word)
+  root.append(scrim, stage, turnBar)
   document.body.append(drag, root)
 
   let activeCategory: Category = 'body'
-  let helmetPreview = false
+  let helmetPreview = false, fresh = true
 
   nameInput.addEventListener('input', () => {
     hooks.onPatch({name: nameInput.value})
@@ -162,6 +150,7 @@ export function createPanel(hooks: PanelHooks) {
   })
 
   function selectCategory(cat: Category) {
+    fresh ||= activeCategory !== cat
     activeCategory = cat
     helmetPreview = cat === 'helmet'
     hooks.onHelmetPreview(helmetPreview)
@@ -213,6 +202,29 @@ export function createPanel(hooks: PanelHooks) {
     optionsCol.append(row)
   }
 
+  /** Pictures with their name below. */
+  function addPictures(labels: readonly string[], selected: number, key: string, onPick: (i: number) => void, file = (i: number) => `${key}-${i}`) {
+    const row = document.createElement('div')
+    row.className = 'menu-pictures'
+    labels.forEach((label, i) => {
+      const b = document.createElement('button'), img = document.createElement('img'), words = document.createElement('span')
+      b.type = 'button'
+      b.className = 'menu-picture'
+      b.dataset.opt = file(i)
+      b.setAttribute('aria-pressed', String(i === selected))
+      img.src = `/assets/menu/pick/${file(i)}.webp`; img.alt = ''; img.width = 132; img.height = 150; img.draggable = false
+      img.addEventListener('error', () => { img.style.visibility = 'hidden' })
+      words.textContent = label
+      b.append(img, words)
+      b.addEventListener('click', () => onPick(i))
+      row.append(b)
+    })
+    optionsCol.append(row)
+    // The list may be longer than the panel: the chosen one is in sight.
+    const chosen = row.children[selected] as HTMLElement | undefined
+    if (fresh && chosen && chosen.offsetTop + chosen.offsetHeight > optionsCol.scrollTop + optionsCol.clientHeight) optionsCol.scrollTop = chosen.offsetTop - 60
+  }
+
   function addWords(labels: readonly string[], selected: number, key: string, onPick: (i: number) => void) {
     const row = document.createElement('div')
     row.className = 'menu-words'
@@ -244,12 +256,12 @@ export function createPanel(hooks: PanelHooks) {
       btn.hidden = !offered(id)
     }
 
+    const keep = fresh ? 0 : optionsCol.scrollTop
     optionsCol.replaceChildren()
     switch (activeCategory) {
       case 'body':
-        addWords(PERSON_ORDER.map(i => AVATAR_BODIES[i].label), PERSON_ORDER.indexOf(a.body), 'body', i => pickPerson(PERSON_ORDER[i]))
         // The buttons keep the number of the person, not their place in the list.
-        optionsCol.lastElementChild!.querySelectorAll<HTMLElement>('button').forEach((b, i) => { b.dataset.opt = `body-${PERSON_ORDER[i]}` })
+        addPictures(PERSON_ORDER.map(i => AVATAR_BODIES[i].label), PERSON_ORDER.indexOf(a.body), 'body', i => pickPerson(PERSON_ORDER[i]), i => `body-${PERSON_ORDER[i]}`)
         break
       case 'skin':
         addSwatches(SKIN_TONES, a.skin, 'skin', i => hooks.onPatch({skin: i}))
@@ -258,15 +270,15 @@ export function createPanel(hooks: PanelHooks) {
         if (scarf) addSwatches(SCARF_COLORS, a.hair, 'hair', i => hooks.onPatch({hair: i, cap: 0}))
         else {
           addSwatches(HAIR_TONES, a.hair, 'hair', i => hooks.onPatch({hair: i}))
-          addWords(CAP_STYLES.map(c => c.label), a.cap, 'cap', i => hooks.onPatch({cap: i}))
+          addPictures(CAP_STYLES.map(c => c.label), a.cap, 'cap', i => hooks.onPatch({cap: i}))
         }
         break
       case 'top':
         addSwatches(TOP_COLORS, a.topColor, 'topColor', i => hooks.onPatch({topColor: i}))
-        if (AVATAR_BODIES[a.body].fixed?.top === undefined) addWords(TOP_STYLES.map(t => t.label), a.top, 'top', i => hooks.onPatch({top: i}))
+        if (AVATAR_BODIES[a.body].fixed?.top === undefined) addPictures(TOP_STYLES.map(t => t.label), a.top, 'top', i => hooks.onPatch({top: i}))
         break
       case 'bottom':
-        addWords(BOTTOM_STYLES.map(b => b.label), a.bottom, 'bottom', i => hooks.onPatch({bottom: i}))
+        addPictures(BOTTOM_STYLES.map(b => b.label), a.bottom, 'bottom', i => hooks.onPatch({bottom: i}))
         break
       case 'helmet':
         addSwatches(HELMET_COLORS, a.helmet, 'helmet', i => hooks.onPatch({helmet: i}))
@@ -275,6 +287,8 @@ export function createPanel(hooks: PanelHooks) {
         addWords(LIGHTS.map(l => l.label), LIGHTS.findIndex(l => l.id === hooks.getWeather()), 'weather', i => { hooks.onWeather(LIGHTS[i].id); render() })
         break
     }
+    if (!fresh) optionsCol.scrollTop = keep
+    fresh = false
   }
 
   function stepOption(dir: -1 | 1) {
@@ -311,11 +325,12 @@ export function createPanel(hooks: PanelHooks) {
     stepOption,
     get category() { return activeCategory },
     get helmetPreview() { return helmetPreview },
-    isTyping: () => document.activeElement === nameInput || where.typing,
-    say(text: string) { word.textContent = text; word.hidden = false },
-    leave() {
-      drag.hidden = true
-      root.classList.add('leaving')
+    isTyping: () => document.activeElement === nameInput,
+    show(on: boolean) {
+      drag.hidden = !on
+      root.classList.toggle('away', !on)
+      root.inert = !on
+      if (on) { fresh = true; render() }
     },
     hide() {
       drag.hidden = true

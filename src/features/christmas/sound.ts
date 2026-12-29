@@ -200,11 +200,6 @@ export function createCarolSound(): CarolSound {
     // Let the settings switch the sound first.
     queueMicrotask(syncMuteImmediate);
   }, { passive: true });
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      queueMicrotask(syncMuteImmediate);
-    }
-  }, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) void ctx.suspend();

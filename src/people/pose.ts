@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import type {createModels} from "./models.ts";
 import {angleDelta,type Walker} from "./routines.ts";
 import {bodyMotion,solveLimb} from "./feet.ts";
+import {scanRoad} from "./pavement.ts";
 import recorded from "../core/run.json" with {type:"json"};
 
 type Actor = ReturnType<Awaited<ReturnType<typeof createModels>>["make"]>;
@@ -131,7 +132,8 @@ export function createPose(actor:Actor,person:Walker) {
     const dx=player.x-person.x,dz=player.z-person.z;
     const dist=Math.hypot(dx,dz);
     const localFacing=angleDelta(Math.atan2(dx,dz),actor.root.rotation.y);
-    const target=dist<3 && Math.abs(localFacing)<2.2 ? T.MathUtils.clamp(localFacing,-.72,.72)*(1-dist/3)*1.35 : 0;
+    const look=dist<3 && Math.abs(localFacing)<2.2 ? T.MathUtils.clamp(localFacing,-.72,.72)*(1-dist/3)*1.35 : 0;
+    const target=person.routine.crossing && !person.going ? T.MathUtils.clamp(look+scanRoad(person.clock),-1.05,1.05) : look;
     gaze=T.MathUtils.damp(gaze,target,5,dt);
     if (Math.abs(gaze)>.001) {
       neckAxis.copy(up).applyQuaternion(head.getWorldQuaternion(inverse).invert());

@@ -5,6 +5,7 @@ import type {Game} from '../../core/feature'
 import {talk} from '../../audio/talk'
 import {NOT_MIRRORED} from '../../look/light'
 import {groundAt} from '../../world/street/geo'
+import {solidsOf} from '../../people/solid'
 import {reach, relaxArms} from '../../world/traffic/rider'
 import {benches, pointAt, yaw} from './booth'
 import {dressSeat, tailoringReady, trimBody, whiskers} from './tailoring'
@@ -60,6 +61,7 @@ function rigBatch(game: Game) {
       const pelvis = bone('Pelvis').getWorldPosition(new T.Vector3())
       root.position.y += pointAt(p.x, benches[p.sit].y, p.z).y + .528 - pelvis.y
     } else root.position.y -= actor.sole
+    solidsOf(game.world)?.add('milma ' + i, root.position)
     root.updateMatrixWorld(true)
     const seat = sitting ? dressSeat(root, copy, actor.skeleton.boneInverses, at.y, yaw + p.face, i === 1) : null
     if (seat) meshParts.push(seat.cloth)

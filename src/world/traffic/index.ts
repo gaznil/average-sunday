@@ -547,7 +547,7 @@ function buildCabins(object: Group, coat: Material, entries: FleetEntry[], camer
           if(entry.close&&entry.vehicle.borrowed) driven.put(entry.transform,entry.tint,entry.vehicle);
           else batch.put(entry.transform,entry.tint);
           stats.hullTriangles+=batch.mesh.geometry.getAttribute("position").count/3;
-          if(entry.vehicle.borrowed||entry.vehicle.left!==undefined) entry.parked=false;
+          if(entry.vehicle.borrowed||entry.vehicle.struck||entry.vehicle.left!==undefined) entry.parked=false;
           const withoutDriver=!entry.vehicle.occupied||!!entry.vehicle.wheels&&!entry.vehicle.guest;
           if(!entry.close){
             stats.far++;

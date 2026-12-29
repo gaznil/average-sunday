@@ -5,7 +5,7 @@ import { addShopInterior } from "./storefront.ts";
 import type { makeSignAtlas } from "./signAtlas.ts";
 import { cylinder, quad, random } from "../street/kit.ts";
 import { openShop, shopLight } from "../street/openShop.ts";
-import { BOX_LEDGE, facade, scaleTint, wallFrame } from "./geometry.ts";
+import { BOX_WALL, BOX_LEDGE, facade, scaleTint, wallFrame } from "./geometry.ts";
 import type { GeometryBatch, WallSurface } from "./geometry.ts";
 import type { Wall } from "./shells.ts";
 import { GOLDEN_DISH_ID, walkIns } from "./shells.ts";
@@ -413,7 +413,8 @@ export function dressWall(batch: GeometryBatch, wall: Wall, style: WallStyle, ra
 
   weatheredPlaster(front, scheme.surface, 0, width, openHigh, storey - band, 0, weather, near45);
   if (band > 0.05) {
-    part("wallWhite", width - 0.02, band, 0.10, [width / 2, storey - band / 2, 0.03], scheme.trim, BOX_LEDGE);
+    // Closed ends, the full width: the band has no wall behind it, and at a corner one looked in through its end.
+    part("wallWhite", width, band, 0.10, [width / 2, storey - band / 2, 0.03], scheme.trim, BOX_WALL);
   }
   if (near45 || civil || floors > 1) {
     part("concrete", width, civil ? 0.16 : 0.11, near45 ? 0.24 : 0.16, [width / 2, storey - 0.035, 0.04], 0.78, BOX_LEDGE);

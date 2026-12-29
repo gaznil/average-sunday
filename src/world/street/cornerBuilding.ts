@@ -170,6 +170,13 @@ function curvedTrim(batch: Batch): void {
   slab("concrete", PARAPET + 0.05, 0.12, 0.09, 0.6);
 }
 
+/** The sides and top of an opening in a wall: without them a slanted look slips past what stands in it, into the hollow house. */
+function reveal(add: (name: SurfaceName, g: BufferGeometry, tint: Tint) => void, a: number, b: number, low: number, high: number) {
+  add("wallWhite", quad([a, low, 0], [a, low, -0.22], [a, high, -0.22], [a, high, 0]), 0.45);
+  add("wallWhite", quad([b, low, -0.22], [b, low, 0], [b, high, 0], [b, high, -0.22]), 0.45);
+  add("wallWhite", quad([a, high, -0.22], [b, high, -0.22], [b, high, 0], [a, high, 0]), 0.35);
+}
+
 interface Bay {
   /** Shop shutters below, or plain windows. */
   shops: number;
@@ -213,11 +220,15 @@ function rearBay(batch: Batch, place: Matrix4, length: number, bay: Bay, rand: R
       // Wider than its opening, so no slanted look slips past the edge.
       const slats = shutter(w + 0.5, high - 0.06, rand);
       if ((i - upstairs) % 2 === 0) openShop(batch, place, a, c, 0.1, high, 0.2, 1);
-      else for (const part of slats) add("shutter", move(part, [x, 0.1, -0.2]));
+      else {
+        for (const part of slats) add("shutter", move(part, [x, 0.1, -0.2]));
+        reveal(add, a, c, 0.1, high);
+      }
       add("metalDark", box(w, 0.2, 0.1, [x, high - 0.08, -0.12]), 0.8);
       return;
     }
     add("window", quad([a - 0.2, low - 0.1, -0.2], [c + 0.2, low - 0.1, -0.2], [c + 0.2, high + 0.1, -0.13], [a - 0.2, high + 0.1, -0.13]), rand(0.3, 0.7));
+    reveal(add, a, c, low, high);
     for (const y of [low, high]) add("concrete", box(w + 0.1, 0.08, 0.26, [x, y, -0.1]), 0.6);
     const bars = Math.max(2, Math.round(w / 0.45));
     for (let k = 0; k <= bars; k++) add("metalDark", box(0.05, high - low, 0.05, [a + (k * w) / bars, (low + high) / 2, -0.07]), 0.8);
@@ -293,7 +304,7 @@ export function createCornerBuilding(ctx: Context): Part {
     facade(batch, matrix([CURVE_X + Math.sin(a) * reach, 0, -CURVE + Math.cos(a) * reach], a), chord, 1, 1, rand, { curved: true });
   }
   curvedTrim(batch);
-  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, SIDE_BAYS, 5, rand, { open: 3, shop: BAKERY_BAY });
+  facade(batch, matrix([-HALF, 0, -eastLength / 2], -Math.PI / 2), eastLength, SIDE_BAYS, 5, rand, { shop: BAKERY_BAY });
   facade(batch, matrix([HALF, 0, -CURVE - westLength / 2], Math.PI / 2), westLength, 4, 4, rand);
 
   // The long rear wing, in four bays built and kept up by different people.

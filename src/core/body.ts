@@ -339,13 +339,17 @@ function createPlayerMaterial(atlas: T.Texture) {
   dyed = mix(dyed, hair.mul(tone.mul(2).add(.67)), hairMask.mul(.84))
   dyed = mix(dyed, scarfDye, scarfMask.mul(.96))
   // A bare chest or a bald head (role.x = 3): smooth skin, with a little shape drawn on the front of the chest.
-  const front: Node = smoothstep(.03, .08, relZ).mul(float(1).sub(isArm))
+  const front: Node = smoothstep(.03, .08, relZ)
   const under: Node = relY.sub(.27).add(absX.sub(.085).pow(2).mul(2.2)).abs()
-  const pectoral: Node = float(1).sub(smoothstep(.004, .03, under)).mul(float(1).sub(smoothstep(.13, .17, absX)))
+  const pectoral: Node = float(1).sub(smoothstep(.004, .03, under)).mul(float(1).sub(smoothstep(.13, .17, absX))).mul(smoothstep(.012, .06, absX))
   const sternum: Node = float(1).sub(smoothstep(.003, .016, absX)).mul(smoothstep(.26, .3, relY)).mul(float(1).sub(smoothstep(.37, .42, relY)))
   const nipple: Node = float(1).sub(smoothstep(.008, .012, vec3(absX.sub(.085), relY.sub(.3), 0).length()))
-  const shape: Node = float(1).sub(front.mul(pectoral.mul(.16).add(sternum.mul(.1)).add(nipple.mul(.38))))
-  dyed = mix(dyed, skin.mul(shape).mul(tone.sqrt().mul(.12).add(.97)), smoothstep(2.2, 2.9, role.x))
+  const shape: Node = float(1).sub(front.mul(pectoral.mul(.11).add(sternum.mul(.1)).add(nipple.mul(.38))))
+  // Our own bare skin (colour.a set) brings the picture of the neck it joins and is shaded just as the head is there;
+  // a bald head has none and stays plain.
+  const joined: Node = mix(fabric, skin.mul(fabric.dot(vec3(.29, .57, .14)).mul(1.12).add(.63)), .88)
+  const plainSkin: Node = skin.mul(tone.sqrt().mul(.12).add(.97))
+  dyed = mix(dyed, mix(plainSkin, joined, smoothstep(.5, .9, colourAttr.a)).mul(shape), smoothstep(2.2, 2.9, role.x))
 
   // Riding gloves when on the scooter (wrist trim matches the helmet accent).
   const onGlove: Node = smoothstep(.5, .56, glv).mul(gloves)
@@ -745,7 +749,7 @@ function buildBodyPieces(
       // The fringe of a headscarf shows as a torn edge at this size: the cloth ends in its own clean hem without it.
       if (face.some(v => fringe[v] || collar[v])) continue
       // Bare above the waist: only the hands are kept; torso and arms are made as plain skin of their own.
-      if (style?.bare && !isHead && !isAlpha && face.every(v => arm[v] < .35 && position[v * 3 + 1] > waistY - .03)) continue
+      if ((style?.bare || style?.jacket?.buttons) && !isHead && !isAlpha && face.every(v => arm[v] < .35 && position[v * 3 + 1] > waistY - .03)) continue
       if (!fit) { indices.push(...face); continue }
       const clipped: number[] = []
       for (let j = 0; j < 3; j++) {
@@ -1536,7 +1540,10 @@ export async function actor() {
       role.setX(i, 3)
       at.setXYZ(i, p.getY(i) - pelvis.y - .078, p.getX(i) - pelvis.x, p.getZ(i) - pelvis.z)
     }
-    ;(g.getAttribute('colour').array as Uint8Array).fill(0)
+    // The colour bytes carry the picture of the neck this skin joins, so that the material shades both alike.
+    const colour = g.getAttribute('colour').array as Uint8Array, texel = g.getAttribute('texel')
+    for (let i = 0; i < p.count; i++) colour.set([texel.getX(i), texel.getY(i), texel.getZ(i), 1].map(v => Math.round(v * 255)), i * 4)
+    g.deleteAttribute('texel')
     return g
   }
 
@@ -1547,6 +1554,12 @@ export async function actor() {
     for (let i = 0; i < colour.count; i++) {
       const shade = .93 + .07 * Math.cos(i * .9)
       colour.setXYZ(i, base.r * shade, base.g * shade, base.b * shade)
+    }
+    // Its top goes under the jacket, so it is drawn in there and never shows through.
+    const at = g.getAttribute('position'), hips = skel.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
+    for (let i = 0; i < at.count; i++) {
+      const under = T.MathUtils.smoothstep(at.getY(i), hips.y + .045, hips.y + .12)
+      at.setXYZ(i, hips.x + (at.getX(i) - hips.x) * (1 - .22 * under), at.getY(i), hips.z + (at.getZ(i) - hips.z) * (1 - .24 * under))
     }
     return g
   }
@@ -1584,11 +1597,11 @@ export async function actor() {
       pieces.push(stampFabric(waistRoll(skel, fit, garment, false), atlas, 1))
     }
     if (drape) pieces.push(stampFabric(drape, atlas, 1))
-    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment, style?.jacket))
+    if (jacket && !style?.jacket?.buttons) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment, style?.jacket))
     if (style?.kurta) pieces.push(stampFabric(longShirt(source, style.kurta), atlas, 1))
     if (source.costume) {
       const skin = costumeSkin(source.costume, wearer(source))
-      pieces.push(...costumeCloth(source.costume, wearer(source), skin).map(part => stampFabric(part, atlas, 1)))
+      pieces.push(...costumeCloth(source.costume, wearer(source)).map(part => stampFabric(part, atlas, 1)))
       pieces.push(...skin.map(part => stampSkin(part, source)))
     }
     g = mergeGeometries(pieces)!

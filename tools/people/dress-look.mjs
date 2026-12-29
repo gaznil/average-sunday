@@ -1,4 +1,5 @@
 // node tools/people/dress-look.mjs [who ...] [key=value ...]   One sheet per person in captures/dress/: front, side, behind, head close-ups.
+// A second sheet <name>-poses.png shows a walking step (top row) and the riding pose (bottom row).
 // who: a number or name from AVATAR_BODIES (default: all). Keys of the avatar: top=1 bottom=2 topColor=4 hair=1 cap=0 skin=3, helmet=1 shows the helmet.
 // Only the player's body on a plain ground, not the whole game, so a run takes under a minute.
 import {chromium} from 'playwright-core'
@@ -53,7 +54,30 @@ window.shoot = async ({patch, helmet, tag}) => {
   ctx.font = '600 34px sans-serif'
   ctx.fillText(tag, 14, 40)
   await clock()
-  return sheet.toDataURL('image/png')
+  const stand = sheet.toDataURL('image/png')
+  // Arms swing and legs fold: walking above, riding below.
+  const poses = [{speed: 1.3, seat: 0, step: .45}, {speed: 0, seat: 1, step: 0}]
+  for (const [row, pose] of poses.entries()) {
+    for (let i = 0; i < 20; i++) person.animate(.1, {distance: 0, speed: pose.speed, seat: pose.seat})
+    person.animate(.001, {distance: pose.step, speed: pose.speed, seat: pose.seat})
+    person.root.rotation.y = 0
+    person.root.updateMatrixWorld(true)
+    person.head.getWorldPosition(at)
+    const top = at.y + .07
+    for (const [i, [turn, far, y]] of [[0, 3.6, top - .65], [-Math.PI / 2, 3.6, top - .65], [Math.PI, 1.9, top - .35], [-.8, 1.45, top - .25]].entries()) {
+      person.root.rotation.y = turn
+      camera.position.set(0, y + far * .1, far)
+      camera.lookAt(0, y, 0)
+      await clock()
+      await renderer.renderAsync(scene, camera)
+      ctx.drawImage(renderer.domElement, i * W, row * H)
+    }
+  }
+  for (let i = 0; i < 20; i++) person.animate(.1, still)
+  ctx.fillStyle = '#000'
+  ctx.fillText(tag + ': walking, riding', 14, 40)
+  await clock()
+  return [stand, sheet.toDataURL('image/png')]
 }
 window.triangles = async patch => {
   await person.dress(patch)
@@ -103,9 +127,10 @@ try {
   for (const body of chosen) {
     const full = {body, skin: 3, hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0, helmet: helmet ?? 0, name: people[body], ...patch}
     const tris = await page.evaluate(p => window.triangles(p), full)
-    const url = await page.evaluate(a => window.shoot(a), {patch: full, helmet: helmet !== undefined, tag: `${people[body]}${suffix} ${tris} tris`})
+    const [url, poses] = await page.evaluate(a => window.shoot(a), {patch: full, helmet: helmet !== undefined, tag: `${people[body]}${suffix} ${tris} tris`})
     const file = `captures/dress/${people[body].toLowerCase().replace(/ /g, '-')}${suffix}.png`
     await writeFile(file, Buffer.from(url.split(',')[1], 'base64'))
+    await writeFile(file.replace('.png', '-poses.png'), Buffer.from(poses.split(',')[1], 'base64'))
     console.log(file, tris, 'triangles')
   }
   if (errors.length) throw Error(errors.join('\n'))

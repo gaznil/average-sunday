@@ -1,22 +1,23 @@
 # Handoff: start here
 
-## Running now (29 December 2026, 20:00): the batch of [brief 40](briefs/40-fast-and-real.md)
-The owner's messages 35 to 39 ([OWNER-NOTES.md](OWNER-NOTES.md)). **He said yes to publishing this batch** ("make it live as fast as can"); the yes covers one release. He wants no chatter: work, then report the result.
+## Stopped and saved (29 December 2026, 22:20): the batch of [brief 40](briefs/40-fast-and-real.md)
+**Nobody is running.** The laptop was closed at 20:01, all work is committed and pushed on the branches. The owner's messages 35 to 39 are in [OWNER-NOTES.md](OWNER-NOTES.md). **He said yes to publishing this batch** ("make it live as fast as can"); the yes covers one release and is not used yet. He wants no chatter: work, then report the result in a few lines. Suggest a new chat when it is time.
 
-| Lane | Folder, branch | Builder | State |
+| Lane | Folder, branch | State | Next |
 | --- | --- | --- | --- |
-| arms | joined in `n-dress` | lead | **done.** `reach()` in `traffic/rider.ts` added its stretch with every picture. Check: `tools/arms-check.mjs` |
-| solid world (brief 36, part A) | joined in `n-dress` | | its checks still have to run on the joined version (`crash-check`, `address-check`, `moving-check`, `walls-check`) |
-| rooms | brief 38, "Rooms seen" | done | 12 shops looked at on Google profiles, about 2 minutes each. The second Indian Coffee House (one-storey, red front, juice counter) has no known place: the owner knows the road |
-| fast: iPhone | `.worktrees/boards`, `n-fast` | Astra, order `p41.txt` | running |
-| scene: loading, credits | `.worktrees/dress2`, `n-scene` | Sol, `p42.txt` | running |
-| cars, heads under the roof | `.worktrees/sol`, `n-cars2` | Sol, `p43.txt` | running |
-| people: solid, waiting places | `.worktrees/people`, `n-walk` | Sol, `p45.txt` | running |
-| carol: a dance per song, chenda melam, Esc | `.worktrees/solid`, `n-carol2` | Claude Sonnet, `p44.txt` | running inside the chat that started it: if that chat closes, start it again with `go.ps1` |
+| arms | joined in `n-dress` | **done**, `tools/arms-check.mjs` passes | |
+| solid world (brief 36, part A) | joined in `n-dress` | checks not run on the joined version | `crash-check`, `address-check`, `moving-check`, `walls-check` |
+| rooms | brief 38, "Rooms seen" | **done** for 12 shops | later: build them. The place of the second Indian Coffee House (one-storey, red front, juice counter) is unknown: ask the owner which road |
+| fast: iPhone | `.worktrees/boards`, `n-fast` | nearly done: people's movements before the menu 0.19 MB instead of 1.5; arrival check passed (longest pause 117 ms) | touch, quality, memory, second visit, numbers |
+| scene: loading, credits | `.worktrees/dress2`, `n-scene` | nearly done: `menu-check` passed; one arrival run paused 400 ms (limit 200) | arrival again, `loading-look`, `settings-check` |
+| cars, heads under the roof | `.worktrees/sol`, `n-cars2` | five car shapes, auto and scooter plates in the traffic; no picture looked at by the lead | triangle limit, `heads-check`, comparison sheets; delete `.car-*` files |
+| people: solid, waiting places | `.worktrees/people`, `n-walk` | just begun. Causes found: the player's movement has no check against people at all; one crossing route of the family ends on the asphalt | build it (order `p45.txt`) |
+| carol: a dance per song, chenda melam, Esc | `.worktrees/solid`, `n-carol2` | half done, builder ran out of allowance; the cut melam is `public/assets/music/chenda-melam.m4a` with its entry in `songs.json` (main folder, not in git) | go on with `p44.txt`; look at the diff first |
 
-Orders, logs and reports: `.worktrees/lanes/p4*.txt`, `.worktrees/lanes/log/<lane>.done`. The Codex jobs outlive a chat; `save.sh` commits and pushes each when it ends. A job that ended on "usage limit" goes on with `p47.txt` under another account (session memory "codex-three-accounts").
-**Then, in this order:** 1. join into `n-dress`: scene, fast (both touch `index.html`, `settings.ts`, `vite.config.ts`), cars, carol, people. 2. Look at the pictures yourself; a judge who did not build it (Gemini Neon with file tools only, or Sonnet). 3. Release checks as listed for the last version, plus `arms`, `weight`, `heads`, `solid`, `crash`, `address`. 4. `git -C <main folder> merge --ff-only n-dress`, push, build, `npx wrangler deploy`, `tools/live-check.mjs`. 5. Tell the owner what to try on his iPhone.
-**Watch the disk:** it reached zero once this evening, because the Windows page file grew to 12 GB. Stop at 500 MB free. A restart of the laptop gives it back.
+**Start again:** set `CODEX_HOME` to an account with allowance left, then `go.ps1 <lane> <folder> <model> medium p48.txt` for fast, scene, cars, people (each keeps its conversation; under another account copy its session file first, see the session memory "codex-three-accounts"). Orders `p41` to `p45`, reports in `.worktrees/lanes/log/<lane>.done`. At most four at once, the memory is tight.
+**Allowances, 22:15:** account 1 is used up (its last session says until 00:55). The owner says the third is used up too, though its last reading at 20:01 was 15 percent: test with one tiny job. Account 2 was at 45 percent. Claude's own is back since 22:00. **His wish:** what an empty account was doing goes to Gemini Neon (`go.ps1` with `gemini-4-neon-low`; file tools only, no shell commands, exact paths, somebody else runs its checks) or to another builder.
+**Then, in this order:** 1. join into `n-dress`: scene, fast (both touch `index.html`, `settings.ts`, `vite.config.ts`), cars, carol, people. 2. Look at the pictures yourself; a judge who did not build it. 3. Release checks as listed for the last version, plus `arms`, `weight`, `heads`, `solid`, `crash`, `address`. 4. `git -C <main folder> merge --ff-only n-dress`, push, build, `npx wrangler deploy`, `tools/live-check.mjs`. 5. Tell the owner what to try on his iPhone.
+**Watch the disk:** it reached zero this evening, because the Windows page file grew to 12 GB; after the restart 7.4 GB are free. Stop at 500 MB.
 **Later, ask him first:** profiles and saved games ([IDEAS.md](IDEAS.md)).
 
 ## Live version (29 December 2026)

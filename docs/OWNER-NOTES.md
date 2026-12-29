@@ -444,3 +444,9 @@ use agents and do most utilise agents credits too every credits of me is valuabl
 ```text
 there is 2 indian coffee house nearby that same area
 ```
+
+## Thirty-seventh message, 29 December 2026, evening: rooms only from the shops' Google profiles
+
+```text
+so dont conflict interior i think only using interirs shown in google profile and images in its is enough if getting diff interios in same profile think of another room or top floor like thatm dont waste long time on one
+```

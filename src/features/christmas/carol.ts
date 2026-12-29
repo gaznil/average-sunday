@@ -240,8 +240,8 @@ function buildSantaClothes(
     new LatheGeometry(points.map(([t, k]) => new Vector2(r * k, y0 + (y1 - y0) * t)), 18).scale(1, 1, depth);
   const px = pelvis.pos.x, pz = pelvis.pos.z + 0.015, py = pelvis.pos.y;
   // A short coat: his legs bend, kick and go over, a long one would stand out round them like a bell.
-  parts.push(skinProp(round(0.2, py - 0.24, py + 0.10, [[0, 1.24], [0.5, 1.1], [1, 0.92]], 0.86).translate(px, 0, pz), pelvis.idx, red, whiteUV));
-  parts.push(skinProp(new TorusGeometry(0.246, 0.028, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 0.86).translate(px, py - 0.23, pz), pelvis.idx, white, whiteUV));
+  parts.push(skinProp(round(0.2, py - 0.19, py + 0.10, [[0, 1.24], [0.5, 1.1], [1, 0.92]], 0.86).translate(px, 0, pz), pelvis.idx, red, whiteUV));
+  parts.push(skinProp(new TorusGeometry(0.246, 0.028, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 0.86).translate(px, py - 0.18, pz), pelvis.idx, white, whiteUV));
   // Red trousers with a white cuff, a tube on each bone of the legs.
   for (const { idx, from, to, top, low } of legs) {
     const along = to.clone().sub(from), long = along.length();
@@ -254,7 +254,7 @@ function buildSantaClothes(
   parts.push(skinProp(new SphereGeometry(0.2, 16, 10).scale(0.98, 1.1, 0.88).translate(px, py + 0.17, pz + 0.035), spine.idx, red, whiteUV));
   parts.push(skinProp(new TorusGeometry(0.197, 0.024, 6, 20).rotateX(Math.PI / 2).scale(1, 0.95, 0.9).translate(px, py + 0.12, pz + 0.035), spine.idx, hexRGB("#17130f"), whiteUV));
   parts.push(skinProp(new BoxGeometry(0.08, 0.065, 0.02).translate(px, py + 0.12, pz + 0.246), spine.idx, hexRGB("#d3a63a"), whiteUV));
-  parts.push(skinProp(new BoxGeometry(0.05, 0.30, 0.02).rotateX(-0.12).translate(px, py - 0.06, pz + 0.205), pelvis.idx, white, whiteUV));
+  parts.push(skinProp(new BoxGeometry(0.05, 0.25, 0.02).rotateX(-0.12).translate(px, py - 0.035, pz + 0.205), pelvis.idx, white, whiteUV));
   const chin = crown.topY - 0.205, front = crown.z + crown.radius * 0.72;
   const tufts: readonly (readonly [number, number, number, number])[] = [
     [-0.062, 0.030, -0.025, 0.036], [0.062, 0.030, -0.025, 0.036], [-0.045, -0.012, 0.004, 0.044], [0.045, -0.012, 0.004, 0.044],
@@ -390,7 +390,8 @@ export function createCarolGroup(game: Game) {
 
   // Pick 5 distinct adults without pre-baked props (tea/paper/phone/umbrella). The one in front, the fifth, is the man
   // in trousers if the street has him: he kicks and goes over, which a mundu does not allow.
-  const fit = entries.filter((e) => !e.person.routine.child && !e.person.routine.prop);
+  // Men in shirts, as in the owner's video: a sari or a long kameez does not follow a lunge yet.
+  const fit = entries.filter((e) => !e.person.routine.child && !e.person.routine.prop && e.person.routine.body < 7);
   const nimble = fit.find((e) => e.person.routine.body === 1 && !e.person.routine.garment);
   if (nimble) usedBodies.add(nimble.person.routine.body);
   for (const e of fit) {

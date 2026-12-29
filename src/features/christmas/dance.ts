@@ -106,8 +106,8 @@ function stepPose(step: number, b: number, amp: number, out: Body) {
     const far = t < 1 ? smooth(t, 0.05, 0.6) : 1 - smooth(t, 1.4, 1.95);
     const lift = 0.1 * Math.sin(Math.PI * clamp(t < 1 ? (t - 0.05) / 0.55 : (t - 1.4) / 0.55, 0, 1));
     out.stance = 0.24;
-    feet[i].set(s * 0.34 * far * amp, lift, 0);
-    hip.x = s * 0.24 * far * amp; hip.y += 0.12 * far; out.lean = 0.2; out.roll = -s * 0.1 * far;
+    feet[i].set(s * 0.4 * far * amp, lift, 0);
+    hip.x = s * 0.29 * far * amp; hip.y += 0.12 * far; out.lean = 0.2; out.roll = -s * 0.1 * far;
     hand(i, 0.24 + 0.5 * far, 1.15 + 0.2 * far, 0.18);
     hand(1 - i, 0.14 - 0.3 * far, 1.17, 0.34);
     elbow(i, 0.3, -1, -0.4); elbow(1 - i, 1, -0.6, -0.2);
@@ -124,7 +124,7 @@ function stepPose(step: number, b: number, amp: number, out: Body) {
     out.lean = 0.2; out.stance = 0.25;
     for (let i = 0; i < 2; i++) {
       const a = TAU * b + i * Math.PI;
-      hand(i, 0.07 + 0.03 * i, 1.19 - hip.y * 0.5 + 0.1 * amp * Math.sin(a), 0.33 + 0.09 * amp * Math.cos(a));
+      hand(i, 0.06 + 0.04 * i, 1.32 - hip.y * 0.5 + 0.13 * amp * Math.sin(a), 0.36 + 0.11 * amp * Math.cos(a));
       elbow(i, 1, -0.45, 0);
     }
     out.twist = 0.12 * Math.sin(Math.PI * b);

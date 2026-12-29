@@ -6,6 +6,7 @@ import {
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
   vec3, vec4, vertexColor, renderGroup
 } from "three/tsl";
+import { fitted } from "../core/device.ts";
 import type { SurfaceName } from "../core/types.ts";
 import { rooms, spill } from "./rooms.ts";
 import { canopy } from "./shade.ts";
@@ -353,7 +354,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     canvas.width = w;
     canvas.height = h;
     draw(canvas.getContext("2d")!, w, h);
-    const picture: Texture = new CanvasTexture(canvas);
+    const picture: Texture = new CanvasTexture(fitted(canvas));
     picture.colorSpace = SRGBColorSpace;
     picture.anisotropy = 8;
     const material = new MeshStandardNodeMaterial();

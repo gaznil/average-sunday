@@ -1,5 +1,6 @@
 import { CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three/webgpu";
 import type { BufferGeometry } from "three/webgpu";
+import { fitted } from "../../core/device.ts";
 import { random } from "../street/kit.ts";
 import { INTERIOR_TYPES, paintInterior } from "./interiorArt.ts";
 import type { Interior } from "./interiorArt.ts";
@@ -249,7 +250,7 @@ export function makeSignAtlas() {
       }
       g.fillStyle = "#ffffff";
       g.fillRect(paintChips.x, paintChips.y, paintChips.w, paintChips.h);
-      const texture = new CanvasTexture(canvas);
+      const texture = new CanvasTexture(fitted(canvas));
       texture.colorSpace = SRGBColorSpace;
       texture.anisotropy = 8;
       material.map = texture;

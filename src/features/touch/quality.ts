@@ -1,5 +1,6 @@
 import { InstancedMesh } from 'three/webgpu'
 import type { Game } from '../../core/feature'
+import { light } from '../../core/device'
 import { choice } from '../../core/settings'
 import type { Look } from '../../core/types'
 import type { LookQuality } from '../../look/index.ts'
@@ -74,6 +75,9 @@ export function createQuality(game: Game) {
   }
 
   function apply(next: QualityStep) {
+    // A phone has not the memory for the large shadows and the mirror.
+    if (light === 2) next = 'low'
+    else if (light && next === 'high') next = 'medium'
     step = next
     const spec = STEPS[next]
     if (game.renderer.getPixelRatio() !== spec.pixelScale) {

@@ -44,3 +44,11 @@ for family, filename, local_name, target in [
             with open(path, 'wb') as asset:
                 asset.write(data)
             print(path, len(data))
+
+# Phones get every surface at a quarter of the size (src/core/device.ts): the full ones alone need 160 MB there.
+from PIL import Image
+if os.path.isdir('public/assets/tex'):
+    os.makedirs('public/assets/tex/small', exist_ok=True)
+    for name in os.listdir('public/assets/tex'):
+        if name.endswith('.jpg'):
+            Image.open('public/assets/tex/' + name).convert('RGB').resize((512, 512), Image.LANCZOS).save('public/assets/tex/small/' + name, quality=82, optimize=True)

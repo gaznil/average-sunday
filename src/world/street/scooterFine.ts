@@ -1,4 +1,5 @@
 // The scooter seen from its own seat: every part that the rider has half a metre in front of the eyes. Nose towards +Z, wheels on y = 0.
+import { fitted } from '../../core/device.ts'
 import { BufferGeometry, CanvasTexture, CircleGeometry, PlaneGeometry, Quaternion, SRGBColorSpace, TorusGeometry, Vector3 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SurfaceName } from "../../core/types.ts";
@@ -163,7 +164,7 @@ export function scooterPrint(): CanvasTexture {
   g.strokeStyle = "#15151a"; g.lineWidth = 7; g.strokeRect(520, 8, 496, 112);
   g.fillStyle = "#15151a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 72px system-ui";
   g.fillText("KL 13 SUNDAY", 768, 68, 460);
-  const made = new CanvasTexture(canvas);
+  const made = new CanvasTexture(fitted(canvas));
   made.colorSpace = SRGBColorSpace;
   made.anisotropy = 8;
   return made;

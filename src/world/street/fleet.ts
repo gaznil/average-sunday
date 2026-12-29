@@ -1,4 +1,5 @@
 ﻿import { BufferAttribute, BufferGeometry, CanvasTexture, Group, SRGBColorSpace } from "three/webgpu";
+import { fitted } from '../../core/device.ts'
 import type { Matrix4 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part } from "../../core/types.ts";
@@ -208,7 +209,7 @@ export function busSignTexture(): CanvasTexture {
   g.fillStyle = "#ffffff";
   g.fillText("മയിൽപ്പീലി", 845, 484, 310);
 
-  const tex = new CanvasTexture(canvas);
+  const tex = new CanvasTexture(fitted(canvas));
   tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;

@@ -1,4 +1,4 @@
-// How much memory the game holds on a phone-sized screen: node tools/memory.mjs [address-options] [--webgl] [--play]
+// How much memory the game holds on a phone-sized screen: node tools/memory.mjs [address-options] [--webgl] [--play] [--tight] [--heap]
 // iPhone Safari ends a page that takes too much and says "A problem repeatedly occurred". This adds up what we ask for.
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chromium} from 'playwright-core'
@@ -52,31 +52,37 @@ try {
   let most = 0, down = 0
   page.on('response', async r => { down += Number(r.headers()['content-length'] ?? 0) })
   await page.goto(outside ? options : `http://127.0.0.1:5183/${options ? '?' + options : ''}`)
+  // --tight: throw away what is no longer used before every reading, so that only what the game really needs counts.
+  const tight = args.includes('--tight')
   const read = async label => {
+    if (tight) await cdp.send('HeapProfiler.collectGarbage')
     const {jsHeapUsedSize} = await cdp.send('Runtime.getHeapUsage').then(h => ({jsHeapUsedSize: h.usedSize + (h.backingStorageSize ?? 0)}))
     const gpu = await page.evaluate(() => ({now: __MEM__.now, peak: __MEM__.peak}))
     const total = jsHeapUsedSize + gpu.now
     most = Math.max(most, total)
     if (label) console.log(`${label}: script ${(jsHeapUsedSize / 1e6).toFixed(0)} MB, graphics ${(gpu.now / 1e6).toFixed(0)} MB (most ${(gpu.peak / 1e6).toFixed(0)}), highest together so far ${(most / 1e6).toFixed(0)} MB, downloaded ${(down / 1e6).toFixed(0)} MB`)
   }
-  const begun = Date.now()
-  for (let done = false; !done && Date.now() - begun < 150000;) { await read(); done = await page.evaluate(() => !!(window.__SUNDAY__?.ready || window.__SUNDAY__?.error)); await page.waitForTimeout(250) }
-  await read(`Ready after ${((Date.now() - begun) / 1000).toFixed(1)} s`)
+  const until = async what => { const begun = Date.now()
+    for (let done = false; !done && Date.now() - begun < 75000;) { await read(); done = await page.evaluate(w => !!(window.__SUNDAY__?.[w] || window.__SUNDAY__?.error), what); await page.waitForTimeout(200) }
+    return ((Date.now() - begun) / 1000).toFixed(1) }
+  mkdirSync('captures/phone', {recursive: true})
+  if (!/off=menu/.test(options)) {
+    await read(`Start screen after ${await until('lobby')} s`)
+    await page.waitForTimeout(1200)
+    await page.screenshot({path: 'captures/phone/start.png'})
+    await page.locator('#menu-play').click()
+    await page.waitForTimeout(1500)
+    await page.screenshot({path: 'captures/phone/loading.png'})
+  }
+  await read(`Street ready ${await until('ready')} s later`)
   if (args.includes('--heap')) {
     const parts = []; cdp.on('HeapProfiler.addHeapSnapshotChunk', c => parts.push(c.chunk))
     await cdp.send('HeapProfiler.takeHeapSnapshot', {reportProgress: false}); mkdirSync('captures/phone', {recursive: true}); writeFileSync('captures/phone/heap.heapsnapshot', parts.join(''))
   }
   console.log(await page.evaluate(() => [__SUNDAY__.backend, __SUNDAY__.resolution.join('x'), __SUNDAY__.error].join(' ')))
-  mkdirSync('captures/phone', {recursive: true})
-  await page.waitForTimeout(2500)
-  await page.screenshot({path: 'captures/phone/start.png'})
-  if (play) {
-    await page.locator('#menu-play').click()
-    await page.waitForFunction(() => __SUNDAY__.features.menu.mode === 'play', null, {timeout: 150000})
-    await page.waitForTimeout(5000)
-    await read('Playing')
-    await page.screenshot({path: 'captures/phone/play.png'})
-  }
+  await page.waitForTimeout(play ? 6000 : 3500)
+  await read('Playing')
+  await page.screenshot({path: 'captures/phone/play.png'})
   await cdp.send('HeapProfiler.collectGarbage')
   await read('After clearing up')
   const list = await page.evaluate(() => __MEM__.list())

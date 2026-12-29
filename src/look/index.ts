@@ -4,6 +4,7 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
+import { light as phone } from "../core/device.ts";
 import type { Context, Look } from "../core/types.ts";
 import { createLight, NOT_MIRRORED, SHADOW_ONLY, type Light } from "./light.ts";
 import { createMaterials } from "./materials.ts";
@@ -46,7 +47,7 @@ export interface LookQuality {
 export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { setQuality(q: LookQuality): void; shadows: Light["kept"] }> {
   const { scene, camera, renderer, params } = ctx;
   const query = new URLSearchParams(location.search);
-  const allowMirror = query.get("mirror") !== "0";
+  const allowMirror = query.get("mirror") !== "0" && !phone;
   const allowBlur = query.get("blur") !== "0";
   let mirrorOn = allowMirror, blurOn = allowBlur;
   const light = await createLight(scene, renderer, params.time);

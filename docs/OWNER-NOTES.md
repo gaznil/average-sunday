@@ -189,3 +189,17 @@ While the work was going on, with a picture of the line "© OpenStreetMap contri
 ```text
 note: give this in a tiny small somewhere that cant clearly see only for formality
 ```
+
+## Sixteenth message, 29 December 2026, while the phone work was going on: the court that says no
+
+```text
+dont drift from current task or look after current task main thing note this:
+priority 1. quality
+2. lightwaight smoth playness,
+
+controls should be like exact how premium games have dont use low class ui and controls
+need smooth multiplayer experience, find what missing as a multiplayer experience, and all, everything very smoth
+use an seperate agent to say no only means look as every aspect, first as a game, then asa multiplayer, game, then for quality, then for smoothnes,s fastness, ui, then for what features can add. the only role for him is to say no, and tell the agent to set a benchmark, he should say evertime no, till we go this benchmark, his benchmark will be on higer than latest call off duty or realistically possible for us. and also another agent to find every, tool, features, ways to get his benchmark, another one for use colab and realism where we can use any wat to get max realism using ways and feature given by that finder or feature agent, and we loop till he say passed or similar,and one as call of duty devoloper, one as user, and one as something else and one as fixer, debugger, killer try getting more bugs finding it to mock us or anything, create how many agents we want. so create an agentic wrkflow and agents which role is to only do that, and our problem is we think and do our own and drift sometimes, this should be a whole pipeline you can add many more agents , not only 5 or 6 i mentioned this is my idea you can improve and name it like emporer, minister, like old names like that. can do in seperate chat if needed. and this can be opensorced and can build in fututre or use in future for massive any type of builds.
+```
+
+**Order, from his first line:** finish brief 24 (phone, characters, scarf, short address) first, then build this pipeline, then let it lead the queue.

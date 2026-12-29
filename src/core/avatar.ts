@@ -68,7 +68,7 @@ export const AVATAR_BODIES: readonly BodyOption[] = [
   {label: 'Gandhiji', index: 3, file: bodies[3], height: 1.65, female: false, costume: 'gandhiji', fixed: {hair: 3, cap: 0, top: 0, bottom: 3}},
   {label: 'Ezhuthachan', index: 3, file: bodies[3], height: 1.69, female: false, costume: 'ezhuthachan', fixed: {hair: 3, cap: 0, top: 0, bottom: 2}},
   {label: 'Modi', index: 0, file: bodies[0], height: 1.70, female: false, costume: 'modi', fixed: {hair: 3, cap: 0, top: 1, topColor: 1, bottom: 0}},
-  {label: 'Pablo Escobar', index: 2, file: bodies[2], height: 1.71, female: false, costume: 'escobar', fixed: {hair: 0, cap: 0, top: 0, bottom: 0}},
+  {label: 'Pablo Escobar', index: 2, file: bodies[2], height: 1.71, female: false, costume: 'escobar', fixed: {hair: 0, cap: 0, top: 0, topColor: 3, bottom: 0}},
   {label: 'Bin Laden', index: 6, file: bodies[6], height: 1.86, female: false, costume: 'binladen', fixed: {hair: 0, cap: 0, top: 1, topColor: 1, bottom: 0}},
 ]
 

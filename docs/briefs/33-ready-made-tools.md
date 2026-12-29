@@ -157,3 +157,44 @@ Runs without him: all Blender work, CC0 and CC BY downloads, UniRig, TripoSG, Me
 
 - Nothing was run: T4 fit for SAM 3D Body and Stable Fast 3D, MPFB headless in Blender 4.5, size and triangles of an exported person, and the South Asian look.
 - Licences of single community assets on MakeHuman, Sketchfab or elsewhere: check each one before it enters the game, and add its row to `CREDITS.md` first.
+
+## Trial 1, result
+
+Run 29 December 2026 with Blender 4.5 LTS (headless) and MPFB 2.0.18. **Verdict: not yet. Keep today's people in the game (D7's fallback).** MakeHuman wins on variety and builds and loses on the face, which is what is looked at most. Judged by the agent that built it only: no second opinion and no owner yet. Nothing is wired into the game.
+
+| Point | Better | Why |
+| --- | --- | --- |
+| Face | **today's** | The MakeHuman skins are pale drawings: smooth, mask-like, little detail, flat eyes. Skin tone still comes out uneven from person to person (the youngest woman too light). The six faces look related. Rocketbox's photographed faces read as more alive |
+| Hair | neither | Cleaner edges and a good moustache, but it sits like a cap; the oldest man's hairline shows an odd shape. None has the thick volume seen in street photos |
+| Clothes | MakeHuman in detail, today's in fit for Kerala | Real folds, buttons, jeans, bare feet in sandals. But all Western: no mundu, saree, kurta or head scarf, and one sweater and one roll collar are wrong for the climate |
+| Hands | about even | Good shape on both; ours take the skin tone evenly |
+| Body | **MakeHuman** | Age, weight and height come from numbers. Heavy could be pushed much further than tried here |
+| Variety | **MakeHuman** | Every person is a few lines in `tools/people/bodies.json` |
+
+Beside openly licensed street photos from Kerala (looked at, not stored) neither set is close; the MakeHuman faces are farther from them than Rocketbox's.
+
+**Size.** Six people, each one GLB of 386 to 575 KB (today's `mid` file: about 1.2 to 1.7 MB), 14,400 to 15,000 triangles (today's `mid`: 6,500 to 9,800; `low`: 3,600 to 6,000), one mesh, one material, a colour picture of 2048 and a normal picture of 1024. **The download is small, the memory is not:** unpacked, the two pictures are about 28 MB a person, far too much for a crowd on a phone (600 MB limit). The game would need 1024 pictures or a shared atlas, and a `low` level.
+
+**Movement.** Today's clips play: the GLB carries today's `Bip01` skeleton, moved to the new joints, each bone's rest turn corrected (`skeleton()` in `make-body.py`). No clip track is left without a bone. At play time two things are done to a clip (`fit()` in `body-look.js`): every position track but the hips' is dropped, and the hips' is scaled to the body's height. Standing (`idle_breathe`) and walking were checked in pictures: arms, legs and feet move as on today's people. Not checked: sitting, riding, running, gestures, moving face.
+
+**How to repeat.** `blender -b --factory-startup -P tools/people/make-body.py -- --data <unpacked packs> --rocketbox public/assets/people --out public/assets/trial --log <file>`, with `BLENDER_USER_RESOURCES` pointing at a folder of its own that holds the MPFB extension in `extensions/user_default/mpfb`, and `gltf-transform` installed. Then `node tools/people/body-look.mjs final` (pictures: `captures/final-whole|half|face|hands|walk.png`, trial left, today's right). Packs needed: MakeHuman system assets, system clothes materials 01, shirts 01, pants 01, bodyparts 05, and the flip-flops from shoes 02.
+
+**Licences of what the six wear.** MPFB's code is GPL and stays in Blender.
+
+| Asset | Licence | Maker |
+| --- | --- | --- |
+| Base body, shape targets, rig | CC0 | MakeHuman |
+| Skins (young, middle-aged, old Caucasian, both sexes), eyes, brown eye picture, eyelashes01, eyebrow001 | CC0 | MakeHuman system assets |
+| Hair short01, short04, long01, ponytail01 | CC0 | MakeHuman system assets |
+| male_casualsuit01, male_casualsuit03, female_elegantsuit01 | CC0 | MakeHuman system assets |
+| White shirt material for male_casualsuit01 | CC0 | Margaret Toigo |
+| toigo_basic_tucked_t-shirt, toigo_fisherman_sweater, toigo_harem_pants, toigo_wool_pants | CC0 | Margaret Toigo |
+| namuhekam_male_polo_shirt | CC0 | namuhekam |
+| rehmanpolanski_moustache_viking | CC0 | RehmanPolanski |
+| elvs_male_flip_flop_sandals1 | **CC BY** (needs a line in `CREDITS.md` if it ships) | Elvaerwyn |
+
+`dressupdoc_sandals1` was left out: the pack list says CC BY, the file's own header says AGPL3. Some other community assets in the packs carry AGPL3 headers too: read the header of every new one.
+
+**A full switch would cost**, roughly, 12 to 20 hours of agent work: (1) faces and skin good enough to win, the uncertain part, since no open South Asian skins were found; (2) mundu, kurta, saree and head scarf made with MakeClothes; (3) loader, shared atlas, `low` level, clothes dyeing and clip fitting in the game; (4) the player's own person and costumes, which are cut to Rocketbox meshes today; (5) sliders and ready-made peoples; (6) phone memory and frame rate. **Next, if at all:** a two-hour trial on the face only, and stop if it still loses.
+
+**Not checked:** a phone, frame rate, GPU memory in the running game, rain and evening light, the crowd's material (it drops normal maps).

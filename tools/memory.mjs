@@ -1,4 +1,4 @@
-// How much memory the game holds on a phone-sized screen: node tools/memory.mjs [address-options] [--webgl] [--play]
+// How much memory the game holds on a phone-sized screen: node tools/memory.mjs [address-options] [--webgl] [--play] [--tight] [--heap]
 // iPhone Safari ends a page that takes too much and says "A problem repeatedly occurred". This adds up what we ask for.
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chromium} from 'playwright-core'
@@ -52,7 +52,10 @@ try {
   let most = 0, down = 0
   page.on('response', async r => { down += Number(r.headers()['content-length'] ?? 0) })
   await page.goto(outside ? options : `http://127.0.0.1:5183/${options ? '?' + options : ''}`)
+  // --tight: throw away what is no longer used before every reading, so that only what the game really needs counts.
+  const tight = args.includes('--tight')
   const read = async label => {
+    if (tight) await cdp.send('HeapProfiler.collectGarbage')
     const {jsHeapUsedSize} = await cdp.send('Runtime.getHeapUsage').then(h => ({jsHeapUsedSize: h.usedSize + (h.backingStorageSize ?? 0)}))
     const gpu = await page.evaluate(() => ({now: __MEM__.now, peak: __MEM__.peak}))
     const total = jsHeapUsedSize + gpu.now

@@ -115,7 +115,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   }
   // Kept out of the state, which the tests read as plain data.
   Object.defineProperty(state,'game',{value:{renderer,ride:riding,player,person,input,view,camera,world,traffic,people:crowd,motion:look.motion,shadows:(look as {shadows?:unknown}).shadows,events:game.events}})
-  let last=0,time=0,total=0,count=0,smooth=0,top=1,raised=false
+  let last=0,time=0,drawn=0,total=0,count=0,smooth=0,top=1,raised=false
   const begun=performance.now()
   function frame(now:number){
     const began=performance.now()
@@ -177,6 +177,8 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     state.triangles=renderer.info.render.triangles
     // The first frames stall while the graphics chip prepares each material. Stay on the loading screen until they flow.
     if(!state.ready){
+      // Behind the loading screen already: the moment before the start is where a phone runs out of memory.
+      if(light&&++drawn===2) slim(scene,renderer)
       smooth=state.frameMs>0&&state.frameMs<100?smooth+1:0
       if(smooth>=20||now-begun>20000){
         output.value='';state.ready=true;step(1)

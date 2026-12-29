@@ -5,12 +5,24 @@ import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {type Girth,clothRings,clothSides,fabricGeometry,fitCloth,legNames,shoulderDrape,waistRoll} from "./clothes.ts";
+import {fitted,light} from "../core/device.ts";
 import {bodies,routines,type Walker} from "./routines.ts";
 
 type LOD = "mid" | "low";
 type Person = Walker["routine"];
 type Source = (name: string) => Promise<GLTF>;
-export const makeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(parser=>({
+const recorded=new Map<string,Promise<GLTF>>();
+export const makeLoader = () => {const made=makeGLTFLoader(),load=made.loadAsync.bind(made);
+  // The crowd and the player move by the same recordings: one copy for all.
+  made.loadAsync=url=>{
+    if(!url.includes("-anims-")) return load(url);
+    const kept=recorded.get(url)??load(url);
+    recorded.set(url,kept);
+    return kept;
+  };
+  return made;
+};
+const makeGLTFLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(parser=>({
   name:"CrowdAtlasInputs",
   beforeRoot() {
     // The crowd uses diffuse atlases and a shared cloth roughness. Skip maps it never samples.
@@ -18,6 +30,11 @@ export const makeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecode
       delete material.normalTexture;
       delete material.occlusionTexture;
       if(material.pbrMetallicRoughness) delete material.pbrMetallicRoughness.metallicRoughnessTexture;
+    }
+    // Shapes for moving faces: 17 MB that nothing in the game uses.
+    for (const mesh of parser.json.meshes??[]) {
+      delete mesh.weights;
+      for (const part of mesh.primitives) delete part.targets;
     }
     return Promise.resolve();
   },
@@ -66,7 +83,7 @@ function makeAtlas(scenes: T.Object3D[]) {
       ctx.drawImage(image,x+4,y+4,tile-8,tile-8);
       if (light.has(map)) darkenHair(ctx,x,y,tile);
     }
-    atlas = new T.CanvasTexture(canvas);
+    atlas = new T.CanvasTexture(fitted(canvas));
   } else {
     atlas = new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
     atlas.needsUpdate = true;
@@ -333,11 +350,11 @@ function clothProbes(g:T.BufferGeometry,skeleton:T.Skeleton,fit:ReturnType<typeo
 }
 
 export async function createModels(load:Source,rain:boolean) {
-  const files = new Map(await Promise.all(fileNames.map(async n=>[n,await load(n)] as const)));
-  const atlas = makeAtlas(fileNames.slice(0,-2).map(n=>files.get(n)!.scene));
+  const files = new Map(await Promise.all((light?fileNames.filter(n=>!n.endsWith(".mid")):fileNames).map(async n=>[n,await load(n)] as const)));
+  const atlas = makeAtlas(fileNames.slice(0,-2).flatMap(n=>files.get(n)?.scene??[]));
   const shared = material(atlas.atlas,rain);
   const sources=bodies.map(name=>{
-    const mid=files.get(name+".mid")!.scene, low=files.get(name+".low")!.scene;
+    const low=files.get(name+".low")!.scene, mid=files.get(name+".mid")?.scene??low;
     mid.updateMatrixWorld(true);
     low.updateMatrixWorld(true);
     let rig!:T.SkinnedMesh;
@@ -350,7 +367,9 @@ export async function createModels(load:Source,rain:boolean) {
     });
     return {mid,low,rig,size,geometries:new Map<string,Record<LOD,T.BufferGeometry>>()};
   });
+  // Each parsed file holds on to its raw bytes: only what is used is kept.
   const clips = [files.get("rocketbox-anims-male")!.animations,files.get("rocketbox-anims-female")!.animations];
+  files.clear();
   function make(p:Walker) {
     const person = p.routine, model = sources[person.body];
     const variant=[person.garment,person.folded,person.prop,person.id==="apron walker 5"].join("/");
@@ -375,7 +394,8 @@ export async function createModels(load:Source,rain:boolean) {
         }
         return merged;
       };
-      geometries={mid:geometry("mid"),low:geometry("low")};
+      const low=geometry("low");
+      geometries={mid:model.mid===model.low?low:geometry("mid"),low};
       model.geometries.set(variant,geometries);
     }
     const root=clone(model.mid);

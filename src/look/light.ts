@@ -5,6 +5,7 @@ import {
 } from "three/webgpu";
 import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, uniform, vec3 } from "three/tsl";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { light as small } from "../core/device.ts";
 import type { TimeOfDay } from "../core/types.ts";
 
 type Node = any;
@@ -68,8 +69,8 @@ export const SHADOW_ONLY = 2;
 /** Colour of the haze at the horizon: a soft grey with a hint of blue. */
 const HUMID = [0.95, 1, 1.1];
 
-const SHADOW_HALF = 38;
-const SHADOW_SIZE = 2048;
+const SHADOW_HALF = small ? 28 : 38;
+const SHADOW_SIZE = small === 2 ? 512 : small ? 1024 : 2048;
 
 /**
  * The picture's own clouds are burnt out around the sun. Rain clouds are drawn over that part: flat layers, so they crowd together

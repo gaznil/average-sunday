@@ -2,7 +2,9 @@ import {
   Color, DataTexture, RepeatWrapping, RGBAFormat, SRGBColorSpace, TextureLoader, type Texture,
 } from "three/webgpu";
 
-const loader = new TextureLoader();
+import { light } from "../core/device.ts";
+
+const loader = new TextureLoader(), folder = light ? "/assets/tex/small" : "/assets/tex";
 
 export interface SurfaceMaps {
   col: Texture;
@@ -28,7 +30,7 @@ function meanColor(image: CanvasImageSource): Color {
 
 export async function loadMaps(name: string): Promise<SurfaceMaps> {
   const [col, nor, arm] = await Promise.all(
-    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`/assets/tex/${name}_${kind}.jpg`)),
+    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`${folder}/${name}_${kind}.jpg`)),
   );
   for (const map of [col, nor, arm]) {
     map.wrapS = map.wrapT = RepeatWrapping;

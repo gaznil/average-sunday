@@ -5,7 +5,6 @@ export const MENU_STYLE = `
 /* Hide gameplay HUD while the start screen is open, and softly fade every element in after Play. */
 body.sunday-menu ${HUD} { opacity: 0 !important; pointer-events: none !important; }
 body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36, 1) !important; }
-body.sunday-menu .osm { z-index: 20; background: none; color: #ffecba; text-shadow: 0 1px 4px #0b0f0d; }
 
 #menu-drag { position: fixed; inset: 0; z-index: 18; cursor: grab; touch-action: none; user-select: none; }
 #menu-drag.dragging { cursor: grabbing; }
@@ -171,8 +170,8 @@ body.sunday-menu .osm { z-index: 20; background: none; color: #ffecba; text-shad
 #menu-root .menu-quiet { min-height: 44px; font-weight: 600; text-shadow: 0 1px 6px rgba(11, 15, 13, .8); transition: color .18s ease; }
 #menu-root .menu-quiet:hover { color: var(--mango); }
 #menu-random { margin-left: clamp(8px, 1.4vw, 28px) !important; white-space: nowrap; }
-.menu-settings { position: absolute; top: clamp(20px, 4.4vh, 52px); right: var(--edge); }
 
+.menu-say { position: absolute; margin: 0; left: 50%; top: clamp(14px, 2.4vh, 26px); transform: translateX(-50%); width: max-content; max-width: min(60ch, 78vw); font-size: 16px; line-height: 1.3; text-align: center; text-shadow: 0 1px 6px rgba(11, 15, 13, .9); }
 .menu-turn { position: absolute; right: var(--edge); bottom: clamp(36px, 6vh, 72px); display: flex; gap: 20px; text-shadow: 0 1px 6px rgba(11, 15, 13, .8); }
 #menu-root .menu-turn-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -213,7 +212,6 @@ body.sunday-menu .osm { z-index: 20; background: none; color: #ffecba; text-shad
   .menu-actions { margin-top: 10px; }
   #menu-root #menu-play { height: 46px; padding: 3px 28px 0; font-size: 24px; }
   .menu-as { font-size: 19px; }
-  .menu-settings { top: 8px; }
   .menu-turn { display: none; }
 }
 

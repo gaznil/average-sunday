@@ -12,10 +12,6 @@
   @font-face{font-family:Sunday;src:url(/assets/fonts/sunday-menu.woff2) format('woff2');font-weight:400 800;font-display:swap}
   html,body{margin:0;height:100%;background:#090807;color:#fff;font:14px system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh;touch-action:none}
-  .osm{position:fixed;bottom:6px;right:8px;z-index:5;background:#14110e88;color:#ffffff99;padding:3px 8px;border-radius:8px;font-size:11px}
-  .osm a{color:inherit;text-decoration:none}
-  .osm a:hover{color:#fff}
-
   /* Loading: a painted Sunday evening at Caltex, one small person under the big rain tree. It melts into the living street. */
   #intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:linear-gradient(180deg,#0a1a1a 0%,#14261f 50%,#0a0d0e 100%);transition:opacity .88s cubic-bezier(.22,1,.36,1),visibility .88s}
   #intro[hidden],.intro-off #intro{display:none}
@@ -25,13 +21,17 @@
   .intro-title{position:absolute;margin:0;left:46%;top:5.5vh;transform:translateX(-50%);line-height:0;text-align:center;transition:opacity .5s ease}
   .intro-title img{width:auto;height:min(25vh,17vw)}
   .intro-ml{position:absolute;margin:0;left:46%;top:calc(6.5vh + min(25vh,17vw));transform:translateX(-50%);white-space:nowrap;font:400 clamp(16px,1.3vw,24px)/1.4 Sunday,'Nirmala UI','Noto Sans Malayalam',sans-serif;color:#ffecba;text-shadow:0 1px 12px rgba(6,14,14,.9);transition:opacity .4s ease}
-  .intro-dock{--p:.08;position:absolute;left:clamp(24px,3.6vw,72px);right:clamp(24px,3.6vw,72px);bottom:max(clamp(26px,5vh,58px),env(safe-area-inset-bottom));transition:opacity .4s ease}
+  .intro-dock{--p:0;position:absolute;left:clamp(24px,3.6vw,72px);right:clamp(24px,3.6vw,72px);bottom:max(clamp(38px,5vh,58px),calc(28px + env(safe-area-inset-bottom)));transition:opacity .4s ease}
   #intro-line{margin:0 0 34px;min-height:22px;font:500 clamp(17px,1.3vw,22px)/1.35 Sunday,system-ui,sans-serif;color:#ffecba;transition:opacity .32s ease}
   #intro-line.swap{opacity:0}
   .intro-track{position:relative;height:2px;border-radius:2px;background:rgba(255,255,255,.2)}
   #intro-fill{position:absolute;inset:0;border-radius:2px;background:#ffb02e;transform-origin:left;transform:scaleX(var(--p));transition:transform .9s cubic-bezier(.22,1,.36,1)}
   .intro-auto{position:absolute;bottom:1px;left:calc(var(--p)*(100% - 46px));width:46px;height:34px;transition:left .9s cubic-bezier(.22,1,.36,1)}
   .intro-auto g{animation:introBump .34s ease-in-out infinite alternate}
+  /* The licence of the map asks for this line once, readable. In the game it stands in the settings. */
+  .intro-map{position:absolute;right:0;bottom:-26px;margin:0;font:400 11px/1.3 Sunday,system-ui,sans-serif;color:rgba(255,236,186,.62)}
+  /* Before the start screen there is nothing to count: only the picture and the name. */
+  #intro:not(.intro-street) .intro-dock{visibility:hidden}
   @keyframes introDrift{from{transform:scale(1.07)}}
   @keyframes introBump{to{transform:translateY(-.7px)}}
   #intro.intro-open{opacity:0;visibility:hidden;pointer-events:none}
@@ -71,68 +71,39 @@
       'Finding a sliver of shade for the scooter',
       'Letting the crow finish its argument',
     ];
-    window.__INTRO_START__ = performance.now();
-    window.__INTRO_SKIP__ = false;
     window.__INTRO_LINES__ = LINES;
 
-    let progress = 0.08;
-    const setProgress = p => {
+    const intro = () => document.getElementById('intro');
+    let progress = 0, line = Math.floor(Math.random() * LINES.length), timer = 0, hiding = 0;
+    window.__INTRO_PROGRESS__ = p => {
       const next = Math.max(progress, Math.min(1, Number(p) || 0));
       if (next === progress) return;
       progress = next;
       document.querySelector('.intro-dock')?.style.setProperty('--p', progress.toFixed(4));
     };
-    window.__INTRO_PROGRESS__ = setProgress;
-
-    // Watch real engine startup milestones so the progress line reflects real work.
-    let lineIdx = Math.floor(Math.random() * LINES.length);
-    let lastSwap = performance.now();
-    const showLine = (text, animate) => {
+    const say = text => {
       const el = document.getElementById('intro-line');
       if (!el) return;
-      if (!animate) { el.textContent = text; return; }
       el.classList.add('swap');
-      window.setTimeout(() => {
-        el.textContent = text;
-        el.classList.remove('swap');
-      }, 240);
+      setTimeout(() => { el.textContent = text; el.classList.remove('swap'); }, 240);
     };
-    document.addEventListener('DOMContentLoaded', () => {
-      showLine(LINES[lineIdx], false);
-      document.querySelector('.intro-dock')?.style.setProperty('--p', progress.toFixed(4));
-    }, {once: true});
-
-    const tick = now => {
-      const el = document.getElementById('intro');
-      if (!el || el.hidden || el.classList.contains('intro-open')) return;
-      const s = window.__SUNDAY__;
-      if (s) {
-        if (progress < 0.14) setProgress(0.14);
-        if (s.backend) setProgress(0.26);
-        if (s.resolution && s.resolution[0] > 0) setProgress(0.34);
-        if (s.drawCalls > 0) setProgress(0.94);
-        if (s.ready) setProgress(1);
-      }
-      if (now - lastSwap >= 2100) {
-        lastSwap = now;
-        lineIdx = (lineIdx + 1) % LINES.length;
-        showLine(LINES[lineIdx], true);
-      }
-      requestAnimationFrame(tick);
+    // After Play: the same picture comes back, now with the auto on its line, while the street is built.
+    window.__INTRO_STREET__ = () => {
+      clearTimeout(hiding);
+      const el = intro();
+      el.hidden = false;
+      el.classList.add('intro-street', 'intro-open');
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('intro-open')));
+      document.getElementById('intro-line').textContent = LINES[line];
+      timer = setInterval(() => say(LINES[line = (line + 1) % LINES.length]), 2400);
     };
-    requestAnimationFrame(tick);
-
-    const skip = () => {
-      window.__INTRO_SKIP__ = true;
-      const el = document.getElementById('intro');
-      if (el && window.__SUNDAY__ && window.__SUNDAY__.ready) {
-        setProgress(1);
-        el.classList.add('intro-open');
-        window.setTimeout(() => { el.hidden = true; }, 420);
-      }
+    window.__INTRO_CLOSE__ = () => {
+      clearInterval(timer);
+      const el = intro();
+      if (!el || el.hidden) return;
+      el.classList.add('intro-open');
+      hiding = setTimeout(() => { el.hidden = true; }, 900);
     };
-    window.addEventListener('keydown', skip, {passive: true});
-    window.addEventListener('pointerdown', skip, {passive: true});
   })();
 </script>
 </head>
@@ -159,10 +130,10 @@
         <circle cx="11" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/><circle cx="37" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/>
       </svg>
     </div>
+    <p class="intro-map">Map data © OpenStreetMap contributors</p>
   </div>
 </div>
 <output></output>
-<div class="osm"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></div>
 <script type="module" src="/src/core/main.ts"></script>
 </body>
 </html>

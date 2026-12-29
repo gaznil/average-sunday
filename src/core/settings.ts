@@ -29,6 +29,7 @@ const STYLE=`
 #settings dt{color:#ffffffa8}#settings dd{margin:0;font-weight:650;white-space:nowrap}
 #settings .back{align-self:flex-start;margin:clamp(12px,2.6vh,28px) 0 0 -10px;color:#fff;font-weight:700;font-size:clamp(18px,min(1.5vw,2.9vh),23px)}
 #settings .back:hover{color:#ffb02e}
+#settings .legal{margin:auto 0 0;padding-top:28px;font-size:11.5px;color:#ffffff80}#settings .legal a{color:inherit}
 body.sunday-touch #settings dl{display:none}
 body:has(#settings:not([hidden])) :is(#keys,#map-hud,#social,#use){visibility:hidden}
 @media (max-width:560px){#settings{background:rgba(14,11,9,.93)}}
@@ -53,7 +54,7 @@ function build(){
   root=document.createElement('section')
   root.id='settings';root.hidden=true
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Settings')
-  root.innerHTML=`<div class="sheet"><h2>Settings</h2><div class="rows"></div><dl>${KEYS.map(([what,key])=>`<div><dt>${what}</dt><dd>${key}</dd></div>`).join('')}</dl><button type="button" class="back">Back to the game</button></div>`
+  root.innerHTML=`<div class="sheet"><h2>Settings</h2><div class="rows"></div><dl>${KEYS.map(([what,key])=>`<div><dt>${what}</dt><dd>${key}</dd></div>`).join('')}</dl><button type="button" class="back">Back to the game</button><p class="legal">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p></div>`
   rows=root.querySelector('.rows')
   document.head.append(style);document.body.append(root)
   toBar('settings',gear)

@@ -8,10 +8,11 @@ import {knows, learn} from '../../core/settings'
 import {MENU_STYLE} from './style'
 
 const LIGHTS = [
-  {id: 'sunny', label: 'Sunny', query: 'time=sunny'},
-  {id: 'evening', label: 'Evening', query: 'time=evening'},
-  {id: 'rain', label: 'Rain', query: 'time=overcast&rain=1'},
+  {id: 'sunny', label: 'Sunny'},
+  {id: 'evening', label: 'Evening'},
+  {id: 'rain', label: 'Rain'},
 ] as const
+export type Weather = (typeof LIGHTS)[number]['id']
 
 export type Category = 'body' | 'skin' | 'hair' | 'top' | 'bottom' | 'helmet' | 'weather'
 
@@ -33,6 +34,8 @@ export interface PanelHooks {
   onHelmetPreview(show: boolean): void
   onTurn(deltaRad: number): void
   onPlay(): void
+  getWeather(): Weather
+  onWeather(next: Weather): void
 }
 
 export function createPanel(hooks: PanelHooks) {
@@ -134,25 +137,13 @@ export function createPanel(hooks: PanelHooks) {
   }
   turnBar.append(turnHint, turnButton('Turn left', -.65), turnButton('Turn right', .65))
 
-  const settings = document.createElement('button')
-  settings.type = 'button'
-  settings.className = 'menu-settings menu-quiet'
-  settings.textContent = 'Settings'
-  settings.addEventListener('click', () => document.getElementById('settings-btn')?.click())
+  // One line for the few things a player has to know before he starts.
+  const word = document.createElement('p')
+  word.className = 'menu-say'
+  word.setAttribute('role', 'status')
+  word.hidden = true
 
-  // The light is built into the street, so another weather loads the street again.
-  const query = new URLSearchParams(location.search)
-  const weather = query.get('rain') === '1' ? 'rain' : query.get('time') === 'evening' ? 'evening' : 'sunny'
-  function setWeather(i: number) {
-    const choice = LIGHTS[i]
-    if (choice.id === weather) return
-    const next = new URLSearchParams(location.search)
-    next.delete('rain')
-    for (const [key, value] of new URLSearchParams(choice.query)) next.set(key, value)
-    location.search = next.toString()
-  }
-
-  root.append(scrim, stage, settings, turnBar)
+  root.append(scrim, stage, turnBar, word)
   document.body.append(drag, root)
 
   let activeCategory: Category = 'body'
@@ -261,7 +252,7 @@ export function createPanel(hooks: PanelHooks) {
         addSwatches(HELMET_COLORS, a.helmet, 'helmet', i => hooks.onPatch({helmet: i}))
         break
       case 'weather':
-        addWords(LIGHTS.map(l => l.label), LIGHTS.findIndex(l => l.id === weather), 'weather', setWeather)
+        addWords(LIGHTS.map(l => l.label), LIGHTS.findIndex(l => l.id === hooks.getWeather()), 'weather', i => { hooks.onWeather(LIGHTS[i].id); render() })
         break
     }
   }
@@ -300,6 +291,7 @@ export function createPanel(hooks: PanelHooks) {
     get category() { return activeCategory },
     get helmetPreview() { return helmetPreview },
     isTyping: () => document.activeElement === nameInput,
+    say(text: string) { word.textContent = text; word.hidden = false },
     leave() {
       drag.hidden = true
       root.classList.add('leaving')

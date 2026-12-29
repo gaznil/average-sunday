@@ -1,4 +1,6 @@
 // A driver with both hands on the bar, posed once and then drawn as a still body.
+import { light } from "../../core/device.ts";
+import { makeLoader } from "../../people/models.ts";
 import { AnimationClip, AnimationMixer, BufferAttribute, BufferGeometry, Mesh, Quaternion, SkinnedMesh, Vector3 } from "three/webgpu";
 import { ANKLES, GRIPS, HIPS } from "../street/scooterSpec.ts";
 import { solveLimb } from "../../people/feet.ts";
@@ -86,7 +88,7 @@ export function reach(root: Object3D, side: "L" | "R", grip: Vector3): void {
 export async function loadRider(body: string, seat: Seat, tone: [number, number, number]): Promise<Rider> {
   const scooter = body === "Male_Adult_11";
   if (scooter) seat = { hips: HIPS, left: GRIPS[0], right: GRIPS[1], lean: .1 };
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setPath("/assets/people/");
+  const loader = (light ? makeLoader() : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)).setPath("/assets/people/");
   const [{ scene }, { animations }] = await Promise.all([loader.loadAsync(`${body}.low.glb`), loader.loadAsync("rocketbox-anims-male.glb")]);
   const mixer = new AnimationMixer(scene);
   mixer.clipAction(AnimationClip.findByName(animations, "sit_chair_idle")!).play();

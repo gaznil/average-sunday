@@ -1,3 +1,4 @@
+import { fitted } from '../../core/device.ts'
 import {MENU_ITEMS} from './order'
 import * as T from 'three/webgpu'
 import {random} from '../../world/street/kit'
@@ -69,7 +70,7 @@ export function surfaces(){
     g.fillStyle=rand()<.5?'#faf0cf14':'#111f2144'
     g.fillRect(rand(704,1023),rand(0,344),rand(1,3),1)
   }
-  const map=new T.CanvasTexture(canvas)
+  const map=new T.CanvasTexture(fitted(canvas))
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   return map
 }

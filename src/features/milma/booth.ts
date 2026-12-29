@@ -1,3 +1,4 @@
+import { fitted } from '../../core/device.ts'
 import * as T from 'three/webgpu'
 import {attribute, vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -31,7 +32,7 @@ export function buildBooth(look: Look) {
   canvas.width = 1024
   canvas.height = 1024
   paint(canvas.getContext('2d')!)
-  const map = new T.CanvasTexture(canvas)
+  const map = new T.CanvasTexture(fitted(canvas))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const material = new T.MeshStandardNodeMaterial({map, vertexColors: true, roughness: .87, side: T.DoubleSide})

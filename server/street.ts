@@ -1,5 +1,5 @@
 import {actions,type Pose,type StreetEvent} from '../src/online/protocol'
-import {routines} from '../src/people/routines'
+import {routines} from '../src/people/roster'
 import {lines,ownLines,type Topic} from '../src/people/dialogue'
 
 const locals=new Map(routines.filter(p=>!p.child).map(p=>[p.id,p]))

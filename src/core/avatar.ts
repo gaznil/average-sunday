@@ -1,5 +1,5 @@
 // Player character choice: options, curated Kannur outfits, headscarf support, local persistence, and <=24-char online code.
-import {bodies, type Garment} from '../people/routines.ts'
+import {bodies, type Garment} from '../people/roster.ts'
 
 export interface BodyOption {
   readonly label: string

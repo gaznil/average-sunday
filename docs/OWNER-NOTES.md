@@ -365,3 +365,37 @@ smoking realism, tea drinking should be closer to realism eating also, and when 
 
 do save appropriate according to blueprint or queue.
 ```
+
+## Twenty-ninth message, 29 December 2026: the real Police Maidan
+
+With three screen recordings (about 2 minutes each: from Caltex along the road to the Maidan and round its entrance) and one picture of the entrance. Before it, the same afternoon: "police maidanam doesnt have christmas tree we imagined it" and "your images are not the one i'll give screenrecording". They are looked at only; nothing of them comes into this repo.
+
+```text
+this is the places look each frames use astra agents or sol. the attached image is the maidanam itself, a plain grounder big maidan research the exact size its too big. 
+save everything according in queue or blueprint and do without drift
+```
+
+## Thirtieth message, 29 December 2026: publish, real shops with their rooms
+
+```text
+if some main tasks done then deploy it using sol or something. dont do evrything onyour own and burn credits and also try to get every building and note: the names of the building can see in recording you can use browser or find exact images of the buisness profile of stores you can find and look interiors and build exact interiors that can possible right? the profiles which give interior images? so use another agents for those sol or like that. and if time to switch chat tell me its burning my tokens only if good to or if wait for a task to complete then wait
+```
+
+**The five songs, 29 December 2026.** Asked "do you have permission to use those five recordings publicly?", the owner answered: "yes i have". All five are marked `cleared` and go into the public game.
+
+## Thirty-first message, 29 December 2026: other songs for driving
+
+```text
+music while driving should not use the carol songs those use diff songs donload and use movie sogs. nd can do in new chat
+```
+
+## Thirty-second message, 29 December 2026: the satellite view
+
+With a fourth recording, 144 seconds, seen from above.
+
+```text
+this is a satelight view use and look every tiny places and frames calculate clearly use astra not you if good then in new chat every line here cost more
+```
+```text
+it covers mostly caltex also
+```

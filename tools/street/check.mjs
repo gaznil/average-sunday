@@ -99,7 +99,8 @@ const sum = (list, key) => list.reduce((n, r) => n + r[key], 0);
 console.log("street additions:", sum(added, "triangles"), "triangles,", sum(added, "draws"), "draw calls");
 if (sum(added, "triangles") > 132_000) failures.push("additions over 132,000 triangles");
 if (sum(added, "draws") > 45) failures.push("additions over 45 draw calls");
-if (total.triangles > 170_000 + 132_000) failures.push("over 300,000 triangles");
+// 500 more since 29 December 2026: the shop openings got sides and tops, so that nobody sees through a wall.
+if (total.triangles > 170_000 + 132_500) failures.push("over 300,000 triangles");
 if (total.draws > 64 + 45) failures.push("over 109 draw calls");
 const tree = rows.find((r) => r.piece === "tree");
 if (tree.triangles > 14_000) failures.push("tree over 14,000 triangles");

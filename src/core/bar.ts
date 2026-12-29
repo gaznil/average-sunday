@@ -8,7 +8,7 @@ const STYLE=`
 #bar>div>*{position:relative;flex:none;pointer-events:auto}
 #bar [hidden]{display:none!important}`
 /** From left to right. The left corner stays free: there the keys are shown once. */
-const PLACES={purse:1,wheel:2,company:3,settings:4}
+const PLACES={music:0,purse:1,wheel:2,company:3,settings:4}
 let side:HTMLElement|null=null
 
 function build(){

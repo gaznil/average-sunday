@@ -70,7 +70,7 @@ function build(){
     const open=!root!.hidden
     if(e.code==='Escape'&&!e.repeat){
       // Something else is open: Esc belongs to that.
-      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden])'))) return
+      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden]),#carol-stopkey:not([hidden])'))) return
       e.preventDefault();e.stopImmediatePropagation()
       show(!open)
     }else if(open){

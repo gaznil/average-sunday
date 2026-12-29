@@ -75,6 +75,8 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 
 Vehicle engines and horns are recordings (`src/audio/vehicles.ts` mixes them). Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
 
+The carol band's chenda melam (`chenda-melam.m4a`) is cut from [Chendamelam at Andaloor kaavu](https://commons.wikimedia.org/wiki/File:Chendamelam_at_Andaloor_kaavu_by_Shagil_Kannur.wav) by Shagil Kannur, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes: 23 seconds cut out as a loop, mixed to one channel, the end made louder, compressed (`tools/chenda-loop.mjs`); the cut is under the same licence.
+
 ## Movement recordings
 The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,
 recording 45, free to use in products. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with

@@ -71,8 +71,9 @@ await run(async (page) => {
   assert(rate > 125 && rate < 160, "the beat does not run with the song");
   await page.waitForFunction(() => window.__SUNDAY__.features.christmas.carol.dance.weight > 0.99, null, { timeout: 15000 });
   await open();
+  // The sixth is the chenda melam.
   await page.keyboard.press("6");
-  assert.equal((await carol()).sound.mode, "drums");
+  await page.waitForFunction(() => window.__SUNDAY__.features.christmas.carol.melam, null, { timeout: 8000 });
   await open();
   await page.keyboard.press("0");
   assert.equal((await carol()).sound.mode, "stopped");

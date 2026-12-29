@@ -63,7 +63,7 @@ Copy this list into its brief. "Not in this case" is an answer, an empty line is
 - **D7. One body for men, one for women, with sliders,** is tried first, with pieces cut to fit both. First candidate to look at: the MakeHuman base body (assets CC0, tool GPL and used only in Blender). It must beat today's people beside a photo and stay under 1.5 MB on a phone, otherwise today's bodies stay and get more pieces. Always at least shorts and an undershirt.
 
 ### Screens and controls
-- **D8. One design for all screens** (`core/design.ts`): the shop-sign typeface everywhere, cream words, mango only for what is chosen, no boxes around words, one kind of panel, one movement, one click sound. A feature brings words, never its own style. Decided on the start menu ([brief 28](briefs/28-start-menu.md)), then every other screen follows.
+- **D8. One design for all screens** (`core/design.ts`): the shop-sign typeface everywhere, cream words, mango only for what is chosen, no boxes around words, one kind of panel, one movement, one click sound. A feature brings words, never its own style. Decided on the start menu ([brief 28](briefs/28-start-menu.md)), then every other screen follows. The owner's pictures and the places on the screen are in [brief 31](briefs/31-interface-and-what-every-game-has.md): that is the look.
 - **D9. One offer at a time.** Today seven parts listen for E (six in the street, one on the start screen) and the order of folder names decides who hears it. New: each part hands its offer (words, distance, urgency) to `core/use.ts`; that shows the best one and only that one acts.
 - **D10. One table of keys and buttons per situation** (section 5). A key that is not in the table does not exist.
 - **D11. M opens the map, nothing else.** Today it also mutes the whole game while the carol band's or the Milma booth's panel is open, on the start screen, and when somebody types an M into the name or the code; and that is remembered for the next visit. Sound is switched only in Settings.
@@ -80,6 +80,13 @@ Copy this list into its brief. "Not in this case" is an answer, an empty line is
 ### Playing together
 - **D19. Calls** first only between people in the same street, over the voice link that exists. Who is falling, held by police or fighting is not rung: the phone buzzes, and afterwards "Missed call" stands there with one touch to ring back. Ringing somebody in another street comes after that and costs one message a ring.
 - **D20. Fights.** Pushing stays as today. Fists between players need a yes from both in Settings: standard is on in friends' streets and off on the public street. The server checks distance and pace and tells both the same result. Knocked down is over; no kicking somebody who lies.
+- **D28. Things to fight with** (owner, 29 December 2026; the limits are ours, to review). Tools, knives, guns, and the local bomb and thotta from people one meets. This ends "no weapons" in [VISION.md](VISION.md); no blood stays. How it works:
+  - After fists, health, hospital and police (living town A and B): each of them needs those four. One thing in the hand, a wheel to choose it, bought with rupees, gone after use or when police catch you.
+  - Nobody dies: who is hit falls and wakes in the hospital (D14). A bomb is noise, white smoke, people running and stars from the police, never injuries shown. Children, animals and places of faith cannot be harmed.
+  - Sellers are invented people in invented corners. No party, faith, real shop or real case is named or hinted at, and the game never says how such a thing is made: a bought item with a name, nothing more.
+  - The five real people (Gandhiji, Modi and the others) carry and buy none, so that no real person is shown as a killer. Fists and running stay open to them.
+  - Between players: on in friends' streets, off on the public street, like D20. The server checks distance, pace and number of shots.
+- **D29. Sensitivity.** Steering, mouse and finger each have five steps in Settings, 3 is as it was. Steering changes how quickly and how far the bar turns at low speed, never what tyres can hold, so nobody drives faster through a bend with it.
 - **D21. Two in one vehicle.** Driving offences go to the driver, a missing helmet to the one without it. Petrol is the driver's. If the driver falls to health 0 the vehicle rolls out and the friend may take it. If the driver runs from the police the friend stays aboard, is not fined for it, and can get off whenever it stands.
 - **D27. Climbing onto a vehicle** (bus roof, jeep, back of a lorry): only on one that stands or goes slower than walking pace, and only on vehicles a player drives or that stand parked, since the town's own traffic is not the same for two friends (D17). Whoever is up there counts as riding along with the driver; above 40 km/h he must hold on, and in a hard curve or a crash he falls (health, D14). The town's bus is boarded through its door at the stop.
 - **D22. Quiet when alone.** With nobody within 60 m a player sends 2 messages a second instead of 8. That stretches the free allowance up to four times.
@@ -143,7 +150,7 @@ Changes to today: V (View) leaves the phone's driving buttons and goes to Settin
 8. **The clock** (D13, D15, D16). Before police at night, homes and missions, which all need the hour.
 9. **Living town B:** money, petrol, police, challan, plates.
 10. **Vehicles D,** two at a time between the other batches: they touch nothing else once plates exist.
-11. **Living town C:** phone, family, homes. Then **E** (occasions, more places) and **F** (missions, race), which use everything above.
+11. **Things to fight with** (D28). Then **living town C:** phone, family, homes. Then **E** (occasions, more places) and **F** (missions, race), which use everything above.
 
 ## 9. Every other wish, and where it belongs
 So that nothing is forgotten. "Later" means: nothing in the blueprint stands against it, and it gets its details in its own brief.
@@ -158,6 +165,8 @@ So that nothing is forgotten. "Later" means: nothing in the blueprint stands aga
 | Girlfriend, mother, brothers and sisters with names | Phone and family; names chosen once, kept in the life's save | living town C |
 | Tea gossip, selfie with a guest and bodyguards | Occasions (D16), one line list | living town E |
 | Homeless people, beggars, somebody throwing clothes | Street people, question 9 first: they are people with a name, a line and a way to help, never a joke | living town B |
+| Tools, knives, guns, local bombs | D28 | after living town B |
+| Everything every game has (Settings, wheel, bag, photo mode, pause menu and more) | the list in [brief 31](briefs/31-interface-and-what-every-game-has.md) | as said there |
 | Church, mosque, temple | Places; entered like the tea shop, all three in the same care and the same batch | living town E |
 | Own lines for every character, Modi's too | an ordinary voice, harmless lines (rules in [brief 27](briefs/27-the-living-town.md)) | with the lines, living town F |
 | A phone map that can be zoomed with two fingers | Screens (D8), map | the court's first order |

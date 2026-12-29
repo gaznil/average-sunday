@@ -299,3 +299,26 @@ music for carol :
 
 use main lines of all and dont use full song
 ```
+
+## Twenty-fourth message, 29 December 2026, while the start menu was being built: design of all screens, map, steering, weapons
+
+With a picture of the start menu of Potionomics and eight more (names below, his folder left out; they belong to their makers and are only described, in [brief 31](briefs/31-interface-and-what-every-game-has.md)).
+
+```text
+note: sensitivity of driving should be adjustable in settings, maps movement is not accurate or how it should be when looking around the maps moving is off. or something vierd. and also everything like these which every game have should be find and included, lots of features should be there. 
+we can buy tools knives, guns and fight and also its kannur so we can approach locals and buy bombs local bombd , thotta.
+
+Design whole game interface and ui with these ref.
+
+"GTA 6 Features _ Driving, Weapon Wheel, Combat &___.jpg"
+"Jennie on Sims _3.jpg"
+"download (5).jpg"
+"ChatGPT.jpg"
+"Designing a Home With inZOI, The Hit Life___.jpg"
+"GTA 6's RP Features Could Influence Red Dead 3.jpg"
+"GTA VI Roleplay - UI Design Concept.jpg"
+
+"Agents_ Biohunters on Steam.jpg"
+
+save and do appropriate
+```

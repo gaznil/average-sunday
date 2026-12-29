@@ -7,7 +7,7 @@ The owner's nineteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), sorted. "D
 **A. The body and the street answer**
 - Jump. Climb onto vehicles.
 - Health: goes down when a vehicle hits you or you fall off one. Hospital makes you well.
-- Real fighting: player against people of the street and player against player (who allows it in Settings). Fists, falls, bruised pride. No blood, no weapons.
+- Real fighting: player against people of the street and player against player (who allows it in Settings). Fists, falls, bruised pride. No blood. Weapons later: D28.
 - You hit somebody: some run, some fight, some shout. You touch a car, even lightly: the driver gets out and scolds.
 - Crows fly off when somebody comes near.
 - Rain: umbrellas go up, people run for shelter and stand under roofs.
@@ -40,4 +40,4 @@ The owner's nineteenth message ([OWNER-NOTES.md](../OWNER-NOTES.md)), sorted. "D
 - Real people's characters speak with an ordinary voice, not a copy of theirs, and their lines stay harmless.
 - Church, mosque and temple stand side by side, as in Kannur, and are never the joke. People who beg are treated kindly.
 - The girlfriend is an adult, as every character in it.
-- Fighting changes the line "comic pushing" in [VISION.md](../VISION.md); still no blood, weapons or cruelty.
+- Fighting changes the line "comic pushing" in [VISION.md](../VISION.md); still no blood or cruelty. Weapons came later, see D28.

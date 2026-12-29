@@ -65,7 +65,7 @@ await run(async page => {
   assert(codecReport.maxLen <= 24 && codecReport.longCodeLen <= 24, 'Avatar text exceeded 24 chars')
 
   // 2. The start screen is there before the street, and nothing of the street's buttons shows.
-  await page.waitForTimeout(700)
+  await page.waitForFunction(() => document.getElementById('intro').hidden, null, {timeout: 3000})
   let menu = (await read(page)).features.menu
   assert.equal(menu.open, true, 'Menu should be open on start')
   assert.equal(menu.mode, 'menu', 'Menu should be in menu mode')

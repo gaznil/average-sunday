@@ -3,7 +3,8 @@ const HUD = ':is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor,
 
 export const MENU_STYLE = `
 /* Hide gameplay HUD while the start screen is open, and softly fade every element in after Play. */
-body.sunday-menu ${HUD} { opacity: 0 !important; pointer-events: none !important; }
+/* Not quite 0: a browser leaves out what is fully clear, and then paints map and buttons for the first time while the player arrives (a stop of 0.3 s). */
+body.sunday-menu ${HUD} { opacity: .004 !important; pointer-events: none !important; }
 body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36, 1) !important; }
 
 #menu-drag { position: fixed; inset: 0; z-index: 18; cursor: grab; touch-action: none; user-select: none; }

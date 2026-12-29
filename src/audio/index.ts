@@ -85,6 +85,8 @@ export function createAudio(camera:Camera,params:Params):Audio{
     if(context.state==='suspended'&&!document.hidden) void context.resume()
   }
   for(const type of ['pointerdown','pointerup','keydown']) window.addEventListener(type,begin,true)
+  // Play was pressed already: make all sounds now, behind the loading picture. It takes half a second in which nothing moves.
+  if((navigator as {userActivation?:{hasBeenActive:boolean}}).userActivation?.hasBeenActive) begin()
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) void context?.suspend();else void context?.resume()
   })

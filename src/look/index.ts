@@ -1,4 +1,4 @@
-import { AgXToneMapping, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
+import { AgXToneMapping, FloatType, NoToneMapping, RenderPipeline, Vector3, type Material, type Mesh, type Object3D } from "three/webgpu";
 import { dot, float, mix, mx_noise_float, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
@@ -79,6 +79,9 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   const view: Node = pass(scene, camera);
+  // Three changes the depth picture to this format only at the first change of size, and then builds every material again: the
+  // game stood still for over a second in the middle of play. In this format from the start there is nothing to change.
+  if (renderer.reversedDepthBuffer) view.renderTarget.depthTexture.type = FloatType;
   const motion = createMotion(camera, view.getTextureNode(), view.getTextureNode("depth"));
   const plain = !allowBlur;
   let lit: Node = plain ? view.getTextureNode() : motion.node;

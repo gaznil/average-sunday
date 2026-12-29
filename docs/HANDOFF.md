@@ -16,7 +16,8 @@
 
 **New on the night of 28 December:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
-## Brief 24, 29 December 2026: built, waits for the owner's yes to go live
+## Brief 24, 29 December 2026: built, the owner said yes to going live
+His words, 29 December: "yes go live when the characters are done". It covers this one release (new version and the short address), not the merge of pull request 2.
 The phone could not hold the game (1.1 GB, iPhone Safari ends such a page and says "A problem repeatedly occurred"). What is different now:
 - **Two steps** (`src/core/main.ts`): `features/menu/lobby.ts` shows only the player in front of a still picture taken from the same eye (`core/lobbyView.ts`, pictures made with `node tools/lobby-picture.mjs sunny|evening|rain`, kept in `public/assets/menu`, not in git). After Play the loading picture covers `core/street.ts`. `?off=menu` and `?cam=` go straight to the street. Weather changes without loading the page again.
 - **Phone sizes** (`core/device.ts`, `light` 0 to 2, `?light=` for tests): small textures (`assets/tex/small`, made by `tools/fetch_assets.py`), small shadows, no mirror, `slim.ts` frees shapes the graphics chip already has. If the page dies while the street loads, the next visit notices and starts one step lighter.

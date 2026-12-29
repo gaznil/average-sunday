@@ -6,7 +6,7 @@ import { TREE } from "../../world/maidan/area.ts";
 import { day, mist, type Node } from "./air.ts";
 
 /** Metres from the tree, how high, and from where to where (0 south, -90 west). */
-const FAR = 215, HIGH = 24, FROM = -128, TO = 62, PARTS = 24;
+const FAR = 215, HIGH = 26, FROM = -128, TO = 62, PARTS = 24;
 
 export function createEdge() {
   const position = new Float32Array((PARTS + 1) * 6), at = new Float32Array((PARTS + 1) * 4), index: number[] = [];
@@ -23,7 +23,7 @@ export function createEdge() {
   m.fog = false; m.side = 2;
   // Two rows: a low even one of roofs and bushes, single crowns above it.
   const low: Node = texture(noise, vec2(u.mul(3.1), 0.37)).x, mid: Node = texture(noise, vec2(u.mul(9), 0.11)).y, fine: Node = texture(noise, vec2(u.mul(38), v.mul(0.16))).z;
-  const line: Node = low.mul(0.34).add(smoothstep(0.48, 0.78, mid).mul(0.24)).add(fine.sub(0.5).mul(0.1)).add(0.08);
+  const line: Node = low.mul(0.16).add(smoothstep(0.48, 0.78, mid).mul(0.13)).add(fine.sub(0.5).mul(0.17)).add(0.12);
   m.maskNode = v.lessThan(max(line, 0.08));
   // The mist lies thickest on the ground.
   m.colorNode = (mist as Node).mul(day).mul(mix(vec3(0.98), vec3(0.56, 0.6, 0.64), smoothstep(0.02, 0.4, v)));

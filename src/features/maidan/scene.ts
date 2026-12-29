@@ -28,12 +28,15 @@ function geometry(parts: Record<string, [Float32Array, number]>, index?: Uint32A
 function leafBulbs(p: Node) {
   const SIDE = 3, METRES = 2.3, seed: Node = varying((attribute("color", "vec3") as Node).x.mul(731.7)), at: Node = uv().mul(SIDE), id: Node = floor(at);
   const roll = (k: number): Node => fract(sin(id.x.mul(12.9898).add(id.y.mul(78.233)).add(seed).add(k)).mul(43758.5453));
-  const metre = METRES / SIDE, off: Node = fract(at).sub(vec2(roll(0), roll(3.1)).mul(0.56).add(0.22)).length().mul(metre);
-  const px: Node = max((uv() as Node).dFdx().length(), (uv() as Node).dFdy().length()).mul(METRES), size: Node = max(float(0.036), px.mul(0.95)), there: Node = step(0.42, roll(5.7));
+  const metre = METRES / SIDE, from: Node = fract(at).sub(vec2(roll(0), roll(3.1)).mul(0.56).add(0.22)).mul(metre);
+  // Measured in pixels of the picture, so a bulb stays round on a leaf seen from the side.
+  const a: Node = (uv() as Node).dFdx().mul(METRES), b: Node = (uv() as Node).dFdy().mul(METRES), det: Node = a.x.mul(b.y).sub(b.x.mul(a.y)), whole: Node = det.abs().max(1e-9);
+  const off: Node = vec2(b.y.mul(from.x).sub(b.x.mul(from.y)), a.x.mul(from.y).sub(a.y.mul(from.x))).div(whole).length();
+  const px: Node = max(a.length(), b.length()).min(whole.sqrt().mul(2)), size: Node = max(float(0.036).div(px), 0.95), there: Node = step(0.42, roll(5.7));
   // A bulb drawn larger than it is gives less light, and beyond a few hundred metres they melt into one shimmer.
-  const share: Node = float(0.036).div(size).pow(0.75), twinkle: Node = sin(clock.mul(roll(7.3).mul(2.2).add(0.6)).add(roll(9.1).mul(50))).mul(0.3).add(0.85);
+  const share: Node = float(0.036).div(px.mul(0.95)).min(1).pow(0.75), twinkle: Node = sin(clock.mul(roll(7.3).mul(2.2).add(0.6)).add(roll(9.1).mul(50))).mul(0.3).add(0.85);
   const tint: Node = mix(ICE, GOLD, max(wave(p), step(0.8, roll(11.9))));
-  return { bulbs: smoothstep(size.mul(1.35), size.mul(0.55), off).mul(there).mul(share).mul(twinkle).mul(5.2), halo: exp(off.mul(-7.5)).mul(there).mul(twinkle), tint };
+  return { bulbs: smoothstep(size.mul(1.35), size.mul(0.55), off).mul(there).mul(share).mul(twinkle).mul(5.2), halo: exp(from.length().mul(-7.5)).mul(there).mul(twinkle), tint };
 }
 
 function createTree({ look, params }: Game, shape: TreeShape) {

@@ -125,7 +125,7 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
         const N: V = [u[0] * c + v[0] * n, u[1] * c + v[1] * n, u[2] * c + v[2] * n];
         // The foot of the trunk spreads into roots; its flanks are fluted.
         const foot = from < 0 ? Math.exp(-Math.max(0, p[1] + 0.3) / 0.85) : 0;
-        const wide = r * (from < 0 ? 1 + 0.05 * Math.sin(a * 5 + p[1] * 0.4) + foot * (0.75 + 0.55 * Math.pow(Math.abs(Math.sin(a * 3.5)), 0.7)) + Math.max(0, p[1] - 3.4) * 0.09 : 1);
+        const wide = r * (from < 0 ? 1 + 0.05 * Math.sin(a * 5 + p[1] * 0.4) + foot * (0.75 + 0.55 * Math.pow(Math.abs(Math.sin(a * 3.5)), 0.7)) + (k < 9 ? Math.max(0, p[1] - 3.4) * 0.09 : 0) : 1);
         position.push(p[0] + N[0] * wide, p[1] + N[1] * wide, p[2] + N[2] * wide);
         normal.push(...N);
         uv.push((s / sides) * Math.max(1, Math.round(2 * Math.PI * base)), run);
@@ -137,11 +137,11 @@ export async function growTree(pause: () => Promise<void>): Promise<TreeShape> {
     });
     tips.push({ at: line.at(-1)!.p, out: unit(sub(line.at(-1)!.p, line[Math.max(0, line.length - 2)].p)) });
     // The seven limbs laid by hand get their own close wrap below, as far as they were laid.
-    const own = from >= 0 && start < first ? line.slice(12) : line;
-    if (from >= 0 && own.length > 2 && base > 0.05) {
+    const own = from < 0 ? line.slice(20) : start < first ? line.slice(12) : line;
+    if (own.length > 2 && base > 0.05) {
       // The string winds loosely along the branch.
       let turn = rand(0, 6.28);
-      const close = base > 0.42 ? 13 : base > 0.26 ? 4 : 1, bend = base > 0.42 ? 0.72 : close > 1 ? 1.05 : 1.9, points: V[] = [];
+      const thickest = own[0].r, close = thickest > 0.42 ? 13 : thickest > 0.26 ? 4 : 1, bend = thickest > 0.42 ? 0.72 : close > 1 ? 1.05 : 1.9, points: V[] = [];
       own.forEach(({ p, r }, k) => {
         const next = own[Math.min(own.length - 1, k + 1)], dir = unit(sub(next.p, own[Math.max(0, k - 1)].p)), side = unit(cross(dir, [0, 1, 0.01])), up = cross(side, dir);
         // Close turns while the branch is thick, a loose spiral where it is thin.

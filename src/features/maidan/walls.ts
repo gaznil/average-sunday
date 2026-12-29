@@ -64,7 +64,7 @@ export function createWalls({ look, params }: Context, glows: Glow[]) {
   gate(b, evening, glows);
 
   // Shade trees behind the walls: from the street one sees only their crowns.
-  const leaf = crown(random(9), 40, 4.9, 3, 0, 3.7);
+  const leaf = crown(random(9), 40, 4.1, 2.7, 0, 3.5);
   for (const [x, z, scale] of SHADE) {
     const m = matrix([x, 0, z], rand(0, 6.28), 0, 0, scale);
     b.add("wallWhite", cylinder(0.36, 0.22, 5.6, 5, [0, -0.05, 0], true), [0.15, 0.11, 0.08], m);
@@ -97,6 +97,6 @@ function gate(b: Batch, evening: boolean, glows: Glow[]) {
     b.add("wallWhite", box(0.8, 3, 0.8, [0, 1.47, 0]), cream, m);
     b.add("wallWhite", box(1, 0.14, 1, [0, 3.03, 0]), 0.5, m);
     b.add("wallWhite", box(0.32, 0.36, 0.32, [0, 3.28, 0]), evening ? [9, 6.4, 3.4] : 1.1, m);
-    glows.push({ at: [x + s * half, 3.28, z], size: 1.7, colour: [0.75, 0.46, 0.2] });
+    glows.push({ at: [x + s * half, 3.28, z], size: 1.5, colour: [0.7, 0.43, 0.19] }, { at: [x + s * half, 0.09, z - 0.6], size: 11, colour: [0.11, 0.068, 0.03], flat: true });
   }
 }

@@ -32,9 +32,13 @@ try {
     console.log(`${name}: picture ${picture} ms, game ready ${ready} ms`)
     return page
   }
-  const a = await visit('first'), b = await visit('second')
-  await a.waitForFunction(() => window.__SUNDAY__.game.network?.read().others.length === 1, null, {timeout: 20000})
-  await b.waitForFunction(() => window.__SUNDAY__.game.network?.read().others.length === 1, null, {timeout: 20000})
+  const a = await visit('first')
+  // A small first window leaves the graphics chip to the second one while it loads.
+  await a.setViewportSize({width: 480, height: 270})
+  const b = await visit('second')
+  await a.setViewportSize({width: 1600, height: 900})
+  await a.waitForFunction(id => window.__SUNDAY__.online?.others.some(p => p.id === id), await b.evaluate(() => window.__SUNDAY__.online.id), {timeout: 20000})
+  await b.waitForFunction(id => window.__SUNDAY__.online?.others.some(p => p.id === id), await a.evaluate(() => window.__SUNDAY__.online.id), {timeout: 20000})
   console.log('The two visitors see each other')
   await a.waitForTimeout(1500)
   await a.screenshot({path: 'captures/live/playing.png'})

@@ -3,7 +3,7 @@
 **First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it.** Then [docs/ROADMAP.md](docs/ROADMAP.md); work only on the current step.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: [brief 21](docs/briefs/21-owner-feedback.md), what the owner found when playing the night build. Its part A is built and joined, last checks open. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). The night build of 28 December is joined on `realism-1`, not live: the last checks and the deploy are the first steps in the handoff. Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
+**Live since 29 December 2026:** https://average-sunday.gaznil-work.workers.dev (branch `realism-1`, pull request 2 not merged to `main`: that needs the owner's yes). Steps 1 to 5 of 6 are built; step 6 (live) still needs a test on a real phone and a key for voice chat. A new deploy needs a new yes. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,4 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Brief 21 part A, live with the owner's yes, then the rest of brief 21, then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+The lanes at the top of HANDOFF and the rest of [brief 21](docs/briefs/21-owner-feedback.md), then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

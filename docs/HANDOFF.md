@@ -1,14 +1,18 @@
 # Handoff: start here
 
 ## Live state (29 December 2026): start here
-@@LIVE@@
+**The game is live: https://average-sunday.gaznil-work.workers.dev** (Cloudflare, version `9f743aa5`, code of commit `a6249b9` on `realism-1`, published with the owner's yes on 29 December). That yes is used up: every new deploy needs a new one. Pull request 2 is not merged to `main`, that needs a yes too.
+- **Publish again:** `npx vite build`, then `npx wrangler deploy`, then `node tools/live-check.mjs https://average-sunday.gaznil-work.workers.dev` (about a minute, two visitors must see each other). Right after the first deploy the address answered 404 for about a minute; that is normal.
+- **Checked on the live address:** two visitors see each other, credits open, no errors. Loading on the owner's laptop: 16 to 19 seconds.
+- **Checked before, on the same version:** types, the six offline checks, the complete online check (8 visible players, 59 frames a second), start screen. On the version before the last server change: Milma, phone controls, settings.
+- **Not run on 29 December:** `ride1`, `stuck`, hotel, sound, quality, speed while riding.
 
 **Done on 29 December, before going live:**
 - The skin colour reaches the lightest hands and faces (`body.ts`, `models.ts`: the limit follows measured texture colours, `.66` to `.85`).
 - The start screen is redrawn after the owner's fourteenth message: words instead of icons, the shop-sign typeface (`tools/menu-font.py` cuts it), cream and mango only, "Play as <name>", weather as the seventh list. Gone: heading over the title, Enter badge, pencil, turn buttons (still there for the keyboard), purse, glow. Pictures in every size: `node tools/menu-views.mjs`.
 - Tests put right, the game was not at fault: the online test has its own address (5196), because an open `play.cmd` window joined it as a third player; three reports instead of two; E is pressed only when the offer has no message.
 
-**Seen, for the next batch:** collars and wrists fade to white on some bodies; Ananya wears a hood under "Hair"; panels inside the game still use the system typeface; Settings too.
+**Seen, for the next batch:** the scarf has a torn, jagged edge where it meets the top (Meera from behind, first to fix); the title touches the head on a phone; every visit asks for all files again (a `_headers` caching rule would make the second visit quicker); collars and wrists fade to white on some bodies; Ananya wears a hood under "Hair"; panels inside the game still use the system typeface; Settings too.
 
 **New on the night of 28 December:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
@@ -65,7 +69,7 @@ His words: [OWNER-NOTES.md](OWNER-NOTES.md), eighth message. These come before t
 - Look with `Q="time=evening" node tools/look-at.mjs "x,y,z,tx,ty,tz"`.
 
 ## Now (28 December 2026, 15:55): start with these
-1. Read [the owner's exact words](OWNER-NOTES.md), all three messages, then [brief 21](briefs/21-owner-feedback.md). Everything is on `realism-1` (pull request 2, not merged, **not live: that needs the owner's yes**). Quality counts as much as speed: the goal is to beat [the rival's game](RIVAL-GAME.md) in every corner and texture.
+1. Read [the owner's exact words](OWNER-NOTES.md), all three messages, then [brief 21](briefs/21-owner-feedback.md). Everything is on `realism-1` (pull request 2, not merged). Quality counts as much as speed: the goal is to beat [the rival's game](RIVAL-GAME.md) in every corner and texture.
 2. **Joined and working:** part A; speech (`src/people/characters.ts` 27 people with their own lines, `dialogue.ts` shared lines, `spoken.ts`, `src/audio/talk.ts`; 450 recordings in `public/assets/voice`, which is not on GitHub: made with `tools/voices/list.mjs` and `speak.py`, model `sulabhkatiyar/indic-tiny-tts-malayalam`, CC BY 4.0, voices from AI4Bharat Rasa); people who fight back, chase, flee, call others, real falls (`feet.ts` `bodyMotion`, `social.ts`, `player.hit`), look at them with `tools/people/motion-strip.mjs`; woven checks on lungis; birds, carol songs and the new start sound (branch `n-birds`, joined, **pictures not looked at, sound not listened to**).
 3. **Left, most important first:**
    - The same quality near and far: vehicles changed to a plain version at 15 to 19 m (`RANGE` in `src/world/traffic/index.ts`), then houses, trees, people. Prompt with the full task: `.worktrees/lanes/p26.txt`.
@@ -205,7 +209,7 @@ Codex is updated to 0.180.0 and the installed copy reaches Astra 6.3 (tested). F
   - Known weak points: the rider sits far forward because his arms are short, blank number plate, plain rear body, pale petrol-pump forecourt, no gear or horn sound.
     Getting on checks for walls at chest height only, so it works across a low barrier.
   - The central island follows what stands there in 2026, from the owner's screen recording, looked at only. Kept by the owner's decision, see [MAP-DATA.md](MAP-DATA.md).
-- **Gate 5 built and joined on 27 December 2026. The owner's verdict: NOT approved, "this quality is weak", and it must not go live.** The functions stay; the quality comes first, see "Do next". Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks pass, only on this computer; nothing is online yet.
+- **Gate 5 built and joined on 27 December 2026. The owner's verdict: NOT approved, "this quality is weak", and it must not go live.** The functions stay; the quality comes first, see "Do next". Briefs [13](briefs/13-online.md), [14](briefs/14-premium-sound.md), [15](briefs/15-shop-names.md). All ten checks passed on this computer. (Live since 29 December 2026, see the top.)
   - Online (`server/`, `src/online/`): two browsers see each other walk, ride and share the three scooters, and hear each other's voice by distance. Mute, block, report. If the server dies the game plays on alone and joins again later.
   - Scooters left behind go home (solo: unseen, or after 40 s from 10 m off; online: after 45 s with nobody within 12 m). One parked on the circle had jammed all traffic.
   - Sound: own engine that follows the throttle, traffic with separate engines, cues, tea stall, street echo. 11 new recordings, licence of each looked up at its source. **Nobody has listened yet**: measured only. The owner's ear decides.

@@ -2,7 +2,8 @@
 
 A small Kerala town you can walk around in your browser. Ordinary life, beautifully made.
 
-> **Status: planning.** Nothing is playable yet. Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Play it: [average-sunday.gaznil-work.workers.dev](https://average-sunday.gaznil-work.workers.dev)** (first public version, 29 December 2026, best in Chrome or Edge on a computer).
+> Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## The idea
 

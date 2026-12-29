@@ -33,7 +33,7 @@ export interface Style {
 export const STYLES: Record<CostumeId, Style> = {
   gandhiji: {bare: true, bald: true, belt: 0},
   ezhuthachan: {bare: true, belt: 0, hair: '#8d8a85'},
-  modi: {hair: '#d6d2ca', top: '#eae7df', coat: '#a86a3c', pants: '#e6e2d8', belt: 0, kurta: '#eae7df', weave: .2,
+  modi: {ownHair: true, hair: '#d6d2ca', top: '#eae7df', coat: '#a86a3c', pants: '#e6e2d8', belt: 0, kurta: '#eae7df', weave: .2,
     jacket: {openX: 0, hem: .024, sleeveless: true, buttons: true}},
   escobar: {hair: '#171210', print: 1, pants: '#38537a', belt: 1, ownHair: true},
   binladen: {hair: '#1a1715', top: '#e8e5dc', coat: '#56593d', pants: '#e3dfd3', belt: 0, weave: .25,
@@ -253,7 +253,7 @@ function beardPlace(f: Face) {
     // The line across the face: under the lip in the middle, up over the cheek to the sideburn.
     const upper = x < .03 ? lerp(f.mouthY - .012, f.mouthY + .004, smoothstep(x, .018, .03)) : lerp(f.mouthY + .004, f.eyeY - .02, clamp((x - .03) / .042, 0, 1) ** 1.6)
     const wavy = Math.sin(p.x * 700) * Math.sin(p.z * 800 + p.y * 300) * .0028 + Math.sin(p.y * 1300 + p.x * 400) * .0012
-    return Math.min(upper - p.y + wavy, p.z - f.earZ - .012 + wavy, p.y - f.chinY + .03)
+    return Math.min(upper - p.y + wavy, p.z - f.earZ - .012 + wavy, p.y - f.chinY + .018)
   }
 }
 
@@ -268,12 +268,12 @@ function shortBeard(f: Face, colour: (p: T.Vector3) => T.Color, length: number):
   return dress(grow(f, place, (p, d) => {
     const low = T.MathUtils.smoothstep(f.mouthY - p.y, -.01, .05)
     return .0012 + Math.min(1, d / .018) * (length * (.45 + low * .55)) + hash(Math.round(p.x * 420), Math.round(p.y * 420), Math.round(p.z * 420)) * .0011
-  }, 2), f.head, feathered(colour, place))
+  }, 1), f.head, feathered(colour, place))
 }
 
 /** The part of a long beard that hangs below the chin, ending in locks of unequal length. */
 function hangingBeard(f: Face, colour: (p: T.Vector3) => T.Color, long: number): T.BufferGeometry[] {
-  const columns = 30, rows = 10, half = .052
+  const columns = 24, rows = 8, half = .052
   return [0, 1].map(layer => {
     const grid: T.Vector3[][] = []
     for (let r = 0; r <= rows; r++) {
@@ -296,13 +296,54 @@ function hangingBeard(f: Face, colour: (p: T.Vector3) => T.Color, long: number):
 }
 
 function moustache(f: Face, colour: (p: T.Vector3) => T.Color, thick: number, droop: number): T.BufferGeometry[] {
-  const y = (f.nose.y + f.mouthY) / 2 - .004
-  return [-1, 1].map(s => {
-    const at = (x: number, height: number, out: number) => v3(f.cx + s * x, height, f.front(f.cx + s * x, height) + out)
-    return dress(taper(
-      [at(.001, y + .002, .003), at(.012, y + .001, thick * .8), at(.025, y - .006, thick * .6), at(.035, f.mouthY - droop, .002)],
-      t => thick * (1 - t * t * .85), 14, 8), f.head, colour)
+  const y = (f.nose.y + f.mouthY) / 2 - .004, half = .034
+  // `u` runs from one end to the other. The height follows the upper lip: full in the middle, falling to the corners.
+  const line = (u: number) => y + .002 * (1 - u * u) - (y - f.mouthY + droop) * Math.abs(u) ** 2.6
+  const at = (u: number, up: number, out: number) => {
+    const x = f.cx + u * half, height = line(u) + up
+    return v3(x, height, f.front(x, height) + out)
+  }
+  const body = (u: number) => thick * (1 - .8 * u * u * u * u)
+  // One piece right across, so no dark line parts it, its outline broken up like the outside of a bunch of hair.
+  const roll = taper(Array.from({length: 9}, (_, i) => at(i / 4 - 1, 0, body(i / 4 - 1) * .55)), t => body(t * 2 - 1) * (.86 + .14 * Math.sin(t * 150)), 22, 6)
+  const hairs = Array.from({length: 26}, (_, i) => {
+    const u = (i + .5) / 13 - 1, side = Math.sign(u), r = body(u), lean = side * (.1 + hash(i, 7) * .12)
+    return dress(taper([at(u - lean * .3, r * .75, r * .55), at(u + lean * .4, 0, r * 1.5 + .0004), at(u + lean, -r * (1 + hash(i, 9) * .7), r * .5)],
+      t => .00115 * (1 - t * .85), 3, 3), f.head, colour)
   })
+  return [dress(roll, f.head, colour), ...hairs]
+}
+
+/** Short white hair combed back flat: a thin close layer and many fine strands lying along it from brow to nape. */
+function combed(f: Face, colour: (p: T.Vector3) => T.Color): T.BufferGeometry[] {
+  const usual = scalpPlace(f), {smoothstep} = T.MathUtils
+  // It comes lower at the temples and the nape than other hair, over what the face's picture has of its own; not over the ears.
+  const place = (p: T.Vector3) => {
+    const ear = Math.abs(p.x - f.cx) > f.half - .006 && p.y < f.eyeY + .016 && Math.abs(p.z - f.earZ) < .026
+    return ear ? -.02 : usual(p) + .023 * (1 - smoothstep(p.z, f.earZ + .035, f.nose.z - .028))
+  }
+  const layer = grow(f, place, (_, d) => .0012 + smoothstep(d, 0, .02) * .0026, 0)
+  const at = layer.getAttribute('position'), taken: T.Vector3[] = [], strandsOf: T.BufferGeometry[] = []
+  const middle = v3(f.cx, f.eyeY + .02, (f.nose.z + f.back) / 2)
+  /** The same way from the middle of the skull, `lift` above the skin. */
+  const onSkin = (q: T.Vector3, lift: number) => {
+    const way = q.clone().sub(middle).normalize()
+    const found = f.hit(middle.clone().addScaledVector(way, .3), way.clone().negate())
+    return found ? found.addScaledVector(way, lift) : q
+  }
+  const tones = ['#f4f2ec', '#a5a097', '#87827a']
+  for (let n = 0; n < at.count && taken.length < 115; n++) {
+    const p = new T.Vector3().fromBufferAttribute(at, (n * 41) % at.count)
+    if (place(p) < .004 || taken.some(q => q.distanceToSquared(p) < .0105 ** 2)) continue
+    taken.push(p)
+    // Back and a little down; beside the parting, away from it.
+    const side = p.x - f.cx > .03 ? .007 : -.001
+    const step = (k: number) => p.clone().add(v3(side * k, -.004 * k * k, -.012 * k))
+    const points = [onSkin(p, .0038), onSkin(step(1.5), .0054), onSkin(step(3.1), .004)]
+    if (points.some(q => place(q) < -.004)) continue
+    strandsOf.push(dress(taper(points, t => .0013 * (1 - t * .7), 2, 2), f.head, plain(tones[n % 3])))
+  }
+  return [dress(layer, f.head, feathered(colour, place)), ...strandsOf]
 }
 
 function glasses(f: Face, round: boolean): T.BufferGeometry[] {
@@ -315,10 +356,10 @@ function glasses(f: Face, round: boolean): T.BufferGeometry[] {
       const a = i / 24 * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), k = round ? 1 : .55
       return v3(f.cx + s * lensX + Math.sign(c) * Math.abs(c) ** k * w, y + Math.sign(d) * Math.abs(d) ** k * h, z - (c * s > 0 ? c * c * .004 : 0))
     })
-    out.push(dress(taper(rim, () => wire, 40, 6), f.head, colour))
+    out.push(dress(taper(rim, () => wire, 28, 5), f.head, colour))
     const corner = v3(f.cx + s * (lensX + w), y + .004, z - .004)
     out.push(dress(taper([corner, v3(f.cx + s * (f.half - .004), y + .006, z - .038), v3(f.cx + s * (f.half - .004), y + .006, f.earZ),
-      v3(f.cx + s * (f.half - .012), y - .022, f.earZ - .022)], () => .0013, 20, 5), f.head, colour))
+      v3(f.cx + s * (f.half - .012), y - .022, f.earZ - .022)], () => .0013, 14, 4), f.head, colour))
   }
   out.push(dress(taper([v3(f.cx - lensX + w, y + .005, z), v3(f.cx, y + .011, z + .003), v3(f.cx + lensX - w, y + .005, z)], () => wire, 10, 6), f.head, colour))
   return out
@@ -447,7 +488,6 @@ function meshesOf({scene}: Wearer, suffix: '_body' | '_head', keep: (arm: number
   return out
 }
 
-const trunkOf = (w: Wearer) => caster(meshesOf(w, '_body', arm => arm <= .6))
 const boneAt = ({skeleton}: Wearer, name: string) => skeleton.getBoneByName(name)!.getWorldPosition(new T.Vector3())
 
 interface Point {p: T.Vector3; bones: number[]; shares: number[]}
@@ -550,125 +590,453 @@ function carriedBy(w: Wearer) {
   }
 }
 
-/**
- * A bare chest, back and shoulders of our own: the body's shirt has a button line, hems and a collar modelled into it, so
- * it is left off and this smooth skin takes its place, the same size, running up into the neck.
- */
-function torso(w: Wearer): T.BufferGeometry {
-  const sides = 40, collar = neckRing(w, sides), {neck} = collar
-  const x = neck.x, z = neck.z - .015, pelvis = boneAt(w, 'Bip01_Pelvis').y
-  const shoulder = boneAt(w, 'Bip01_L_UpperArm'), slope = shoulder.y - .02, widest = Math.abs(shoulder.x - neck.x) - .004
-  const carried = carriedBy(w)
-  // It starts just inside the waist of the mundu, a little narrower there, so that it never shows through.
-  const heights = Array.from({length: 30}, (_, i) => T.MathUtils.lerp(pelvis + .055, slope, i / 29))
-  const {r} = rings(trunkOf(w), x, z, heights, sides, .35)
-  ease(r, true, 3)
-  const grid: Point[][] = heights.map((y, i) => r[i].map((radius, j) => {
-    const p = around(x, y, z, j, sides, radius - .012 * Math.max(0, 1 - i / 5))
-    // Never wider than the shoulder joints, where the arms take over.
-    p.x = T.MathUtils.clamp(p.x, neck.x - widest, neck.x + widest)
-    return {p, ...carried(p)}
-  }))
-  // From the shoulders up to the neck: a plain slope, so that no collar shows its shape.
-  const top = grid[grid.length - 1], head = collar.hit!, edge = neckEdge(w, sides)
-  for (let k = 1; k <= 8; k++) {
-    const t = k / 8
-    grid.push(top.map((from, j) => {
-      // Just inside the head's own lower edge, and a little up behind it, so that no gap can open.
-      const to = edge ? edge[j].clone().lerp(v3(neck.x, edge[j].y, neck.z + .01), .08).setY(edge[j].y + .005)
-        : around(neck.x, collar.y, neck.z + .005, j, sides, collar.r[j] - .003)
-      const across = 1 - (1 - t) ** 2.2
-      const p = v3(T.MathUtils.lerp(from.p.x, to.x, across), T.MathUtils.lerp(from.p.y, to.y, t ** 1.35), T.MathUtils.lerp(from.p.z, to.z, across))
-      return {p, ...(t < .8 ? carried(p) : {bones: head.bones, shares: head.shares})}
-    }))
+/** The head's own lower edge: its vertices in order round the neck, with the normals, weights and colour they have. */
+function neckLoop(w: Wearer) {
+  const neck = boneAt(w, 'Bip01_Neck')
+  const key = (p: T.Vector3) => p.toArray().map(v => Math.round(v * 2000)).join()
+  interface Edge {p: T.Vector3; normal: T.Vector3; bones: number[]; shares: number[]; texel: T.Color; next: Set<string>}
+  const points = new Map<string, Edge>(), uses = new Map<string, number>(), normals = new Map<string, T.Vector3>()
+  w.scene.traverse(o => {
+    if (!isSkinned(o) || !(o.material as T.Material).name.endsWith('_head')) return
+    const g = o.geometry, index = g.index!, uv = g.getAttribute('uv'), n = g.getAttribute('normal')
+    const joints = g.getAttribute('skinIndex'), weights = g.getAttribute('skinWeight')
+    const image = (o.material as T.MeshStandardMaterial).map!.image as ImageBitmap
+    const canvas = new OffscreenCanvas(256, 256), ctx = canvas.getContext('2d', {willReadFrequently: true})!
+    ctx.drawImage(image, 0, 0, 256, 256)
+    const texels = ctx.getImageData(0, 0, 256, 256).data
+    const at = (i: number) => o.getVertexPosition(i, new T.Vector3())
+    for (let i = 0; i < n.count; i++) {
+      const k = key(at(i))
+      ;(normals.get(k) ?? normals.set(k, new T.Vector3()).get(k)!).add(v3(n.getX(i), n.getY(i), n.getZ(i)))
+    }
+    for (let t = 0; t < index.count; t += 3) for (let c = 0; c < 3; c++) {
+      const ends = [index.getX(t + c), index.getX(t + (c + 1) % 3)], keys = ends.map(i => key(at(i)))
+      const id = [...keys].sort().join('|')
+      uses.set(id, (uses.get(id) ?? 0) + 1)
+      ends.forEach((i, e) => {
+        if (points.has(keys[e])) return
+        const s = (Math.floor(T.MathUtils.euclideanModulo(uv.getY(i), 1) * 255) * 256 + Math.floor(T.MathUtils.euclideanModulo(uv.getX(i), 1) * 255)) * 4
+        const c = new T.Color().setRGB(texels[s] / 255, texels[s + 1] / 255, texels[s + 2] / 255, T.SRGBColorSpace)
+        points.set(keys[e], {p: at(i), normal: v3(0, 0, 0), texel: c, next: new Set(),
+          bones: [0, 1, 2, 3].map(q => joints.getComponent(i, q)), shares: [0, 1, 2, 3].map(q => weights.getComponent(i, q))})
+      })
+    }
+  })
+  for (const [id, count] of uses) {
+    const [a, b] = id.split('|')
+    if (count === 1) { points.get(a)!.next.add(b); points.get(b)!.next.add(a) }
   }
-  return surface(grid, true)
+  // Of the open edges (the eyes have some too), the neck's is the one that goes round the neck bone.
+  const seen = new Set<string>()
+  let best: Edge[] = []
+  for (const [k, v] of points) {
+    if (seen.has(k) || !v.next.size) continue
+    const stack = [k], loop: Edge[] = []
+    seen.add(k)
+    while (stack.length) {
+      const at = stack.pop()!
+      loop.push(points.get(at)!)
+      for (const m of points.get(at)!.next) if (!seen.has(m)) { seen.add(m); stack.push(m) }
+    }
+    if (loop.some(e => e.p.x < neck.x - .03) && loop.some(e => e.p.x > neck.x + .03) && loop.length > best.length) best = loop
+  }
+  for (const e of best) e.normal.copy(normals.get(key(e.p))!).normalize()
+  const cx = best.reduce((s, e) => s + e.p.x, 0) / best.length, cz = best.reduce((s, e) => s + e.p.z, 0) / best.length
+  const angle = (p: T.Vector3) => Math.atan2(p.x - cx, p.z - cz)
+  best.sort((a, b) => angle(a.p) - angle(b.p))
+  const exact = (a: number) => {
+    let j = best.findIndex(e => angle(e.p) > a)
+    if (j < 0) j = 0
+    const to = best[j], from = best[(j + best.length - 1) % best.length]
+    const span = T.MathUtils.euclideanModulo(angle(to.p) - angle(from.p), Math.PI * 2) || 1
+    const t = T.MathUtils.clamp(T.MathUtils.euclideanModulo(a - angle(from.p), Math.PI * 2) / span, 0, 1)
+    const reach = (e: Edge) => Math.hypot(e.p.x - cx, e.p.z - cz)
+    return {y: T.MathUtils.lerp(from.p.y, to.p.y, t), r: T.MathUtils.lerp(reach(from), reach(to), t), texel: from.texel.clone().lerp(to.texel, t), near: t < .5 ? from : to}
+  }
+  /** Height and reach of the edge in one direction, looked up: this is asked a hundred thousand times. */
+  const table = Array.from({length: 129}, (_, i) => exact(i / 128 * Math.PI * 2 - Math.PI))
+  const toward = (a: number) => table[Math.round((a / Math.PI + 1) * 64)]
+  return {edge: best, cx, cz, angle, toward, texel: best.reduce((s, e) => s.add(e.texel), new T.Color(0, 0, 0)).multiplyScalar(1 / best.length)}
 }
 
-/** A bare arm, shoulder to wrist, so that no sleeve is left on it. */
-function arm(w: Wearer, side: 'L' | 'R'): T.BufferGeometry {
-  const at = (part: string) => boneAt(w, `Bip01_${side}_${part}`)
-  const index = (part: string) => w.skeleton.bones.findIndex(b => b.name === `Bip01_${side}_${part}`)
-  const shoulder = at('UpperArm'), elbow = at('Forearm'), wrist = at('Hand')
-  const upper = index('UpperArm'), lower = index('Forearm'), clavicle = index('Clavicle'), hand = index('Hand')
-  const sides = 18, grid: Point[][] = []
-  // Distance along the arm in two lengths (0 shoulder, 1 elbow, 2 wrist) and how thick it is there.
-  const profile = [[-.2, .001], [-.07, .046], [.08, .054], [.3, .047], [.6, .045], [.85, .037], [1, .034], [1.2, .039], [1.45, .035], [1.75, .028], [2, .025], [2.08, .024]]
-  const size = T.MathUtils.clamp(shoulder.distanceTo(elbow) / .28, .9, 1.12)
-  for (let i = 0; i <= 30; i++) {
-    const t = -.2 + i / 30 * 2.28
-    const k = Math.max(0, profile.findIndex(p => p[0] >= t) - 1), [a, ra] = profile[k], [b, rb] = profile[k + 1]
-    const radius = T.MathUtils.lerp(ra, rb, T.MathUtils.clamp((t - a) / (b - a), 0, 1)) * size
-    const from = t < 1 ? shoulder : elbow, to = t < 1 ? elbow : wrist
-    const centre = from.clone().lerp(to, t < 1 ? t : t - 1)
-    const along = to.clone().sub(from).normalize()
-    const u = v3(0, 0, 1).addScaledVector(along, -along.z).normalize(), v = along.clone().cross(u)
-    const share = t < .25 ? [[upper, T.MathUtils.clamp(.45 + t * 2.2, .3, 1)], [clavicle, 0]]
-      : t < 1.75 ? [[lower, T.MathUtils.smoothstep(t, .8, 1.2)], [upper, 0]] : [[hand, T.MathUtils.smoothstep(t, 1.75, 2.1)], [lower, 0]]
-    share[1][1] = 1 - share[0][1]
-    grid.push(Array.from({length: sides}, (_, j) => {
-      const c = j / sides * Math.PI * 2
-      return {p: centre.clone().addScaledVector(u, Math.cos(c) * radius).addScaledVector(v, Math.sin(c) * radius),
-        bones: [share[0][0], share[1][0], 0, 0], shares: [share[0][1], share[1][1], 0, 0]}
-    }))
+/** Two shapes melted into one over the distance `k`. */
+const melt = (a: number, b: number, k: number) => {
+  const h = Math.max(0, k - Math.abs(a - b)) / k
+  return Math.min(a, b) - h * h * k / 4
+}
+
+/** A rod with round ends, thicker at one than the other. */
+function rod(a: T.Vector3, ra: number, b: T.Vector3, rb: number) {
+  const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = x * x + y * y + z * z
+  return (p: T.Vector3) => {
+    const t = T.MathUtils.clamp(((p.x - a.x) * x + (p.y - a.y) * y + (p.z - a.z) * z) / l, 0, 1)
+    const dx = p.x - a.x - x * t, dy = p.y - a.y - y * t, dz = p.z - a.z - z * t
+    // Not Math.hypot: this line runs a few hundred thousand times and hypot is several times slower.
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - ra - (rb - ra) * t
   }
-  const g = surface(grid, true)
-  // The two arms run opposite ways: the surface must face outwards on both.
-  const n = g.getAttribute('normal'), p = g.getAttribute('position'), i = 15 * sides
-  if (v3(n.getX(i), n.getY(i), n.getZ(i)).dot(v3(p.getX(i), p.getY(i), p.getZ(i)).sub(grid[15].reduce((sum, q) => sum.add(q.p), v3(0, 0, 0)).divideScalar(sides))) < 0) {
-    g.setIndex([...g.index!.array].reverse())
-    g.computeVertexNormals()
+}
+
+/**
+ * A lean bare body of our own, as one shape: rounded forms along the bones (ribcage, belly, shoulder caps, collar bones,
+ * arms, neck) melted into each other. `far` is how far a place is from the skin, `carry` which bones move it.
+ */
+function bareShape(w: Wearer) {
+  const {lerp, smoothstep, clamp} = T.MathUtils
+  const loop = neckLoop(w), neck = boneAt(w, 'Bip01_Neck'), pelvis = boneAt(w, 'Bip01_Pelvis').y
+  const base = v3(neck.x, neck.y, neck.z)
+  const from = (x: number, y: number, z: number) => v3(base.x + x, base.y + y, base.z + z)
+  // Belly and ribs: ovals one above the other, as wide and deep as the body under the shirt was.
+  const low = pelvis + .05 - neck.y
+  const heights = [low, lerp(low, -.13, .25), lerp(low, -.13, .5), lerp(low, -.13, .75), -.13]
+  const reach = heights.map(() => ({side: .08, front: neck.z + .05, back: neck.z - .08}))
+  for (const g of meshesOf(w, '_body', arm => arm <= .6)) {
+    const p = g.getAttribute('position')
+    for (const i of g.index!.array) heights.forEach((h, k) => {
+      if (Math.abs(p.getY(i) - neck.y - h) > .06) return
+      const r = reach[k]
+      r.side = Math.max(r.side, Math.abs(p.getX(i) - neck.x))
+      r.front = Math.max(r.front, p.getZ(i))
+      r.back = Math.min(r.back, p.getZ(i))
+    })
   }
+  const shoulder = boneAt(w, 'Bip01_L_UpperArm'), wide = Math.abs(shoulder.x - neck.x)
+  const ovals = reach.map((r, i) => ({
+    a: Math.min(r.side, wide - .035) - (i ? .008 : .014),
+    b: (r.front - r.back) / 2 - [.02, .017, .015, .013, .012][i],
+    z: (r.front + r.back) / 2,
+  }))
+  // The trunk mesh is coarse: each level takes a little from its neighbours, so that no waist is pinched into the belly.
+  for (let i = 1; i < ovals.length - 1; i++) ovals[i].b = Math.max(ovals[i].b, (ovals[i - 1].b + ovals[i + 1].b) / 2)
+  const ribs = (p: T.Vector3) => {
+    const y = p.y - neck.y
+    let i = 0
+    while (i < heights.length - 2 && y > heights[i + 1]) i++
+    const t = clamp((y - heights[i]) / (heights[i + 1] - heights[i]), 0, 1), m = ovals[i], n = ovals[i + 1]
+    const a = lerp(m.a, n.a, t), b = lerp(m.b, n.b, t)
+    const d = (Math.sqrt(((p.x - neck.x) / a) ** 2 + ((p.z - lerp(m.z, n.z, t)) / b) ** 2) - 1) * Math.min(a, b)
+    // Rounded over at the top, gently: a short rounding leaves a ledge under the chest.
+    const over = y + .175
+    return over > 0 ? Math.sqrt(Math.max(0, d + .1) ** 2 + over * over) - .1 + Math.min(0, d + .1) : d
+  }
+  const top = ovals[ovals.length - 1]
+  const sidesOf = [1, -1].map(s => {
+    const side = s * Math.sign(shoulder.x - neck.x) > 0 ? 'L' : 'R'
+    const at = (part: string) => boneAt(w, `Bip01_${side}_${part}`)
+    const index = (part: string) => w.skeleton.bones.findIndex(b => b.name === `Bip01_${side}_${part}`)
+    const sh = at('UpperArm'), el = at('Forearm'), wr = at('Hand'), out = Math.sign(sh.x - neck.x)
+    const size = clamp(sh.distanceTo(el) / .28, .92, 1.08)
+    const on = (t: number) => (t < 1 ? sh.clone().lerp(el, t) : el.clone().lerp(wr, t - 1))
+    const profile: [number, number][] = [[.04, .044], [.3, .041], [.62, .042], [.9, .033], [1.02, .031], [1.25, .035], [1.55, .03], [1.85, .024], [2.12, .023]]
+    const arm = profile.slice(1).map(([t, radius], i) => rod(on(profile[i][0]), profile[i][1] * size, on(t), radius * size))
+    const inward = (p: T.Vector3, d: number, down = 0) => p.clone().add(v3(-out * d, -down, 0))
+    const forms = [
+      // The slope from the neck to the point of the shoulder, the cap of the shoulder, the collar bone and the shoulder blade.
+      rod(from(out * .022, -.028, -.03), .036, inward(sh, .045, -.004), .033),
+      rod(inward(sh, .05, .026), .047, inward(sh, .006, .012), .046),
+      rod(from(out * .014, -.09, top.z - neck.z + top.b - .02), .0125, inward(sh, .03, .004), .014),
+      rod(from(out * .022, -.075, top.z - neck.z - .02), .058, inward(sh, .065, .055), .05),
+      rod(from(out * .05, -.15, top.z - neck.z + top.b - .074), .068, inward(sh, .07, .07), .045),
+    ]
+    const dir = el.clone().sub(sh), length = dir.length()
+    dir.divideScalar(length)
+    const fore = wr.clone().sub(el), foreLength = fore.length()
+    fore.divideScalar(foreLength)
+    return {s: out, sh, el, dir, length, fore, foreLength, forms,
+      arm: (p: T.Vector3) => arm.reduce((d, f) => Math.min(d, f(p)), 9),
+      bones: {upper: index('UpperArm'), lower: index('Forearm'), hand: index('Hand'), clavicle: index('Clavicle')}}
+  })
+  const sideOf = (p: T.Vector3) => sidesOf[sidesOf[0].s * (p.x - neck.x) >= 0 ? 0 : 1]
+  const trunkFar = (p: T.Vector3) => {
+    let d = ribs(p)
+    for (const side of sidesOf) {
+      if (side.s * (p.x - neck.x) < -.06) continue
+      d = melt(d, side.forms.reduce((v, f) => melt(v, f(p), .035), 9), .035)
+    }
+    return d
+  }
+  const neckFar = (p: T.Vector3) => {
+    const radial = Math.sqrt((p.x - loop.cx) ** 2 + (p.z - loop.cz) ** 2)
+    if (radial > .16 || p.y < neck.y - .14) return 9
+    const e = loop.toward(Math.atan2(p.x - loop.cx, p.z - loop.cz))
+    const d = radial - (e.r - .0015 + .008 * smoothstep(e.y - p.y, .025, .09))
+    return Math.max(d, p.y - e.y - .025, neck.y - .11 - p.y)
+  }
+  const armFar = (p: T.Vector3) => sideOf(p).arm(p)
+  const far = (p: T.Vector3) => melt(melt(trunkFar(p), neckFar(p), .022), armFar(p), .026)
+
+  const carried = carriedBy(w)
+  const carry = (p: T.Vector3) => {
+    const side = sideOf(p), {bones} = side
+    const along = (p.x - side.sh.x) * side.dir.x + (p.y - side.sh.y) * side.dir.y + (p.z - side.sh.z) * side.dir.z
+    const s = along / side.length
+    const nearArm = smoothstep(Math.min(trunkFar(p), neckFar(p)) - armFar(p), -.025, .03)
+    const armness = smoothstep(s, -.16, .34) * nearArm
+    const share = new Map<number, number>()
+    const add = (bone: number, v: number) => { if (v > 0) share.set(bone, (share.get(bone) ?? 0) + v) }
+    const torso = carried(p)
+    torso.bones.forEach((b, i) => add(b, torso.shares[i] * (1 - armness)))
+    const t = s < .8 ? s : 1 + ((p.x - side.el.x) * side.fore.x + (p.y - side.el.y) * side.fore.y + (p.z - side.el.z) * side.fore.z) / side.foreLength
+    const lower = smoothstep(t, .78, 1.22), hand = smoothstep(t, 1.75, 2.1)
+    add(bones.upper, armness * (1 - lower))
+    add(bones.lower, armness * lower * (1 - hand))
+    add(bones.hand, armness * lower * hand)
+    // Near the edge of the head it moves as the head's own edge does.
+    const e = loop.toward(Math.atan2(p.x - loop.cx, p.z - loop.cz))
+    const up = smoothstep(p.y, e.y - .06, e.y - .008) * (1 - smoothstep(Math.hypot(p.x - loop.cx, p.z - loop.cz), e.r + .012, e.r + .045))
+    if (up > 0) {
+      for (const [b, v] of share) share.set(b, v * (1 - up))
+      e.near.bones.forEach((b, i) => add(b, e.near.shares[i] * up))
+    }
+    const best = [...share].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = best.reduce((v, b) => v + b[1], 0)
+    while (best.length < 4) best.push([0, 0])
+    return {bones: best.map(b => b[0]), shares: best.map(b => b[1] / sum)}
+  }
+  /** The way out of the shape at this place, from four looks around it. */
+  const q = new T.Vector3()
+  const normal = (p: T.Vector3) => {
+    const e = .002
+    const a = far(q.set(p.x + e, p.y - e, p.z - e)), b = far(q.set(p.x - e, p.y - e, p.z + e))
+    const c = far(q.set(p.x - e, p.y + e, p.z - e)), d = far(q.set(p.x + e, p.y + e, p.z + e))
+    return v3(a - b - c + d, -a - b + c + d, -a + b - c + d).normalize()
+  }
+  const span = Math.max(...sidesOf.map(s => Math.abs(boneAt(w, `Bip01_${s.s === Math.sign(shoulder.x - neck.x) ? 'L' : 'R'}_Hand`).x - neck.x)))
+  return {loop, neck, pelvis, sidesOf, far, trunkFar, armFar, normal, carry, raw: undefined as Float32Array | undefined,
+    box: new T.Box3(from(-span - .06, low - .03, -.2), from(span + .06, .1, .2))}
+}
+
+const shapes = new WeakMap<T.Object3D, ReturnType<typeof bareShape>>()
+const shapeOf = (w: Wearer) => shapes.get(w.scene) ?? shapes.set(w.scene, bareShape(w)).get(w.scene)!
+
+/**
+ * The shape, `lift` metres out from the skin, made into triangles once (one vertex in every small box it passes through,
+ * pulled onto it) and cut to where `kept` is positive. The vertices of the cut marked true by `kept` are the rim.
+ */
+function march(w: Wearer, lift: number, kept: (p: T.Vector3) => [number, boolean]) {
+  const shape = shapeOf(w), {neck, far, normal, box} = shape
+  const cell = .022, size = box.getSize(new T.Vector3())
+  const nx = Math.ceil(size.x / 2 / cell) * 2 + 1, ny = Math.ceil(size.y / cell) + 1, nz = Math.ceil(size.z / cell) + 1
+  const x0 = neck.x - (nx - 1) / 2 * cell
+  const corner = (i: number, j: number, k: number) => v3(x0 + i * cell, box.min.y + j * cell, box.min.z + k * cell)
+  const id = (i: number, j: number, k: number) => (k * ny + j) * nx + i, q = new T.Vector3()
+  if (!shape.raw) {
+    shape.raw = new Float32Array(nx * ny * nz)
+    // Most of the box is far from the skin: one look at the middle of each small block settles it.
+    for (let c = 0; c < nz; c += 4) for (let b = 0; b < ny; b += 4) for (let a = 0; a < nx; a += 4) {
+      const middle = far(q.set(x0 + (a + 1.5) * cell, box.min.y + (b + 1.5) * cell, box.min.z + (c + 1.5) * cell)), near = Math.abs(middle) < cell * 4.5
+      for (let k = c; k < Math.min(c + 4, nz); k++) for (let j = b; j < Math.min(b + 4, ny); j++) for (let i = a; i < Math.min(a + 4, nx); i++)
+        shape.raw[id(i, j, k)] = near ? far(q.set(x0 + i * cell, box.min.y + j * cell, box.min.z + k * cell)) : middle
+    }
+  }
+  const field = shape.raw.map(v => v - lift)
+  const at = new Int32Array(nx * ny * nz).fill(-1), points: T.Vector3[] = []
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const sum = v3(0, 0, 0)
+    let n = 0
+    for (let c = 0; c < 8; c++) for (const axis of [1, 2, 4]) {
+      if (c & axis) continue
+      const d = c | axis, a = field[id(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1))], b = field[id(i + (d & 1), j + (d >> 1 & 1), k + (d >> 2 & 1))]
+      if ((a < 0) === (b < 0)) continue
+      sum.add(corner(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2 & 1)).lerp(corner(i + (d & 1), j + (d >> 1 & 1), k + (d >> 2 & 1)), a / (a - b)))
+      n++
+    }
+    if (!n) continue
+    const p = sum.divideScalar(n)
+    // One step is enough: the average of the crossings already lies close.
+    p.addScaledVector(normal(p), -T.MathUtils.clamp(far(p) - lift, -cell / 2, cell / 2))
+    at[id(i, j, k)] = points.push(p) - 1
+  }
+  const tris: number[] = []
+  const step = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) for (let a = 0; a < 3; a++) {
+    const here = field[id(i, j, k)] < 0, [dx, dy, dz] = step[a]
+    if (here === field[id(i + dx, j + dy, k + dz)] < 0) continue
+    const [ux, uy, uz] = step[(a + 1) % 3], [vx, vy, vz] = step[(a + 2) % 3]
+    const quad = [[1, 1], [0, 1], [0, 0], [1, 0]].map(([u, v]) => at[id(i - u * ux - v * vx, j - u * uy - v * vy, k - u * uz - v * vz)])
+    if (quad.includes(-1)) continue
+    if (!here) quad.reverse()
+    // Split along the shorter way across.
+    const short = points[quad[0]].distanceToSquared(points[quad[2]]) < points[quad[1]].distanceToSquared(points[quad[3]])
+    tris.push(...(short ? [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]] : [quad[0], quad[1], quad[3], quad[1], quad[2], quad[3]]))
+  }
+
+  const values = points.map(kept), crossings = new Map<string, number>(), rim = new Set<number>(), final: number[] = []
+  const crossing = (a: number, b: number) => {
+    const key = a < b ? `${a} ${b}` : `${b} ${a}`
+    let found = crossings.get(key)
+    if (found === undefined) {
+      const [va, neckA] = values[a], [vb, neckB] = values[b]
+      found = points.push(points[a].clone().lerp(points[b], va / (va - vb))) - 1
+      crossings.set(key, found)
+      if (va < 0 ? neckA : neckB) rim.add(found)
+    }
+    return found
+  }
+  for (let t = 0; t < tris.length; t += 3) {
+    const poly: number[] = []
+    for (let c = 0; c < 3; c++) {
+      const a = tris[t + c], b = tris[t + (c + 1) % 3], inA = values[a][0] >= 0
+      if (inA) poly.push(a)
+      if (inA !== values[b][0] >= 0) poly.push(crossing(a, b))
+    }
+    for (let c = 2; c < poly.length; c++) final.push(poly[0], poly[c - 1], poly[c])
+  }
+  return {points, final, rim}
+}
+
+/** Bare skin of the shape, cut off inside the waist, the hands and under the head, and joined to the head's own lower edge. */
+function bareSkin(w: Wearer): T.BufferGeometry {
+  const {smoothstep} = T.MathUtils
+  const {loop, pelvis, sidesOf, normal, carry} = shapeOf(w)
+  /** How far inside the part that is kept; the second value says the cut here is the one under the head. */
+  const kept = (p: T.Vector3): [number, boolean] => {
+    const e = loop.toward(Math.atan2(p.x - loop.cx, p.z - loop.cz))
+    const under = e.y - .014 - p.y + Math.max(0, Math.hypot(p.x - loop.cx, p.z - loop.cz) - .105) * 4
+    let rest = p.y - pelvis - .055
+    for (const side of sidesOf) {
+      const t = ((p.x - side.el.x) * side.fore.x + (p.y - side.el.y) * side.fore.y + (p.z - side.el.z) * side.fore.z) / side.foreLength
+      if (side.s * (p.x - side.el.x) > -.02 && t > .5) rest = Math.min(rest, (1.04 - t) * side.foreLength)
+    }
+    return under < rest ? [under, true] : [rest, false]
+  }
+  const {points, final, rim} = march(w, 0, kept)
+
+  interface Skin {p: T.Vector3; n: T.Vector3; bones: number[]; shares: number[]; texel: T.Color}
+  const used = new Map<number, number>(), verts: Skin[] = [], index: number[] = []
+  const put = (i: number) => {
+    let found = used.get(i)
+    if (found === undefined) {
+      const p = points[i], e = loop.toward(Math.atan2(p.x - loop.cx, p.z - loop.cz))
+      const near = 1 - smoothstep(e.y - p.y, .01, .09)
+      used.set(i, found = verts.push({p, n: normal(p), ...carry(p), texel: loop.texel.clone().lerp(e.texel, near)}) - 1)
+    }
+    return found
+  }
+  for (const i of final) index.push(put(i))
+  // The join: from the cut under the head up to the head's own edge, the two rows walked round together.
+  const lower = [...rim].filter(i => used.has(i)).sort((a, b) => loop.angle(points[a]) - loop.angle(points[b])).map(i => used.get(i)!)
+  const upper = loop.edge.map(e => verts.push({p: e.p, n: e.normal, bones: e.bones, shares: e.shares, texel: e.texel}) - 1)
+  const turn = (v: number) => loop.angle(verts[v].p)
+  for (let a = 0, b = 0; a < lower.length || b < upper.length;) {
+    const l = lower[a % lower.length], u = upper[b % upper.length]
+    const nextL = a < lower.length ? turn(lower[(a + 1) % lower.length]) + (a + 1 === lower.length ? Math.PI * 2 : 0) : 9
+    const nextU = b < upper.length ? turn(upper[(b + 1) % upper.length]) + (b + 1 === upper.length ? Math.PI * 2 : 0) : 9
+    if (nextL < nextU) { index.push(l, lower[++a % lower.length], u) }
+    else { index.push(l, upper[++b % upper.length], u) }
+  }
+  const g = new T.BufferGeometry()
+  g.setIndex(index)
+  g.setAttribute('position', new T.Float32BufferAttribute(verts.flatMap(v => v.p.toArray()), 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(verts.flatMap(v => v.n.toArray()), 3))
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(verts.flatMap(v => v.bones), 4))
+  g.setAttribute('skinWeight', new T.Float32BufferAttribute(verts.flatMap(v => v.shares), 4))
+  g.setAttribute('texel', new T.Float32BufferAttribute(verts.flatMap(v => v.texel.toArray()), 3))
   return g
 }
 
 /**
  * A length of cloth over one shoulder: up the front from `from`, over the top, down the back to `to`. Each end is given
- * as sideways from the middle, height above the waist and width. It is a smooth strip of its own, a finger above `on`.
+ * as sideways from the middle, height above the waist and width; `over` is the same at the top of the shoulder. It is laid
+ * on the bare shape itself and carried by the same bones, so no gap opens and no skin comes through.
  */
-function shawl(w: Wearer, on: Cast, side: 1 | -1, from: [number, number, number], to: [number, number, number], border: string): T.BufferGeometry {
+function shawl(w: Wearer, side: 1 | -1, from: [number, number, number], over: [number, number], to: [number, number, number], border: string): T.BufferGeometry {
   const {lerp, smoothstep} = T.MathUtils
-  const neck = boneAt(w, 'Bip01_Neck'), shoulder = boneAt(w, 'Bip01_L_UpperArm'), waist = boneAt(w, 'Bip01_Pelvis').y + .1
-  const over = {x: (shoulder.x - neck.x) * .58, wide: .09}
-  const axisY = shoulder.y - .09, axisZ = neck.z - .02, reach = .4
-  const across = [-.5, -.46, -.452, -.36, -.27, -.18, -.09, 0, .09, .18, .27, .36, .452, .46, .5]
-  const steps: {aim: T.Vector3; way: T.Vector3; s: number; t: number}[][] = []
-  const rows = 48
-  for (let i = 0; i <= rows; i++) {
+  const {neck, far, normal, carry} = shapeOf(w)
+  const shoulder = boneAt(w, 'Bip01_L_UpperArm'), waist = boneAt(w, 'Bip01_Pelvis').y + .1
+  const axisY = shoulder.y - .1, axisZ = neck.z - .02, reach = .4
+  const across = [-.5, -.46, -.452, -.39, -.33, -.27, -.21, -.15, -.09, -.03, .03, .09, .15, .21, .27, .33, .39, .452, .46, .5]
+  const rows = 46
+  const grid: Point[][] = Array.from({length: rows + 1}, (_, i) => {
     const t = i / rows
-    steps.push(across.map(s => {
-      const u = t < .4 ? t / .4 : t < .6 ? 1 : 1 - (t - .6) / .4, end = t < .5 ? from : to
-      const x = neck.x + side * lerp(end[0], over.x, u) + s * lerp(end[2], over.wide, u)
-      const a = smoothstep(t, .4, .6) * Math.PI
-      const y = t < .4 || t > .6 ? lerp(waist + end[1], axisY, u) : axisY
-      return {aim: v3(x, y, axisZ), way: v3(0, Math.sin(a), Math.cos(a)), s, t}
-    }))
-  }
-  const hits = steps.map(row => row.map(({aim, way}) => on(aim.clone().addScaledVector(way, reach), way.clone().negate())))
-  const r = hits.map(row => row.map(h => h && h.distance < reach ? reach - h.distance : NaN))
-  ease(r, false, 8)
-  const carried = carriedBy(w)
-  const grid: Point[][] = steps.map((row, i) => row.map(({aim, way, s, t}, j) => {
-    const fold = Math.cos(s * 24) * .0045 + Math.sin(t * 19 + s * 5) * .0016
-    const p = aim.clone().addScaledVector(way, r[i][j] + .019 + fold)
-    return {p, ...carried(p)}
-  }))
+    const u = smoothstep(t < .4 ? t / .4 : t < .6 ? 1 : 1 - (t - .6) / .4, 0, 1) * .5 + (t < .4 ? t / .4 : t < .6 ? 1 : 1 - (t - .6) / .4) * .5
+    const end = t < .5 ? from : to
+    return across.map(s => {
+      const x = neck.x + side * lerp(end[0], over[0], u) + s * lerp(end[2], over[1], u)
+      const a = smoothstep(t, .36, .64) * Math.PI
+      const y = t < .36 ? lerp(waist + end[1], axisY, t / .36) : t > .64 ? lerp(waist + end[1], axisY, (1 - t) / .36) : axisY
+      const way = v3(0, Math.sin(a), Math.cos(a)), p = v3(x, y, axisZ).addScaledVector(way, reach)
+      const fold = Math.max(0, Math.cos(s * 24)) * .006 + Math.sin(t * 19 + s * 5) * .0012
+      // A little higher over the back of the shoulder, where the skin curves most and would come through.
+      const lift = .0135 + fold + .004 * Math.max(0, 1 - Math.abs(t - .6) / .14)
+      // In from outside until the cloth's height above the skin is reached.
+      for (let step = 0, gone = 0; step < 60 && gone < reach; step++) {
+        const d = far(p) - lift
+        if (d < .001) break
+        p.addScaledVector(way, -Math.max(.002, d * .8))
+        gone += Math.max(.002, d * .8)
+      }
+      const n = normal(p)
+      return {p, ...carry(p.clone().addScaledVector(n, -lift))}
+    })
+  })
   const base = new T.Color('#ebe6d9'), edge = new T.Color(border)
-  return surface(grid, false, (_, j) => j < 2 || j > across.length - 3 ? edge : base.clone().multiplyScalar(.93 + .07 * Math.cos(across[j] * 24)))
+  return surface(grid, false, (_, j) => j < 2 || j > across.length - 3 ? edge : base.clone().multiplyScalar(.9 + .1 * Math.cos(across[j] * 24)))
 }
 
-/** Small round buttons down the closed front of a jacket. */
-function buttons(w: Wearer): T.BufferGeometry[] {
-  const at = (name: string) => w.skeleton.getBoneByName(name)!.getWorldPosition(new T.Vector3())
-  const neck = at('Bip01_Neck'), waist = at('Bip01_Pelvis').y + .078, cast = trunkOf(w), out: T.BufferGeometry[] = []
-  for (let i = 0; i < 5; i++) {
-    const y = neck.y - .12 - i * (neck.y - .15 - waist) / 4
-    const found = cast(v3(neck.x, y, neck.z + .7), v3(0, 0, -1))
-    if (!found) continue
-    const bone = found.bones[found.shares.indexOf(Math.max(...found.shares))]
-    out.push(dress(new T.SphereGeometry(.0085, 10, 8).scale(1, 1, .55).translate(neck.x, y, found.point.z + .019), bone, plain('#3d2a1c')))
+/**
+ * A closed, sleeveless jacket with a band collar over a long-sleeved shirt, all of it cut from the same shape as the bare
+ * body, so it is one clean surface from hem to throat and bends as a body does.
+ */
+function closedJacket(w: Wearer, coatHex: string, shirtHex: string): T.BufferGeometry[] {
+  const {loop, pelvis, sidesOf, far, trunkFar, armFar, normal, carry, neck} = shapeOf(w)
+  const sideOf = (p: T.Vector3) => sidesOf[sidesOf[0].s * (p.x - neck.x) >= 0 ? 0 : 1]
+  const down = (p: T.Vector3) => {
+    const a = sideOf(p)
+    return ((p.x - a.sh.x) * a.dir.x + (p.y - a.sh.y) * a.dir.y + (p.z - a.sh.z) * a.dir.z) / a.length
   }
-  return out
+  const cloth = (lift: number, hex: string, kept: (p: T.Vector3) => [number, boolean]) => {
+    const {points, final, rim} = march(w, lift, kept)
+    const used = new Map<number, number>(), verts: T.Vector3[] = []
+    const index = final.map(i => used.get(i) ?? (used.set(i, verts.length), verts.push(points[i]) - 1))
+    const base = new T.Color(hex), carried = verts.map(carry)
+    const g = new T.BufferGeometry()
+    g.setIndex(index)
+    g.setAttribute('position', new T.Float32BufferAttribute(verts.flatMap(p => p.toArray()), 3))
+    g.setAttribute('normal', new T.Float32BufferAttribute(verts.flatMap(p => normal(p).toArray()), 3))
+    // Faint upright creases, so that a plain cloth does not look like paint.
+    g.setAttribute('color', new T.Float32BufferAttribute(verts.flatMap(p => base.clone().multiplyScalar(.96 + .04 * Math.sin(p.x * 120 + Math.sin(p.y * 23) * 2)).toArray()), 3))
+    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(carried.flatMap(c => c.bones), 4))
+    g.setAttribute('skinWeight', new T.Float32BufferAttribute(carried.flatMap(c => c.shares), 4))
+    return {g, points, rim: rim.size ? [...rim].filter(i => used.has(i)) : []}
+  }
+  const lift = .017
+  const coat = cloth(lift, coatHex, p => {
+    const e = loop.toward(Math.atan2(p.x - loop.cx, p.z - loop.cz))
+    const under = e.y - .012 - p.y + Math.max(0, Math.hypot(p.x - loop.cx, p.z - loop.cz) - .11) * 4
+    // Below the neckline, above the hem, and not down the arm.
+    // The armhole stops short of the point of the shoulder, so that no cap of cloth hangs over the sleeve.
+    const side = sideOf(p), across = Math.abs(side.sh.x - neck.x) - .026 - Math.abs(p.x - neck.x) + .5 * Math.max(0, side.sh.y - .12 - p.y)
+    const rest = Math.min(p.y - pelvis - .085, across, Math.max((.03 - down(p)) * side.length, armFar(p) - trunkFar(p) - .012))
+    return under < rest ? [under, true] : [rest, false]
+  })
+  // The sleeves take in the whole shoulder, so that the armhole always has shirt under it.
+  const sleeves = cloth(.0155, shirtHex, p => {
+    const a = sideOf(p), t = ((p.x - a.el.x) * a.fore.x + (p.y - a.el.y) * a.fore.y + (p.z - a.el.z) * a.fore.z) / a.foreLength
+    const lateral = Math.abs(p.x - neck.x) - Math.abs(a.sh.x - neck.x) + (p.y > a.sh.y - .05 ? .08 : .045)
+    return [Math.min(lateral, (1.03 - t) * a.foreLength, Math.max(down(p) * a.length - .03, p.y - a.sh.y + .075)), false]
+  })
+  // It widens towards the hem, to lie over the top of the long shirt.
+  const hem = coat.g.getAttribute('position')
+  for (let i = 0; i < hem.count; i++) {
+    const wide = 1 - T.MathUtils.smoothstep(hem.getY(i), pelvis + .09, pelvis + .27)
+    hem.setXYZ(i, neck.x + (hem.getX(i) - neck.x) * (1 + .07 * wide), hem.getY(i), neck.z + (hem.getZ(i) - neck.z) * (1 + .07 * wide))
+  }
+  // The collar stands up from the very points the neckline was cut at, and turns in to meet the neck.
+  const angle = (p: T.Vector3) => Math.atan2(p.x - loop.cx, p.z - loop.cz)
+  const rim = coat.rim.map(i => coat.points[i]).sort((a, b) => angle(a) - angle(b))
+  const toNeck = (out: number, up: number) => rim.map(p => {
+    const a = angle(p), e = loop.toward(a)
+    return {p: v3(loop.cx + Math.sin(a) * (e.r + out), e.y + up, loop.cz + Math.cos(a) * (e.r + out)), bones: e.near.bones, shares: e.near.shares}
+  })
+  const stand = toNeck(.008, .014), turn = toNeck(.004, .017), inner = toNeck(-.003, .008)
+  const tones = [1, .97, .97, 1.12, .5].map(k => new T.Color(coatHex).multiplyScalar(k))
+  const collar = surface([rim.map(p => ({p, ...carry(p)})), stand, stand, turn, inner], true, i => tones[i])
+  const buttons = Array.from({length: 5}, (_, i) => {
+    const y = neck.y - .085 - i * (neck.y - .085 - pelvis - .13) / 4, p = v3(neck.x, y, neck.z + .3)
+    for (let step = 0; step < 80 && far(p) > lift; step++) p.z -= Math.max(.001, (far(p) - lift) * .7)
+    const bone = carry(p)
+    return dress(new T.SphereGeometry(.0075, 6, 4).scale(1, 1, .5).translate(p.x, p.y, p.z + .002), bone.bones[bone.shares.indexOf(Math.max(...bone.shares))], plain('#3d2a1c'))
+  })
+  return [coat.g, sleeves.g, collar, ...buttons]
 }
 
 /**
@@ -718,8 +1086,9 @@ export function costumeParts(id: CostumeId, w: Wearer): Part[] {
       }))]
   }
   if (id === 'modi') {
-    const white = strands('#a9a59e', '#e6e3dc', .7, 3)
-    return face([...glasses(f, false), shortBeard(f, white, .0062), ...moustache(f, white, .0055, .008)])
+    const white = strands('#8f8b84', '#eceae4', .65, 3)
+    const under = strands('#b5b1a9', '#d6d3cb', .6, 8)
+    return [...face([...glasses(f, false), shortBeard(f, white, .0062), ...moustache(f, white, .0058, .008)]), ...hair(combed(f, under))]
   }
   if (id === 'escobar') return [...face(moustache(f, strands('#0f0b09', '#2d211b', .25, 5), .0092, .012)), ...hair(curls(f))]
   const dark = strands('#120e0c', '#3d3631', .4, 6)
@@ -729,31 +1098,19 @@ export function costumeParts(id: CostumeId, w: Wearer): Part[] {
 }
 
 /** Cloth that belongs to the body and stays on in the saddle. */
-export function costumeCloth(id: CostumeId, w: Wearer, skin: T.BufferGeometry[] = []): T.BufferGeometry[] {
+export function costumeCloth(id: CostumeId, w: Wearer): T.BufferGeometry[] {
   if (STYLES[id].bare) {
-    // The shawl lies on the bare skin made above.
-    const on = caster(skin)
-    if (id === 'gandhiji') return [1, -1].map(side => shawl(w, on, side as 1 | -1, [.062, .01, .105], [.058, 0, .115], '#c9bfa4'))
-    return [shawl(w, on, 1, [-.075, .01, .11], [.05, .01, .13], '#9c7b3c')]
+    // Gandhiji's two lengths cover both shoulder caps; Ezhuthachan's one lies over the left.
+    if (id === 'gandhiji') return [1, -1].map(side => shawl(w, side as 1 | -1, [.06, .01, .105], [.147, .145], [.055, 0, .12], '#c9bfa4'))
+    return [shawl(w, 1, [-.075, .01, .11], [.137, .125], [.05, .01, .13], '#9c7b3c')]
   }
   if (!STYLES[id].jacket) return []
-  // A band collar, which also closes the gap between the neck and the shirt. A closed jacket carries its own colour up to
-  // it, over the points the body's shirt and collar leave under the throat.
-  const sides = 32, collar = neckRing(w, sides), {neck} = collar, head = collar.hit!, cast = trunkOf(w)
-  const colour = new T.Color(STYLES[id].top!), closed = STYLES[id].jacket!.buttons
-  const coat = new T.Color(closed ? STYLES[id].coat! : STYLES[id].top!)
+  if (STYLES[id].jacket!.buttons) return closedJacket(w, STYLES[id].coat!, STYLES[id].top!)
+  // A band collar, which also closes the gap between the neck and the shirt.
+  const sides = 32, collar = neckRing(w, sides), {neck} = collar, head = collar.hit!
+  const colour = new T.Color(STYLES[id].top!)
   const profile = [[-.09, 1.5], [-.065, 1.5], [-.035, 1.25], [-.008, 1.11], [.022, 1.05]]
-  const reach = profile.map(([up, wide]) => collar.r.map((radius, j) => {
-    let out = radius * wide + .003
-    // Under the throat it stands just clear of the chest.
-    const front = Math.cos(j / sides * Math.PI * 2)
-    if (closed && front > .6 && up < 0) {
-      const from = around(neck.x, neck.y + up, neck.z + .005, j, sides, .35)
-      const found = cast(from, v3(neck.x - from.x, 0, neck.z + .005 - from.z).normalize())
-      if (found) out = Math.max(out, Math.min(.35 - found.distance + .02, out + .07))
-    }
-    return out
-  }))
+  const reach = profile.map(([, wide]) => collar.r.map(radius => radius * wide + .003))
   ease(reach, true, 3)
   const ring = (i: number) => reach[i].map((radius, j) =>
     ({p: around(neck.x, neck.y + profile[i][0], neck.z + .005, j, sides, radius), bones: head.bones, shares: head.shares}))
@@ -763,14 +1120,18 @@ export function costumeCloth(id: CostumeId, w: Wearer, skin: T.BufferGeometry[] 
     bones: head.bones, shares: head.shares,
   }))
   // The ring at the change of colour is there twice, so the edge is a clean line.
-  const tones = [coat, coat, coat, coat, colour, colour, colour.clone().multiplyScalar(.9), new T.Color('#4a2d1e')]
-  const band = surface([ring(0), ring(1), ring(2), ring(3), ring(3), ring(4), ring(4), inner], true, i => tones[i])
-  return closed ? [band, ...buttons(w)] : [band]
+  const tones = [colour, colour, colour, colour, colour, colour, colour.clone().multiplyScalar(.9), new T.Color('#4a2d1e')]
+  return [surface([ring(0), ring(1), ring(2), ring(3), ring(3), ring(4), ring(4), inner], true, i => tones[i])]
 }
 
-/** Bare skin of our own, in place of the shirt: the torso first. */
+const skins = new WeakMap<T.Object3D, T.BufferGeometry>()
+
+/** Bare skin of our own, in place of the shirt. */
 export function costumeSkin(id: CostumeId, w: Wearer): T.BufferGeometry[] {
-  return STYLES[id].bare ? [torso(w), arm(w, 'L'), arm(w, 'R')] : []
+  if (!STYLES[id].bare) return []
+  // Both bare characters are the same body underneath: it is made once.
+  const made = skins.get(w.scene) ?? skins.set(w.scene, bareSkin(w)).get(w.scene)!
+  return [made.clone()]
 }
 
 /** Join parts into the one shape a single draw call shows. */

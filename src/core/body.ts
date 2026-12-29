@@ -339,13 +339,17 @@ function createPlayerMaterial(atlas: T.Texture) {
   dyed = mix(dyed, hair.mul(tone.mul(2).add(.67)), hairMask.mul(.84))
   dyed = mix(dyed, scarfDye, scarfMask.mul(.96))
   // A bare chest or a bald head (role.x = 3): smooth skin, with a little shape drawn on the front of the chest.
-  const front: Node = smoothstep(.03, .08, relZ).mul(float(1).sub(isArm))
+  const front: Node = smoothstep(.03, .08, relZ)
   const under: Node = relY.sub(.27).add(absX.sub(.085).pow(2).mul(2.2)).abs()
-  const pectoral: Node = float(1).sub(smoothstep(.004, .03, under)).mul(float(1).sub(smoothstep(.13, .17, absX)))
+  const pectoral: Node = float(1).sub(smoothstep(.004, .03, under)).mul(float(1).sub(smoothstep(.13, .17, absX))).mul(smoothstep(.012, .06, absX))
   const sternum: Node = float(1).sub(smoothstep(.003, .016, absX)).mul(smoothstep(.26, .3, relY)).mul(float(1).sub(smoothstep(.37, .42, relY)))
   const nipple: Node = float(1).sub(smoothstep(.008, .012, vec3(absX.sub(.085), relY.sub(.3), 0).length()))
-  const shape: Node = float(1).sub(front.mul(pectoral.mul(.16).add(sternum.mul(.1)).add(nipple.mul(.38))))
-  dyed = mix(dyed, skin.mul(shape).mul(tone.sqrt().mul(.12).add(.97)), smoothstep(2.2, 2.9, role.x))
+  const shape: Node = float(1).sub(front.mul(pectoral.mul(.11).add(sternum.mul(.1)).add(nipple.mul(.38))))
+  // Our own bare skin (colour.a set) brings the picture of the neck it joins and is shaded just as the head is there;
+  // a bald head has none and stays plain.
+  const joined: Node = mix(fabric, skin.mul(fabric.dot(vec3(.29, .57, .14)).mul(1.12).add(.63)), .88)
+  const plainSkin: Node = skin.mul(tone.sqrt().mul(.12).add(.97))
+  dyed = mix(dyed, mix(plainSkin, joined, smoothstep(.5, .9, colourAttr.a)).mul(shape), smoothstep(2.2, 2.9, role.x))
 
   // Riding gloves when on the scooter (wrist trim matches the helmet accent).
   const onGlove: Node = smoothstep(.5, .56, glv).mul(gloves)
@@ -609,6 +613,10 @@ function clipPoly(poly: ClipVert[], fn: (v: ClipVert) => number): ClipVert[] {
   return out
 }
 
+/** A collar, or another small part of a shirt that stays close round the neck. */
+const neckPiece = (box: T.Box3, neckY: number, middle: number) =>
+  box.max.y > neckY - .02 && box.min.x > middle - .1 && box.max.x < middle + .1
+
 function buildBodyPieces(
   scene: T.Object3D,
   target: T.Skeleton,
@@ -617,6 +625,7 @@ function buildBodyPieces(
   hasScarf: boolean,
   fit?: Fit,
   style?: Style,
+  jacket = false,
 ): T.BufferGeometry[] {
   const pieces: T.BufferGeometry[] = []
   const pelvisPos = target.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
@@ -662,7 +671,12 @@ function buildBodyPieces(
       else if (skinColoured(colour) && (piece.arms > .45 || (box.max.y > neckY - .12 && box.min.y > neckY - .42))) kind = bare
       // A hood that is part of the dress.
       else if (hasScarf && box.max.y > neckY + .1) kind = scarf
-      if (style?.jacket && !isHead && !isAlpha && box.min.y > neckY - .11 && box.max.y > neckY - .02) for (const v of piece.verts) collar[v] = 1
+      // Under a jacket the shirt's collar leaves would poke through it in scraps: the tips go, and of the other parts round
+      // the neck only what shows in the jacket's opening stays.
+      if (jacket && !isHead && !isAlpha && neckPiece(box, neckY, torsoX)) for (const v of piece.verts) {
+        const at = o.getVertexPosition(v, vertex)
+        if (box.min.y > neckY - .11 || (Math.abs(at.x - torsoX) > .062 && at.y < neckY - .012)) collar[v] = 1
+      }
       if (kind) for (const v of piece.verts) kind[v] = 1
     }
 
@@ -743,9 +757,9 @@ function buildBodyPieces(
     for (let i = 0; i < index.count; i += 3) {
       const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
       // The fringe of a headscarf shows as a torn edge at this size: the cloth ends in its own clean hem without it.
-      if (face.some(v => fringe[v] || collar[v])) continue
+      if (face.some(v => fringe[v]) || face.every(v => collar[v])) continue
       // Bare above the waist: only the hands are kept; torso and arms are made as plain skin of their own.
-      if (style?.bare && !isHead && !isAlpha && face.every(v => arm[v] < .35 && position[v * 3 + 1] > waistY - .03)) continue
+      if ((style?.bare || style?.jacket?.buttons) && !isHead && !isAlpha && face.every(v => arm[v] < .35 && position[v * 3 + 1] > waistY - .03)) continue
       if (!fit) { indices.push(...face); continue }
       const clipped: number[] = []
       for (let j = 0; j < 3; j++) {
@@ -818,13 +832,6 @@ function buildJacketPieces(
   const caOut: number[] = [], cbOut: number[] = [], colOut: number[] = []
   const siOut: number[] = [], swOut: number[] = [], idxOut: number[] = []
 
-  // Track front open-edge Z profile per height bin so the 3D zipper hugs the exact chest curve.
-  const BINS = 14
-  const zipTop = neckY - (hasScarf ? .34 : .095) // a headscarf falls over the upper part of the zip
-  const zipBot = hemY + .012
-  const leftEdgeZ = new Float32Array(BINS).fill(-9)
-  const rightEdgeZ = new Float32Array(BINS).fill(-9)
-
   const emitPoly = (poly: ClipVert[]) => {
     if (poly.length < 3) return
     const base = posOut.length / 3
@@ -845,17 +852,11 @@ function buildJacketPieces(
       const shoulder = shY * shX
       const collar = T.MathUtils.smoothstep(v.y, neckY - .072, neckY - .026) * (1 - T.MathUtils.smoothstep(absX, .095, .145)) * (1 - T.MathUtils.smoothstep(rz, -.01, .04))
 
-      const outAmt = cut ? .014 : hasScarf ? .006 + collar * .004 : .016 + shoulder * .015 + collar * .009
-      const upAmt = cut || hasScarf ? 0 : shoulder * .010 + collar * .013
+      const outAmt = cut ? .014 : hasScarf ? .006 + collar * .004 : .016 + shoulder * .015
+      const upAmt = cut || hasScarf ? 0 : shoulder * .006
       const px = v.x + dx * outAmt
       const py = v.y + dy * outAmt + upAmt
       const pz = v.z + dz * outAmt
-
-      if (isFront && Math.abs(absX - openX) < .016 && py >= zipBot - .02 && py <= zipTop + .02) {
-        const bin = Math.max(0, Math.min(BINS - 1, Math.floor((py - zipBot) / Math.max(.01, zipTop - zipBot) * (BINS - 1))))
-        if (rx < 0) leftEdgeZ[bin] = Math.max(leftEdgeZ[bin], pz)
-        else rightEdgeZ[bin] = Math.max(rightEdgeZ[bin], pz)
-      }
 
       const lapelEdge = Math.max(
         isFront ? (1 - T.MathUtils.smoothstep(Math.abs(absX - openX), .004, .022)) : 0,
@@ -895,7 +896,7 @@ function buildJacketPieces(
     const isHandVert = new Uint8Array(pos.count), hood = new Uint8Array(pos.count)
     // Left out of the shell: a hood, and the shirt's own collar, which puffed outwards stands up in torn-looking flaps.
     for (const {box, verts: own} of piecesOf(o)) {
-      if ((hasScarf && box.max.y > neckY + .1) || (box.min.y > neckY - .11 && box.max.y > neckY - .02)) for (const v of own) hood[v] = 1
+      if ((hasScarf && box.max.y > neckY + .1) || neckPiece(box, neckY, torsoX)) for (const v of own) hood[v] = 1
     }
 
     for (let i = 0; i < pos.count; i++) {
@@ -966,74 +967,7 @@ function buildJacketPieces(
     weldNormals(shell)
     pieces.push(shell)
   }
-  // A costume's jacket is buttoned or hangs open: no zip.
-  if (cut) return pieces
-
-  // Build left & right 3D metallic zipper strips along the exact open front edges.
-  const fillProfile = (arr: Float32Array) => {
-    let lastValid = torsoZ + .125
-    for (let i = 0; i < BINS; i++) {
-      if (arr[i] > -8) lastValid = arr[i]
-      else arr[i] = lastValid
-    }
-    for (let i = BINS - 1; i >= 0; i--) {
-      if (arr[i] > -8) lastValid = arr[i]
-      else arr[i] = lastValid
-    }
-  }
-  fillProfile(leftEdgeZ)
-  fillProfile(rightEdgeZ)
-
-  const pelvisIdx = Math.max(0, target.bones.findIndex(b => b.name === 'Bip01_Pelvis'))
-  const spineIdx = Math.max(0, target.bones.findIndex(b => b.name === 'Bip01_Spine'))
-  const spine1Idx = Math.max(spineIdx, target.bones.findIndex(b => b.name === 'Bip01_Spine1'))
-  const spine2Idx = Math.max(spine1Idx, target.bones.findIndex(b => b.name === 'Bip01_Spine2'))
-
-  const zp: number[] = [], zn: number[] = [], zuv: number[] = [], zca: number[] = [], zcb: number[] = []
-  const zcol: number[] = [], zsi: number[] = [], zsw: number[] = [], zidx: number[] = []
-
-  for (const side of [-1, 1] as const) {
-    const prof = side < 0 ? leftEdgeZ : rightEdgeZ
-    const xInner = torsoX + side * (openX - .005)
-    const xOuter = torsoX + side * (openX + .005)
-    const baseV = zp.length / 3
-    for (let i = 0; i < BINS; i++) {
-      const t = i / (BINS - 1)
-      const y = T.MathUtils.lerp(zipBot, zipTop, t)
-      const z = prof[i] + .0035
-      // Smooth spine bone blend along vertical zip so it bends cleanly with breathing & torso turns.
-      const b0 = t < .35 ? pelvisIdx : t < .7 ? spineIdx : spine1Idx
-      const b1 = t < .35 ? spineIdx : t < .7 ? spine1Idx : spine2Idx
-      const bw = t < .35 ? t / .35 : t < .7 ? (t - .35) / .35 : (t - .7) / .3
-      for (const x of [xInner, xOuter]) {
-        zp.push(x, y, z)
-        zn.push(0, 0, 1)
-        zuv.push(u0, v0)
-        zca.push(0, 0, 0, 6)
-        zcb.push(y - waistY, x - torsoX, z - torsoZ, 0)
-        zcol.push(210, 205, 196, 255)
-        zsi.push(b0, b1, 0, 0)
-        zsw.push(1 - bw, bw, 0, 0)
-      }
-      if (i > 0) {
-        const a = baseV + (i - 1) * 2, b = a + 1, c = baseV + i * 2, d = c + 1
-        if (side > 0) zidx.push(a, b, c, b, d, c)
-        else zidx.push(a, c, b, b, c, d)
-      }
-    }
-  }
-  const zipGeom = new T.BufferGeometry()
-  zipGeom.setIndex(zidx)
-  zipGeom.setAttribute('position', new T.Float32BufferAttribute(zp, 3))
-  zipGeom.setAttribute('normal', new T.Float32BufferAttribute(zn, 3))
-  zipGeom.setAttribute('uv', new T.Float32BufferAttribute(zuv, 2))
-  zipGeom.setAttribute('skinIndex', new T.Uint16BufferAttribute(zsi, 4))
-  zipGeom.setAttribute('skinWeight', new T.Float32BufferAttribute(zsw, 4))
-  zipGeom.setAttribute('coatA', new T.Float32BufferAttribute(zca, 4))
-  zipGeom.setAttribute('coatB', new T.Float32BufferAttribute(zcb, 4))
-  zipGeom.setAttribute('colour', new T.Uint8BufferAttribute(new Uint8Array(zcol), 4, true))
-  pieces.push(zipGeom)
-
+  // No zip strips: the open front ends in one plain hem.
   return pieces
 }
 
@@ -1536,7 +1470,10 @@ export async function actor() {
       role.setX(i, 3)
       at.setXYZ(i, p.getY(i) - pelvis.y - .078, p.getX(i) - pelvis.x, p.getZ(i) - pelvis.z)
     }
-    ;(g.getAttribute('colour').array as Uint8Array).fill(0)
+    // The colour bytes carry the picture of the neck this skin joins, so that the material shades both alike.
+    const colour = g.getAttribute('colour').array as Uint8Array, texel = g.getAttribute('texel')
+    for (let i = 0; i < p.count; i++) colour.set([texel.getX(i), texel.getY(i), texel.getZ(i), 1].map(v => Math.round(v * 255)), i * 4)
+    g.deleteAttribute('texel')
     return g
   }
 
@@ -1547,6 +1484,12 @@ export async function actor() {
     for (let i = 0; i < colour.count; i++) {
       const shade = .93 + .07 * Math.cos(i * .9)
       colour.setXYZ(i, base.r * shade, base.g * shade, base.b * shade)
+    }
+    // Its top goes under the jacket, so it is drawn in there and never shows through.
+    const at = g.getAttribute('position'), hips = skel.getBoneByName('Bip01_Pelvis')!.getWorldPosition(new T.Vector3())
+    for (let i = 0; i < at.count; i++) {
+      const under = T.MathUtils.smoothstep(at.getY(i), hips.y + .045, hips.y + .12)
+      at.setXYZ(i, hips.x + (at.getX(i) - hips.x) * (1 - .22 * under), at.getY(i), hips.z + (at.getZ(i) - hips.z) * (1 - .24 * under))
     }
     return g
   }
@@ -1576,7 +1519,7 @@ export async function actor() {
     const skel = source.rig.skeleton
     const fit = garment ? fitCloth(skel, garment, folded, y => girthOf(source.scene, y)) : undefined
     const style = source.costume ? STYLES[source.costume] : undefined
-    const pieces = buildBodyPieces(source.scene, skel, atlas, source.headFit, hasScarf, fit, style)
+    const pieces = buildBodyPieces(source.scene, skel, atlas, source.headFit, hasScarf, fit, style, jacket)
     const drape = fit && garment === 'drape' && shoulderDrape(skel, fit, pieces.filter(p => p.userData.body), false)
     if (fit) pieces.push(...lowerLegsFor(skel, fit, female, atlas))
     if (fit && garment) {
@@ -1584,11 +1527,11 @@ export async function actor() {
       pieces.push(stampFabric(waistRoll(skel, fit, garment, false), atlas, 1))
     }
     if (drape) pieces.push(stampFabric(drape, atlas, 1))
-    if (jacket) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment, style?.jacket))
+    if (jacket && !style?.jacket?.buttons) pieces.push(...buildJacketPieces(source.scene, skel, atlas, hasScarf, !!garment, style?.jacket))
     if (style?.kurta) pieces.push(stampFabric(longShirt(source, style.kurta), atlas, 1))
     if (source.costume) {
       const skin = costumeSkin(source.costume, wearer(source))
-      pieces.push(...costumeCloth(source.costume, wearer(source), skin).map(part => stampFabric(part, atlas, 1)))
+      pieces.push(...costumeCloth(source.costume, wearer(source)).map(part => stampFabric(part, atlas, 1)))
       pieces.push(...skin.map(part => stampSkin(part, source)))
     }
     g = mergeGeometries(pieces)!

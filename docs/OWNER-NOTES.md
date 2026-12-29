@@ -256,3 +256,13 @@ Right after it:
 ```text
 name meera is eg.
 ```
+
+## Twentieth message, 29 December 2026: yes to the release, no limit in public, the start menu
+
+With a picture of the start screen of Zelda: Breath of the Wild (title on the left, a list of words on the right). Worked out in [brief 28](briefs/28-start-menu.md).
+
+```text
+in public no restriction even 1000 can join and  also these type of screen needed, like public, new server or friendsl only, option, settings, follow,gaznil,vist gaznil.com and all at bottom or side. market me slightly. and also yes for publish and fix these, or i can start new chat this is long
+```
+
+The yes was used for the release of brief 26 with the public side without a limit. The new start menu gets its own yes.

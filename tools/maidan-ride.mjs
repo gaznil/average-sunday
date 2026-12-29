@@ -1,4 +1,4 @@
-// From Caltex to the lit tree by scooter, once round it and back to the junction: node tools/maidan-ride.mjs [seed]
+// From Caltex to the lit tree by scooter, once round it and back into town: node tools/maidan-ride.mjs [seed]
 // Fails on a stop, a fall, a jump in height, or a gap in the walls anywhere on the way (a flood of steps over the whole region).
 import assert from 'node:assert/strict'
 import {run} from './browser.mjs'
@@ -8,8 +8,8 @@ const every=(r,from,to)=>{const out=[];for(let i=from;i<=to;i+=4) out.push([r.x[
 const away=routes.find(r=>r.from==='north'&&r.to==='northwest'),home=routes.find(r=>r.from==='northwest'&&r.to==='north')
 const pick=(r,test)=>every(r,0,r.length-1).filter(test)
 const round=Array.from({length:15},(_,i)=>{const a=.35-i/14*2*Math.PI;return [TREE.x+Math.sin(a+Math.PI)*17,TREE.z+Math.cos(a+Math.PI)*17]})
-const way=[[-9.6,28],[-11,20],[-14,8],[-15,0],...pick(away,([x,z])=>Math.hypot(x,z)>17&&x<0&&z<0&&x>-262),[-268.5,-114],[GATE.x,GATE.z],[-274,-90],[-290,-62],[-304,-41],...round,
-  [-290,-60],[-272,-92],[GATE.x+1,GATE.z],[-266,-114.5],[-257,-119.5],[-246,-123.5],...pick(home,([x,z])=>x>-238&&Math.hypot(x,z)>19)]
+const way=[[-9.6,28],[-11,20],[-14,8],[-15,0],...pick(away,([x,z])=>Math.hypot(x,z)>17&&x<0&&z<0&&x>-390),[-399,-105],[GATE.x,GATE.z],[-401,-86],[-400,-50],[-396,-10],...round,
+  [-396,-20],[-400,-84],[GATE.x+.5,GATE.z],[-399,-105],[-389,-110],[-378,-117],...pick(home,([x,z])=>x>-370&&Math.hypot(x,z)>95)] // back into town; the junction itself, with its queues, is tools/playtest.mjs
 await run(async page=>{
   await page.waitForTimeout(2500)
   // Nobody may slip out between two walls: steps of half a metre from the road, wherever a walker fits.
@@ -20,10 +20,10 @@ await run(async page=>{
     while(todo.length){
       const [i,k]=todo.pop(),x=i*S,z=k*S
       if(Math.hypot(x,z)<town-8) continue
-      if(x<-372||x>-60||z>42||z<-139||(x>-246&&z>-70&&Math.hypot(x,z)>town+2)){leaks.push([x,z]);if(leaks.length>12) break;continue}
+      if(x<-462||x>-60||z>88||z<-139||(x>-283&&z>-70&&Math.hypot(x,z)>town+2)){leaks.push([x,z]);if(leaks.length>12) break;continue}
       for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=key(i+a+2048,k+b+2048);if(!seen.has(n)&&free((i+a)*S,(k+b)*S)){seen.add(n);todo.push([i+a,k+b])}}
     }
-    return {leaks,cells:seen.size,tree:seen.has(key(-2*300+2048,-2*20+2048))}
+    return {leaks,cells:seen.size,tree:seen.has(key(-2*386+2048,2*22+2048))}
   },{town:146})
   console.log('walls',JSON.stringify(flood))
   assert(flood.tree,'The tree cannot be reached on foot');assert(!flood.leaks.length,'A gap in the walls')
@@ -54,11 +54,11 @@ await run(async page=>{
       requestAnimationFrame(step)
     };requestAnimationFrame(step)
   },way)
-  const end=Date.now()+170000
+  const end=Date.now()+230000
   for(let shot=0;;){
     const r=await page.evaluate(()=>({...window.__RIDE__,at:window.__SUNDAY__.scooter}))
     if(r.done||r.lost||Date.now()>end||r.stops.length>8){
-      console.log(`way point ${r.next} of ${way.length}, ${((Date.now()-end+170000)/1000).toFixed(0)} s, top ${(r.top*3.6).toFixed(0)} km/h, pictures over 120 ms: ${r.long}`)
+      console.log(`way point ${r.next} of ${way.length}, ${((Date.now()-end+230000)/1000).toFixed(0)} s, top ${(r.top*3.6).toFixed(0)} km/h, pictures over 120 ms: ${r.long}`)
       console.log('stops',JSON.stringify(r.stops),'jumps in height',JSON.stringify(r.heights.slice(0,8)),'at',JSON.stringify(r.at))
       assert(r.done,'Did not get there and back')
       const out=r.stops.filter(([x,z])=>onWay(x,z)&&!(x>-120))

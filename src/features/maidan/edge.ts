@@ -6,7 +6,7 @@ import { TREE } from "../../world/maidan/area.ts";
 import { day, mist, type Node } from "./air.ts";
 
 /** Metres from the tree, how high, and from where to where (0 south, -90 west). */
-const FAR = 215, HIGH = 26, FROM = -128, TO = 62, PARTS = 24;
+const FAR = 215, HIGH = 26, FROM = -146, TO = 84, PARTS = 24;
 
 export function createEdge() {
   const position = new Float32Array((PARTS + 1) * 6), at = new Float32Array((PARTS + 1) * 4), index: number[] = [];

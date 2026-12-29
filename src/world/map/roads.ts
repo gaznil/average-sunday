@@ -253,9 +253,9 @@ export function buildRoads(data: MapData, beyond = false) {
   const bounds = [disk({ x: 0, z: 0 }, RADIUS, 128)];
   if (beyond) {
     // Westwards the road goes on past the gate of the Police Maidan.
-    const ring = disk({ x: 0, z: 0 }, HORIZON, 128), out = ring.findIndex(p => p.x < 0 && p.z < -95);
+    const ring = disk({ x: 0, z: 0 }, HORIZON, 128), out = ring.findIndex(p => p.x < 0 && p.z < -60);
     const back = ring.findIndex((p, i) => i > out && p.z < -145);
-    ring.splice(out, back - out, { x: -396, z: -95 }, { x: -396, z: -145 });
+    ring.splice(out, back - out, { x: -500, z: -60 }, { x: -500, z: -145 });
     bounds.push(ring);
   }
   const shapes: Shape[] = [

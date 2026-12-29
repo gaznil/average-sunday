@@ -5,10 +5,10 @@ import { GATE, TREE } from "../../world/maidan/area.ts";
 import { crown } from "../../world/street/greenery.ts";
 import { bar, Batch, box, cylinder, matrix, paint, random, type Point3, type Tint } from "../../world/street/kit.ts";
 import type { Glow } from "./glow.ts";
-import { RING, SHADE, SHELLS, WALLS, type Shell } from "./place.ts";
+import { beside, RING, SHADE, SHELLS, WALLS, type Shell } from "./place.ts";
 
 // Plain on purpose: ground, walls and gate get their real look in a second round. Places and sizes are numbers in place.ts.
-const cream: Tint = [0.84, 0.8, 0.7], coping: Tint = [0.5, 0.47, 0.42], dark: Tint = [0.04, 0.045, 0.05], yellow: Tint = [1.7, 0.92, 0.05];
+const coping: Tint = [0.5, 0.47, 0.42], dark: Tint = [0.04, 0.045, 0.05], yellow: Tint = [1.7, 0.92, 0.05];
 
 /** Pillars every few metres, a plinth, and a cap that throws a line of shade. */
 function wall(b: Batch, a: Point3, c: Point3, height: number, tint: Tint, cap: Tint) {
@@ -26,7 +26,7 @@ function shell(b: Batch, { at: [x, z], w, d, h, yaw, tint }: Shell, evening: boo
   b.add("wallWhite", box(w, 0.7, 0.14, [0, h + 0.4, d / 2 - 0.1]), tint, m);
   b.add("wallWhite", box(w, 0.7, 0.14, [0, h + 0.4, -d / 2 + 0.1]), tint, m);
   // Windows only on the side towards the road or the ground.
-  const cos = Math.cos(yaw), sin = Math.sin(yaw), face = (z < -120 ? cos : yaw < -1 ? -sin : -cos) >= 0 ? 1 : -1;
+  const cos = Math.cos(yaw), sin = Math.sin(yaw), face = (z < -120 ? cos : yaw < -1 ? sin : -cos) >= 0 ? 1 : -1;
   for (let s = 0; s < storeys; s++) {
     // Sun shade over every row of windows.
     b.add("wallWhite", box(w - 0.6, 0.09, 0.62, [0, s * high + 2.55, face * (d / 2 + 0.3)]), 0.62, m);
@@ -44,7 +44,7 @@ export function createWalls({ look, params }: Context, glows: Glow[]) {
   const evening = params.time === "evening", b = new Batch(), leaves = new Batch(), rand = random(88);
   for (const { points, height, kind } of WALLS) for (let i = 1; i < points.length; i++) {
     const [ax, az] = points[i - 1], [bx, bz] = points[i], long = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(az - bz, bx - ax), m = matrix([(ax + bx) / 2, 0, (az + bz) / 2], yaw);
-    if (kind === "wall" || kind === "police") wall(b, [ax, 0, az], [bx, 0, bz], height, kind === "police" ? cream : [0.8, 0.79, 0.74], kind === "police" ? coping : 0.46);
+    if (kind === "wall" || kind === "police") wall(b, [ax, 0, az], [bx, 0, bz], height, kind === "police" ? [0.6, 0.65, 0.65] : [0.8, 0.79, 0.74], kind === "police" ? coping : 0.46);
     else if (kind === "barrier") {
       const bays = Math.max(1, Math.round(long / 1.9)), w = long / bays;
       for (let k = 0; k < bays; k++) {
@@ -53,7 +53,11 @@ export function createWalls({ look, params }: Context, glows: Glow[]) {
         b.add("wallWhite", box(w - 0.18, 0.42, 0.04, [X, height - 0.24, 0]), k % 2 ? [0.9, 0.86, 0.72] : yellow, m);
         b.add("wallWhite", box(w - 0.18, 0.07, 0.045, [X, height - 0.6, 0]), [0.85, 0.03, 0.02], m);
       }
-    } else rope(b, [ax, az], [bx, bz], height);
+    } else {
+      // The outline of the earth: a plain low bank of laterite, nothing more for now.
+      b.add("wallWhite", box(long + 0.3, height, 0.34, [0, height / 2, 0]), [0.52, 0.27, 0.17], m);
+      b.add("wallWhite", box(long + 0.36, 0.08, 0.46, [0, height + 0.02, 0]), [0.36, 0.2, 0.14], m);
+    }
   }
   // Rope round the trunk, on bamboo posts.
   for (let i = 0; i < 24; i++) {
@@ -89,14 +93,13 @@ function rope(b: Batch, a: [number, number], c: [number, number], height: number
   }
 }
 
-/** Plain for now: two pillars with a lamp on each. The real gate comes from the owner's own pictures of the place (brief 35). */
+/** Plain for now: two square posts with a lamp on each. The open iron leaves and the rest come with the road sides (brief 37). */
 function gate(b: Batch, evening: boolean, glows: Glow[]) {
-  const { x, z, half } = GATE;
   for (const s of [-1, 1]) {
-    const m: Matrix4 = matrix([x + s * half, 0, z]);
-    b.add("wallWhite", box(0.8, 3, 0.8, [0, 1.47, 0]), cream, m);
-    b.add("wallWhite", box(1, 0.14, 1, [0, 3.03, 0]), 0.5, m);
-    b.add("wallWhite", box(0.32, 0.36, 0.32, [0, 3.28, 0]), evening ? [9, 6.4, 3.4] : 1.1, m);
-    glows.push({ at: [x + s * half, 3.28, z], size: 1.5, colour: [0.7, 0.43, 0.19] }, { at: [x + s * half, 0.09, z - 0.6], size: 11, colour: [0.11, 0.068, 0.03], flat: true });
+    const [x, z] = beside(s * GATE.half), m: Matrix4 = matrix([x, 0, z], GATE.yaw);
+    b.add("wallWhite", box(0.58, 2, 0.58, [0, 0.97, 0]), [0.58, 0.64, 0.64], m);
+    b.add("wallWhite", box(0.72, 0.1, 0.72, [0, 2, 0]), 0.5, m);
+    b.add("wallWhite", box(0.26, 0.3, 0.26, [0, 2.2, 0]), evening ? [9, 6.4, 3.4] : 1.1, m);
+    glows.push({ at: [x, 2.2, z], size: 1.3, colour: [0.7, 0.43, 0.19] }, { at: [x, 0.09, z], size: 11, colour: [0.11, 0.068, 0.03], flat: true });
   }
 }

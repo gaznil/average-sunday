@@ -1,13 +1,14 @@
-// The shape of the ground: one grid, used for walking and for drawing.
-import { FIELD, fieldHeight } from "../../world/maidan/area.ts";
+// The drawn and walked ground: one grid from the edge of the road to beyond the outline of the bare earth.
+import { fieldHeight, roadZ } from "../../world/maidan/area.ts";
 
-const STEP = 2.7;
-const across = Math.round((FIELD.east - FIELD.west) / STEP), along = Math.round((FIELD.south - FIELD.north) / STEP);
+/** How far the grid goes. The outline itself (EARTH) lies inside it. */
+export const SPAN = { west: -470, east: -268, south: 97 };
+const STEP = 7, across = Math.round((SPAN.east - SPAN.west) / STEP), along = Math.round((SPAN.south + 104) / STEP);
 export const GRID = { across, along };
 
-/** World place of grid corner (i, k). */
+/** World place of grid corner (i, k). The first row follows the road, just outside its asphalt. */
 export function corner(i: number, k: number): [number, number, number] {
-  const x = FIELD.west + ((FIELD.east - FIELD.west) * i) / across, z = FIELD.north + ((FIELD.south - FIELD.north) * k) / along;
+  const x = SPAN.west + ((SPAN.east - SPAN.west) * i) / across, north = roadZ(x) + 2.3, z = north + ((SPAN.south - north) * k) / along;
   return [x, fieldHeight(x, z), z];
 }
 

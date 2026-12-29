@@ -11,6 +11,8 @@ import { clock, lit, me, treeLight, veiled, type Node } from "./air.ts";
 import sheet from "./crowd.webp";
 
 const SIDES = 8, WHO = 8;
+/** From the tree to the gate. */
+const LANE = Math.atan2(GATE.x - TREE.x, GATE.z - TREE.z);
 
 /** Where they stand: thick near the rope, in families further out, a few still coming from the gate. */
 export function places(count: number) {
@@ -20,7 +22,7 @@ export function places(count: number) {
     const a = rand(0, 6.283), near = rand() < 0.62, r = near ? 7.4 + rand(0, 1) ** 1.6 * 9 : 13 + rand(0, 1) ** 1.2 * 24;
     const family = near ? 1 : Math.floor(rand(2, 5)), cx = TREE.x + Math.sin(a) * r, cz = TREE.z + Math.cos(a) * r;
     // A lane stays open towards the gate, for scooters and for those who come after.
-    const lane = Math.abs(Math.atan2(Math.sin(a - 2.62), Math.cos(a - 2.62)));
+    const lane = Math.abs(Math.atan2(Math.sin(a - LANE), Math.cos(a - LANE)));
     if (lane * r < 3.4) continue;
     for (let k = 0; k < family; k++) {
       const x = cx + (k ? rand(-0.9, 0.9) : 0), z = cz + (k ? rand(-0.9, 0.9) : 0);
@@ -30,7 +32,7 @@ export function places(count: number) {
     }
   }
   for (let k = 0; k < 26; k++) {
-    const t = rand(0.05, 0.75), x = GATE.x - 26 * t + rand(-7, 7) + (rand() < 0.5 ? -4 : 4), z = GATE.z + 4 + t * 62;
+    const t = rand(0.04, 0.6), x = GATE.x + (TREE.x - GATE.x) * t + (rand() < 0.5 ? -1 : 1) * rand(3.4, 9), z = GATE.z + (TREE.z - GATE.z) * t;
     out.push({ x, z, who: k % WHO, size: rand(0.92, 1.06), face: Math.atan2(TREE.x - x, TREE.z - z) + rand(-0.5, 0.5) });
   }
   return out;

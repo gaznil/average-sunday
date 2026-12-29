@@ -8,6 +8,9 @@ import { solids } from "./place.ts";
 
 const cool = new Color(0.72, 0.84, 1), gold = new Color(1, 0.78, 0.5), earth = new Color(0.62, 0.42, 0.26), mixed = new Color();
 
+/** From further away the houses of the town hide all of it, so it is neither fetched nor drawn. */
+const SEEN = 345;
+
 export default {
   build(_ctx, parts) {
     const object = new Group();
@@ -47,12 +50,13 @@ export default {
           // On the way, or looking down the road west for a moment.
           camera.getWorldDirection(ahead);
           const dx = TREE.x - x, dz = TREE.z - z, d = Math.hypot(dx, dz);
-          looked = (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
+          looked = d < SEEN && (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
           if (game.state.ready && (d < 235 || looked > 0.6)) void open();
         }
         const out = outward(x, z);
         evenings(out);
         if (!made) return;
+        made.root.visible = Math.hypot(TREE.x - x, TREE.z - z) < SEEN + 20;
         made.update(still.matches ? 0 : time, out, evening ? 1 - out * 0.76 : 1);
         if (evening && sky && was.colour && was.ground) {
           // Under the crown its light falls on everybody's face and shoulders.

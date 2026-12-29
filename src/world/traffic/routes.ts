@@ -27,7 +27,7 @@ type P = [number, number];
 export const RING = 14.6;
 const EDGE = 250;
 /** The way west goes on to the end of the built road, past the gate of the Police Maidan. */
-const inReach = ([x, z]: P) => Math.hypot(x, z) < EDGE || (z < -90 && x < -200 && x > -391);
+const inReach = ([x, z]: P) => Math.hypot(x, z) < EDGE || (z < -75 && x < -200 && x > -494);
 
 const roads = new Map(parseMap(data as OsmData, HORIZON).roads.map((r) => [r.id, r.points.map((p): P => [p.x, p.z])]));
 const line = (...ids: number[]): P[] => ids.flatMap((id, i) => roads.get(id)!.slice(i ? 1 : 0));

@@ -76,11 +76,11 @@ await run(async page => {
 
   // The weather is one of the lists, and another weather is another picture, without loading the page again.
   await page.locator('[data-cat="weather"]').click()
-  const weather = await page.evaluate(() => [...document.querySelectorAll('.menu-word')].map(b => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '))
+  const weather = await page.evaluate(() => [...document.querySelectorAll('.menu-words .menu-word')].map(b => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(' '))
   assert.equal(weather, 'Sunny:false Evening:true Rain:false', 'Weather choice wrong')
-  await page.locator('.menu-word', {hasText: 'Rain'}).click()
+  await page.locator('.menu-words .menu-word', {hasText: 'Rain'}).click()
   await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-rain'), null, {timeout: 5000})
-  await page.locator('.menu-word', {hasText: 'Evening'}).click()
+  await page.locator('.menu-words .menu-word', {hasText: 'Evening'}).click()
   await page.waitForFunction(() => document.querySelector('#still img.on')?.src.includes('street-evening'), null, {timeout: 5000})
   assert.equal((await read(page)).features.menu.weather, 'evening', 'Weather did not change on the start screen')
 

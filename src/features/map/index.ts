@@ -113,6 +113,7 @@ const STYLE = `
 }
 /* On phones the bottom left corner belongs to the thumb stick. */
 /* A finger opens the map by touching it. */
+body.sunday-touch{-webkit-tap-highlight-color:transparent}
 body.sunday-touch #map-expand{display:none}
 body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:21px;--mini-size:118px}
 body.sunday-touch #map-banner{max-width:170px}
@@ -121,7 +122,7 @@ body.sunday-touch #map-banner{max-width:170px}
   #map-big{padding:0}
   #map-big-card{width:100%;height:100%;border:0;border-radius:0}
   #map-big-head{position:absolute;z-index:9;top:0;left:0;right:0;border:0;pointer-events:none;flex-wrap:nowrap;
-    padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#0f1711e6,#0f171100)}
+    padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#0f1711fa 64%,#0f171100)}
   #map-big-head h2,#map-big-foot .item,#map-big-compass{display:none}
   #map-big-loc{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #map-big-controls{pointer-events:auto}

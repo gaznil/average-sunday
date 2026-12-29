@@ -218,6 +218,7 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.touchscreen.tap(small.x, small.y)
   await page.locator('#map-big').waitFor({ state: 'visible' })
   const chart = async () => (await read(page)).features.map.big, opened = await chart(), cx = width / 2, cy = height / 2
+  await page.waitForTimeout(350)
   await page.screenshot({ path: `captures/touch-map-${name}.png` })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger(cx - 30, cy, 1), finger(cx + 30, cy, 2)] })
   for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [finger(cx - 30 - i * 10, cy, 1), finger(cx + 30 + i * 10, cy, 2)] })

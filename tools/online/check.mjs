@@ -20,7 +20,9 @@ function run(args){
 }
 async function start(){
   worker=run([program('wrangler','wrangler-dist/cli.js'),'dev','--local','--ip','127.0.0.1','--port','5196',
-    '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--var','LEFT_MS:3000','--var','LOCAL_VOICE_TEST:1','--show-interactive-dev-session=false'])
+    '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error',
+    // Without this the local server takes the name of the short address and turns every player away.
+    '--infer-origin-from-routes=false','--var','LEFT_MS:3000','--var','LOCAL_VOICE_TEST:1','--show-interactive-dev-session=false'])
   for(let i=0;i<120&&worker.exitCode===null;i++){
     if(await fetch(origin,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)) return
     await wait(200)

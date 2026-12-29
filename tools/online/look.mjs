@@ -15,7 +15,7 @@ process.env.XDG_CONFIG_HOME=resolve('build/online-config')
 process.env.WRANGLER_SEND_METRICS='false'
 const body=Number(process.argv[2]??0)
 if(!Number.isInteger(body)||body<0||body>7) throw Error('Choose a body from 0 to 7')
-const server=spawn(process.execPath,[createRequire(import.meta.url).resolve('wrangler/package.json').replace(/package\.json$/,'wrangler-dist/cli.js'),'dev','--local','--ip','127.0.0.1','--port','5196','--inspector-port','5184',
+const server=spawn(process.execPath,[createRequire(import.meta.url).resolve('wrangler/package.json').replace(/package\.json$/,'wrangler-dist/cli.js'),'dev','--local','--infer-origin-from-routes=false','--ip','127.0.0.1','--port','5196','--inspector-port','5184',
   '--persist-to','build/online-look','--log-level','error','--show-interactive-dev-session=false'],{stdio:'inherit',windowsHide:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-webgpu','--enable-gpu','--use-angle=d3d11','--disable-renderer-backgrounding',
   '--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']})

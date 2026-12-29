@@ -107,7 +107,8 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
 
   repairStill(renderer);
   scene.matrixWorldAutoUpdate = false;
-  let frame = 0, elapsed = 0;
+  let frame = 0, elapsed = 0, preparing = 0;
+  const toWindow = () => { renderer.setRenderTarget(null); renderer.setMRT(null); };
   const alternate = query.get("alternate") !== "0";
   if (materials.mirror) {
     const base = materials.mirror.reflector as unknown as { updateBefore(frame: unknown): unknown }, draw = base.updateBefore.bind(base);
@@ -145,18 +146,22 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       object.updateMatrixWorld(true);
       const culled: Object3D[] = [];
       object.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-      // The programs must fit the picture they are drawn into. The renderer notes that at once and then works on between the pictures.
-      const target = renderer.getRenderTarget(), targets = renderer.getMRT();
-      renderer.setRenderTarget(view.renderTarget);
-      renderer.setMRT(view._mrt);
-      const done = renderer.compileAsync(object, camera, scene);
-      renderer.setRenderTarget(target);
-      renderer.setMRT(targets);
-      await done;
+      // The programs must fit the picture they are drawn into. The renderer then works on between the pictures and each time
+      // leaves its hand on that picture, so render() takes it back to the window as long as this goes on.
+      preparing++;
+      try {
+        renderer.setRenderTarget(view.renderTarget);
+        renderer.setMRT(view._mrt);
+        await renderer.compileAsync(object, camera, scene);
+      } finally {
+        preparing--;
+        toWindow();
+      }
       for (const o of culled) o.frustumCulled = true;
     },
     update(dt: number, focus: Vector3) {
       elapsed = dt;
+      if (preparing) toWindow();
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;
       if (light.kept || frame % 2 || !alternate || frame < 4) light.update(focus);
@@ -168,6 +173,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       motion.update(elapsed);
       rain?.follow(motion.state.velocity);
       flecks.follow(motion.state.velocity);
+      if (preparing) toWindow();
       pipeline.render();
     },
     setQuality(q) {

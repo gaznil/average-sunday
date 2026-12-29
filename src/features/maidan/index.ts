@@ -1,0 +1,68 @@
+// The Police Maidan west of the junction: road, walls and ground are solid from the start and cost nothing to look at.
+// Everything one sees there (scene.ts) is fetched and built only when somebody comes near or looks that way.
+import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from "three/webgpu";
+import type { Feature } from "../../core/feature.ts";
+import { outward, TREE } from "../../world/maidan/area.ts";
+import { fieldTriangles } from "./field.ts";
+import { solids } from "./place.ts";
+
+const cool = new Color(0.72, 0.84, 1), gold = new Color(1, 0.78, 0.5), earth = new Color(0.62, 0.42, 0.26), mixed = new Color();
+
+export default {
+  build(_ctx, parts) {
+    const object = new Group();
+    object.name = "Maidan, solid";
+    parts.push({ object, colliders: solids(), ground: { soil: fieldTriangles() } });
+  },
+  start(game) {
+    const { scene, camera, params, look } = game, evening = params.time === "evening";
+    let made: Awaited<ReturnType<typeof import("./scene.ts")["createScene"]>> | null = null, state: "far" | "building" | "here" | "failed" = "far", looked = 0, took = 0, dusk = -1;
+    let sun: DirectionalLight | undefined, sky: HemisphereLight | undefined;
+    scene.traverse((o) => { if (o instanceof DirectionalLight) sun ??= o; if (o instanceof HemisphereLight) sky ??= o; });
+    const was = { sun: sun?.intensity ?? 0, sky: sky?.intensity ?? 0, colour: sky?.color.clone(), ground: sky?.groundColor.clone(), back: scene.backgroundIntensity, air: scene.environmentIntensity };
+    const ahead = new Vector3(), still = matchMedia("(prefers-reduced-motion:reduce)");
+    async function open() {
+      state = "building";
+      const begun = performance.now();
+      try {
+        const scenery = await (await import("./scene.ts")).createScene(game);
+        await look.late(scenery.root);
+        scene.add(scenery.root);
+        made = scenery; state = "here"; took = performance.now() - begun;
+      } catch (e) { state = "failed"; console.error("Maidan", e); }
+    }
+    /** It is later on the maidan than in the town: the sky goes down with every step, until the tree is the brightest thing there. */
+    function evenings(out: number) {
+      if (!evening || Math.abs(out - dusk) < 0.002) return;
+      dusk = out;
+      const down = (to: number) => 1 - out * (1 - to);
+      scene.backgroundIntensity = was.back * down(0.2);
+      scene.environmentIntensity = was.air * down(0.3);
+      if (sun) sun.intensity = was.sun * down(0.05);
+    }
+    return {
+      update(dt, time) {
+        const { x, z } = camera.position;
+        if (state === "far") {
+          // On the way, or looking down the road west for a moment.
+          camera.getWorldDirection(ahead);
+          const dx = TREE.x - x, dz = TREE.z - z, d = Math.hypot(dx, dz);
+          looked = (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
+          if (game.state.ready && (d < 235 || looked > 0.6)) void open();
+        }
+        const out = outward(x, z);
+        evenings(out);
+        if (!made) return;
+        made.update(still.matches ? 0 : time, out, evening ? 1 - out * 0.76 : 1);
+        if (evening && sky && was.colour && was.ground) {
+          // Under the crown its light falls on everybody's face and shoulders.
+          const near = Math.max(0, 1 - Math.max(0, Math.hypot(x - TREE.x, z - TREE.z) - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(time * 0.55);
+          sky.intensity = was.sky * (1 - out * 0.5) + near * 2.1;
+          sky.color.copy(was.colour).lerp(mixed.copy(cool).lerp(gold, 0.25 + warm * 0.3), near);
+          sky.groundColor.copy(was.ground).lerp(earth, near * 0.6);
+        }
+      },
+      read: () => ({ state, settled: state === "here" || state === "far" || state === "failed", took: Math.round(took), draws: made?.draws, triangles: made?.triangles, bulbs: made?.bulbs }),
+    };
+  },
+} satisfies Feature;

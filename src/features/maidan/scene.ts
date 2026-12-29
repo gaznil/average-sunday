@@ -1,0 +1,108 @@
+// Everything one sees on the way west and on the maidan. Built in small steps while the game goes on, then shown at once.
+import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshLambertNodeMaterial, type MeshStandardNodeMaterial, type Object3D } from "three/webgpu";
+import { cameraPosition, clamp, diffuseColor, float, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, vec3 } from "three/tsl";
+import type { Game } from "../../core/feature.ts";
+import { fieldHeight, TREE } from "../../world/maidan/area.ts";
+import { wayLamps } from "../../world/street/ends.ts";
+import { clock, day, GOLD, heart, ICE, lit, me, pixel, veiled, wave, wind, type Node } from "./air.ts";
+import { createCrowd } from "./crowd.ts";
+import { createGlows, type Glow } from "./glow.ts";
+import { createGround } from "./ground.ts";
+import { createStars, paperOf } from "./stars.ts";
+import { createStrings } from "./strings.ts";
+import { growTree, type TreeShape } from "./tree.ts";
+import { createWalls } from "./walls.ts";
+
+/** Gives the game a picture in between, so that building never holds one up for long. */
+const breath = () => new Promise<void>((next) => requestAnimationFrame(() => setTimeout(next, 0)));
+
+function geometry(parts: Record<string, [Float32Array, number]>, index?: Uint32Array) {
+  const g = new BufferGeometry();
+  for (const [name, [data, size]] of Object.entries(parts)) g.setAttribute(name, new BufferAttribute(data, size));
+  if (index) g.setIndex(new BufferAttribute(index, 1));
+  return g;
+}
+
+function createTree({ look, params }: Game, shape: TreeShape) {
+  const evening = params.time === "evening", group = new Group();
+  // Light of the strings on wood and leaves, stronger where a string lies close: soft patches, never an even wash.
+  const p: Node = positionLocal, n: Node = normalWorldGeometry;
+  const patch: Node = clamp(p.x.mul(1.1).sin().mul(p.z.mul(0.93).add(p.y).sin()).mul(0.5).add(0.62), 0.12, 1.1);
+  const colour: Node = mix(ICE, GOLD, wave(p).mul(0.6).add(0.1));
+  const below: Node = clamp(n.y.mul(-0.5).add(0.6), 0, 1);
+
+  const wood = (look.surface("bark") as MeshStandardNodeMaterial).clone() as MeshStandardNodeMaterial;
+  wood.name = "Maidan wood"; wood.fog = false;
+  wood.positionNode = p.add(wind(p));
+  if (evening) {
+    const trunk: Node = smoothstep(13, 2, p.y).mul(smoothstep(15, 2, p.xz.length()));
+    wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(mix(colour.mul(patch).mul(1.5), GOLD.mul(below.mul(0.7).add(0.5)).mul(3.4), trunk)).mul(lit));
+  }
+  wood.outputNode = veiled(0.0014);
+  const g = geometry({ position: [shape.wood.position, 3], normal: [shape.wood.normal, 3], uv: [shape.wood.uv, 2], color: [new Float32Array(shape.wood.position.length).fill(1), 3] }, shape.wood.index);
+  group.add(new Mesh(g, wood));
+
+  const green = (look.surface("leaves") as MeshLambertNodeMaterial).clone() as MeshLambertNodeMaterial;
+  green.name = "Maidan leaves"; green.fog = false;
+  green.positionNode = p.add(wind(p)).add(vec3(clock.mul(1.7).add(p.x.mul(1.3)).sin().mul(0.05), 0, clock.mul(1.3).add(p.z).sin().mul(0.05)));
+  // Under a dome of leaves it is dim by day; by evening the strings light it from within.
+  const inside: Node = smoothstep(9, 0, vec3(0, 17, 0).sub(p).length().sub(16)).mul(0.55);
+  let glow: Node = (green.emissiveNode as Node).mul(inside.oneMinus()).mul(day);
+  if (evening) glow = glow.add((diffuseColor as Node).rgb.mul(colour).mul(patch.mul(1.5)).mul(lit).mul(2.3));
+  green.emissiveNode = glow;
+  green.outputNode = veiled(0.0014);
+  const shade = new Float32Array(shape.leaves.shade.length * 3);
+  shape.leaves.shade.forEach((v, i) => shade.fill(v, i * 3, i * 3 + 3));
+  group.add(new Mesh(geometry({ position: [shape.leaves.position, 3], normal: [shape.leaves.normal, 3], uv: [shape.leaves.uv, 2], color: [shade, 3] }), green));
+  for (const mesh of group.children) mesh.castShadow = mesh.receiveShadow = true;
+  group.position.set(TREE.x, 0, TREE.z);
+  void heart; void cameraPosition; void positionWorld; void float;
+  return { group, triangles: shape.wood.index.length / 3 + shape.leaves.position.length / 9 };
+}
+
+export async function createScene(game: Game) {
+  const evening = game.params.time === "evening", root = new Group(), glows: Glow[] = [];
+  root.name = "Police Maidan";
+  const shape = await growTree(breath);
+  const tree = createTree(game, shape); root.add(tree.group);
+  await breath();
+  const strings = createStrings(shape.strands, evening); root.add(strings.mesh);
+  await breath();
+  const stars = createStars(shape.hooks, evening); root.add(stars.mesh);
+  await breath();
+  const { walls, trees } = createWalls(game, glows); root.add(walls, trees);
+  for (const mesh of trees.children as Mesh[]) {
+    const own = (mesh.material as MeshLambertNodeMaterial).clone() as MeshLambertNodeMaterial;
+    own.name = "Maidan shade trees"; own.emissiveNode = (own.emissiveNode as Node).mul(day);
+    mesh.material = own;
+  }
+  await breath();
+  const ground = createGround(game.look); root.add(ground.mesh);
+  await breath();
+  const crowd = await createCrowd(game.look, evening ? 430 : 150); root.add(crowd.mesh, crowd.shades);
+  if (evening) {
+    // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
+    glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
+    glows.push({ at: [TREE.x, TREE.height - 1.3, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24 });
+    shape.hooks.forEach(({ at, cord, size, kind }, i) => { if (kind === "star") glows.push({ at: [TREE.x + at[0], at[1] - cord - size, TREE.z + at[2]], size: size * 2.6, colour: paperOf(i).map((c) => c * 0.2 + 0.015) as [number, number, number], near: 5 }); });
+    for (const [x, y, z] of wayLamps) glows.push({ at: [x, y, z], size: 2.6, colour: [0.85, 0.6, 0.32] }, { at: [x, 0.2, z], size: 9, colour: [0.12, 0.082, 0.042], flat: true });
+  }
+  const glow = createGlows(glows); if (evening) root.add(glow);
+  root.traverse((o: Object3D) => { o.layers.set(1); const m = o as Mesh; if (m.isMesh && m.parent !== tree.group) m.castShadow = false; });
+  let draws = 0, triangles = 0;
+  root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { draws++; triangles += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; } });
+  const size = new Vector3();
+  void size;
+  return {
+    root, draws, triangles, bulbs: strings.bulbs,
+    update(time: number, dusk: number, dim: number) {
+      clock.value = time; day.value = dim;
+      const { camera, renderer, player } = game;
+      pixel.value = 2 * Math.tan((camera.fov * Math.PI) / 360) / renderer.domElement.height;
+      lit.value = evening ? 0.75 + 0.25 * dusk : 0;
+      me.value.set(player.p.x, player.p.z);
+    },
+    /** Height of the ground for things that stand on it. */
+    fieldHeight,
+  };
+}

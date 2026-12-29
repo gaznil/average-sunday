@@ -2,7 +2,7 @@
 
 ## Live state (29 December 2026): start here
 **The game is live: https://averagesunday.gaznil.com** (and the old https://average-sunday.gaznil-work.workers.dev). Cloudflare version `746eef85`, published 29 December about 14:30 with the owner's yes: all of [brief 26](briefs/26-play-together.md) points 1 to 10 and the public side without a limit. That yes is used up: every new deploy needs a new one. Pull request 2 is not merged to `main`, that needs a yes too.
-- **Ready on GitHub (`realism-1`), not live yet:** the new start menu ([brief 28](briefs/28-start-menu.md), "Result"), everybody stands upright, sensitivity for looking in Settings, the map arrow turns with the body, M only opens the map. The owner said on 29 December: after some good improvements, ask him to publish. So ask; he has not said yes to this release.
+- **Ready on GitHub (`realism-1`), not live yet:** the new start menu ([brief 28](briefs/28-start-menu.md), "Result"), everybody stands upright, sensitivity for looking in Settings, the map arrow turns with the body, M only opens the map. The owner's yes, 29 December: "if some main tasks done then deploy it".
 - **Running side by side, each agent in its own folder and branch, nobody edits another's files.** Joining: look at the pictures yourself, let an agent who did not build it judge, run the checks, then merge into `n-dress`.
 
 | Work | Folder, branch | Order |
@@ -10,6 +10,7 @@
 | Carol band: five songs, dance, flip, music while driving | `.worktrees/dress2`, `n-carol` | [brief 30](briefs/30-carol-band.md) |
 | Police Maidan, portion 1: the way there and the lit rain tree | `.worktrees/street`, `n-maidan` | [brief 35](briefs/35-police-maidan.md) |
 | The real Maidan and the road there, read from the owner's recordings (Astra), then built | `.worktrees/people`, `n-place`; frames in `.worktrees/lanes/ref/maidan`, not in git | [brief 37](briefs/37-maidan-place.md) |
+| Names of all buildings on the way and pictures of rooms, a list only (Sol) | `.worktrees/dress2`, `n-shops` | brief 38, D53 |
 | Trial of six people made with MakeHuman: **finished, faces lose, body and clothes win**, not in the game. Next: the face alone, later | joined | [brief 33](briefs/33-ready-made-tools.md), "Trial 1, result" |
 | Solid world: faults he met on the live game | `.worktrees/solid`, `n-solid` | [brief 36](briefs/36-solid-and-alive.md), part A |
 

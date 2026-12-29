@@ -298,6 +298,18 @@ def build(spec, defaults):
             # One suit holds shirt and trousers: it gets the room of both.
             decimate(o, None, want[slot] + (want['bottom'] if slot == 'top' and 'bottom' not in objects else 0))
 
+    # Still over today's budget (region edges keep more than asked): the head and skin give up the rest.
+    for _ in range(2):
+        over = sum(triangles(o) for o in objects.values()) - want['all']
+        if over > 0: decimate(skin, None, triangles(skin) - over)
+
+    # Fewer triangles cut corners, and skin or the other garment shows through: the cloth is let out a little, the upper one more.
+    for slot, out_by in (('top', .009), ('bottom', .004), ('shoes', .002)):
+        if slot not in objects: continue
+        mesh = objects[slot].data
+        normals = [n.vector.copy() for n in mesh.vertex_normals]
+        for v, n in zip(mesh.vertices, normals): v.co += n * out_by
+
     # Pictures.
     colour = np.zeros((SIZE, SIZE, 4), np.float32); colour[..., 3] = 1
     normal = np.ones((SIZE // 2, SIZE // 2, 4), np.float32); normal[..., :2] = .5
@@ -317,17 +329,27 @@ def build(spec, defaults):
     gain = rgb(spec['tone']) / np.median(face, 0)
     # A gain keeps the shading; lips and lids stay a step redder than the skin round them.
     a[..., :3] = np.clip(a[..., :3] * gain, 0, 1)
+    # A light unsharp mask: at this size lips, lids and creases go soft.
+    soft = resize(resize(a, a.shape[1] // 6, a.shape[0] // 6), a.shape[1], a.shape[0])
+    a[..., :3] = np.clip(a[..., :3] + (a[..., :3] - soft[..., :3]) * .45, 0, 1)
     put('skin', a)
     dark = rgb(spec['hairColour'])
     def as_hair(path, strength=1.0):
         a = pixels(path)
         tone = a[..., :3] @ np.array([.3, .59, .11], np.float32)
         mean = max(float(tone[a[..., 3] > .5].mean()), .03)
-        a[..., :3] = np.clip(dark * (tone / mean * strength)[..., None], 0, 1)
+        # Half the picture's own light and dark: in full, black turns glossy and grey turns white.
+        a[..., :3] = np.clip(dark * ((1 + (tone / mean - 1) * .5) * strength)[..., None], 0, 1)
         return a
     for slot, file, kind in things:
         mhclo = os.path.join(DATA, file)
-        if slot == 'eyes': put(slot, pixels(os.path.join(DATA, defaults['eyeTexture'])))
+        if slot == 'eyes':
+            a = pixels(os.path.join(DATA, defaults['eyeTexture']))
+            # The white stays; the iris, redder and lighter than most eyes here, is darkened towards a near black brown.
+            tone = a[..., :3] @ np.array([.3, .59, .11], np.float32)
+            iris = (a[..., :3].max(2) - a[..., :3].min(2) > .12) & (tone < .55)
+            a[..., :3][iris] = tone[iris][:, None] * np.array([.62, .5, .44], np.float32)
+            put(slot, a)
         elif slot in CUT:
             put(slot, as_hair(material_of(mhclo)['diffuseTexture'], .75 if slot in ('brows', 'lashes') else 1))
         else:
@@ -335,6 +357,7 @@ def build(spec, defaults):
             found = material_of(mhclo, worn.get('material') if isinstance(worn, dict) else None)
             if 'normalmapTexture' not in found: found = {**{k: v for k, v in material_of(mhclo).items() if k == 'normalmapTexture'}, **found}
             a = pixels(found['diffuseTexture'])
+            if slot == 'shoes' and 'shoesTint' in spec: worn = {'tint': spec['shoesTint']}
             if isinstance(worn, dict) and 'tint' in worn:
                 tone = a[..., :3] @ np.array([.3, .59, .11], np.float32)
                 shade = tone / max(float(np.median(tone[tone > .03])), .05)

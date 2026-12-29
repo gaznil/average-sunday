@@ -1,10 +1,10 @@
 // Changing the picture quality must never break the ground: every spot has to look as it did before, also a spot
-// that was out of sight while the quality changed. `node tools/quality-check.mjs` (about a minute); pictures in build/fast-captures/quality-check.
+// that was out of sight while the quality changed. `node tools/quality-check.mjs` (about a minute); pictures in captures/quality-check.
 import {mkdir,writeFile} from 'node:fs/promises'
 import {run} from './browser.mjs'
 
 const SPOTS=[[8,-24,150],[-14,-20,40],[22,14,250]]
-const FOLDER='build/fast-captures/quality-check'
+const FOLDER='captures/quality-check'
 /** Share of the lower half of the picture whose colour changed clearly. People and cars move, so some of it always does. */
 const LIMIT=.12
 await mkdir(FOLDER,{recursive:true})

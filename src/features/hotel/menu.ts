@@ -364,9 +364,8 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
 
   toBar('purse', purseEl)
   if (document.documentElement.classList.contains('finger')) {
-    const close = menuEl.querySelector('#hotel-close')!
-    close.textContent = 'Close'
-    close.setAttribute('aria-label', 'Close menu')
+    closeBtn.textContent = 'Close'
+    closeBtn.setAttribute('aria-label', 'Close menu')
   }
   root.append(hintEl, promptBtn, tapArea, subEl, barEl, menuEl)
   document.body.append(root)

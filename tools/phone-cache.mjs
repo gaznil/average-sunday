@@ -31,6 +31,9 @@ try{
     assert(menu>0&&menu<=1450000)
     const first=await play()
     assert(first.length>50)
+    const bytes=first.reduce((sum,[,size])=>sum+size,0)
+    console.log('Street resources',bytes)
+    assert(bytes<=8750000)
     const url=page.url()
     await page.goto('about:blank')
     await page.goto(url)
@@ -41,12 +44,12 @@ try{
   },{off:'',online:'0',light:'1'},{
     device,preview:serve,before:page=>page.addInitScript(()=>{
       performance.setResourceTimingBufferSize(2000)
-    let state
-    Object.defineProperty(window,'__SUNDAY__',{get:()=>state,set:s=>{
-      state=s
-      let lobby=false
-      Object.defineProperty(s,'lobby',{get:()=>lobby,set:v=>{lobby=v;if(v)window.kite=performance.now()}})
-    }})
+      let state
+      Object.defineProperty(window,'__SUNDAY__',{get:()=>state,set:s=>{
+        state=s
+        let lobby=false
+        Object.defineProperty(s,'lobby',{get:()=>lobby,set:v=>{lobby=v;if(v)window.kite=performance.now()}})
+      }})
     })
   })
 }finally{await rm(outDir,{recursive:true,force:true})}

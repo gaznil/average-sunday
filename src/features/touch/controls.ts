@@ -8,6 +8,7 @@ const DEADZONE = 0.12
 const RUN_AT = 0.82
 
 const STYLE = `
+.finger :is(#map-big,#carol-menu) .key{display:none!important}
 #touch-ui{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;font:600 12px/1 system-ui}
 #touch-ui[hidden]{display:none}
 #touch-look{position:fixed;inset:0;z-index:5;pointer-events:auto;touch-action:none}

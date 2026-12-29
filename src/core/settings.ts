@@ -53,7 +53,7 @@ function build(){
   const style=document.createElement('style')
   style.textContent=STYLE
   gear=document.createElement('button')
-  gear.id='settings-btn';gear.type='button';gear.title='Settings (Esc)'
+  gear.id='settings-btn';gear.type='button';gear.title=document.documentElement.classList.contains('finger')?'Settings':'Settings (Esc)'
   gear.innerHTML=GEAR
   gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-expanded','false');gear.setAttribute('aria-controls','settings')
   root=document.createElement('section')

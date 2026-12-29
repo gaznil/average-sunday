@@ -129,10 +129,24 @@ function start(game: Game, songs: Song[]) {
 }
 
 export default {
-  async start(game) {
+  start(game) {
     // The test drives with all of them: ?carsongs=all
     const all = new URLSearchParams(location.search).get("carsongs") === "all";
-    const songs = (await loadSongs()).filter((s) => all || s.drive);
-    return songs.length ? start(game, songs) : { read: () => ({ driving: false, playing: false }) };
+    // Nothing of the music is fetched until the player first drives.
+    let car: ReturnType<typeof start> | null = null, asked = false;
+    return {
+      update() {
+        const phase = game.state.phase;
+        if (!asked && (game.ride.phase === "riding" || (game.ride.phase === "foot" && phase !== "foot" && phase !== "aboard"))) {
+          asked = true;
+          void loadSongs().then((list) => {
+            const songs = list.filter((s) => !s.melam && (all || s.drive));
+            if (songs.length) car = start(game, songs);
+          });
+        }
+        car?.update();
+      },
+      read: () => car?.read() ?? { driving: false, playing: false },
+    };
   },
 } satisfies Feature;

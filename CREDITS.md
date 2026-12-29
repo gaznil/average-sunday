@@ -89,6 +89,7 @@ Vehicle engines and horns are recordings (`src/audio/vehicles.ts` mixes them). M
 
 | Asset | Author | Source | Licence | Changes |
 | --- | --- | --- | --- | --- |
+| Chenda melam of the carol band (`chenda-melam.m4a`) | Shagil Kannur | [Chendamelam at Andaloor kaavu](https://commons.wikimedia.org/wiki/File:Chendamelam_at_Andaloor_kaavu_by_Shagil_Kannur.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 23 seconds cut out as a loop, mixed to one channel, the end made louder, compressed (`tools/chenda-loop.mjs`); the cut is under the same licence |
 | Five songs of the carol band and the driving music, short loops | Not recorded here | Not published here | Used with permission, confirmed by the game's owner, 29 December 2026 | Cut to loops, made equally loud |
 
 ## Pictures

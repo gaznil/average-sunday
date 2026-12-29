@@ -3,7 +3,7 @@
 **First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it.** Then [docs/ROADMAP.md](docs/ROADMAP.md); work only on the current step.
 
 ## STATUS
-**Live since 29 December 2026:** https://average-sunday.gaznil-work.workers.dev (branch `realism-1`, pull request 2 not merged to `main`: that needs the owner's yes). Steps 1 to 5 of 6 are built; step 6 (live) still needs a test on a real phone and a key for voice chat. A new deploy needs a new yes. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
+**Live since 29 December 2026:** https://averagesunday.gaznil.com (branch `realism-1`, pull request 2 not merged to `main`: that needs the owner's yes). Steps 1 to 5 of 6 are built; step 6 (live) still needs a test on a real phone and a key for voice chat. A new deploy needs a new yes. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,5 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
+First [brief 25](docs/briefs/25-the-court.md): the court of agents, its first order is the phone screens. Then:
 The lanes at the top of HANDOFF and the rest of [brief 21](docs/briefs/21-owner-feedback.md), then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

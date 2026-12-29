@@ -1,11 +1,13 @@
 # Handoff: start here
 
 ## Live state (29 December 2026): start here
-**The game is live: https://average-sunday.gaznil-work.workers.dev** (Cloudflare, version `9f743aa5`, code of commit `a6249b9` on `realism-1`, published with the owner's yes on 29 December). That yes is used up: every new deploy needs a new one. Pull request 2 is not merged to `main`, that needs a yes too.
-- **Publish again:** `npx vite build`, then `npx wrangler deploy`, then `node tools/live-check.mjs https://average-sunday.gaznil-work.workers.dev` (about a minute, two visitors must see each other). Right after the first deploy the address answered 404 for about a minute; that is normal.
-- **Checked on the live address:** two visitors see each other, credits open, no errors. Loading on the owner's laptop: 16 to 19 seconds.
-- **Checked before, on the same version:** types, the six offline checks, the complete online check (8 visible players, 59 frames a second), start screen. On the version before the last server change: Milma, phone controls, settings.
-- **Not run on 29 December:** `ride1`, `stuck`, hotel, sound, quality, speed while riding.
+**The game is live: https://averagesunday.gaznil.com** (and the old https://average-sunday.gaznil-work.workers.dev). Cloudflare version `f0d421ee`, code of commit `9f87398` on `realism-1`, published 29 December about 12:15 with the owner's yes. That yes is used up: every new deploy needs a new one. Pull request 2 is not merged to `main`, that needs a yes too.
+- **Slow on a first visit, next to fix:** a computer downloads 46 MB (26 MB ground and wall pictures as JPG, most of the rest people), a phone 18 MB. Files asked for quietly before Play wait at the back of the line afterwards (asphalt for 35 s): raise them at Play. Ways: pictures as WebP or KTX2, people packed with meshopt, only what the first view needs before the street opens. Measure on the live address, not on this computer.
+- **Next work:** [brief 25](briefs/25-the-court.md), the court. First order: the phone screens (owner's seventeenth message), then this download.
+- **Publish again:** `npx vite build`, then `npx wrangler deploy`, then `node tools/live-check.mjs https://averagesunday.gaznil.com` (2 to 4 minutes over a normal line, two visitors must see each other). Right after the first deploy the address answered 404 for about a minute; that is normal.
+- **Checked before publishing, 29 December:** types, six offline checks, start screen (`menu-check`), arrival without a stop (`arrival-check`), phone controls, settings, picture quality, `ride1`, `stuck`, Milma, tea shop, taking vehicles, the complete online check (8 visible players, 58 frames a second).
+- **Not run:** sound check, speed while riding, a real phone.
+- **Checked on the live address, 29 December:** two visitors see each other, credits open, no errors. Over a line of about 1 MB a second: start screen 5 to 8 s; street 23 s after an immediate Play on a phone-sized screen (18 MB), 48 s on a computer (46 MB). Watch it with `node tools/live-watch.mjs <address> [phone]`.
 
 **Done on 29 December, before going live:**
 - The skin colour reaches the lightest hands and faces (`body.ts`, `models.ts`: the limit follows measured texture colours, `.66` to `.85`).
@@ -16,7 +18,7 @@
 
 **New on the night of 28 December:** vehicle sounds per kind (the owner: "sounds is good"), leaf-by-leaf plants, painted poster picture and hand-cut title lettering after the owner's two references, with a small auto driving along the progress line (`index.html`; pictures in `public/assets/menu`, not in git, originals in `captures/entrance`; look at it with `node tools/loading-look.mjs`), purse, light and settings at the top right of the start screen (`src/features/menu/panel.ts`), three reports from three connections before somebody is removed (`server/moderation.ts`), the walk-in tea shop has an invented name, Credits link.
 
-## Brief 24, 29 December 2026: built, the owner said yes to going live
+## Brief 24, 29 December 2026: live
 His words, 29 December: "yes go live when the characters are done". It covers this one release (new version and the short address), not the merge of pull request 2.
 The phone could not hold the game (1.1 GB, iPhone Safari ends such a page and says "A problem repeatedly occurred"). What is different now:
 - **Two steps** (`src/core/main.ts`): `features/menu/lobby.ts` shows only the player in front of a still picture taken from the same eye (`core/lobbyView.ts`, pictures made with `node tools/lobby-picture.mjs sunny|evening|rain`, kept in `public/assets/menu`, not in git). After Play the loading picture covers `core/street.ts`. `?off=menu` and `?cam=` go straight to the street. Weather changes without loading the page again.
@@ -25,7 +27,7 @@ The phone could not hold the game (1.1 GB, iPhone Safari ends such a page and sa
 - **Freezes removed:** three 0.187 changed the depth picture's format at the first change of size and built every material again (1.2 to 1.5 s in the middle of play), see `view.renderTarget.depthTexture.type` in `look/index.ts`. Sounds are made during loading. Check: `node tools/arrival-check.mjs`.
 - **Map credit:** one small line on the loading picture and in Settings (OpenStreetMap allows that for games, it must stay readable).
 - **Characters** (`src/core/costumes.ts`, `avatar.ts` 8 to 12): Gandhiji, Ezhuthachan, Modi, Pablo Escobar, Bin Laden, first in the list and for new visitors. Look: `node tools/people/dress-look.mjs <name>`.
-- **Short address:** `wrangler.jsonc` has averagesunday.gaznil.com next to the long address. It appears with the next deploy.
+- **Short address:** `wrangler.jsonc` has averagesunday.gaznil.com next to the long address. Live since 29 December.
 
 **Work begun, saved and pushed, not joined. Nobody is running. Go on in this order:**
 | Lane | Branch, folder | State and next step |

@@ -14,7 +14,7 @@ Steps 1 to 4 are done and approved by the owner (step 4 on 27 December 2026). A 
 | 6 | Live | Opens from the public address on a computer and a phone. The phone needs touch controls, which do not exist yet |
 
 ## Now
-**29 December 2026:** the first version is live at https://average-sunday.gaznil-work.workers.dev, with the owner's yes. Step 6 is not finished: nobody has opened it on a real phone, and voice between players is off (needs a TURN key). Next: the rest of [brief 21](briefs/21-owner-feedback.md), then [brief 22](briefs/22-entrance.md); order in [HANDOFF.md](HANDOFF.md).
+**29 December 2026:** the first version is live at https://averagesunday.gaznil.com, with the owner's yes. Step 6 is not finished: nobody has opened it on a real phone, and voice between players is off (needs a TURN key). Next: the rest of [brief 21](briefs/21-owner-feedback.md), then [brief 22](briefs/22-entrance.md); order in [HANDOFF.md](HANDOFF.md).
 
 **28 December 2026:** the night build is joined and played by the owner. Now: [brief 21](briefs/21-owner-feedback.md), part A first; read [the owner's words](OWNER-NOTES.md). Below is the record before that.
 

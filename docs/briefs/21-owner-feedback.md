@@ -53,7 +53,7 @@ A far bus must not look like a toy that changes when it comes close. Read: vehic
 - Light: clear morning sun as a choice, strong contact shadows (the judge's third point, HANDOFF).
 
 ## G. Online
-Live since 29 December 2026: https://average-sunday.gaznil-work.workers.dev. People open one link, choose a character and arrive at the circle; a room link brings friends together. Still open: a key for voice between players, and a test on a real phone.
+Live since 29 December 2026: https://averagesunday.gaznil.com. People open one link, choose a character and arrive at the circle; a room link brings friends together. Still open: a key for voice between players, and a test on a real phone.
 
 ## H. Second message, 28 December 15:10 (after part A)
 | Owner's point | What it means here |

@@ -156,7 +156,7 @@ function createPlayerMaterial(atlas: T.Texture) {
     .mul(smoothstep(.008, .045, rgb.r.sub(rgb.g)))
     .mul(smoothstep(.008, .055, rgb.g))
     // Strong reds are cloth, not skin. But very light skin is also far from green: measured against its own brightness it stays skin.
-    .mul(float(1).sub(smoothstep(.22, .55, rgb.r.sub(rgb.g))).max(float(1).sub(smoothstep(.42, .6, rgb.r.sub(rgb.g).div(rgb.r.max(.05))))))
+    .mul(float(1).sub(smoothstep(.22, .55, rgb.r.sub(rgb.g))).max(float(1).sub(smoothstep(.66, .85, rgb.r.sub(rgb.g).div(rgb.r.max(.05))))))
   const skinMask: Node = warm.mul(role.x)
   // On headscarf bodies, colourAttr.r marks the scarf & fringed hem outside the face opening.
   const scarfMask: Node = role.y.mul(colourAttr.r).mul(float(1).sub(skinMask))

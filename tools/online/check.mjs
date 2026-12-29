@@ -9,7 +9,8 @@ import {browsers} from './browsers.mjs'
 
 process.env.WRANGLER_SEND_METRICS='false'
 process.env.XDG_CONFIG_HOME=resolve('build/online-config')
-const origin='http://127.0.0.1:5195',win=process.platform==='win32'
+// Not 5195: that is play.cmd, and an open game would join the test as one more player.
+const origin='http://127.0.0.1:5196',win=process.platform==='win32'
 // Works in the main folder and in a worktree, whose packages lie two folders up.
 const program=(name,file)=>createRequire(import.meta.url).resolve(name+'/package.json').replace(/package\.json$/,file)
 const started=Date.now()
@@ -18,7 +19,7 @@ function run(args){
   return spawn(process.execPath,args,{stdio:['ignore','inherit','inherit'],windowsHide:true,detached:!win})
 }
 async function start(){
-  worker=run([program('wrangler','wrangler-dist/cli.js'),'dev','--local','--ip','127.0.0.1','--port','5195',
+  worker=run([program('wrangler','wrangler-dist/cli.js'),'dev','--local','--ip','127.0.0.1','--port','5196',
     '--inspector-port','5184','--persist-to','build/online-'+started,'--log-level','error','--var','LEFT_MS:3000','--var','LOCAL_VOICE_TEST:1','--show-interactive-dev-session=false'])
   for(let i=0;i<120&&worker.exitCode===null;i++){
     if(await fetch(origin,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)) return

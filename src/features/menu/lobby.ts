@@ -17,6 +17,10 @@ import {CATEGORIES, createPanel, type Category, type Weather} from './panel'
 
 // deno-lint-ignore no-explicit-any
 type Node = any
+const intro = window as Window & {
+  __INTRO_STREET__?: (canvas: HTMLCanvasElement) => void
+  __INTRO_CLOSE__?: () => void
+}
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Where the camera stands: compass round the person (0 behind him, half a turn in front), metres away, height, what it looks at,
@@ -24,7 +28,8 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 interface Shot {round: number, far: number, high: number, x: number, y: number, z: number, tall: number, across: number}
 
 export async function openLobby({renderer, camera}: Stage, person: Actor, canvas: HTMLCanvasElement) {
-  const still = calm()
+  const poster = import.meta.env.DEV && new URLSearchParams(location.search).has('menuPoster')
+  const still = calm() || poster
   const hill = createHill({blades: light ? 15000 : 42000, still})
   const {scene} = hill
   renderer.shadowMap.enabled = true
@@ -32,7 +37,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   renderer.toneMapping = T.NeutralToneMapping
   scene.add(person.root)
   person.setStudio(true)
-  person.root.visible = true
+  person.root.visible = !poster
   person.root.position.set(0, ground(0, 0), 0)
 
   // ---- The picture: smooth edges for every blade, darker towards the corners.
@@ -111,8 +116,8 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
     void turn()
     person.previewHelmet(false)
     home.show(false)
-    // The kite is let go and the eye follows it up, then the loading screen.
-    setTimeout(() => { (window as unknown as {__INTRO_STREET__?: () => void}).__INTRO_STREET__?.(); setTimeout(start, still ? 60 : 420) }, still ? 0 : 760)
+    // The next hill frame becomes the loading backdrop. Stop rendering while the street builds.
+    home.root.inert = true
   }
 
   // ---- Finger and mouse: turn the person on his own page, lead the kite and part the grass on the first.
@@ -136,7 +141,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   }
   function keys(e: KeyboardEvent) {
     const map = page === 'home' ? HOME : CHARACTER, act = map[e.code]
-    if (leaving || settingsOpen() || panel.isTyping() || home.typing() || e.ctrlKey || e.metaKey || e.altKey || !act || e.repeat && !e.code.startsWith('Arrow')) return
+    if (!state.lobby || leaving || settingsOpen() || panel.isTyping() || home.typing() || e.ctrlKey || e.metaKey || e.altKey || !act || e.repeat && !e.code.startsWith('Arrow')) return
     // Enter on another button or a link presses that one.
     const on = document.activeElement
     if (e.code === 'Enter' && (on instanceof HTMLAnchorElement || on instanceof HTMLButtonElement && !on.closest('.menu-list'))) return
@@ -166,8 +171,8 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
       return {round: Math.PI - .16, far: 3.55, high: zoom ? size - .08 : 1.12, x: 0, y: up, z: 0, tall: zoom ? (upright() ? .17 : .145) : upright() ? .43 : .305, across: upright() ? .5 : innerHeight < 540 ? .4 : .45}
     }
     return upright()
-      ? {round: -.2, far: 6, high: 1.1, x: .35, y: leaving ? 6.4 : 1.7, z: -4.2, tall: .52, across: .5}
-      : {round: -.2, far: 5.3, high: .92, x: 1.1, y: leaving ? 5.6 : 1.95, z: -3.6, tall: .385, across: .5}
+      ? {round: -.2, far: 6, high: 1.1, x: .35, y: 1.7, z: -4.2, tall: .52, across: .5}
+      : {round: -.2, far: 5.3, high: .92, x: 1.1, y: 1.95, z: -3.6, tall: .385, across: .5}
   }
   const cam = shot(), pace = Object.fromEntries(Object.keys(cam).map(k => [k, 0])) as unknown as Shot, aim = new T.Vector3()
   /** Speeds up and slows down softly, however far it has to go. */
@@ -178,10 +183,10 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   }
   function frame(dt: number) {
     const to = shot()
-    for (const key of Object.keys(cam) as (keyof Shot)[]) dt && !still && !pick ? glide(key, to[key], dt, leaving ? .5 : .52) : (cam[key] = to[key], pace[key] = 0)
+    for (const key of Object.keys(cam) as (keyof Shot)[]) dt && !still && !pick ? glide(key, to[key], dt, .52) : (cam[key] = to[key], pace[key] = 0)
     const x = Math.sin(cam.round) * cam.far, z = Math.cos(cam.round) * cam.far, face = T.MathUtils.smoothstep(Math.abs(cam.round), 1.2, 2.8)
     // A little of the hand: the picture is never dead still.
-    const t = performance.now() / 1000, hand = still ? 0 : 1 - face * .75
+    const t = clock, hand = still || clock < .7 ? 0 : T.MathUtils.smoothstep(clock, .7, 2) * (1 - face * .75)
     camera.position.set(x + (Math.sin(t * .31) * .05 + led.x * .1) * hand, Math.max(ground(x, z) + .5, cam.high + (Math.sin(t * .43 + 1) * .03 + led.y * .05) * hand), z)
     camera.lookAt(aim.set(cam.x + Math.sin(t * .23) * .05 * hand, cam.y + Math.sin(t * .29 + 2) * .035 * hand, cam.z))
     camera.fov = T.MathUtils.radToDeg(Math.atan(cam.tall)) * 2
@@ -212,7 +217,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
     if (i) held.copy(at).addScaledVector(Y, .03).addScaledVector(Z, .02)
   }
 
-  let last = 0, open = true, clock = 0, flying = 1, wide = .4, near = 0
+  let last = 0, open = true, clock = 0, flying = 1, wide = 0, near = 0
   function draw(now: number) {
     if (!open) return
     const dt = Math.min(.1, last ? (now - last) / 1000 : 0), step = still ? 0 : dt
@@ -224,11 +229,10 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
     // The kite stands where the eye of the first page sees it, and leans towards the finger.
     const tall = upright()
     if (page === 'home') {
-      ray.set((tall ? .3 : .25) + (led.x > 0 ? .08 : .2) * led.x, (tall ? .3 : .5) + led.y * .16, .5).unproject(camera).sub(camera.position).normalize()
+      ray.set((tall ? .3 : .48 / camera.aspect) + (led.x > 0 ? .08 : .2) * led.x, (tall ? .3 : .5) + led.y * .16, .5).unproject(camera).sub(camera.position).normalize()
       if (face < .1) goal.copy(camera.position).addScaledVector(ray, tall ? 9.5 : 8.6)
-      if (leaving) goal.y += 9
     }
-    flying = T.MathUtils.damp(flying, page === 'home' && !leaving ? 1 : 0, page === 'home' ? 3 : 7, dt)
+    flying = T.MathUtils.damp(flying, page === 'home' ? 1 : 0, page === 'home' ? 3 : 7, dt)
     if (still || pick) flying = page === 'home' ? 1 : 0
     const size = AVATAR_BODIES[person.avatar.body].height
     spin = T.MathUtils.damp(spin, targetSpin, 10, dt)
@@ -259,6 +263,11 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
     dim.value = T.MathUtils.damp(dim.value, settingsOpen() ? .3 : 0, 6, dt)
     renderer.toneMappingExposure = hill.exposure
     pipeline.render()
+    if (leaving) {
+      intro.__INTRO_STREET__?.(canvas)
+      start()
+      return
+    }
     requestAnimationFrame(draw)
   }
   Object.defineProperty(state, 'features', {enumerable: true, configurable: true, get: () => ({menu: read()})})
@@ -272,7 +281,8 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   // Two pictures later the player really stands there.
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     state.lobby = true
-    ;(window as unknown as {__INTRO_CLOSE__?: () => void}).__INTRO_CLOSE__?.()
+    home.root.inert = false
+    intro.__INTRO_CLOSE__?.()
     if (!light) person.prefetchBodies()
     void import('../../core/street')
     void quiet()

@@ -11,7 +11,7 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 #menu-drag.dragging { cursor: grabbing; }
 #menu-drag[hidden] { display: none; }
 
-#menu-home, #menu-root {
+#menu-root {
   --word: clamp(18px, min(1.25vw, 2.3vh), 25px);
   position: fixed;
   inset: 0;
@@ -21,47 +21,11 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
   font: 500 var(--word)/1.2 var(--face);
   transition: opacity var(--move), visibility .32s;
 }
-#menu-home.away, #menu-root.away, body.settings-open #menu-home { opacity: 0; visibility: hidden; }
+#menu-root.away { opacity: 0; visibility: hidden; }
 #menu-root[hidden] { display: none; }
-:is(#menu-home, #menu-root) ::selection { background: var(--mango); color: var(--ink); }
-:is(#menu-home, #menu-root) button { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; }
-:is(#menu-home, #menu-root) :is(button, a):focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; border-radius: 4px; }
-
-/* ---- The menu: title at the top left, five words at the bottom right, over the scene ---- */
-#menu-home { background: linear-gradient(270deg, rgba(11, 15, 13, .5), rgba(11, 15, 13, .16) 30%, rgba(11, 15, 13, 0) 48%), linear-gradient(0deg, rgba(11, 15, 13, .62), rgba(11, 15, 13, 0) 24%); }
-.menu-title { position: absolute; margin: 0; line-height: 0; left: calc(var(--edge) - 6px); top: clamp(26px, 6vh, 74px); }
-.menu-title img { width: auto; height: clamp(120px, 25vh, 290px); filter: drop-shadow(0 3px 18px rgba(11, 15, 13, .35)); }
-.menu-page { position: absolute; right: 0; bottom: clamp(56px, 10.5vh, 124px); display: flex; flex-direction: column; align-items: flex-end; }
-.menu-list { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
-#menu-home .menu-list button {
-  position: relative;
-  min-height: clamp(48px, 6.7vh, 74px);
-  padding: 3px var(--edge) 0 64px;
-  font-size: clamp(25px, min(2.15vw, 4vh), 44px);
-  line-height: 1;
-  text-align: right;
-  white-space: nowrap;
-  text-shadow: var(--shade);
-  animation: menuIn .5s cubic-bezier(.22, 1, .36, 1) calc(var(--n) * 38ms) backwards;
-  transition: color .14s ease;
-}
-@keyframes menuIn { from { opacity: 0; transform: translateX(26px); } }
-#menu-home .menu-list button.on { color: var(--ink); font-weight: 800; text-shadow: none; }
-#menu-home .menu-list button:focus-visible { outline: 0; }
-/* The mark: a strip of kite paper that runs off the edge of the screen, with the kite at its head. */
-.menu-band { position: absolute; right: 0; top: 0; background: var(--mango); clip-path: polygon(0 12%, 100% 0, 100% 94%, 14px 100%); transition: top var(--move), width var(--move); }
-.menu-band svg { position: absolute; left: 24px; top: 50%; width: 21px; height: 28px; margin-top: -13px; transform-origin: 50% 40%; animation: menuKite 2.4s ease-in-out infinite alternate; }
-@keyframes menuKite { from { transform: rotate(-13deg); } to { transform: rotate(15deg) translateY(-1px); } }
-.menu-hint { box-sizing: border-box; margin: clamp(8px, 1.5vh, 16px) var(--edge) 0 0; min-height: 1.25em; max-width: min(31em, 90vw); text-align: right; font-size: clamp(16px, min(1.05vw, 2vh), 21px); text-shadow: var(--shade); overflow-wrap: anywhere; user-select: text; pointer-events: auto; }
-.menu-head { margin: 0 var(--edge) 2px 0; text-shadow: var(--shade); }
-.menu-big { margin: 0 var(--edge) clamp(6px, 1.4vh, 16px) 0; font-weight: 800; font-size: clamp(46px, min(5vw, 9.4vh), 104px); line-height: 1; letter-spacing: .06em; margin-right: calc(var(--edge) - .06em); text-shadow: var(--shade); user-select: all; pointer-events: auto; }
-.menu-code { box-sizing: border-box; width: 6.3em; margin: 0 var(--edge) clamp(10px, 2vh, 22px) 0; padding: 0; border: 0; border-bottom: 3px solid var(--mango); border-radius: 0; background: none; color: var(--cream); font: 800 clamp(42px, min(4.6vw, 8.6vh), 92px)/1.1 var(--face); letter-spacing: .06em; text-align: right; text-transform: uppercase; caret-color: var(--mango); outline: 0; pointer-events: auto; }
-.menu-code::placeholder { color: var(--cream); opacity: .34; }
-:is(.menu-code, .menu-head, .menu-big)[hidden] { display: none; }
-.menu-foot { position: absolute; left: var(--edge); bottom: clamp(14px, 4.4vh, 48px); display: flex; align-items: center; column-gap: clamp(16px, 1.7vw, 32px); font-size: clamp(14px, min(.95vw, 1.8vh), 18px); text-shadow: var(--shade); }
-.menu-foot span { font-weight: 700; }
-.menu-foot a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; pointer-events: auto; transition: color .16s ease; }
-.menu-foot a:hover { color: var(--mango); }
+#menu-root ::selection { background: var(--mango); color: var(--ink); }
+#menu-root button { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; }
+#menu-root :is(button, a):focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; border-radius: 4px; }
 
 /* ---- Your character: groups, person, pictures ---- */
 .menu-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 15, 13, .66), rgba(11, 15, 13, .3) 18%, rgba(11, 15, 13, 0) 34%); }
@@ -113,15 +77,7 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 
 /* ---- Phone on its side ---- */
 @media (max-height: 540px) {
-  #menu-home, #menu-root { --word: 16px; }
-  .menu-title { top: 16px; }
-  .menu-title img { height: clamp(96px, 31vh, 132px); }
-  .menu-page { bottom: 26px; }
-  #menu-home .menu-list button { min-height: 44px; font-size: 25px; padding-left: 54px; }
-  .menu-band svg { left: 20px; width: 18px; height: 24px; margin-top: -11px; }
-  .menu-hint { font-size: 15px; margin-top: 6px; }
-  .menu-foot { bottom: 4px; font-size: 14px; column-gap: 18px; }
-  .menu-big, .menu-code { font-size: 54px; }
+  #menu-root { --word: 16px; }
   .menu-who { top: 12px; }
   .menu-as { font-size: 13px; }
   #menu-name { font-size: 25px; }
@@ -138,16 +94,7 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 
 /* ---- Phone upright: the person above, the words below ---- */
 @media (max-width: 780px) and (orientation: portrait) {
-  #menu-home, #menu-root { --word: 17px; }
-  #menu-home { background: linear-gradient(0deg, rgba(11, 15, 13, .74), rgba(11, 15, 13, .4) 38%, rgba(11, 15, 13, 0) 62%); }
-  .menu-title { left: 50%; top: max(5vh, env(safe-area-inset-top)); transform: translateX(-50%); }
-  .menu-title img { height: auto; width: min(80vw, 420px); }
-  .menu-page { bottom: calc(96px + env(safe-area-inset-bottom)); }
-  #menu-home .menu-list button { min-height: 52px; font-size: 29px; }
-  .menu-hint { font-size: 16px; }
-  .menu-foot { left: var(--edge); right: var(--edge); bottom: max(10px, env(safe-area-inset-bottom)); flex-wrap: wrap; column-gap: 18px; font-size: 15px; }
-  .menu-foot span { flex: 1 0 100%; }
-  .menu-foot a { min-height: 40px; }
+  #menu-root { --word: 17px; }
   .menu-scrim { background: linear-gradient(180deg, rgba(11, 15, 13, .5), rgba(11, 15, 13, 0) 20%); }
   .menu-who { top: max(16px, env(safe-area-inset-top)); right: var(--edge); justify-content: space-between; }
   .menu-as { min-width: 0; }
@@ -165,6 +112,6 @@ body.sunday-menu-fade ${HUD} { transition: opacity .72s cubic-bezier(.22, 1, .36
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.sunday-menu-fade ${HUD}, #menu-home, #menu-home *, #menu-root, #menu-root *, #menu-done::before { transition: none !important; animation: none !important; }
+  body.sunday-menu-fade ${HUD}, #menu-root, #menu-root *, #menu-done::before { transition: none !important; animation: none !important; }
 }
 `

@@ -93,11 +93,18 @@ export default {
       }
     }
 
-    function setOff() {
-      stand()
+    function arrivalView() {
       const p = game.player.p, dx = p.x - HERO[0], dy = p.y - HERO[1], dz = p.z - HERO[2]
       game.camera.position.set(EYE[0] + dx, EYE[1] + dy, EYE[2] + dz)
       game.camera.lookAt(AIM[0] + dx, AIM[1] + dy, AIM[2] + dz)
+      game.person.root.visible = true
+      game.person.root.rotation.y = -playHeading + .16
+      game.look.motion.blur = 0
+    }
+
+    function setOff() {
+      stand()
+      arrivalView()
       flyStartPos.copy(game.camera.position)
       flyStartQuat.copy(game.camera.quaternion)
       flyStartFov = game.camera.fov
@@ -191,7 +198,11 @@ export default {
 
     return {
       update(dt: number) {
-        if (mode === 'wait' && game.state.ready && met(dt)) setOff()
+        if (mode === 'wait') {
+          // Warm up from the arrival camera while the hill still covers the street.
+          arrivalView()
+          if (game.state.ready && met(dt)) setOff()
+        }
         if (mode === 'fly') updateFlyDown(dt)
         else if (mode === 'play') {
           if (!settled) settle(dt)

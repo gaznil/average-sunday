@@ -6,44 +6,112 @@
 <title>Average Sunday · Caltex</title>
 <meta name="description" content="Walk, ride and drink tea at the Caltex junction in Kannur, Kerala. A game in your browser, nothing to install.">
 <link rel="icon" href="data:,">
+<link rel="preload" as="image" media="(min-width:781px), (orientation:landscape)" href="/src/features/menu/art/hill-wide.webp">
+<link rel="preload" as="image" media="(max-width:780px) and (orientation:portrait)" href="/src/features/menu/art/hill-tall.webp">
 <link rel="preload" href="/assets/fonts/sunday-menu.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* The typeface of the shop signs, cut down to these screens by tools/menu-font.py. */
   @font-face{font-family:Sunday;src:url(/assets/fonts/sunday-menu.woff2) format('woff2');font-weight:400 800;font-display:swap}
   html,body{margin:0;height:100%;background:#090807;color:#fff;font:14px system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh;touch-action:none}
-  /* Loading: a painted Sunday evening at Caltex, one small person under the big rain tree. It melts into the living street. */
-  #intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:linear-gradient(180deg,#0a1a1a 0%,#14261f 50%,#0a0d0e 100%);transition:opacity .88s cubic-bezier(.22,1,.36,1),visibility .88s}
-  #intro[hidden],.intro-off #intro{display:none}
-  .intro-art{position:absolute;inset:0;transform-origin:50% 70%;animation:introDrift 26s ease-out both}
-  .intro-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-  .intro-shade{position:absolute;inset:0;background:radial-gradient(ellipse 42% 30% at 46% 19%,rgba(6,18,18,.5),rgba(6,18,18,0)),linear-gradient(0deg,rgba(7,9,10,.88) 0%,rgba(7,9,10,0) 26%)}
-  .intro-title{position:absolute;margin:0;left:46%;top:5.5vh;transform:translateX(-50%);line-height:0;text-align:center;transition:opacity .5s ease}
-  .intro-title img{width:auto;height:min(25vh,17vw)}
-  .intro-ml{position:absolute;margin:0;left:46%;top:calc(6.5vh + min(25vh,17vw));transform:translateX(-50%);white-space:nowrap;font:400 clamp(16px,1.3vw,24px)/1.4 Sunday,'Nirmala UI','Noto Sans Malayalam',sans-serif;color:#ffecba;text-shadow:0 1px 12px rgba(6,14,14,.9);transition:opacity .4s ease}
-  .intro-dock{--p:0;position:absolute;left:clamp(24px,3.6vw,72px);right:clamp(24px,3.6vw,72px);bottom:max(clamp(38px,5vh,58px),calc(28px + env(safe-area-inset-bottom)));transition:opacity .4s ease}
-  #intro-line{margin:0 0 34px;min-height:22px;font:500 clamp(17px,1.3vw,22px)/1.35 Sunday,system-ui,sans-serif;color:#ffecba;transition:opacity .32s ease}
-  #intro-line.swap{opacity:0}
-  .intro-track{position:relative;height:2px;border-radius:2px;background:rgba(255,255,255,.2)}
-  #intro-fill{position:absolute;inset:0;border-radius:2px;background:#ffb02e;transform-origin:left;transform:scaleX(var(--p));transition:transform .9s cubic-bezier(.22,1,.36,1)}
-  .intro-auto{position:absolute;bottom:1px;left:calc(var(--p)*(100% - 46px));width:46px;height:34px;transition:left .9s cubic-bezier(.22,1,.36,1)}
-  .intro-auto g{animation:introBump .34s ease-in-out infinite alternate}
-  /* The licence of the map asks for this line once, readable. In the game it stands in the settings. */
-  .intro-map{position:absolute;right:0;bottom:-26px;margin:0;font:400 11px/1.3 Sunday,system-ui,sans-serif;color:rgba(255,236,186,.62)}
-  /* Before the start screen there is nothing to count: only the picture and the name. */
-  #intro:not(.intro-street) .intro-dock{visibility:hidden}
-  @keyframes introDrift{from{transform:scale(1.07)}}
-  @keyframes introBump{to{transform:translateY(-.7px)}}
-  #intro.intro-open{opacity:0;visibility:hidden;pointer-events:none}
-  #intro.intro-open :is(.intro-dock,.intro-title,.intro-ml){opacity:0}
-  @media (max-width:780px) and (orientation:portrait){
-    .intro-title{left:50%;top:max(7vh,env(safe-area-inset-top))}
-    .intro-title img{height:auto;width:84vw}
-    .intro-ml{left:50%;top:calc(max(7vh,env(safe-area-inset-top)) + 38vw)}
-    .intro-dock{left:18px;right:18px}
-    .intro-shade{background:linear-gradient(180deg,rgba(6,18,18,.6) 0%,rgba(6,18,18,0) 34%),linear-gradient(0deg,rgba(7,9,10,.86) 0%,rgba(7,9,10,0) 28%)}
+  :root {
+    --cream:#ffecba;--mango:#ffb02e;--ink:#1a130a;
+    --face:Sunday,'Baloo Chettan 2',system-ui,sans-serif;
+    --move:.32s cubic-bezier(.22,1,.36,1);
+    --edge:clamp(24px,4vw,84px);
+    --shade:0 1px 2px rgba(11,15,13,.55),0 2px 14px rgba(11,15,13,.45);
   }
-  @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important}}
+  @media (max-width:780px){:root{--edge:20px}}
+  @media (max-height:540px){:root{--edge:max(26px,env(safe-area-inset-left),env(safe-area-inset-right))}}
+  #menu-home{position:fixed;inset:0;z-index:19;pointer-events:none;color:var(--cream);
+    font:500 clamp(18px,min(1.25vw,2.3vh),25px)/1.2 var(--face);transition:opacity var(--move),visibility .32s}
+  #menu-home.away,body.settings-open #menu-home{opacity:0;visibility:hidden}
+  #menu-home button{appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;pointer-events:auto}
+  #menu-home :is(button,a):focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:4px}
+/* ---- The menu: title at the top left, five words at the bottom right, over the scene ---- */
+#menu-home { background: linear-gradient(270deg, rgba(11, 15, 13, .5), rgba(11, 15, 13, .16) 30%, rgba(11, 15, 13, 0) 48%), linear-gradient(0deg, rgba(11, 15, 13, .62), rgba(11, 15, 13, 0) 24%); }
+.menu-title { position: absolute; margin: 0; line-height: 0; left: calc(var(--edge) - 6px); top: clamp(26px, 6vh, 74px); }
+.menu-title img { width: auto; height: clamp(120px, 25vh, 290px); filter: drop-shadow(0 3px 18px rgba(11, 15, 13, .35)); }
+.menu-page { position: absolute; right: 0; bottom: clamp(56px, 10.5vh, 124px); display: flex; flex-direction: column; align-items: flex-end; }
+.menu-list { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
+#menu-home .menu-list button {
+  position: relative;
+  min-height: clamp(48px, 6.7vh, 74px);
+  padding: 3px var(--edge) 0 64px;
+  font-size: clamp(25px, min(2.15vw, 4vh), 44px);
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+  text-shadow: var(--shade);
+  animation: menuIn .5s cubic-bezier(.22, 1, .36, 1) calc(var(--n) * 38ms) backwards;
+  transition: color .14s ease;
+}
+@keyframes menuIn { from { opacity: 0; transform: translateX(26px); } }
+#menu-home .menu-list button.on { color: var(--ink); font-weight: 800; text-shadow: none; }
+#menu-home .menu-list button:focus-visible { outline: 0; }
+/* The mark: a strip of kite paper that runs off the edge of the screen, with the kite at its head. */
+.menu-band { position: absolute; right: 0; top: 0; background: var(--mango); clip-path: polygon(0 12%, 100% 0, 100% 94%, 14px 100%); transition: top var(--move), width var(--move); }
+.menu-band svg { position: absolute; left: 24px; top: 50%; width: 21px; height: 28px; margin-top: -13px; transform-origin: 50% 40%; animation: menuKite 2.4s ease-in-out infinite alternate; }
+@keyframes menuKite { from { transform: rotate(-13deg); } to { transform: rotate(15deg) translateY(-1px); } }
+.menu-hint { box-sizing: border-box; margin: clamp(8px, 1.5vh, 16px) var(--edge) 0 0; min-height: 1.25em; max-width: min(31em, 90vw); text-align: right; font-size: clamp(16px, min(1.05vw, 2vh), 21px); text-shadow: var(--shade); overflow-wrap: anywhere; user-select: text; pointer-events: auto; }
+.menu-head { margin: 0 var(--edge) 2px 0; text-shadow: var(--shade); }
+.menu-big { margin: 0 var(--edge) clamp(6px, 1.4vh, 16px) 0; font-weight: 800; font-size: clamp(46px, min(5vw, 9.4vh), 104px); line-height: 1; letter-spacing: .06em; margin-right: calc(var(--edge) - .06em); text-shadow: var(--shade); user-select: all; pointer-events: auto; }
+.menu-code { box-sizing: border-box; width: 6.3em; margin: 0 var(--edge) clamp(10px, 2vh, 22px) 0; padding: 0; border: 0; border-bottom: 3px solid var(--mango); border-radius: 0; background: none; color: var(--cream); font: 800 clamp(42px, min(4.6vw, 8.6vh), 92px)/1.1 var(--face); letter-spacing: .06em; text-align: right; text-transform: uppercase; caret-color: var(--mango); outline: 0; pointer-events: auto; }
+.menu-code::placeholder { color: var(--cream); opacity: .34; }
+:is(.menu-code, .menu-head, .menu-big)[hidden] { display: none; }
+.menu-foot { position: absolute; left: var(--edge); bottom: clamp(14px, 4.4vh, 48px); display: flex; align-items: center; column-gap: clamp(16px, 1.7vw, 32px); font-size: clamp(14px, min(.95vw, 1.8vh), 18px); text-shadow: var(--shade); }
+.menu-foot span { font-weight: 700; }
+.menu-foot a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; pointer-events: auto; transition: color .16s ease; }
+.menu-foot a:hover { color: var(--mango); }
+
+
+  #menu-home[inert] .menu-list button,#menu-home[data-page="home"] .menu-list button{animation:none}
+  #menu-home[inert] .menu-band{height:clamp(48px,6.7vh,74px);width:calc(var(--edge) + 2.35em + 64px);font-size:clamp(25px,min(2.15vw,4vh),44px)}
+  @media (max-height:540px){
+  .menu-title { top: 16px; }
+  .menu-title img { height: clamp(96px, 31vh, 132px); }
+  .menu-page { bottom: 26px; }
+  #menu-home .menu-list button { min-height: 44px; font-size: 25px; padding-left: 54px; }
+  .menu-band svg { left: 20px; width: 18px; height: 24px; margin-top: -11px; }
+  .menu-hint { font-size: 15px; margin-top: 6px; }
+  .menu-foot { bottom: 4px; font-size: 14px; column-gap: 18px; }
+  .menu-big, .menu-code { font-size: 54px; }
+    #menu-home[inert] .menu-band{height:44px;width:calc(var(--edge) + 110px);font-size:25px}
+  }
+  @media (max-width:780px) and (orientation:portrait){
+  #menu-home { background: linear-gradient(0deg, rgba(11, 15, 13, .74), rgba(11, 15, 13, .4) 38%, rgba(11, 15, 13, 0) 62%); }
+  .menu-title { left: 50%; top: max(5vh, env(safe-area-inset-top)); transform: translateX(-50%); }
+  .menu-title img { height: auto; width: min(80vw, 420px); }
+  .menu-page { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  #menu-home .menu-list button { min-height: 52px; font-size: 29px; }
+  .menu-hint { font-size: 16px; }
+  .menu-foot { left: var(--edge); right: var(--edge); bottom: max(10px, env(safe-area-inset-bottom)); flex-wrap: wrap; column-gap: 18px; font-size: 15px; }
+  .menu-foot span { flex: 1 0 100%; }
+  .menu-foot a { min-height: 40px; }
+    #menu-home[inert] .menu-band{height:52px;font-size:29px}
+  }
+  .intro-off :is(#intro,#menu-home){display:none}
+  #intro{position:fixed;inset:0;z-index:17;overflow:hidden;background:#456854;transition:opacity .62s ease;pointer-events:none}
+  #intro[hidden]{display:none}
+  #intro.intro-open{opacity:0;visibility:hidden;transition:opacity .62s ease,visibility 0s .62s}
+  #intro.intro-street{z-index:40;will-change:opacity;background:#263b2e;transition:opacity .86s cubic-bezier(.22,1,.36,1),visibility 0s .86s}
+  .intro-art,.intro-art img,.intro-hold,.intro-load{position:absolute;inset:0;width:100%;height:100%}
+  .intro-art img,.intro-hold{object-fit:cover;object-position:center}
+  .intro-hold[hidden],.intro-load[hidden]{display:none}
+  .intro-load{color:var(--cream);background:linear-gradient(0deg,#0b0f0deb,transparent 39%)}
+  .intro-dock{--p:0;position:absolute;left:var(--edge);right:var(--edge);
+    bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px))}
+  #intro-line{margin:0 0 12px;min-height:2.6em;display:flex;align-items:end;
+    max-width:calc(100% - 3rem);font:500 clamp(17px,1.35vw,23px)/1.3 var(--face);text-shadow:var(--shade);transition:opacity .24s}
+  #intro-line.swap{opacity:0}
+  .intro-track{position:relative;height:2px;background:#ffecba55}
+  #intro-fill{position:absolute;inset:0;background:var(--mango);transform-origin:left;transform:scaleX(var(--p));transition:transform .5s ease-out}
+  .intro-kite{position:absolute;bottom:2px;left:calc(var(--p)*(100% - 20px));width:20px;height:27px;transition:left .5s ease-out}
+  .intro-map{margin:10px 0 0;text-align:right;font:500 12px/1.35 var(--face);color:var(--cream)}
+  .intro-map a{color:inherit;pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){
+    #intro,#intro *,#menu-home,#menu-home *{animation:none!important;transition:none!important}
+  }
 
   /* Error readout used by main.ts; stays hidden unless an error is written */
   output{
@@ -55,6 +123,16 @@
 </style>
 <script>
   (() => {
+    // The modal owns the keys before Settings or the street sees them.
+    window.addEventListener('keydown', event => {
+      const credits = document.querySelector('#credits[open]');
+      if (!credits) return;
+      event.stopImmediatePropagation();
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        credits.close();
+      }
+    }, true);
     const q = new URLSearchParams(location.search);
     const off = (q.get('off') || '').split(',');
     if (off.includes('menu') || q.get('cam')) {
@@ -74,66 +152,119 @@
     window.__INTRO_LINES__ = LINES;
 
     const intro = () => document.getElementById('intro');
-    let progress = 0, line = Math.floor(Math.random() * LINES.length), timer = 0, hiding = 0;
+    let progress = 0, line = Math.floor(Math.random() * LINES.length), timer = 0, hiding = 0, swapping = 0;
     window.__INTRO_PROGRESS__ = p => {
       const next = Math.max(progress, Math.min(1, Number(p) || 0));
       if (next === progress) return;
       progress = next;
-      document.querySelector('.intro-dock')?.style.setProperty('--p', progress.toFixed(4));
+      const dock = document.querySelector('.intro-dock');
+      dock.style.setProperty('--p', progress.toFixed(4));
+      dock.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', Math.round(progress * 100));
     };
     const say = text => {
       const el = document.getElementById('intro-line');
       if (!el) return;
       el.classList.add('swap');
-      setTimeout(() => { el.textContent = text; el.classList.remove('swap'); }, 240);
+      swapping = setTimeout(() => { el.textContent = text; el.classList.remove('swap'); }, 240);
     };
-    // After Play: the same picture comes back, now with the auto on its line, while the street is built.
-    window.__INTRO_STREET__ = () => {
+    window.__INTRO_STREET__ = canvas => {
       clearTimeout(hiding);
+      clearTimeout(swapping);
+      clearInterval(timer);
       const el = intro();
+      const hold = el.querySelector('.intro-hold');
+      if (canvas) {
+        // Copy the last hill frame before the street takes over the renderer.
+        const scale = Math.min(1, 1280 / Math.max(canvas.width, canvas.height));
+        hold.width = Math.max(1, Math.round(canvas.width * scale));
+        hold.height = Math.max(1, Math.round(canvas.height * scale));
+        hold.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0, hold.width, hold.height);
+        hold.hidden = false;
+      }
       el.hidden = false;
-      el.classList.add('intro-street', 'intro-open');
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('intro-open')));
+      el.classList.add('intro-street');
+      el.classList.remove('intro-open');
+      el.querySelector('.intro-load').hidden = false;
+      progress = -1;
+      window.__INTRO_PROGRESS__(0);
       document.getElementById('intro-line').textContent = LINES[line];
       timer = setInterval(() => say(LINES[line = (line + 1) % LINES.length]), 2400);
     };
     window.__INTRO_CLOSE__ = () => {
       clearInterval(timer);
+      clearTimeout(swapping);
       const el = intro();
       if (!el || el.hidden) return;
+      clearTimeout(hiding);
       el.classList.add('intro-open');
-      hiding = setTimeout(() => { el.hidden = true; }, 900);
+      hiding = setTimeout(() => {
+        el.hidden = true;
+        const hold = el.querySelector('.intro-hold');
+        hold.hidden = true;
+        hold.width = hold.height = 1;
+      }, el.classList.contains('intro-street') ? 880 : 640);
     };
   })();
 </script>
 </head>
 <body>
 <canvas></canvas>
-<div id="intro" role="status" aria-live="polite">
-  <picture class="intro-art">
-    <source media="(orientation:portrait)" srcset="/assets/menu/evening-tall.webp">
-    <img src="/assets/menu/evening-wide.webp" alt="" fetchpriority="high">
+<div id="intro">
+  <picture class="intro-art" aria-hidden="true">
+    <source media="(max-width:780px) and (orientation:portrait)" srcset="/src/features/menu/art/hill-tall.webp">
+    <img src="/src/features/menu/art/hill-wide.webp" alt="" fetchpriority="high">
   </picture>
-  <div class="intro-shade" aria-hidden="true"></div>
-  <h1 class="intro-title"><img src="/assets/menu/title.webp" alt="Average Sunday" width="1200" height="492"></h1>
-  <p class="intro-ml" lang="ml">ഒരു സാധാരണ ഞായറാഴ്ച</p>
-  <div class="intro-dock">
-    <p id="intro-line">Convincing the bus to stop at the bus stop</p>
-    <div class="intro-track" aria-hidden="true">
-      <div id="intro-fill"></div>
-      <svg class="intro-auto" viewBox="0 0 46 34"><g>
-        <path d="M5 11Q5 4 13 4h14q5 0 8 5l4 9H5Z" fill="#4d463a"/>
-        <path d="M5 14h11v13H7q-3 0-3-4Z" fill="#4d463a"/><path d="M4 18h12v8H7q-3 0-3-4Z" fill="#ffb02e"/>
-        <path d="M31 9l7 12 4 3q1 4-2 4h-9Z" fill="#ffb02e"/><path d="M29 9h2l6 11h-8Z" fill="#9fb9b8"/>
-        <path d="M14 25h19v3H14Z" fill="#4d463a"/><circle cx="21.500" cy="12" r="2.700" fill="#7a4a2c"/><path d="M18 25v-6q0-4 4-4 3 0 4 4l4 1v2h-6v3Z" fill="#c7a35c"/>
-        <circle cx="42" cy="23" r="1.300" fill="#fff3cf"/></g>
-        <circle cx="11" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/><circle cx="37" cy="29" r="4.300" fill="#0c0b0a" stroke="#8a857c" stroke-width="1.300"/>
-      </svg>
+  <canvas class="intro-hold" hidden aria-hidden="true"></canvas>
+  <div class="intro-load" hidden>
+    <h1 class="menu-title"><img src="/src/features/menu/art/title.webp" alt="Average Sunday" width="1200" height="492"></h1>
+    <div class="intro-dock">
+      <p id="intro-line" role="status">Convincing the bus to stop at the bus stop</p>
+      <div class="intro-track" role="progressbar" aria-label="Loading the street" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="intro-fill"></div>
+        <svg class="intro-kite" viewBox="0 0 26 34" aria-hidden="true">
+          <path d="M13 1 24 12 13 27 2 12Z" fill="#ffb02e"/>
+          <path d="M13 1V27M2 12Q13 8 24 12M13 27q-4 2-1 4t-2 3" fill="none" stroke="#ffecba" stroke-width="1.3"/>
+        </svg>
+      </div>
+      <p class="intro-map">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></p>
     </div>
-    <p class="intro-map">Map data © OpenStreetMap contributors</p>
   </div>
 </div>
+<section id="menu-home" aria-label="Start menu" inert>
+    <h1 class="menu-title"><img src="/src/features/menu/art/title.webp" alt="Average Sunday" width="1200" height="492"></h1>
+    <div class="menu-page">
+      <p class="menu-head" hidden></p><p class="menu-big" hidden></p>
+      <input class="menu-code" hidden maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC DEF" aria-label="Code of your friends">
+      <div class="menu-list" role="group" aria-label="Menu"><span class="menu-band" aria-hidden="true"><svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 1 24 12 13 27 2 12Z" fill="#1a130a"/><path d="M13 1V27M2 12Q13 8 24 12" fill="none" stroke="#ffb02e" stroke-width="1.3"/><path d="M13 27q-4 2-1 4t-2 3" fill="none" stroke="#1a130a" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <button type="button" class="on">Play</button>
+        <button type="button">Friends only</button>
+        <button type="button">I have a code</button>
+        <button type="button">Your character</button>
+        <button type="button">Settings</button>
+      </div>
+      <p class="menu-hint" role="status">The public street. Everybody can come.</p>
+    </div>
+    <footer class="menu-foot">
+      <span>A game by Gaznil</span>
+      <a href="https://www.instagram.com/gznl.ai/" target="_blank" rel="noopener">Follow @gznl.ai</a>
+      <a href="https://gaznil.com" target="_blank" rel="noopener">Visit gaznil.com</a>
+      <a href="/credits.txt" data-credits>Credits</a>
+    </footer>
+</section>
 <output></output>
+<script type="module">
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('a[data-credits], #settings a[href="/credits.txt"]');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    try {
+      const {openCredits} = await import('/src/features/menu/credits.ts');
+      openCredits(link);
+    } catch {
+      location.assign(link.href);
+    }
+  });
+</script>
 <script type="module" src="/src/core/main.ts"></script>
 </body>
 </html>

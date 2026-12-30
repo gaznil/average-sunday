@@ -322,6 +322,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   /** Who answers for a crash: gets the thing hit and the speed into it (m/s), and may give the vehicle's new speed. */
   let struck:((s:Scooter,thing:R.Collider,into:number)=>number|void)|null=null
+  let shove:((s:Scooter,thing:R.Collider,dt:number)=>number|undefined)|null=null
+  let scrape=0
   /** `twist`: how fast the tail comes round on top of the steering, radians a second. */
   function step(s:Scooter,dt:number,twist:number){
     const way=Math.sign(s.v)||1
@@ -334,6 +336,22 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const yaw=wrap(s.yaw+(spin+twist)*dt)
     const want={x:rx+Math.sin(yaw)*pivot-s.x,y:0,z:rz+Math.cos(yaw)*pivot-s.z}
     kcc.computeColliderMovement(s.body,want,undefined,undefined,c=>c!==me.body)
+    // A bumper already in contact never gathers the speed of a crash.
+    if(shove&&s.shape&&Math.abs(s.v)<=3&&input.forward*s.v>0){
+      for(let i=kcc.numComputedCollisions();i--;){
+        const c=kcc.computedCollision(i)
+        if(!c?.collider||!loose.has(c.collider.handle)||want.x*c.normal1.x+want.z*c.normal1.z>=0) continue
+        const pace=shove(s,c.collider,dt)
+        if(pace===undefined) continue
+        if(!pace){s.v=0;return}
+        scrape=.1
+        const scale=Math.min(1,pace/Math.abs(s.v))
+        s.v*=scale;want.x*=scale;want.z*=scale
+        // The other box has moved. The wall behind it still gets a say.
+        kcc.computeColliderMovement(s.body,want,undefined,undefined,c=>c!==me.body)
+        break
+      }
+    }
     const d=kcc.computedMovement()
     let x=s.x+d.x,z=s.z+d.z
     const under=floor(x,s.y+.32,z)
@@ -353,7 +371,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       const v=Math.abs(s.v*(fx*c.normal1.x+fz*c.normal1.z))
       if(v>into){into=v;thing=c.collider}
     }
-    const after=thing?struck?.(s,thing,into):undefined
+    const after=thing&&!(scrape>0&&loose.has(thing.handle))?struck?.(s,thing,into):undefined
     moved+=Math.hypot(x-s.x,z-s.z)
     s.x=x;s.z=z
     if(turned) s.yaw=yaw
@@ -415,10 +433,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const way=s.v<0?-1:1,cap=allowed(s,way)
     if(Math.abs(s.v)>cap) s.v=way*Math.max(cap,Math.abs(s.v)-15*dt)
     const steps=Math.ceil(dt/.016)
-    moved=0
-    if(Math.abs(s.v)>.01) for(let i=0;i<steps;i++) step(s,dt/steps,twist)
+    moved=0;scrape=Math.max(0,scrape-dt)
+    for(let i=0;i<steps&&Math.abs(s.v)>.01;i++) step(s,dt/steps,twist)
     s.slip=Math.abs(s.v)>.6?next:0
     skid=sliding?Math.min(1,Math.abs(next)*2.4)*T.MathUtils.smoothstep(Math.abs(s.v),1.5,6):hand&&s.v>2.5?.55:0
+    if(scrape>0) skid=Math.max(skid,.1)
     ground(s,dt)
     push=T.MathUtils.damp(push,(s.v-before)/Math.max(dt,.001),6,dt)
     down=T.MathUtils.damp(down,Math.abs(s.v)<.7&&!gas?1:0,9,dt)
@@ -426,7 +445,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     for(let left=dt;left>1e-6;left-=.008){const h=Math.min(left,.008);leanV+=((bank-s.lean)*62-leanV*12.5)*h;s.lean+=leanV*h}
     engine=T.MathUtils.damp(engine,Math.abs(s.v)+gas*1.5,5,dt)
     // Throttle open and still not moving: say why, so nobody thinks the game hangs.
-    waiting=gas>.2&&Math.abs(s.v)<.25?waiting+dt:0
+    waiting=gas>.2&&!scrape&&Math.abs(s.v)<.25?waiting+dt:0
     if(waiting>.8&&held) say(WHY[held])
   }
 
@@ -560,6 +579,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     get first(){return first},set first(on:boolean){first=on},
     set calm(on:boolean){calm=on},get calm(){return calm},
     onHit(fn:typeof struck){struck=fn},
+    onPush(fn:typeof shove){shove=fn},
     /** A crash throws the rider off the scooter, which lies down where it is. */
     throwOff(){
       const s=mine

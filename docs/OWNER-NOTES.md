@@ -484,3 +484,15 @@ It isn't a separate guide, bro. The whole thing is one long post where @m4lkxx l
 ```
 
 The 20 names are in [IDEAS.md](IDEAS.md), "Thursday: repo check".
+
+## Forty-second message, 30 December 2026: after trying the release on his iPhone
+
+```text
+bro police maidan not ready and trree and all? and also  this type of button guidance not should show on middle of screen. and i got a situation somewhere like when driving bus blocked by auto stand infront of milma itslready narrow road and when i try to got beside that the middle barrier and autos blocked and saying me to reverse or blocked bus can hit all and go right? and also in phone also this type of buttons sreenshot show in the middle of scenes, even there is getout control there is showing 2nd one in the middle like this one. bro think or look how control ui big brands place.
+in iphone there is no way to get full screen? i didnt heard any dilougue when i opened first then i refresh and now dilougues are heard.
+the question : did you completed the one task maidan and interior ? no right?
+
+dont start anything here if fine we can do remaining in new
+```
+
+Pictures (not in git): `.worktrees/lanes/ref/30dec/1.png` (computer: "Esc Stop" and "E Ask for a song" over the man in the middle), `2.png` (his iPhone: "Talk" and "Push" in the middle although the same two are at the right). What follows from it: [brief 41](briefs/41-after-the-iphone.md).

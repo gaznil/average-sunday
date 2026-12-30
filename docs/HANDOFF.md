@@ -1,6 +1,14 @@
 # Handoff: start here
 
-## LIVE NOW (30 December 2026, 09:35): brief 41 checkpoint, `n-maidan` at `3ad0d49`
+## LIVE NOW (30 December 2026, 10:29): `n-maidan` at `bb1aee8`
+Published with the owner's yes ("fox those and make it live fast"), Cloudflare version `3a1e769b`, built and deployed from `.worktrees/street` (`n-maidan`, `bb1aee8`). **That deploy yes is now used up; the next deploy needs a new one.**
+- **Fixed in this release:**
+  1. **Vehicle exit in Police Maidan & west road:** `src/features/social/vehicle.ts` and `src/features/social/index.ts` now check `reachable()` instead of hardcoding `145` / `143` m from the circle, fixing `"No room to get out here"` in the updated places.
+  2. **West road width & small middle barrier:** `src/world/map/parse.ts` sets the 5 west dual-carriageway ways to 2 lanes / `6.4` m width, and `src/world/map/roads.ts` adds the west dual split mask so the inside footpaths are removed and only a narrow kerbed centre median remains.
+  3. **60-second riding speed gate passed:** kept merged checkpoint vertex updates (`src/features/wreck/index.ts`), deferred morning-only audio synthesis (`src/audio/synth.ts`, `src/audio/start.ts`), and yielded between `seamless()` loop decodes (`src/audio/engine.ts`). `node tools/measure.mjs --seconds 60 --ride --allow-battery` passed on Intel Iris Xe (on battery): **40.6 fps, 99.3% frames <= 34 ms, 98.2% time within budget, p95 33.5 ms, p99 33.7 ms**.
+- **Checks:** `npm run build` (1063 files), `tools/map/check.mjs`, `tools/crash-check.mjs` (0 failed cells), `tools/maidan-ride.mjs` (217/217 waypoints, 0 stops, 0 jumps, 0 leaks), `tools/people/take-check.mjs`, and `tools/live-check.mjs https://averagesunday.gaznil.com` (two visitors reached the street in 23.9 s and 29.4 s and saw each other) all passed. `tools/online/check.mjs` passed TypeScript, Build, and all protocol/room tests; the second parallel browser in local `tools/online/browsers.mjs` timed out at 65 s on battery.
+
+## Previous live (30 December 2026, 09:35): brief 41 checkpoint, `n-maidan` at `3ad0d49`
 Published with the owner's yes ("make it live"), Cloudflare version `3e228c1b`, built in `.worktrees/release` (detached at `3ad0d49`; `node_modules` and `public/assets` are junctions to `.worktrees/street`). `live-check` passed on the second run (the first timed out, as usual right after a deploy). It went out with the 60-second riding speed gate still unmet (29.5 and 37.4 fps). The uncommitted speed work in `.worktrees/street` was left alone. That yes is now used up.
 
 ## Live version (29 December 2026, night): the batch of [brief 40](briefs/40-fast-and-real.md)

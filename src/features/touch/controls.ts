@@ -82,6 +82,22 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
   body.sunday-touch #meter.off{transform:translateX(-50%) translateY(14px) scale(.94)}
 }
 
+/* Held upright the player fills the middle down to the feet: two columns at the edge. */
+@media (orientation:portrait) and (max-width:520px){
+  #touch-actions{grid-template-columns:48px 58px;grid-template-rows:48px 48px 58px}
+  #touch-actions button[data-action="talk"]{grid-area:1/1}
+  #touch-actions button[data-action="view"]{grid-area:1/2}
+  #touch-actions button[data-action="push"]{grid-area:2/1}
+  #touch-actions button[data-action="horn"]{grid-area:2/2}
+  #touch-actions button[data-action="brake"]{grid-area:3/1}
+  #touch-actions button.primary{grid-area:3/2}
+  body.touch-pedals #touch-actions{grid-template-columns:48px 48px;grid-template-rows:48px 48px}
+  body.touch-pedals #touch-actions button[data-action=brake]{grid-area:1/1!important}
+  body.touch-pedals #touch-actions button[data-action=view]{grid-area:1/2!important}
+  body.touch-pedals #touch-actions button[data-action=horn]{grid-area:2/1!important}
+  body.touch-pedals #touch-actions button.primary{grid-area:2/2!important}
+}
+
 @media (prefers-reduced-motion:reduce){
   #touch-steer i,#touch-pedals i{transition:none}
   #touch-stick,#touch-knob,#touch-actions button{transition:none}

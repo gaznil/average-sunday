@@ -5,9 +5,8 @@ import {knows,learn} from './settings'
 import {offer as offering,taught} from './use'
 
 const STYLE=`
-/* Over a free scooter: only a point, larger once it is in reach. The words stand with all other offers (use.ts). */
-#use{position:fixed;left:0;top:0;z-index:9;width:14px;height:14px;border-radius:50%;background:#ffb02e;box-shadow:0 0 0 5px #14110e8c;pointer-events:none;transition:opacity .18s}
-#use.far{width:10px;height:10px;box-shadow:0 0 0 3px #14110e80}
+/* Over a free scooter: only a point, until it is in reach. Then the words stand with all other offers (use.ts). */
+#use{position:fixed;left:0;top:0;z-index:9;width:10px;height:10px;border-radius:50%;background:#ffb02e;box-shadow:0 0 0 3px #14110e80;pointer-events:none;transition:opacity .18s}
 #keys kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;box-sizing:border-box;border-radius:14px;padding:0 9px;background:#ffb02e;color:#1d1303;font:700 14px/1 system-ui}
 #use[hidden],#keys[hidden]{display:none}
 /* In the top left corner, the first time only: then the street is free. */
@@ -53,18 +52,17 @@ export function createPrompt(camera:Camera,use:()=>void){
     keys.hidden=left<-.4
     keys.style.opacity=left>0?'1':'0'
 
-    let x=0,y=0,show=false,far=false
-    if(offer&&offer.range<26){
+    let x=0,y=0,show=false
+    // Beside it the offer stands at the edge of the screen: a dot would only lie on the player.
+    if(offer&&!offer.ready&&offer.range<26){
       at.set(offer.scooter.x,offer.scooter.y+1.5,offer.scooter.z).project(camera)
       show=at.z<=1&&at.z>=0&&Math.abs(at.x)<.95&&Math.abs(at.y)<.95
       x=(at.x*.5+.5)*innerWidth;y=(.5-at.y*.5)*innerHeight
-      far=!offer.ready
     }
     // Standing still on it: the way off, until it has been used twice.
     ride.show(!open||driving?null:offer?.ready?'Ride':phase==='riding'&&Math.abs(speed)<1.2&&left<=0&&!knows('E')?'Get off':null)
     button.hidden=!show
     if(show){
-      button.className=far?'far':''
       button.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`
     }
   }}

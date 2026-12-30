@@ -40,7 +40,13 @@ body.sunday-touch #offers :is([data-key=E],[data-key=F],[data-key=G],[data-key=H
   .finger #offers{right:max(20px,env(safe-area-inset-right))}
   body.sunday-touch #offers{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 120px)}
 }
-body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 176px)}`
+body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 176px)}
+@media (orientation:portrait) and (max-width:520px){
+  .finger #offers{max-width:24vw}
+  .finger #offers button{padding:0 13px}
+  body.sunday-touch #offers{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 184px)}
+  body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 234px)}
+}`
 
 const all:Entry[]=[],notes=new Map<string,HTMLElement>()
 const typing=(e:Event)=>e.target instanceof HTMLElement&&!!e.target.closest('input,textarea,[contenteditable=true]')

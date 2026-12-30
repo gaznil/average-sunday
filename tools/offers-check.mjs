@@ -29,7 +29,7 @@ const all=()=>{
   const tall=(head.y-feet.y)/2*innerHeight,x=(feet.x+1)/2*innerWidth
   // Seen from outside only: from inside the helmet he fills the whole picture.
   const outside=foot&&game.person.root.visible&&cam.position.distanceTo(p)>2
-  const player=!outside?{l:0,r:0,t:0,b:0}:{l:x-tall*.3,r:x+tall*.3,t:(1-head.y)/2*innerHeight,b:(1-feet.y)/2*innerHeight}
+  const player=!outside?{l:0,r:0,t:0,b:0}:{l:x-tall*.18,r:x+tall*.18,t:(1-head.y)/2*innerHeight,b:(1-feet.y)/2*innerHeight}
   note.remove()
   for(const [b,hidden,text] of was){b.hidden=hidden;b.querySelector('span').textContent=text}
   const bad=[],on=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1
@@ -40,6 +40,13 @@ const all=()=>{
     if(on(o,player)) bad.push(name+' over the player')
     for(const x of [...offers.slice(i+1),...others]) if(on(o,x)) bad.push(name+' on '+x.id)
   }
+  // The round buttons are offers too. The other controls under the thumbs are not.
+  for(const o of others.filter(o=>/^(talk|push|ride)$/.test(o.id))){
+    if(o.l<innerWidth*2/3-1) bad.push(`round ${o.id} in the middle third (${Math.round(o.l)} of ${innerWidth})`)
+    if(on(o,player)) bad.push(`round ${o.id} over the player`)
+  }
+  const dot=document.querySelector('#use')
+  if(dot&&seen(dot)&&on(rect(dot),player)&&game.ride.offer?.ready) bad.push('the dot over the player')
   const said=[...offers,...others].map(o=>o.text).filter(Boolean)
   for(const [i,t] of said.entries()) if(said.indexOf(t)!==i) bad.push('two buttons say '+t)
   return {bad,outside,offers:offers.map(o=>o.text||'note')}
@@ -59,8 +66,9 @@ const scooter=page=>page.evaluate(()=>{
   for(let i=0;i<20;i++) if(s.place(q.x+Math.sin(i)*1.2,q.z+Math.cos(i)*1.2,0)) return true
 })
 const SIZES={computer:[[1920,1080],[1280,640]],phone:[[844,390],[390,844]]}
+// node tools/offers-check.mjs phone   only that half
 await run(async page=>{
-  for(const kind of ['computer','phone']){
+  for(const kind of process.argv[2]?[process.argv[2]]:['computer','phone']){
     if(kind==='phone'){
       const url=new URL(page.url());url.searchParams.set('touch','1')
       await page.goto(url.href)

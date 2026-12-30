@@ -736,6 +736,9 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
   const matrix=new Matrix4(), hidden=new Matrix4().makeTranslation(0,-200,0);
   const at=new Vector3(), turn=new Quaternion(), euler=new Euler(), one=new Vector3(1,1,1);
   const cabins=buildCabins(object,coat,entries,ctx.camera,ctx.params.time==="evening");
+  // Keep all variants for shader preparation. Once driving, skip submissions for empty
+  // batches (especially the spare wheels and bodies reserved for borrowed vehicles).
+  const batches=object.children.filter((o):o is InstancedMesh=>o instanceof InstancedMesh);
   let live=false;
   function draw(time: number): void {
     for(const {list,meshes,lamps,street,scooterBody,scooterFar,scooterDrive,bikeDrive,riderMeshes} of groups){
@@ -808,6 +811,7 @@ export async function createTraffic(ctx: Context, walkers: () => Iterable<Walker
             if(street) for(let i=0;i<street.length;i++) patch.getMatrixAt(i,street[i].transform);
           }
           cabins.draw(time,true);
+          for(const mesh of batches) mesh.visible=mesh.count>0;
         },
         read:cabins.read,
       };

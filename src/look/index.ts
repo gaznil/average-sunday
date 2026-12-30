@@ -109,6 +109,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   scene.matrixWorldAutoUpdate = false;
   let frame = 0, elapsed = 0, preparing = 0;
   const toWindow = () => { renderer.setRenderTarget(null); renderer.setMRT(null); };
+  const shadowFocus = new Vector3();
   const alternate = query.get("alternate") !== "0";
   if (materials.mirror) {
     const base = materials.mirror.reflector as unknown as { updateBefore(frame: unknown): unknown }, draw = base.updateBefore.bind(base);
@@ -164,7 +165,12 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       if (preparing) toWindow();
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;
-      if ((!phone && light.kept) || frame % 2 || !alternate || frame < 4) light.update(focus);
+      // With the mirror active, reuse the preceding shadow on its frames, even with cached scenery.
+      // A camera cut must move the shadow map immediately.
+      if ((!phone && !mirrorOn) || frame % 2 || !alternate || frame < 4 || shadowFocus.distanceToSquared(focus) > 4) {
+        light.update(focus);
+        shadowFocus.copy(focus);
+      }
     },
     render: () => {
       // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.

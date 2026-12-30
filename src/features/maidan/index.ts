@@ -1,6 +1,6 @@
 // The Police Maidan west of the junction: road, walls and ground are solid from the start and cost nothing to look at.
-// Everything one sees there (scene.ts) is fetched and built only when somebody comes near or looks that way.
-import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from "three/webgpu";
+// Everything one sees there (scene.ts) is fetched and built only when somebody takes the west road.
+import { Color, DirectionalLight, Group, HemisphereLight } from "three/webgpu";
 import type { Feature } from "../../core/feature.ts";
 import { outward, TREE } from "../../world/maidan/area.ts";
 import { fieldTriangles } from "./field.ts";
@@ -8,7 +8,7 @@ import { solids } from "./place.ts";
 
 const cool = new Color(0.72, 0.84, 1), gold = new Color(1, 0.78, 0.5), earth = new Color(0.62, 0.42, 0.26), mixed = new Color();
 
-/** Metres to the tree. Fetched from NEAR on (the mouth of the road west), or when somebody looks that way; the tree itself is drawn from SEEN on. */
+/** Metres to the tree. Fetched from NEAR on (the mouth of the road west); the tree itself is drawn from SEEN on. */
 const NEAR = 372, SEEN = 345;
 
 export default {
@@ -19,11 +19,11 @@ export default {
   },
   start(game) {
     const { scene, camera, params, look } = game, evening = params.time === "evening";
-    let made: Awaited<ReturnType<typeof import("./scene.ts")["createScene"]>> | null = null, state: "far" | "building" | "here" | "failed" = "far", looked = 0, took = 0, dusk = -1;
+    let made: Awaited<ReturnType<typeof import("./scene.ts")["createScene"]>> | null = null, state: "far" | "building" | "here" | "failed" = "far", took = 0, dusk = -1;
     let sun: DirectionalLight | undefined, sky: HemisphereLight | undefined;
     scene.traverse((o) => { if (o instanceof DirectionalLight) sun ??= o; if (o instanceof HemisphereLight) sky ??= o; });
     const was = { sun: sun?.intensity ?? 0, sky: sky?.intensity ?? 0, colour: sky?.color.clone(), ground: sky?.groundColor.clone(), back: scene.backgroundIntensity, air: scene.environmentIntensity };
-    const ahead = new Vector3(), still = matchMedia("(prefers-reduced-motion:reduce)");
+    const still = matchMedia("(prefers-reduced-motion:reduce)");
     async function open() {
       state = "building";
       const begun = performance.now();
@@ -46,21 +46,18 @@ export default {
     return {
       update(dt, time) {
         const { x, z } = camera.position;
-        if (state === "far") {
-          // On the way, or looking down the road west for a moment.
-          camera.getWorldDirection(ahead);
-          const dx = TREE.x - x, dz = TREE.z - z, d = Math.hypot(dx, dz);
-          looked = d < NEAR + 25 && (ahead.x * dx + ahead.z * dz) / d > 0.86 ? looked + dt : 0;
-          if (game.state.ready && (d < NEAR || looked > 0.6)) void open();
-        }
+        // A turn round Caltex also faces west, but the houses hide the field.
+        // The west exit still leaves 27 m of travel to prepare the first visible tree.
+        const distance = Math.hypot(TREE.x - x, TREE.z - z);
+        if (state === "far" && game.state.ready && distance < NEAR) void open();
         const out = outward(x, z);
         evenings(out);
         if (!made) return;
-        made.far(Math.hypot(TREE.x - x, TREE.z - z) > SEEN);
+        made.far(distance > SEEN);
         made.update(still.matches ? 0 : time, out, evening ? 1 - out * 0.76 : 1);
         if (evening && sky && was.colour && was.ground) {
           // Under the crown its light falls on everybody's face and shoulders.
-          const near = Math.max(0, 1 - Math.max(0, Math.hypot(x - TREE.x, z - TREE.z) - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(time * 0.55);
+          const near = Math.max(0, 1 - Math.max(0, distance - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(time * 0.55);
           sky.intensity = was.sky * (1 - out * 0.25) + near * 2.1;
           sky.color.copy(was.colour).lerp(mixed.copy(cool).lerp(gold, 0.25 + warm * 0.3), near);
           sky.groundColor.copy(was.ground).lerp(earth, near * 0.6);

@@ -7,7 +7,7 @@ const {smoothstep}=T.MathUtils
 
 // One pose shared by the pass across the table and the player's sips.
 // Coordinates follow the glass, with the wrist opening towards the aisle.
-function servingHand(k:Kit){
+export function servingHand(k:Kit){
   const skin='#583b33'
   k.oval([-.056,.059,.018],.023,.041,.044,skin,'plain',-.53)
   k.oval([-.078,.061,.043],.033,.037,.03,skin)

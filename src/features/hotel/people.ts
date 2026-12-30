@@ -16,7 +16,7 @@ type Side='L'|'R'
 
 // Keep the bones in room space outside the scene. Only the skins enter the draw list.
 // The street actors already own the garment geometry, the atlas and the shader.
-function actor(entries:Crowd,standing:boolean,friend=false){
+export function actor(entries:Crowd,standing:boolean,friend=false){
   const source=entries.find(({person:{routine:r}})=>standing?r.garment==='white'&&r.folded:r.body===(friend?1:2)&&!r.garment)!
   const {actor:a}=source,root=a.root.clone()
   root.visible=true

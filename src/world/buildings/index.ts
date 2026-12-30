@@ -11,7 +11,7 @@ import { buildClutter } from "./clutter.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import { buildingScheme, hashSeed, SE_CORNER_ID } from "./paints.ts";
-import { wallFrame } from "./geometry.ts";
+import { facade, wallFrame } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
 import { CINEMA } from "./placeArt.ts";
@@ -32,6 +32,34 @@ const FINISHES: Finish[] = [
 ];
 
 const REGIONAL = new Set(["wallWhite", "concrete", "window", "metalDark"]);
+
+// B24 wall 1 has two bays. Keep the upper storey, board, awning and second window.
+function coffeeDoor(batch: GeometryBatch, wall: Wall): GeometryBatch {
+  const { width, place } = wallFrame(wall);
+  const { face, solid } = facade(batch, place);
+  const { paint, trim } = PLACE_FRONTS.get(wall.buildingId)!;
+  const x = width / 4;
+  face("wallWhite", 0, x - 1.25, 0, 2.5, 0, paint);
+  face("wallWhite", x + 1.25, width, 0, 2.5, 0, paint);
+  for (const edge of [x - 1.25, x + 1.25]) solid("wallWhite", 0.1, 2.5, 0.22, [edge, 1.25, -0.06], trim);
+  solid("wallWhite", 2.6, 0.1, 0.22, [x, 2.49, -0.06], trim);
+  // Dark shell behind the lining when the room is culled.
+  face("wallGrey", 0, width - 0.07, 0, 3.35, -10.1, 0.14);
+  for (const u of [0.03, width - 0.09]) solid("wallGrey", 0.04, 3.35, 10.1, [u, 1.675, -5.05], 0.14);
+  solid("wallGrey", width - 0.1, 0.04, 10.1, [width / 2 - 0.04, 3.33, -5.05], 0.14);
+  return { add(key, g, tint, transform) {
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox!;
+    if (max.x <= width / 2 && max.y < 2.6 && min.z < 0.1) return;
+    // The two plaster strips span both bays. Retain only the lintel.
+    if (min.y < 0.31 && max.x >= width - 0.01 && min.x <= 0.01) {
+      if (max.y < 2.5) return;
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < 2.5) p.setY(i, 2.5);
+    }
+    batch.add(key, g, tint, transform);
+  } };
+}
 
 /** Compute world-space Box3 of a local board rectangle with a safety padding margin. */
 function boardWorldBox(place: ReturnType<typeof wallFrame>["place"], x: number, y: number, w: number, h: number, z: number, pad = 0.08): Box3 {
@@ -324,7 +352,8 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const needsNeighbourCheck = within130 && !wall.facesRoad && signs.length === 0
         && Math.hypot(wall.b.x - wall.a.x, wall.b.z - wall.a.z) > 2.5;
       const closeNeighbour = needsNeighbourCheck ? hasCloseNeighbour(shell, wall) : false;
-      if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
+      const front = shell.buildingId === 884260855 && walkIns.get(shell.buildingId) === index ? coffeeDoor(batch, wall) : batch;
+      if (exterior && dressPlaceFront(front, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
       const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
       dressWall(batch, wall, {
         backdrop: walkIns.get(shell.buildingId) === index ? backdrop : undefined,

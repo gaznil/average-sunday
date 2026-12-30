@@ -1,5 +1,8 @@
 # Handoff: start here
 
+## LIVE NOW (30 December 2026, 09:35): brief 41 checkpoint, `n-maidan` at `3ad0d49`
+Published with the owner's yes ("make it live"), Cloudflare version `3e228c1b`, built in `.worktrees/release` (detached at `3ad0d49`; `node_modules` and `public/assets` are junctions to `.worktrees/street`). `live-check` passed on the second run (the first timed out, as usual right after a deploy). It went out with the 60-second riding speed gate still unmet (29.5 and 37.4 fps). The uncommitted speed work in `.worktrees/street` was left alone. That yes is now used up.
+
 ## Live version (29 December 2026, night): the batch of [brief 40](briefs/40-fast-and-real.md)
 **https://averagesunday.gaznil.com**, Cloudflare version `d0e7c2bf`. Published with the owner's yes for this one release; **that yes is used up, the next deploy needs a new one.** Pull request 2 is not merged to `main`, that needs a yes too. Nobody is running.
 - **New:** half the download on a phone (menu 3.2 to 1.2 MB, street 19.3 to 8.6 MB) and the browser keeps every file for the second visit; link, menu, character page, loading and credits are one kite scene; five car shapes instead of two, and everybody fits under the roof; a dance for each carol, chenda melam in place of the drums, Esc stops the band; people are solid and wait on the footpath; walls and crashes from brief 36, part A; arms no longer grow on the character page.

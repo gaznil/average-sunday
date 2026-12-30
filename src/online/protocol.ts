@@ -25,7 +25,8 @@ export interface Visitor extends Pose {
   /** Sits with this player, on this place of his vehicle. Empty: with nobody. */
   aboard:string;place:number
 }
-export interface Snapshot {people:Visitor[];bikes:(Point|null)[];links:string[]}
+export interface CarolState {song:string|null;startedAt:number;x:number;z:number;face:number}
+export interface Snapshot {people:Visitor[];bikes:(Point|null)[];links:string[];carol?:CarolState}
 export type Command =
   | {type:'profile';avatar:string;pushing:boolean}
   | {type:'move';pose:Pose}
@@ -35,6 +36,7 @@ export type Command =
   | {type:'board';to:string;place:number}
   | {type:'alight'}
   | {type:'quick';choice:Choice}
+  | {type:'carol';song:string|null;x:number;z:number;face:number}
   | {type:'block';to:string}
   | {type:'report';to:string;reason:typeof reasons[number]}
   | {type:'mic';on:boolean}
@@ -52,5 +54,6 @@ export type Reply =
   | {type:'aboard';driver:string;place:number}
   | {type:'push';from:string;to:string}
   | {type:'quick';from:string;choice:Choice}
+  | {type:'carol';from:string;carol:CarolState}
   | {type:'take';bike:number}
   | {type:'signal';from:string;kind:'offer'|'answer';sdp:string}

@@ -4,6 +4,7 @@ import {actor,type Actor} from '../core/body'
 import {signalsFor,footprint,type Vehicle} from '../world/traffic/drive'
 import {approaches,GREEN,AMBER,ALL_RED,type Approach,type Aspect} from '../world/traffic/signals'
 import type {Visitor} from './protocol'
+import {setServerTime} from './clock.ts'
 
 const games=new WeakMap<Context['scene'],Game>()
 export const getGame=(ctx:Context)=>games.get(ctx.scene)
@@ -36,6 +37,9 @@ export function clock(game:Game){
     const t=phase()-approaches.indexOf(id)*arm
     return t<0||t>=GREEN+AMBER?'red':t<GREEN?'green':'amber'
   }
+  const now=()=>performance.now()+offset
+  const synced=()=>!!original
+  setServerTime(game.scene,()=>synced()?now():null)
   return {
     sync(time:number,sent=performance.now()){
       offset=time-(sent+performance.now())/2
@@ -50,7 +54,9 @@ export function clock(game:Game){
     reset(){
       if(lights&&original) Object.defineProperties(lights,original)
       original=undefined
-    }
+    },
+    now,
+    synced
   }
 }
 

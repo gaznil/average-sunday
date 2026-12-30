@@ -244,7 +244,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   }
 
   // ---- State.
-  let phase:Phase='foot',mine:Scooter|null=null,clock=0,leaving=false,note='',noteFor=0
+  let phase:Phase='foot',mine:Scooter|null=null,justLeft:{scooter:Scooter,until:number}|null=null,clock=0,leaving=false,note='',noteFor=0
   let engine=0,push=0,down=1,moved=0,jolt=0,waiting=0,held:keyof typeof WHY|''=''
   let pitchV=0,leanV=0,bob=0,bobV=0,through=0,lastYaw=0,ahead=0,seconds=0
   /** Through the rider's eyes, or from behind. And no shaking for those who asked for calm. */
@@ -503,9 +503,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   /** Far enough away, or out of the picture, for a left scooter to go home. */
   function gone(s:Scooter){
     const d=Math.hypot(s.x-me.p.x,s.z-me.p.z)
-    if(d>30||d<10) return d>30
+    if(d>45||d<25) return d>45
     at.set(s.x,s.y+.6,s.z).project(ctx.camera)
-    return s.left>40||at.z>1||Math.abs(at.x)>1.15||Math.abs(at.y)>1.15
+    return s.left>180||at.z>1||Math.abs(at.x)>1.15||Math.abs(at.y)>1.15
   }
   function dismount(s:Scooter){
     const spot=footing(s)??(back(s)?footing(s)??safe!.spot:null)
@@ -619,9 +619,11 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         const s=scooters[i]
         if(s===mine) return
         if(!p){
+          if(justLeft?.scooter===s&&performance.now()<justLeft.until) return
           taken.add(s);hidden.add(s);s.body.setEnabled(false)
           return
         }
+        if(justLeft?.scooter===s) justLeft=null
         taken.delete(s);hidden.delete(s)
         Object.assign(s,p,{v:0,lean:.08,pitch:0,steer:.25,boxed:false})
         s.body.setEnabled(true);settle(s)
@@ -678,7 +680,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       // Traffic would wait behind it for ever. Online the room does this.
       for(const s of scooters) if(!request&&s!==mine){
         s.left+=dt
-        if(s.left>20&&(s.boxed||surfaceAt(s.x,s.z)==='asphalt')&&gone(s)&&Math.hypot(s.home.x-me.p.x,s.home.z-me.p.z)>8){
+        if(s.left>120&&(s.boxed||surfaceAt(s.x,s.z)==='asphalt')&&gone(s)&&Math.hypot(s.home.x-me.p.x,s.home.z-me.p.z)>8){
           Object.assign(s,s.home,{lean:.08,steer:.25,pitch:0,v:0,boxed:false})
           settle(s)
         }
@@ -733,6 +735,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
           me.body.setEnabled(true)
           me.place(to.x,to.y,to.z,Math.PI-facing)
           root.rotation.set(0,facing,0)
+          justLeft={scooter:s,until:performance.now()+2500}
           mine=null;phase='foot'
         }
       }else if(phase==='riding') actor.animate(dt,sit(s,dt,1))

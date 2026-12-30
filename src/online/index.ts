@@ -5,7 +5,7 @@ import type {Ride} from '../core/ride'
 import type {Walker} from '../core/player'
 import type {Audio} from '../audio'
 import type {createPeople} from '../people'
-import {actions,gestures,type Command,type Pose,type Reply,type StreetEvent} from './protocol'
+import {actions,gestures,type CarolState,type Command,type Pose,type Reply,type StreetEvent} from './protocol'
 import {getGame,clock} from './world'
 import {pose as animate,type Motion} from './motion'
 import {wheel} from './wheel'
@@ -29,7 +29,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
   const lights=game&&clock(game)
   const forced=!game||new URLSearchParams(location.search).get('online')==='0'
   let solo=forced||import.meta.env.DEV,ws:WebSocket|null=null,retry=0,timer=0,heartbeat=0,last='',pending=false
-  let id='',room='',note='',pong=0,lastSent=0
+  let id='',room='',note='',pong=0,lastSent=0,lastPhase=ride.phase,lastCarol=''
   function send(c:Command){if(ws?.readyState===1) ws.send(JSON.stringify(c))}
   const voice=calls(audio,send,refresh)
   let pushing=true,avatar='',motion:Motion|null=null,vehicle=-1,claim=false,renew=0
@@ -78,13 +78,24 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
       send({type:'event',event:{kind,action,id:who,x,y,z,text}})
     }
   })
+  game?.events.addEventListener('carol-send',e=>{
+    if(!room) return
+    const d=(e as CustomEvent<{song:string|null;x:number;z:number;face:number}>).detail
+    send({type:'carol',song:d.song,x:d.x,z:d.z,face:d.face})
+  })
+  function syncCarol(carol:CarolState){
+    const key=`${carol.song??''}:${carol.startedAt}`
+    if(key===lastCarol) return
+    lastCarol=key
+    game.events.dispatchEvent(new CustomEvent('carol-sync',{detail:{carol,serverNow:lights.now()}}))
+  }
   function refresh(){ui(!!room,guests.read(),solo,note)}
   function disconnect(){
     window.clearTimeout(timer);window.clearInterval(heartbeat)
     const old=ws;ws=null;old?.close()
     clearTimeout(renew);lights?.reset();quick.show(false)
     motion=null;claim=false;vehicle=-1;aboard=null
-    id=room=last='';pending=false
+    id=room=last=lastCarol='';pending=false
     voice.configure(null);guests.receive([]);ride.share(null)
     refresh()
     if(!solo) timer=window.setTimeout(connect,Math.min(20000,600*2**retry++)*(.75+Math.random()*.5))
@@ -169,11 +180,13 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
         if(msg.to!==id) guests.express(msg.to,'','Stumble')
         if((msg.to===id||msg.from===id)&&pushing) motion={kind:msg.to===id?'Stumble':'Push',start:performance.now()}
         return
+      case 'carol': syncCarol(msg.carol);return
       case 'signal': void voice.signal(msg);return
       case 'snapshot':
         ride.park(msg.data.bikes)
         guests.receive(msg.data.people)
         voice.connect(msg.data.links,id)
+        if(msg.data.carol) syncCarol(msg.data.carol)
         break
     }
     refresh()
@@ -222,6 +235,10 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
     update(dt:number){
       if(!room||game.input.holds.has('menu')) return
       try{
+        if(ride.phase!==lastPhase){
+          lastPhase=ride.phase
+          publish()
+        }
         if(performance.now()-lastSent>=125){
           publish()
           lastSent=performance.now()

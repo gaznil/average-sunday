@@ -2,6 +2,7 @@
 // Everything one sees there (scene.ts) is fetched and built only when somebody takes the west road.
 import { Color, DirectionalLight, Group, HemisphereLight } from "three/webgpu";
 import type { Feature } from "../../core/feature.ts";
+import { serverTime } from "../../online/clock.ts";
 import { outward, TREE } from "../../world/maidan/area.ts";
 import { fieldTriangles } from "./field.ts";
 import { solids } from "./place.ts";
@@ -54,10 +55,12 @@ export default {
         evenings(out);
         if (!made) return;
         made.far(distance > SEEN);
-        made.update(still.matches ? 0 : time, out, evening ? 1 - out * 0.76 : 1);
+        const syncTime = serverTime(game.scene);
+        const t = syncTime !== null ? syncTime / 1000 : time;
+        made.update(still.matches ? 0 : t, out, evening ? 1 - out * 0.76 : 1);
         if (evening && sky && was.colour && was.ground) {
           // Under the crown its light falls on everybody's face and shoulders.
-          const near = Math.max(0, 1 - Math.max(0, distance - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(time * 0.55);
+          const near = Math.max(0, 1 - Math.max(0, distance - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(t * 0.55);
           sky.intensity = was.sky * (1 - out * 0.25) + near * 2.1;
           sky.color.copy(was.colour).lerp(mixed.copy(cool).lerp(gold, 0.25 + warm * 0.3), near);
           sky.groundColor.copy(was.ground).lerp(earth, near * 0.6);

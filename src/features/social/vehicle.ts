@@ -203,10 +203,10 @@ export function vehicles(game:Game){
 
   function recoverQueue(){
     for(const v of traffic.vehicles){
-      if(!v.queued||v.left===undefined||v.left<18||v.borrowed) continue
+      if(!v.queued||v.left===undefined||v.left<90||v.borrowed) continue
       const d=Math.hypot(v.x-player.p.x,v.z-player.p.z)
       projected.set(v.x,(v.y??0)+.9,v.z).project(camera)
-      if(v.left<55&&d<32&&(d<10||Math.abs(projected.x)<1.2&&Math.abs(projected.y)<1.2&&projected.z<1)) continue
+      if(v.left<180&&d<40&&(d<25||Math.abs(projected.x)<1.2&&Math.abs(projected.y)<1.2&&projected.z<1)) continue
       const home=origins[v.id]
       const free=(x:number,z:number)=>Math.hypot(x-player.p.x,z-player.p.z)>8&&traffic.vehicles.every(b=>
         b===v||Math.hypot(b.x-x,b.z-z)>(b.model?.drive.half.z??1)+(v.model?.drive.half.z??1)+1)

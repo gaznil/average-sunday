@@ -21,6 +21,8 @@ import { solidsOf } from "../../people/solid.ts";
 import { groundAt, inBuilding } from "../../world/street/geo.ts";
 import { building, byBuilding, PAVEMENT } from "../../world/street/placements.ts";
 import { loadSongs } from "../music/songs.ts";
+import type { CarolState } from "../../online/protocol.ts";
+import { serverTime } from "../../online/clock.ts";
 import { CHENDA, createDancer, DANCES, DRUMS, flipBeat, FLIP_EVERY, FORMATIONS, LAND, MELAM, RUN, STREET, type Dancer, type Role } from "./dance.ts";
 import { createCarolSound, type CarolSong } from "./sound.ts";
 
@@ -601,8 +603,19 @@ export function createCarolGroup(game: Game) {
   // ---- Interactive "Ask for a song" prompt & choice menu ----
   let songs: CarolSong[] = [];
   let songsFetched = false;
+  let songsPromise: Promise<CarolSong[]> | null = null;
   let menuOpen = false;
   let nearGroup = false;
+  function ensureSongs() {
+    if (!songsPromise) {
+      songsFetched = true;
+      songsPromise = loadSongs().then((list) => {
+        songs = list.filter((s) => !s.drive).sort((a, b) => Number(!!a.melam) - Number(!!b.melam));
+        return songs;
+      });
+    }
+    return songsPromise;
+  }
 
   design();
   const styleEl = document.createElement("style");
@@ -667,6 +680,9 @@ export function createCarolGroup(game: Game) {
     cue("tap");
     facePlayerAndPerform(24);
     finale = 0;
+    game.events.dispatchEvent(new CustomEvent("carol-send", {
+      detail: { song: song.file, x: groupX, z: groupZ, face: requestFace ?? groupYaw },
+    }));
     void sound.playSong(song).then((ok) => {
       if (ok) {
         dance = song.melam ? MELAM : DANCES[song.file] ?? STREET;
@@ -682,8 +698,43 @@ export function createCarolGroup(game: Game) {
     dance = STREET;
     requestFace = null;
     stopTimer = 0.5;
+    game.events.dispatchEvent(new CustomEvent("carol-send", {
+      detail: { song: null, x: groupX, z: groupZ, face: groupYaw },
+    }));
     closeMenu();
   }
+
+  let lastAppliedCarol = "";
+  game.events.addEventListener("carol-sync", (e) => {
+    const { carol, serverNow } = (e as CustomEvent<{ carol: CarolState; serverNow: number }>).detail;
+    const key = `${carol.song ?? ""}:${carol.startedAt}`;
+    if (key === lastAppliedCarol) return;
+    lastAppliedCarol = key;
+    if (carol.song === null) {
+      sound.stop(0.3);
+      finale = 0;
+      dance = STREET;
+      requestFace = null;
+      stopTimer = Math.min(stopTimer, 0.5);
+      return;
+    }
+    if (serverNow - carol.startedAt < 45000) {
+      void ensureSongs().then((list) => {
+        const matched = list.find((s) => s.file === carol.song);
+        if (!matched) return;
+        groupX = carol.x;
+        groupZ = carol.z;
+        requestFace = carol.face;
+        state = "singing";
+        stopTimer = Math.max(stopTimer, 24);
+        finale = 0;
+        dance = matched.melam ? MELAM : DANCES[matched.file] ?? STREET;
+        if (!(sound.getMode() === "song" && sound.getSong()?.file === matched.file)) {
+          void sound.playSong(matched);
+        }
+      });
+    }
+  });
 
   function renderMenu() {
     const mode = sound.getMode();
@@ -728,9 +779,7 @@ export function createCarolGroup(game: Game) {
     menuEl.hidden = false;
     cue("tap");
     if (!songsFetched) {
-      songsFetched = true;
-      void loadSongs().then((list) => {
-        songs = list.filter((s) => !s.drive).sort((a, b) => Number(!!a.melam) - Number(!!b.melam));
+      void ensureSongs().then(() => {
         if (menuOpen) renderMenu();
       });
     }
@@ -842,6 +891,7 @@ export function createCarolGroup(game: Game) {
     // Nobody sets off until the last dancer stands again.
     const still = members.every((m) => m.dancing < 0.05);
 
+    const sTime = serverTime(game.scene);
     // 1. Advance the carol group along the closed shop apron loop.
     if (state === "singing") {
       if (!menuOpen && !songPlayingHere && finale <= 0 && forced === undefined) stopTimer -= dt;
@@ -850,29 +900,48 @@ export function createCarolGroup(game: Game) {
         requestFace = null;
       }
     } else if (still) {
-      const stepDist = 0.94 * dt;
-      segDist += stepDist;
-      distanceWalked += stepDist;
-      const segLen = segLengths[segIndex];
-      if (segDist >= segLen) {
-        segDist = 0;
-        segIndex = (segIndex + 1) % CAROL_ROUTE.length;
-        const wpNow = CAROL_ROUTE[segIndex];
-        groupX = wpNow.x;
-        groupZ = wpNow.z;
-        if (wpNow.stop) {
-          state = "singing";
-          stopTimer = wpNow.pause ?? 7.5;
-          stopsVisited++;
+      if (sTime !== null) {
+        const loopDist = (((sTime / 1000) * 0.94) % totalLength + totalLength) % totalLength;
+        let rem = loopDist;
+        let idx = 0;
+        while (idx < segLengths.length - 1 && rem >= segLengths[idx]) {
+          rem -= segLengths[idx];
+          idx++;
         }
-      } else {
+        segIndex = idx;
+        segDist = rem;
         const a = CAROL_ROUTE[segIndex];
         const b = CAROL_ROUTE[(segIndex + 1) % CAROL_ROUTE.length];
-        const t = segDist / segLen;
+        const t = segLengths[segIndex] > 0 ? segDist / segLengths[segIndex] : 0;
         groupX = between(a.x, b.x, t);
         groupZ = between(a.z, b.z, t);
         const moveYaw = Math.atan2(b.x - a.x, b.z - a.z);
         groupYaw += angleDelta(moveYaw, groupYaw) * (1 - Math.exp(-6 * dt));
+      } else {
+        const stepDist = 0.94 * dt;
+        segDist += stepDist;
+        distanceWalked += stepDist;
+        const segLen = segLengths[segIndex];
+        if (segDist >= segLen) {
+          segDist = 0;
+          segIndex = (segIndex + 1) % CAROL_ROUTE.length;
+          const wpNow = CAROL_ROUTE[segIndex];
+          groupX = wpNow.x;
+          groupZ = wpNow.z;
+          if (wpNow.stop) {
+            state = "singing";
+            stopTimer = wpNow.pause ?? 7.5;
+            stopsVisited++;
+          }
+        } else {
+          const a = CAROL_ROUTE[segIndex];
+          const b = CAROL_ROUTE[(segIndex + 1) % CAROL_ROUTE.length];
+          const t = segDist / segLen;
+          groupX = between(a.x, b.x, t);
+          groupZ = between(a.z, b.z, t);
+          const moveYaw = Math.atan2(b.x - a.x, b.z - a.z);
+          groupYaw += angleDelta(moveYaw, groupYaw) * (1 - Math.exp(-6 * dt));
+        }
       }
     }
 

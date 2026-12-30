@@ -8,7 +8,7 @@ import type { Look } from "../../core/types.ts";
 import { fieldHeight, GATE, TREE } from "../../world/maidan/area.ts";
 import { contact, random } from "../../world/street/kit.ts";
 import { STALLS } from "./place.ts";
-import { clock, lit, me, treeLight, veiled, type Node } from "./air.ts";
+import { clock, lit, treeLight, veiled, type Node } from "./air.ts";
 import sheet from "./crowd.webp";
 
 const SIDES = 8, WHO = 8;
@@ -66,13 +66,11 @@ export async function createCrowd(look: Look, count: number, evening: boolean) {
   const m = new MeshStandardNodeMaterial({ name: "Maidan crowd" });
   m.fog = false; m.roughnessNode = float(1); m.metalnessNode = float(0);
   const place: Node = attribute("iAt", "vec4"), self: Node = attribute("iAbout", "vec3"), p: Node = positionGeometry; // not positionLocal: that is the place after moving
-  // Step aside for the player: straight away from him, up to a metre.
-  const from: Node = place.xz.sub(me), apart: Node = from.length().max(0.01), aside: Node = from.div(apart).mul(smoothstep(1.7, 0.4, apart)).mul(1.05);
-  const spot: Node = place.xz.add(aside), eye: Node = cameraPosition.xz.sub(spot), look2: Node = normalize(eye), right: Node = vec2(look2.y, look2.x.negate());
+  const spot: Node = place.xz, eye: Node = cameraPosition.xz.sub(spot), look2: Node = normalize(eye), right: Node = vec2(look2.y, look2.x.negate());
   const sway: Node = sin(clock.mul(self.z.mul(0.7).add(0.8)).add(self.z.mul(60))).mul(0.022).mul(p.y);
   const tall: Node = self.y.mul(2), wide: Node = self.y;
   // Nobody stands in the lens.
-  const there: Node = smoothstep(0.35, 0.75, eye.length());
+  const there: Node = smoothstep(0.15, 0.30, eye.length());
   m.positionNode = vec3(spot.x, place.y.sub(tall.mul(0.03)), spot.y).add(vec3(right.x, 0, right.y).mul(p.x.mul(wide).add(sway))).add(vec3(0, p.y.mul(tall).mul(there), 0));
   const turn: Node = (atan as Node)(eye.x, eye.y).sub(place.w).div(2 * Math.PI), side: Node = varying(floor(fract(turn).mul(SIDES).add(0.5)).mod(SIDES));
   const row: Node = varying(self.x), u: Node = varying(p.x.add(0.5)), v: Node = varying(p.y);

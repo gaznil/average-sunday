@@ -5,7 +5,7 @@ import {checkedEvent} from './street'
 import {reachable} from '../src/world/maidan/area'
 import {blocked,emptyPolicy,moderate,removed,type Policy} from './moderation'
 import {configured,relay,type RelayEnv} from './relay'
-import {choices,CODE,LETTERS,reasons,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
+import {choices,CODE,LETTERS,reasons,type CarolState,type Point,type Pose,type Command,type Reply,type Visitor} from '../src/online/protocol'
 
 declare const WebSocketPair:typeof CF.WebSocketPair
 declare const WebSocketRequestResponsePair:typeof CF.WebSocketRequestResponsePair
@@ -94,6 +94,7 @@ export class Room {
   private pending=false
   private salt=crypto.randomUUID() as string
   private policy=emptyPolicy()
+  private carol:CarolState={song:null,startedAt:0,x:0,z:0,face:0}
   private visible=(a:Session,b:Session)=>a!==b&&!blocked(this.policy,a.id,b.id)
   constructor(private ctx:CF.DurableObjectState,private env:Env){
     for(const ws of ctx.getWebSockets()) this.members.set(ws,ws.deserializeAttachment())
@@ -166,7 +167,7 @@ export class Room {
         }
         const links=choices.get(a)!.filter(b=>choices.get(b)!.includes(a)).map(b=>b.id)
         if(links.join()!==a.links.join()){a.links=links;ws.serializeAttachment(a)}
-        send(ws,{type:'snapshot',data:{people,bikes,links}})
+        send(ws,{type:'snapshot',data:{people,bikes,links,carol:this.carol}})
       }
     },100)
   }
@@ -193,14 +194,14 @@ export class Room {
   private tidy(){
     const away=(i:number)=>distance(this.parked[i],home[i])>1
     if(this.tidying||!home.some((_,i)=>away(i))) return
-    const stay=Number(this.env.LEFT_MS)||45000
+    const stay=Number(this.env.LEFT_MS)||180000
     this.tidying=true
     setTimeout(()=>{
       this.tidying=false
       const all=[...this.members.values()],near=(p:Point,r:number)=>all.some(m=>m.pose&&distance(m.pose,p)<r)
       let moved=false
       for(const i of home.keys()){
-        if(!away(i)||all.some(m=>m.bike===i)||(all.length&&(Date.now()-this.since[i]<stay||near(this.parked[i],12)||near(home[i],2)))) continue
+        if(!away(i)||all.some(m=>m.bike===i)||(all.length&&(Date.now()-this.since[i]<stay||near(this.parked[i],25)||near(home[i],2)))) continue
         this.parked[i]=home[i];moved=true
       }
       if(moved){this.ctx.storage.kv.put('parked',this.parked);this.schedule()}
@@ -278,7 +279,7 @@ export class Room {
       const d=m.pose?distance(m.pose,p):0
       const transition=riding&&(p.phase==='foot'||m.pose?.phase==='foot')
       if(transition){
-        if((m.pose?.phase==='foot'&&distance(p,this.parked[m.bike])>2.4)||(p.phase==='foot'&&d>4.3)) return bad()
+        if((m.pose?.phase==='foot'&&distance(p,this.parked[m.bike])>2.4)||(p.phase==='foot'&&d>6.5)) return bad()
       }else if(d>budget) return bad()
       m.metres=transition?1:budget-d;m.at=now
       if(p.phase==='foot'&&riding) this.release(m)
@@ -325,6 +326,13 @@ export class Room {
         m.nextQuick=now+1200
         this.broadcast(m,{type:'quick',from:m.id,choice:c.choice})
       }
+    }else if(c.type==='carol'){
+      const validSong=c.song===null||(typeof c.song==='string'&&c.song.length>0&&c.song.length<=120&&!/[<>\\]/.test(c.song))
+      if(!validSong||!Number.isFinite(c.x)||!Number.isFinite(c.z)||!Number.isFinite(c.face)||Math.hypot(c.x,c.z)>=90) return bad()
+      if(now<m.nextEvent){ws.serializeAttachment(m);return}
+      m.nextEvent=now+250
+      this.carol={song:c.song,startedAt:now,x:c.x,z:c.z,face:c.face}
+      for(const [socket] of this.members) send(socket,{type:'carol',from:m.id,carol:this.carol})
     }else if(c.type==='push'){
       const b=[...this.members.values()].find(b=>b.id===c.to)
       if(b&&this.visible(m,b)&&m.pushing&&b.pushing&&m.pose?.phase==='foot'&&b.pose?.phase==='foot'&&

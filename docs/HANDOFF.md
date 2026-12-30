@@ -1,7 +1,8 @@
 # Handoff: start here
 
-## READY TO DEPLOY (30 December 2026): `n-maidan` (saved locally, NOT deployed yet)
-**Saved and Critic-verified `PASS`, NOT deployed yet — waiting for the owner's explicit yes.** Live remains `73f948c` (`https://averagesunday.gaznil.com`).
+## LIVE NOW (30 December 2026, 15:25): `n-maidan` at `9b30b33`
+Published with the owner's yes ("yes for deploy"), Cloudflare version `39bc4cf3` (`39bc4cf3-b3ba-4a13-a6e6-23e7938c9c9e`), built and deployed from `.worktrees/street` (`n-maidan`, `9b30b33`). **That deploy yes is now used up; the next deploy needs a new one.**
+- **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in `21.8 s` and `33.2 s` after Play and saw each other, `3.64 m` apart).
 - **Queue #2 — 24-hour day/night clock + Kochi-level night tree lighting (`src/core/clock.ts`, `src/look/*`, `src/world/*`, `src/features/maidan/*`, `src/core/bar.ts`, `src/core/settings.ts`, `src/audio/engine.ts`):**
   - Moving 48-minute town clock (`DAY_MS = 48 * 60 * 1000`, server-synced online, `Auto` / `Morning` / `Afternoon` / `Dusk` / `Night` in Settings, compact `#clock-pill` in `#bar`) driving a 6-keyframe Kannur atmosphere curve with fixed sun direction so `keptShadows` never invalidates.
   - All `params.time === "evening"` static gates replaced with live `clockNightUniform()` / `getClock(scene)?.night`: Caltex lamps, shop windows, vehicle headlights & bus boards, and night crickets/frogs transition smoothly from day to dusk to night with zero shader recompiles.

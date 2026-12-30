@@ -115,6 +115,7 @@ A fast flip filmed by one phone is the hardest case for all of these; expect han
 | [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) | MIT, same kind of NVIDIA parts | no, 24 GB | no | [src] |
 | [SAM 3D Objects](https://github.com/facebookresearch/sam-3d-objects) | SAM License | no, 32 GB | no | [src] |
 | [Hunyuan3D 2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1) | "DOES NOT APPLY IN THE EUROPEAN UNION, UNITED KINGDOM AND SOUTH KOREA"; no display of output outside the territory | | **no** for a public web game | [src] |
+| [Hunyuan3D 2.0](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) (asked by the owner, 29 December) | Licence read: rule 5c forbids showing its output in the EU, the UK and South Korea; our address opens everywhere | yes: 6 GB for the shape, 16 GB with textures | **no** for the public game; fine for private tries only. Use Stable Fast 3D or TripoSG on Colab instead | [src] |
 
 Photograph the object ourselves. Never feed in brand logos, film characters or a real person's face without the right to.
 

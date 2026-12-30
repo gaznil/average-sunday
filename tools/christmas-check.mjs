@@ -1,7 +1,9 @@
 // Offline geometry/placement checks + live WebGPU browser verification & captures for Christmas lights (Lane 9).
 // Run: node tools/christmas-check.mjs
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { InstancedMesh } from "three/webgpu";
+import { DANCES, MELAM, STREET } from "../src/features/christmas/dance.ts";
 import { buildChristmasDecor, CAROL_ROUTE, CRIB_SPOT, isChristmasActive } from "../src/features/christmas/index.ts";
 import { groundAt, inBuilding, surfaceAt } from "../src/world/street/geo.ts";
 import { byBuilding, rainTree, teaStall } from "../src/world/street/placements.ts";
@@ -64,6 +66,21 @@ console.log(
   + `${info.treeLights} rain-tree lights (1 InstancedMesh), crib + bakery cakes, `
   + `${Math.round(staticTriangles)} static triangles in ${info.staticMeshes} draw calls.`,
 );
+
+// Each song its own dance: its own order, two steps no other song has, its own shape and flip.
+const assets = existsSync("public/assets/music") ? "public/assets/music" : "../../public/assets/music";
+const songs = JSON.parse(readFileSync(`${assets}/songs.json`, "utf8"));
+const carols = songs.filter((s) => !s.melam && !s.drive);
+assert.equal(songs.filter((s) => s.melam && s.cleared).length, 1, "one cleared chenda melam recording");
+for (const s of carols) {
+  const mine = DANCES[s.file];
+  assert(mine, `${s.title} has no dance of its own`);
+  const others = new Set([...Object.entries(DANCES).filter(([f]) => f !== s.file).flatMap(([, d]) => d.steps), ...MELAM.steps]);
+  const own = [...new Set(mine.steps)].filter((step) => !others.has(step) && !STREET.steps.includes(step));
+  assert(own.length >= 2, `${s.title} has only ${own.join(", ") || "no"} steps of its own`);
+}
+for (const key of ["formation", "flipAt", "amp"]) assert.equal(new Set(Object.values(DANCES).map((d) => d[key])).size, carols.length, `two songs share their ${key}`);
+console.log(`Dances ok: ${Object.values(DANCES).map((d) => `${d.formation} [${d.steps.join(" ")}]`).join("; ")}.`);
 
 // ---- 2. Live WebGPU browser check & captures ----
 async function maxDrawCalls(page) {
@@ -170,4 +187,47 @@ await run(async (page) => {
 const delta = callsWith - callsWithout;
 console.log(`Draw-call delta at circle-2022: +${delta} (with=${callsWith}, without=${callsWithout}, budget<=8)`);
 assert(delta <= 8, `Christmas draw-call delta exceeded 8: +${delta}`);
+// ---- 3. An asked song ends by itself after two rounds; Esc stops one at once and does not open Settings.
+await run(async (page) => {
+  const fetched = [];
+  page.on("request", (r) => { if (r.url().includes("/assets/music/")) fetched.push(r.url()); });
+  const carol = async () => (await read(page)).features.christmas.carol;
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/assets/music/")).length), 0, "music was fetched before anyone asked");
+  const ask = async (file) => {
+    assert(await page.evaluate(() => {
+      const s = window.__SUNDAY__, [x, , z] = s.features.christmas.carol.position;
+      for (let a = 0; a < 6.3; a += 0.4) if (s.place(x + Math.sin(a) * 3, z + Math.cos(a) * 3)) return true;
+      return false;
+    }), "no room to stand by the band");
+    await page.locator("#carol-prompt").waitFor({ state: "visible", timeout: 8000 });
+    await page.keyboard.press("e");
+    await page.locator(`#carol-menu [data-song="${file}"]`).click();
+    await page.waitForFunction(() => window.__SUNDAY__.features.christmas.carol.sound.mode === "song", null, { timeout: 8000 });
+  };
+  const short = carols.reduce((a, b) => (a.loopLength < b.loopLength ? a : b));
+  await ask(short.file);
+  const from = Date.now();
+  assert.equal((await carol()).sound.total, Math.floor(2 * short.loopLength * short.bpm / 60), "not two rounds");
+  await page.locator("#carol-stopkey").waitFor({ state: "visible", timeout: 3000 });
+  await page.locator("#carol-call").waitFor({ state: "visible", timeout: 45000 });
+  const seconds = (Date.now() - from) / 1000;
+  assert.equal((await carol()).sound.mode, "stopped");
+  assert(seconds > 2 * short.loopLength - 2 && seconds < 2 * short.loopLength + 3, `ended after ${seconds.toFixed(1)} s`);
+  await page.screenshot({ path: "captures/christmas-end.png" });
+  await page.locator("#carol-call").waitFor({ state: "hidden", timeout: 8000 });
+  // It can be asked again; then Esc.
+  await ask("chenda-melam.m4a");
+  assert.equal((await carol()).melam, true);
+  await page.waitForFunction(() => window.__SUNDAY__.features.christmas.carol.dance.weight > 0.99, null, { timeout: 15000 });
+  await page.screenshot({ path: "captures/christmas-melam.png" });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  assert.equal((await carol()).sound.mode, "stopped", "Esc did not stop the band");
+  assert.equal(await page.evaluate(() => document.body.classList.contains("settings-open")), false, "that Esc opened Settings too");
+  assert.equal(await page.locator("#carol-stopkey").isVisible(), false);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.body.classList.contains("settings-open"), null, { timeout: 3000 });
+  console.log(`Songs ok: ${short.title} ended by itself after ${seconds.toFixed(1)} s, Esc stops the melam, the next Esc is Settings.`);
+}, { festival: "christmas", time: "evening" });
+
 console.log("Christmas check passed. Pictures: captures/christmas-{circle,stars-crib,tree,carol}.png");

@@ -10,7 +10,7 @@ import {makeLoader} from '../people/models'
 import {STYLES, costumeCloth, costumeParts, costumeSkin, joinParts, type Part, type Style} from './costumes'
 import {fabricGeometry, fitCloth, shoulderDrape, waistRoll, type Fit, type Girth} from '../people/clothes'
 import type {Garment} from '../people/routines'
-import {reach} from '../world/traffic/rider'
+import {reach, relaxArms} from '../world/traffic/rider'
 import {SHADOW_ONLY} from '../look/light'
 import {
   AVATAR_BODIES, BOTTOM_STYLES, CAP_STYLES, HAIR_TONES, HELMET_COLORS, SCARF_COLORS, SKIN_TONES, TOP_COLORS,
@@ -51,6 +51,8 @@ export interface Rig {
   readonly root: T.Object3D
   readonly hips: T.Vector3
   readonly head: T.Bone
+  /** Metres from the hips to the top of the head, with whatever is on it. */
+  readonly tall?: number
   gloved: number
   animate(dt: number, g: Gait): void
 }
@@ -1372,6 +1374,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
       walking.weight = afoot * moving * (1 - fast)
       running.weight = afoot * moving * fast
       corrected.forEach((b, i) => b.quaternion.copy(clean[i])); pelvis.position.copy(cleanPelvis)
+      relaxArms(root)
       mixer.update(dt)
       corrected.forEach((b, i) => clean[i].copy(b.quaternion)); cleanPelvis.copy(pelvis.position)
 
@@ -1452,7 +1455,7 @@ export function animateBody(root: T.Object3D, animations: T.AnimationClip[], wea
 }
 
 export async function actor() {
-  const loader = makeLoader().setPath('/assets/people/')
+  const loader = makeLoader(true).setPath('/assets/people/')
   const atlas = createPlayerAtlas()
   const {material, uniforms} = createPlayerMaterial(atlas.atlas)
   const animCache = new Map<boolean, Promise<T.AnimationClip[]>>()
@@ -1763,6 +1766,16 @@ export async function actor() {
     hips,
     get head(): T.Bone { return activeRig!.head },
     get avatar(): Avatar { return {...current} },
+    get tall(): number {
+      const pelvis = activeBodyMesh!.skeleton, bone = pelvis.bones.findIndex(b => b.name === 'Bip01_Pelvis')
+      const hip = new T.Matrix4().copy(pelvis.boneInverses[bone]).invert().elements[13]
+      let top = hip
+      for (const mesh of [activeBodyMesh, activeCapMesh, activeHelmetMesh]) if (mesh?.visible) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        top = Math.max(top, mesh.geometry.boundingBox!.max.y)
+      }
+      return (top - hip) * activeSource!.scale
+    },
     get code(): string { return encodeAvatar(current) },
     get helmetMesh(): T.SkinnedMesh | null { return activeHelmetMesh },
     get gloved(): number { return glovedVal },

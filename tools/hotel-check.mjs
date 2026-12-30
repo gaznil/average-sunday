@@ -362,6 +362,8 @@ async function checkTouchAndHelp(desktopPage){
     await phone.goto(url.href)
     await phone.waitForFunction(()=>window.__SUNDAY__?.ready||window.__SUNDAY__?.error,null,{timeout:30000})
     assert.equal(await phone.evaluate(()=>window.__SUNDAY__.features.hotel.order.purse),5,'Reload did not load saved purse (5)')
+    // Held upright, the game first asks to turn the phone: play as it is held.
+    await phone.locator('#turn button').tap()
 
     const atCounter=await placeLocal(phone,[[-.25,-4.45],[-.45,-4.45],[0,-4.55]])
     assert.ok(atCounter,'Phone: could not place near counter')

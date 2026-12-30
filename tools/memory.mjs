@@ -9,7 +9,7 @@ const args = process.argv.slice(2), webgl = args.includes('--webgl'), play = arg
 const options = args.find(a => !a.startsWith('--')) ?? ''
 const free = await chip()
 const outside = options.startsWith('http')
-const server = outside ? null : await createServer({server: {host: '127.0.0.1', port: 5183, strictPort: true, hmr: false, watch: null}, logLevel: 'error'})
+const server = outside ? null : await createServer({configLoader:'runner',cacheDir:'build/.vite',server: {host: '127.0.0.1', port: 5183, strictPort: true, hmr: false, watch: null}, logLevel: 'error'})
 let browser
 /** Runs in the page before the game: wraps the calls that take memory on the graphics chip. */
 const spy = ({webgl}) => {

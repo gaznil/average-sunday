@@ -48,7 +48,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   const { scene, camera, renderer, params } = ctx;
   const query = new URLSearchParams(location.search);
   const allowMirror = query.get("mirror") !== "0" && !phone;
-  const allowBlur = query.get("blur") !== "0";
+  const allowBlur = !phone && query.get("blur") !== "0";
   let mirrorOn = allowMirror, blurOn = allowBlur;
   const light = await createLight(scene, renderer, params.time);
   const materials = await createMaterials(
@@ -164,7 +164,7 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
       if (preparing) toWindow();
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;
-      if (light.kept || frame % 2 || !alternate || frame < 4) light.update(focus);
+      if ((!phone && light.kept) || frame % 2 || !alternate || frame < 4) light.update(focus);
     },
     render: () => {
       // Once for all passes. The renderer would otherwise repeat it for the shadows, the mirror and the picture.

@@ -1,4 +1,4 @@
-﻿import { BufferGeometry, Float32BufferAttribute } from "three/webgpu";
+import { BufferGeometry, Float32BufferAttribute, PlaneGeometry, Ray, Vector3 } from "three/webgpu";
 import type { SurfaceName } from "../../core/types.ts";
 import { bar, bevelBox, box, lathe, paint, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
@@ -50,7 +50,7 @@ export function lowerBody(
   const last = stations.length - 1;
   const rows = stations.filter((_, i) => !far || i % 2 === 0 || i === last).map(([z]) => z);
   const profileRows = far ? rows.map(z => profile(stations, z)) : stations;
-  if (opening && !far) rows.push(...opening);
+  if (opening) rows.push(...opening);
   const arches = far ? 4 : 8;
   for (const [z, , w] of axles) for (let i = 0; i <= arches; i++)
     rows.push(z - w * Math.cos(i / arches * Math.PI));
@@ -81,7 +81,7 @@ export function lowerBody(
   };
   const colour = panels(form, false, (r, c) => {
     const roof = c < 2 || c >= columns - 2;
-    const cabin = opening && !far && form[r][0][2] >= opening[0] && form[r + 1][0][2] <= opening[1];
+    const cabin = opening && form[r][0][2] >= opening[0] && form[r + 1][0][2] <= opening[1];
     return colourBand(c) < 0 && !(roof && cabin);
   });
   add("paint", bands.length ? paint(colour, dirt) : colour, tint);
@@ -178,82 +178,289 @@ export function line(points: Point3[], width: number, far: boolean): BufferGeome
   return far ? bar(points[0], points.at(-1)!, width) : tube(points, width / 2, points.length * 2, 5);
 }
 
-// Wagon-class hatch (3.655 × 1.62 × 1.675, wheelbase 2.435 m) and sub-4 m sedan
-// (3.995 × 1.735 × 1.525, wheelbase 2.450 m). Brand-free styling on the production envelope.
-export function car(add: Add, sedan: boolean, tint: Tint, far = false, glaze = darkGlass(add)): void {
-  const tail = sedan ? -1.9975 : -1.8275, nose = -tail, w = sedan ? .8675 : .81;
-  const back = sedan ? -1.49 : -1.70, front = sedan ? .94 : 1.02;
-  const axles: Axle[] = [[sedan ? -1.21 : -1.19, .303, .35], [sedan ? 1.24 : 1.245, .303, .35]];
-  const stations: Station[] = [
-    [tail, w * .81, .33, sedan ? .9 : .87], [tail + .055, w * .91, .27, .99],
-    [-1.5, w * .97, .21, 1.02], [-1.02, w, .22, 1.008],
-    [-.4, w * .99, .21, .984], [.36, w * .997, .2, .962],
-    [.88, w, .21, .939], [1.37, w * .982, .23, .856],
-    [nose - .07, w * .88, .28, .749], [nose, w * .78, .35, .68],
-  ];
-  lowerBody(add, stations, axles, far, tint, [], [back + .025, front - .04]);
-  cabin(add, glaze, [.971, w * .94, front, back], [
-    sedan ? 1.436 : 1.59, w * .784, sedan ? .19 : .39, sedan ? -.94 : -1.43,
-  ], sedan ? 1.525 : 1.675, tint, [.945, .528, .494, .153]);
-  if (!far) {
-    add("rubber", bevelBox(w * 1.81, .145, .337, [0, .9, front - .123], .035), 1.35);
-    add("rubber", box(w * 1.85, .063, front - back, [0, .385, (front + back) / 2]), .89);
-    add("rubber", bevelBox(w * 1.67, .146, .407, [0, .74, back + .378], .039), 1.28);
-    add("rubber", bevelBox(w * 1.68, .32, .108, [0, .867, back + .177], .036), 1.29);
-  }
-  for (const s of [-1, 1]) {
-    for (const [z, r] of axles) roadWheel(add, s * (w - .101), z, r, .192, far, true);
-    add("rubber", bevelBox(.171, .12, .144, [s * (w + .047), 1.05, front - .245], .034), 1.6);
-    add("paint", bevelBox(.163, .083, .114, [s * (w + .05), 1.068, front - .216], .029), tint);
-    add("wallGrey", box(.113, .054, .006, [s * (w + .053), 1.061, front - .32]), .68);
-    // The lens follows the fender to the outer tip and sits flush with the bumper at the grille.
-    const lens: Point3[][] = [
-      [[s*w*.394,.645,nose+.013],[s*w*.613,.643,nose+.013],[s*w*.805,.688,nose+.003],[s*w*.921,.745,nose-.135]],
-      [[s*w*.396,.711,nose+.013],[s*w*.619,.747,nose+.002],[s*w*.824,.789,nose-.067],[s*w*.936,.801,nose-.174]],
-    ];
-    add("wallWhite", panels(lens, s > 0), 1.45);
-    if (!far) {
-      for (let i = 1; i < lens[0].length; i++) {
-        const lo = lens[0], hi = lens[1];
-        add("metalDark", bar(lo[i-1],lo[i],.007), 1.35);
-        add("metalDark", bar(hi[i-1],hi[i],.006), 1.35);
+type CarSpec = {
+  size: readonly [length: number, width: number, height: number, wheelbase: number];
+  rear: number;
+  radius: number;
+  tyre: number;
+  track: number;
+  stations: Station[];
+  belt: CabinRing;
+  roof: CabinRing;
+  doors: number[];
+  hip: Point3;
+  lamps: readonly [height: number, halfSpacing: number, tailHeight: number];
+  plate: string;
+  badge: string;
+};
+
+// Width excludes mirrors. Each profile is drawn in local metres with +Z towards the grille.
+export const CAR_SPECS = {
+  hatch: {
+    size: [3.76, 1.69, 1.53, 2.39], rear: 1.235, radius: .304, tyre: .175, track: .735,
+    stations: [
+      [-1.88,.66,.38,.83],[-1.85,.738,.28,.94],[-1.73,.805,.25,.981],
+      [-1.34,.841,.267,.976],[-.85,.835,.215,.935],[.20,.826,.206,.902],
+      [.79,.845,.22,.887],[1.20,.831,.24,.854],[1.54,.78,.267,.791],
+      [1.78,.73,.29,.711],[1.88,.608,.355,.648],
+    ],
+    belt: [.882,.786,.835,-1.766], roof: [1.432,.675,.225,-1.48],
+    doors: [.64,-.49,-1.24], hip: [-.347,.59,.045], lamps: [.718,.57,.927],
+    plate: '1847', badge: 'Kite',
+  },
+  sedan: {
+    size: [3.995,1.735,1.515,2.45], rear: 1.225, radius: .302, tyre: .181, track: .756,
+    stations: [
+      [-1.9975,.70,.37,.852],[-1.95,.787,.287,.937],[-1.73,.831,.267,.953],[-1.30,.862,.245,.927],
+      [-.92,.866,.225,.918],[.10,.852,.208,.885],[.81,.863,.21,.868],[1.35,.851,.23,.826],
+      [1.73,.796,.263,.779],[1.92,.744,.291,.718],[1.9975,.642,.33,.66],
+    ],
+    belt: [.877,.795,.877,-1.517], roof: [1.428,.647,.179,-.98],
+    doors: [.67,-.42,-1.28], hip: [-.347,.555,.087], lamps: [.704,.616,.831],
+    plate: '3162', badge: 'Plover',
+  },
+  van: {
+    size: [3.370,1.410,1.640,1.840], rear: 1.089, radius: .256, tyre: .145, track: .61,
+    stations: [
+      [-1.685,.621,.362,.965],[-1.655,.684,.306,.975],[-1.54,.704,.279,.978],
+      [-1.07,.705,.275,.969],[-.44,.704,.27,.964],[.39,.703,.27,.961],
+      [1.08,.704,.277,.955],[1.53,.691,.306,.947],[1.642,.651,.326,.937],[1.685,.587,.362,.902],
+    ],
+    belt: [.943,.671,1.647,-1.638], roof: [1.576,.628,1.235,-1.583],
+    doors: [1.421,.62,-.91], hip: [-.317,.65,.775], lamps: [.714,.474,.825],
+    plate: '6259', badge: 'Jetty',
+  },
+  mpv: {
+    size: [4.555,1.770,1.755,2.750], rear: 1.398, radius: .324, tyre: .205, track: .773,
+    stations: [
+      [-2.2775,.738,.405,.963],[-2.208,.822,.331,1.066],[-1.99,.872,.263,1.074],
+      [-1.43,.885,.263,1.068],[-.8,.878,.252,1.022],[.35,.875,.249,1.011],
+      [1.0,.878,.251,.996],[1.57,.858,.273,.927],[1.97,.814,.293,.865],
+      [2.18,.769,.342,.801],[2.2775,.671,.397,.744],
+    ],
+    belt: [.993,.829,1.075,-2.166], roof: [1.685,.711,.291,-1.872],
+    doors: [.854,-.345,-1.38], hip: [-.382,.745,.174], lamps: [.81,.63,1.13],
+    plate: '4736', badge: 'Estuary',
+  },
+  classic: {
+    size: [4.325,1.662,1.593,2.464], rear: 1.228, radius: .322, tyre: .164, track: .714,
+    stations: [
+      [-2.1625,.607,.382,.674],[-2.074,.711,.311,.781],[-1.89,.777,.287,.855],[-1.59,.795,.279,.892],
+      [-1.26,.821,.257,.902],[-.72,.828,.234,.891],[.03,.823,.223,.872],[.72,.822,.247,.869],
+      [1.17,.831,.267,.884],[1.66,.807,.26,.881],[1.97,.739,.299,.825],[2.1625,.603,.35,.771],
+    ],
+    belt: [.864,.747,.855,-1.536], roof: [1.473,.593,.376,-.931],
+    doors: [.715,-.343,-1.18], hip: [-.333,.596,.118], lamps: [.715,.589,.764],
+    plate: '0274', badge: 'Regent',
+  },
+} satisfies Record<string, CarSpec>;
+export type CarShape = keyof typeof CAR_SPECS;
+
+const GLYPHS: Record<string, string> = {
+  K:"101101110101101", L:"100100100100111", A:"010101111101101", B:"110101110101110",
+  I:"111010010010111", T:"111010010010010", E:"111100110100111", P:"110101110100100",
+  O:"010101101101010", V:"101101101101010", R:"110101110101101", S:"111100111001111",
+  U:"101101101101111", Y:"101101010010010", G:"111100101101111", N:"101111111111101",
+  "0":"111101101101111","1":"010110010010111","2":"111001111100111",
+  "3":"111001111001111","4":"101101111001001","5":"111100111001111",
+  "6":"111100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001111",
+};
+
+/** Small stamped plates. Keep the high-contrast plate rectangle at the far LOD. */
+export function numberPlate(add: Add, y: number, z: number, outward: number, id: string, far: boolean, width = .36, yellow = false): void {
+  const height = width * .245;
+  add("rubber", box(width + .015,height + .012,.012,[0,y,z]), .6);
+  add(yellow ? "metalYellow" : "wallWhite", box(width,height,.005,[0,y,z+outward*.008]), 1.42);
+  if (far) return;
+  lettering(add,'KL 13 ' + id,y,z+outward*.012,outward,width,'rubber');
+}
+
+function badge(add: Add, name: string, y: number, z: number, outward: number, width: number) {
+  lettering(add,name.toUpperCase(),y,z,outward,width,'wallGrey');
+}
+
+function lettering(add: Add, message: string, y: number, z: number, outward: number, width: number, material: SurfaceName) {
+  const dot = width / (message.length * 4 + 2);
+  for (const [i, char] of [...message].entries()) {
+    const glyph = GLYPHS[char];
+    if (!glyph) continue;
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 3;) {
+        if (glyph[row*3+col] === "0") { col++; continue; }
+        const start = col++;
+        while (col < 3 && glyph[row*3+col] === "1") col++;
+        const x = (i*4 + (start+col-1)/2 - (message.length*4-2)/2) * dot * outward;
+        add(material, new PlaneGeometry(dot*(col-start),dot*1.27)
+          .rotateY(outward === 1 ? 0 : Math.PI).translate(x,y+(2-row)*dot*1.27,z), material==="rubber"?.41:1.74);
       }
     }
-    add("trimRed", bevelBox(.185, sedan ? .13 : .32, .078, [s * w * .788, sedan ? .855 : .957, tail + .027], .018), [2.1,.69,.52]);
-    add("wallWhite", box(.13, .029, .012, [s * w * .792, .856, tail - .014]), .76);
-    if (far) continue;
-    for (const [z, low, slope] of [[.739,.261,.058],[-.346,.238,0],[-1.088,.62,-.081]]) {
-      const edge: Point3[] = [0,.23,.49,.75,1].map(k => {
-        const d = z + k * slope, [, width, sill, top] = profile(stations,d);
-        const y = low + k * (top - .058 - low);
-        const shoulder = top - .102;
-        const radius = y > shoulder
-          ? width * (1 - .05 * (y - shoulder) / .047)
-          : width * (.977 + .023 * (y - sill) / (shoulder - sill));
-        return [s*(radius+.005),y,d];
-      });
-      add("metalDark", line(edge,.009,false), 1.31);
-    }
-    for (const z of [-.116, -1.04]) {
-      add("metalDark", box(.016, .031, .161, [s * w, .863, z]), 1.16);
-      add("paint", box(.021, .015, .151, [s * (w + .008), .867, z]), tint);
-    }
-    add("rubber", bar([s * w * .975,.297,-.824],[s * w * .984,.297,.854],.025), 1.03);
-    add("rubber", bar([s * .21,.997,front + .024],[s * .47,1.059,front - .106],.013), .62);
-  }
-  add("rubber", bevelBox(.99,.123,.068,[0,.506,nose - .018],.026), .75);
-  add("rubber", bevelBox(.58,.084,.079,[0,.676,nose - .017],.019), .68);
-  add("wallGrey", box(.49,.011,.017,[0,.696,nose + .028]), 1.28);
-  add("wallWhite", box(.367,.093,.019,[0,.563,nose + .022]), 1.24);
-  add("wallWhite", box(.367,.093,.019,[0,.64,tail - .016]), 1.21);
-  if (!far) {
-    for (const x of [-.372,.372]) {
-      add("rubber", bevelBox(.428,.096,.386,[x,.67,-.077],.029), 1.22);
-      add("rubber", bevelBox(.419,.512,.107,[x,.909,-.30],.044), 1.35);
-      add("rubber", bevelBox(.189,.15,.091,[x,1.212,-.325],.024), 1.29);
-    }
-    add("metalDark", lathe([[.14,-.016],[.156,0],[.14,.015],[.127,.002],[.14,-.016]],12)
-      .rotateX(1.19).translate(-.366,1.029,.53), 1.02);
   }
 }
 
+function fitLamp(shell: BufferGeometry[], lens: Point3[][], outward: number, divisions = 1): Point3[][] {
+  const ray = new Ray(new Vector3(),new Vector3(0,0,-outward));
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const hit = new Vector3();
+  const lerp = (a: Point3, b: Point3, t: number): Point3 => [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0];
+  const subdivide = (row: Point3[]) => [...row.slice(0,-1).flatMap((p,i)=>
+    Array.from({length:divisions},(_,j)=>lerp(p,row[i+1],j/divisions))),row.at(-1)!];
+  const lattice = lens.length===1 ? lens : Array.from({length:divisions+1},(_,i)=>
+    subdivide(lens[0].map((p,j)=>lerp(p,lens[1][j],i/divisions))));
+  // Seen from the front a lens may climb onto the bonnet; there it would lie flat and sink in and out of the sheet.
+  const foot: number[] = [];
+  return lattice.map(row => row.map(([x,y],column): Point3 => {
+    for (let attempt=0;attempt<40;attempt++) {
+      ray.origin.set(x,y,4*outward);
+      let face = -Infinity;
+      for (const g of shell) {
+        const p=g.getAttribute("position"), index=g.index;
+        for (let i=0;i<(index?.count??p.count);i+=3) {
+          a.fromBufferAttribute(p,index?.getX(i)??i);
+          b.fromBufferAttribute(p,index?.getX(i+1)??i+1);
+          c.fromBufferAttribute(p,index?.getX(i+2)??i+2);
+          if (ray.intersectTriangle(a,b,c,false,hit)) face=Math.max(face,hit.z*outward);
+        }
+      }
+      if (Number.isFinite(face) && face > (foot[column]??face)-.11) {
+        foot[column]??=face;
+        return [x,y,(face+.017)*outward];
+      }
+      if (foot[column]!==undefined) { y-=.006; continue; }
+      // The outer tip follows the fall of the fender.
+      x*=.98;
+      y-=.009;
+    }
+    return [x,y,shell[0].getAttribute("position").getZ(0)*outward*-1];
+  }));
+}
+
+function lamp(add: Add, lens: Point3[][], reverse: boolean, rear: boolean, glaze?: Glaze) {
+  const outward = rear ? -1 : 1;
+  const surface = panels(lens, reverse);
+  add("rubber", surface.clone().translate(0,0,-outward*.009), .5);
+  add(rear ? "trimRed" : "wallWhite", paint(surface, (_x,y) => rear
+    ? [1.9+Math.max(0,y-.7)*2,.56,.43] : 1.35 + Math.sin(y*66)**2*.65));
+  if (glaze) glaze(surface.clone().translate(0,0,outward*.003));
+}
+
+export function car(add: Add, shape: CarShape, tint: Tint, far = false, glaze = darkGlass(add)): void {
+  const spec = CAR_SPECS[shape];
+  const {stations,belt,roof,doors,hip,radius,tyre,track} = spec;
+  const [length,width,height,base] = spec.size, w = width/2, nose = length/2, tail = -nose;
+  const [waist,,front,back] = belt;
+  const axles: Axle[] = [-spec.rear,base-spec.rear].map(z => [z,radius,radius+.047]);
+  const shell: BufferGeometry[] = [];
+  lowerBody((surface,g,colour)=>{
+    shell.push(g);
+    add(surface,g,colour);
+  }, stations, axles, far, tint, [], [back+.11,front-.06]);
+  cabin(add, glaze, belt, roof, height, tint, [.963,.545,.508,.148]);
+  add("rubber", box(width*.79,.065,length*.77,[0,.229,0]), .57);
+  // A shoulder-high interior sill bridges the weather seal to the body at the base of each pane.
+  const lower = cabinRing(belt,[.963,.545,.508,.148]);
+  const skirt = lower.map(([x,y,z]): Point3 => [x,y-.09,z]);
+  add("paint", panels([skirt,lower],true), tint);
+  const bumper = (forward: number, y: number, chrome = false) => {
+    const z = forward*nose;
+    const ring: Point3[][] = [.0,.034,.106,.128].map((h,i) => [
+      [-w*.87,y+h,z-forward*.11],[-w*.68,y+h,z+forward*(i===1||i===2?.013:-.021)],
+      [0,y+h+.005,z+forward*(i===1||i===2?.027:.001)],
+      [w*.68,y+h,z+forward*(i===1||i===2?.013:-.021)],[w*.87,y+h,z-forward*.11],
+    ]);
+    add(chrome ? "wallGrey" : "paint",panels(ring,forward<0),chrome?1.68:tint);
+  };
+  const van = shape === 'van', classic = shape === 'classic', mpv = shape === 'mpv';
+  const [headY,headX,tailY] = spec.lamps;
+  bumper(1,mpv?.427:.345,classic);
+  bumper(-1,mpv?.459:.402,classic);
+  const grilleY = headY - (van ? .024 : .106);
+  const grilleWidth = width * (shape==='sedan' ? .52 : classic ? .43 : .39);
+  const grilleHeight = shape==='sedan' ? .19 : classic ? .196 : .136;
+  add("rubber", bevelBox(grilleWidth,grilleHeight,.037,[0,grilleY,nose+.012],.018), .68);
+  add("rubber", bevelBox(width*(classic?.39:.57),.086,.033,[0,mpv?.523:.452,nose+.017],.014), .49);
+  add("wallGrey", box(grilleWidth*.84,.012,.014,[0,grilleY+grilleHeight*.38,nose+.037]), 1.25);
+  for (let i=0; i<(far?1:4); i++)
+    add("metalDark", box(grilleWidth*.83,.007,.01,[0,grilleY-.045+i*.026,nose+.034]), 1.43);
+  add("wallWhite", bevelBox(.045,.034,.009,[0,grilleY+.025,nose+.044],.009),1.4);
+  if (!far) badge(add, spec.badge, grilleY-.013, nose+.05, 1, .055);
+  numberPlate(add,mpv?.592:.526,nose+.037,1,spec.plate,far);
+  numberPlate(add,van?.71:mpv?.787:.645,tail-.014,-1,spec.plate,far);
+  for (const s of [-1,1]) {
+    for (const [z,r] of axles) roadWheel(add,s*track,z,r,tyre,far,true,far?9:14);
+    const mirrorZ = front-(van?.42:.28);
+    add("rubber", box(.15,.047,.075,[s*(belt[1]+.038),waist+.085,mirrorZ]),.83);
+    add("paint", bevelBox(.158,.093,.143,[s*(belt[1]+.10),waist+.106,mirrorZ],.033),tint);
+    add("wallGrey", box(.112,.054,.009,[s*(belt[1]+.101),waist+.103,mirrorZ-.071]),1.33);
+    if (classic) {
+      const [cx,cy,cz]=fitLamp(shell,[[[s*(headX-.027),headY,nose]]],1)[0][0];
+      const round=(rows: [number,number][])=>lathe(rows,far?9:16).rotateX(Math.PI/2).translate(cx,cy,cz);
+      add("rubber",round([[0,-.07],[.104,-.07],[.104,.026],[.077,.033]]),.55);
+      add("wallGrey",round([[.104,.023],[.097,.04],[.079,.04]]),1.75);
+      add("wallWhite",round([[.079,.038],[.068,.051],[0,.054]]),1.43);
+    } else {
+      const spread = van ? [.108,.108] : [.148,.198];
+      const head = [
+        [[s*(headX-spread[0]),headY-.069,0],[s*headX,headY-.081,0],[s*(headX+spread[1]),headY+(van?-.067:.012),0]],
+        [[s*(headX-spread[0]),headY+.044,0],[s*headX,headY+.059,0],[s*(headX+spread[1]),headY+(van?.054:.12),0]],
+      ] satisfies Point3[][];
+      lamp(add,fitLamp(shell,head,1,far?1:6),s>0,false,far?undefined:glaze);
+      if (!far && (shape==='sedan'||mpv)) {
+        const [[fog]]=fitLamp(shell,[[[s*w*.72,headY-.235,0]]],1);
+        add("rubber",bevelBox(.184,.108,.035,fog,.02),.59);
+        add("wallWhite",box(.052,.038,.02,[fog[0],fog[1],fog[2]+.021]),1.14);
+      }
+    }
+    const lampHeight = van ? .085 : shape==='sedan' ? .068 : classic ? .10 : .105;
+    const inner=w*(shape==='sedan'?.56:.65), outer=w*.91;
+    const rear = [
+      [[s*inner,Math.min(tailY,.94)-lampHeight,0],[s*outer,Math.min(tailY,.95)-lampHeight*.83,0]],
+      [[s*inner,Math.min(tailY,.96)+lampHeight*.5,0],[s*outer,Math.min(tailY,.98)+lampHeight*.7,0]],
+    ] satisfies Point3[][];
+    lamp(add,fitLamp(shell,rear,-1,far?1:6),s<0,true,far?undefined:glaze);
+    const markerY = Math.min(tailY,.96)-lampHeight*.45;
+    const marker = fitLamp(shell,[[[s*inner,markerY,0],[s*outer,markerY,0]],[[s*inner,markerY+.019,0],[s*outer,markerY+.019,0]]],-1);
+    add("wallWhite",panels(marker.map(row=>row.map(([x,y,z]):Point3=>[x,y,z-.012])),s<0),1.15);
+    if (mpv) {
+      const x=s*.766,z=back+.085;
+      add("trimRed",bevelBox(.098,.305,.054,[x,1.11,z],.019),[1.63,.64,.56]);
+    }
+    if (far) continue;
+    for (const [i,z] of doors.entries()) {
+      const edge: Point3[] = [0,.36,.7,1].map(k=>{
+        const d=z+(i===0?.07:i===2?-.07:0)*k;
+        const [,span,sill,top] = profile(stations,d);
+        const shoulder=top-.1, bottom=i===2?.65:sill+.023;
+        return [s*(span*(.978+.022*k)+.004),bottom+(shoulder-bottom)*k,d];
+      });
+      for (let n=1;n<edge.length;n++) add("metalDark",bar(edge[n-1],edge[n],.0075),.65);
+    }
+    for (const z of doors.slice(1).map(z=>z+.14)) {
+      const [,span,,top] = profile(stations,z);
+      add("metalDark",box(.017,.028,.136,[s*span,top-.124,z]),.8);
+      add("paint",box(.02,.013,.126,[s*(span+.008),top-.12,z]),tint);
+    }
+    add("rubber",bar([s*.14,waist+.026,front+.003],[s*.48,waist+.098,front-.094],.012),.64);
+    add("rubber",box(.035,.29,radius*1.7,[s*(track-.113),radius,-spec.rear]),.41);
+  }
+  if (far) return;
+  badge(add,spec.badge,van?.873:.742,tail-.039,-1,.126);
+  if (van) for (const x of [-.38,.38]) add("metalDark",box(.019,.023,1.34,[Math.sign(x)*.707,.795,-.158]),.8);
+  if (classic) for (const sign of [-1,1]) add("wallGrey",bar([sign*.775,.78,-1.676],[sign*.825,.78,.845],.016),1.42);
+  add("rubber",bevelBox(width*.85,.148,.32,[0,waist-.02,front-.098],.043),1.49);
+  add("rubber",bevelBox(.195,.16,.38,[0,hip[1]-.035,hip[2]+.14],.026),1.21);
+  const wheelRadius=.161;
+  add("metalDark",lathe([[wheelRadius,-.014],[wheelRadius+.012,0],[wheelRadius,.013],[wheelRadius-.012,0],[wheelRadius,-.014]],14)
+    .rotateX(1.13).translate(hip[0],hip[1]+.345,hip[2]+.425),1.23);
+  add("rubber",box(.228,.04,.025,[hip[0],hip[1]+.345,hip[2]+.425]),1.66);
+  const rows = [hip[2]-.05,hip[2]-.80];
+  for (const z of rows) for (const x of [hip[0],-hip[0]]) {
+    add("rubber",bevelBox(.415,.096,.399,[x,hip[1]-.084,z],.028),1.48);
+    add("rubber",bevelBox(.408,.464,.10,[x,hip[1]+.119,z-.214],.028).translate(0,0,.1)
+      .rotateX(-.13).translate(0,0,-.067),1.42);
+    add("rubber",bevelBox(.168,.128,.093,[x,hip[1]+.372,z-.282],.022),1.54);
+  }
+  add("wallGrey",panels([
+    [[-roof[1]*.92,roof[0]-.035,roof[2]-.05],[0,height-.043,roof[2]-.05],[roof[1]*.92,roof[0]-.035,roof[2]-.05]],
+    [[-roof[1]*.92,roof[0]-.035,roof[3]+.055],[0,height-.043,roof[3]+.055],[roof[1]*.92,roof[0]-.035,roof[3]+.055]],
+  ]),.87);
+}

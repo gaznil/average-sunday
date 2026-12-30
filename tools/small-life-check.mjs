@@ -94,7 +94,7 @@ await run(async (page) => {
   assert.equal(afterReact.holding, false, "Player hold from dropping must release within 1.2 s");
   assert(afterReact.maxHoldObserved <= 1.25, `Dropping hold exceeded 1.2 s: ${afterReact.maxHoldObserved}`);
 
-  // Carol singers check: stand beside the group, verify (E) Ask for a song prompt, open menu, pick the drums, then Stop.
+  // Carol singers check: stand beside the group, verify (E) Ask for a song prompt, open menu, pick the chenda melam, then Stop.
   const carolPos = (await read(page)).features.christmas.carol.position;
   await page.evaluate(([cx, , cz]) => {
     for (const [dx, dz] of [[0, -2.4], [2.4, 0], [-2.4, 0], [0, 2.4]]) {
@@ -111,11 +111,11 @@ await run(async (page) => {
   assert.equal(carolOpen.menuOpen, true, "Pressing E beside carol group must open song menu");
   await page.screenshot({ path: "captures/carol-menu.png" });
 
-  await page.click('#carol-songs button[data-beat="drums"]');
+  await page.click('#carol-songs [data-song="chenda-melam.m4a"]');
   await page.waitForTimeout(300);
-  const carolDrums = (await read(page)).features.christmas.carol;
-  assert.equal(carolDrums.menuOpen, false, "Picking the drums should close the menu");
-  assert.equal(carolDrums.sound.mode, "drums", "Carol sound mode should switch to drums");
+  const carolMelam = (await read(page)).features.christmas.carol;
+  assert.equal(carolMelam.menuOpen, false, "Picking the melam should close the menu");
+  assert.equal(carolMelam.sound.mode, "song", "The band should play the melam");
 
   await page.keyboard.press("e");
   await page.waitForTimeout(200);

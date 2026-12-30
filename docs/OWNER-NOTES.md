@@ -399,3 +399,100 @@ this is a satelight view use and look every tiny places and frames calculate cle
 ```text
 it covers mostly caltex also
 ```
+
+## Thirty-third message, 29 December 2026: after the new version went live
+
+With four pictures: the painted loading picture (banyan, pillar, scooter), Gandhiji and Modi on the character page with arms down to the ankles, the raw text page behind "Credits".
+
+```text
+interior photos can by looking buisness profile of each using chrome and opening each building if no other way find if any way else we can do like this new chat. if there is best way then do that, find or look for a best way i think there will be a faster way to get exact.  remove the first screen show when open link, why hands are getting bigger eventually? you did that on purpose?when clicking credits its opening thiis if needed create a page with same kite scene with texts placed
+```
+```text
+new chat
+```
+
+## Thirty-fourth message, 29 December 2026: the loading scenes
+
+With the painted loading picture twice, now with its progress line and the small auto ("Checking whether the roundabout has rules today").
+
+```text
+this scenes 1 and 2 also change and match to kite scee and customisescene and ith same naming typography also.
+note and can fix in new
+```
+
+## Thirty-fifth message, 29 December 2026, 19:20: iPhone too slow, cars weak, carol dances, people
+
+Opening the new chat. Pictures: [the car from behind, a turban through the roof](feedback/2026-12-29-d1-car-plain-head-through-roof.jpg), [two people standing inside each other at the tea stall](feedback/2026-12-29-d2-people-inside-each-other.jpg), [the cars at the circle](feedback/2026-12-29-d3-cars-weak.jpg). Sorted in [brief 40](briefs/40-fast-and-real.md).
+
+```text
+read docs/OWNER-NOTES.md and the first section of docs/HANDOFF.md, then do the "FIRST" list in order: arms, loading scenes, credits page, room pictures. Use Astra or Sol for the building.
+
+feedback nots: when carol dancing all songs same dance and no need of full song if given and also when choosing drums also they are dancing and fetch real chendamuttu or drums function used in onam kerala and dance also similar try to change tiny moves in each song. 
+and click esc for stop
+bug found: binladen head is ouside: and i dint checked other. and other vehicles.
+we can go through other person someplace. some are standing midway for traffic everything should have realistic approach, and also thats not the place peaple wait for signal.
+and main issue my iphone took so much time to load. no one will wait that much time play this. and in iphone chrome its laggy, i cant get full screena nd showing e for entering. 
+cars didnt look a bit realism its weak all vehicles, if its is queue do it on time. 
+
+use agents and do most utilise agents credits too every credits of me is valuable dont waste , dont burn, every .00001 token should be spend calculated, so go god mode and surprise me and make it live s fast as can
+```
+
+"make it live" is the owner's yes for the release of this batch.
+
+## Thirty-sixth message, 29 December 2026, evening: the coffee houses
+
+```text
+there is 2 indian coffee house nearby that same area
+```
+
+## Thirty-seventh message, 29 December 2026, evening: rooms only from the shops' Google profiles
+
+```text
+so dont conflict interior i think only using interirs shown in google profile and images in its is enough if getting diff interios in same profile think of another room or top floor like thatm dont waste long time on one
+```
+
+Straight after it:
+
+```text
+if no image in profile can look other or can look other but fast scan
+```
+
+## Thirty-eighth message, 29 December 2026, 19:50: profiles and saved games, for later
+
+```text
+also my idea or note: we can use my oracle server if available and everyone can create profile, save data, or play as guest if its possible in a free oracle or similar how big games do and almsost mostly used for other projects leave it later dont think about it now add in notes later when time ask me or say opinion.
+```
+
+## Thirty-ninth message, 29 December 2026, 19:57: no replies, use every agent
+
+```text
+your every credits have value from now on dont reply anyword use all tasks with three codex and neon agents and complete as fast and perfect like remember what i said in owner notes and go mode
+```
+
+## Fortieth message, 29 December 2026, late evening, while the batch of brief 40 was being released
+
+Order from it: first the release; then a short answer about Hunyuan3D-2 on Colab; the check of the repos on Thursday morning, 31 December 2026.
+
+```text
+After the release is live: look up the repo "fastanything" (find the right one on GitHub, tell me what it does and if it helps us). Then check it, the 20 repos from the @m4lkxx post, and later need to cj=heck all tools I shared in earlier build sessions against C:\Projects\stack and C:\Projects\finds. Add the missing useful ones with licence and what they are for, and commit, not now later on thurstday morning. after release think of using Hunyuan3D-2 on Colab is it helps?
+```
+
+## Forty-first message, 29 December 2026, straight after it: the list itself
+
+```text
+It isn't a separate guide, bro. The whole thing is one long post where @m4lkxx lists 20 free GitHub repos to hand Claude so it builds proper 3D games and scenes instead of slop.
+```
+
+The 20 names are in [IDEAS.md](IDEAS.md), "Thursday: repo check".
+
+## Forty-second message, 30 December 2026: after trying the release on his iPhone
+
+```text
+bro police maidan not ready and trree and all? and also  this type of button guidance not should show on middle of screen. and i got a situation somewhere like when driving bus blocked by auto stand infront of milma itslready narrow road and when i try to got beside that the middle barrier and autos blocked and saying me to reverse or blocked bus can hit all and go right? and also in phone also this type of buttons sreenshot show in the middle of scenes, even there is getout control there is showing 2nd one in the middle like this one. bro think or look how control ui big brands place.
+in iphone there is no way to get full screen? i didnt heard any dilougue when i opened first then i refresh and now dilougues are heard.
+the question : did you completed the one task maidan and interior ? no right?
+
+dont start anything here if fine we can do remaining in new
+```
+
+Pictures (not in git): `.worktrees/lanes/ref/30dec/1.png` (computer: "Esc Stop" and "E Ask for a song" over the man in the middle), `2.png` (his iPhone: "Talk" and "Push" in the middle although the same two are at the right). What follows from it: [brief 41](briefs/41-after-the-iphone.md).

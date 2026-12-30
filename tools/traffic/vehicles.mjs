@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
 import {run} from '../browser.mjs'
-import {car} from '../../src/world/street/car.ts'
+import {car,CAR_SPECS} from '../../src/world/street/car.ts'
 import * as fleet from '../../src/world/street/fleet.ts'
 import {autoBody} from '../../src/world/street/vehicles.ts'
 import {autorickshaw,bus,carrier,cars} from '../../src/world/street/placements.ts'
@@ -11,8 +11,8 @@ import {autorickshaw,bus,carrier,cars} from '../../src/world/street/placements.t
 const models = [
   ['auto',autorickshaw,autoBody,[2.63,1.30,1.70],.93],
   ['bus',bus,fleet.privateBus,[10.50,2.50,3.10],1.53],
-  ['hatch',cars[1],(add,far,glaze)=>car(add,false,1,far,glaze),[3.655,1.62,1.675],.98],
-  ['sedan',cars[0],(add,far,glaze)=>car(add,true,1,far,glaze),[3.995,1.735,1.525],.98],
+  // Length and height with bumpers and lamps; belt height below which mirrors do not count.
+  ...Object.entries(CAR_SPECS).map(([shape,{size}],i)=>[shape,cars[i],(add,far,glaze)=>car(add,shape,1,far,glaze),[size[0],size[1],size[2]],.80]),
   ['carrier',carrier,fleet.goods,[3.80,1.50,1.845],1.09],
 ]
 const baseline=process.argv.includes('--baseline')
@@ -77,7 +77,7 @@ if(!process.argv.includes('--offline')){
         maxTriangles:Math.max(...result.map(x=>x.triangles)),...result.at(-1)})
       return result.at(-1).vehicles
     }
-    for(const [name,p] of models){
+    for(const [name,p] of models.filter(m=>m[1])){
       const front=name==='auto'?-.68:.81
       for(const range of [3,8,25]){
         const y=name==='bus'?2.08:range===25?2.18:1.44

@@ -1,3 +1,4 @@
+import {light} from "../core/device.ts"
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
 import {choice,onOff} from '../core/settings.ts'
@@ -78,7 +79,9 @@ export function createAudio(camera:Camera,params:Params):Audio{
       void (async ()=>{
         const missingStart=await loadBatch(created,START_FILES,buffers)
         engine?.hydrate()
-        const missingRest=await loadBatch(created,REST_FILES,buffers)
+        const missingRest=await loadBatch(created,light ? REST_FILES.filter(name=>
+          (params.rain||!['tin','leaves','rain'].includes(name)) &&
+          (params.time==='evening'||!['frogs','insects'].includes(name))) : REST_FILES,buffers)
         engine?.hydrate()
         const missing=[...missingStart,...missingRest]
         if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)

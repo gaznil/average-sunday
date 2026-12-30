@@ -53,7 +53,7 @@ function build(){
   const style=document.createElement('style')
   style.textContent=STYLE
   gear=document.createElement('button')
-  gear.id='settings-btn';gear.type='button';gear.title='Settings (Esc)'
+  gear.id='settings-btn';gear.type='button';gear.title=document.documentElement.classList.contains('finger')?'Settings':'Settings (Esc)'
   gear.innerHTML=GEAR
   gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-expanded','false');gear.setAttribute('aria-controls','settings')
   root=document.createElement('section')
@@ -61,6 +61,12 @@ function build(){
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Settings')
   root.innerHTML=`<div class="sheet"><h2>Settings</h2><div class="rows"></div><dl>${KEYS.map(([what,key])=>`<div><dt>${what}</dt><dd>${key}</dd></div>`).join('')}</dl><button type="button" class="back">Back to the game</button><p class="legal">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p></div>`
   rows=root.querySelector('.rows')
+  if(/iPhone/.test(navigator.userAgent)&&!document.fullscreenEnabled&&
+     !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!(navigator as Navigator&{standalone?:boolean}).standalone){
+    const tip=document.createElement('p')
+    tip.textContent='For more room, tap Share, then Add to Home Screen and open the game there.'
+    rows!.before(tip)
+  }
   document.head.append(style);document.body.append(root)
   toBar('settings',gear)
   gear.addEventListener('click',()=>show(true))
@@ -70,14 +76,14 @@ function build(){
     const open=!root!.hidden
     if(e.code==='Escape'&&!e.repeat){
       // Something else is open: Esc belongs to that.
-      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden])'))) return
+      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden]),#carol-stopkey:not([hidden])'))) return
       e.preventDefault();e.stopImmediatePropagation()
       show(!open)
     }else if(open){
       // The street does not hear the keys now. Tab stays inside.
       e.stopImmediatePropagation()
       if(e.code!=='Tab') return
-      const all=[...root!.querySelectorAll('button')].filter(b=>b.checkVisibility()),i=all.indexOf(document.activeElement as HTMLButtonElement)
+      const all=[...root!.querySelectorAll<HTMLElement>('button, a[href]')].filter(b=>b.checkVisibility()),i=all.indexOf(document.activeElement as HTMLElement)
       e.preventDefault()
       all[(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus()
     }

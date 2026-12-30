@@ -2,12 +2,24 @@
 
 Add a row **before** committing any outside asset. No row, no merge.
 
-## In the game
+## Map
+
 | Asset | Author | Source | Licence | Changes |
 | --- | --- | --- | --- | --- |
 | Map data | OpenStreetMap contributors | [openstreetmap.org](https://www.openstreetmap.org/copyright) | ODbL 1.0 | Cut to 220 m around Caltex Circle |
 | Building heights (`measured.ts`) | Google Research | [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2023 roof heights sampled per OSM footprint by `tools/buildings/heights.py` |
+
+## People
+
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
 | People and animations | Microsoft Rocketbox, converted by ch-bas | [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs) | MIT | Statue on the pillar sculpted from one posed body (tools/statue) |
+| Run animation | CMU Graphics Lab Motion Capture Database | [Subject 16, recording 45](https://mocap.cs.cmu.edu/) | Free to use in products | Database funded by NSF EIA-0196217 |
+
+## Textures
+
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
 | Surfaces: worn_asphalt, clay_roof_tiles_02, red_brick_pavers | Amal Kumar | [Poly Haven](https://polyhaven.com/textures) | CC0 | 1K |
 | Surfaces: asphalt_02, plastered_wall_04, painted_concrete_02, red_brick_03, large_sandstone_blocks, concrete_moss, red_dirt_mud_01 | Rob Tuytel | [Poly Haven](https://polyhaven.com/textures) | CC0 | 1K |
 | Surface: painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/painted_metal_shutter) | CC0 | 1K |
@@ -16,10 +28,6 @@ Add a row **before** committing any outside asset. No row, no merge.
 | Sky: belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest | [Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) | CC0 | 1K |
 | Sky: evening_road_01_puresky | Jarod Guest, Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/evening_road_01_puresky) | CC0 | 1K |
 | Sky: kloofendal_overcast_puresky | Greg Zaal | [Poly Haven](https://polyhaven.com/a/kloofendal_overcast_puresky) | CC0 | 1K |
-| Loading picture and title lettering (`public/assets/menu`) | Made for this game with an image model (Codex), own prompts | own work | Own | Resized, lettering cut out |
-| Five songs of the carol band and the driving music, short loops | Not recorded here | Not published here | Used with permission, confirmed by the game's owner, 29 December 2026 | Cut to loops, made equally loud |
-| Font: Baloo Chettan 2 (shop signs, English and Malayalam) | The Baloo 2 Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/baloochettan2) | SIL OFL 1.1 | None; licence text beside the file |
-| Font: Barlow Condensed Bold (shop signs) | The Barlow Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | SIL OFL 1.1 | None; licence text beside the file |
 
 ## Sounds
 Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut to a short part, mixed to mono, 60 Hz high-pass, levelled, saved as 56 kbps MP3.
@@ -72,18 +80,32 @@ Freesound public previews, fetched by `tools/fetch_sounds.py`. Every file: cut t
 | bus_india (Jaipur) | Anton | [freesound.org/s/22721](https://freesound.org/s/22721/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-bus3 (high-pass) |
 | Bus Truck Horn Blast | DominikBraun | [freesound.org/s/504565](https://freesound.org/s/504565/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cut and levelled: v-horn-truck |
 | screeching tyres / tires | johnnydekk | [freesound.org/s/614627](https://freesound.org/s/614627/) | CC0 | Cut and levelled: skid |
+| Malayalam voice model | Sulabh Katiyar | [indic-tiny-tts-malayalam](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-malayalam) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Loudness, pitch and speed adjusted |
+| Malayalam voice training recordings | AI4Bharat | [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | |
 
 Vehicle engines and horns are recordings (`src/audio/vehicles.ts` mixes them). Made in code, no recording (`src/audio/synth.ts`, `start.ts`, `me.ts`, `mix.ts`, `src/features/christmas/sound.ts`): wind, wet tyre hiss, rain on the helmet, button taps, join and leave notes, bumps, wet bird-dropping splat, distant bronze temple bell, morning devotional drone, tea-shop stove simmer, Asian koel and bulbul morning calls, street echo, and carol drums and brass hand bells. Owner-supplied carol songs live in `public/assets/music/` (`songs.json` starts empty; add a row here before sharing any third-party licensed track).
 
-## Movement recordings
-The player's run (`src/core/run.json`, made by `tools/people/run.mjs`) comes from the CMU Graphics Lab Motion Capture Database, subject 16,
-recording 45, free to use in products. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
-funding from NSF EIA-0196217.
+## Music
 
-## Studied only, not in the game
-Wikimedia Commons photos in [refs/COMMONS.md](refs/COMMONS.md) by Anoopan, Sreejithk2000, Ks.mini (CC BY-SA 3.0), Aswanthep,
-Prof tpms, Vinayaraj (CC BY-SA 4.0) and Kidu (public domain).
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
+| Chenda melam of the carol band (`chenda-melam.m4a`) | Shagil Kannur | [Chendamelam at Andaloor kaavu](https://commons.wikimedia.org/wiki/File:Chendamelam_at_Andaloor_kaavu_by_Shagil_Kannur.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 23 seconds cut out as a loop, mixed to one channel, the end made louder, compressed (`tools/chenda-loop.mjs`); the cut is under the same licence |
+| Five songs of the carol band and the driving music, short loops | Not recorded here | Not published here | Used with permission, confirmed by the game's owner, 29 December 2026 | Cut to loops, made equally loud |
 
-## Voices
+## Pictures
 
-The Malayalam speech in `public/assets/voice` is computer made, with [indic-tiny-tts-malayalam](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-malayalam) by Sulabh Katiyar (CC BY 4.0), trained on the [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) recordings by AI4Bharat (CC BY 4.0). Changes: loudness evened out, pitch and speed changed for each character.
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
+| Kite hill opening pictures | Average Sunday | Rendered in the game | Own | Wide and tall frames from the live scene |
+| Hand-cut title lettering | Made for this game with an image model (Codex), own prompts | Own work | Own | Resized, lettering cut out |
+| Wikimedia Commons reference photos (studied only) | Anoopan, Sreejithk2000, Ks.mini | [Reference photos](https://github.com/gaznil/average-sunday/blob/main/refs/COMMONS.md) | CC BY-SA 3.0 | |
+| Wikimedia Commons reference photos (studied only) | Aswanthep, Prof tpms, Vinayaraj | [Reference photos](https://github.com/gaznil/average-sunday/blob/main/refs/COMMONS.md) | CC BY-SA 4.0 | |
+| Wikimedia Commons reference photos (studied only) | Kidu | [Reference photos](https://github.com/gaznil/average-sunday/blob/main/refs/COMMONS.md) | Public domain | |
+
+## Code
+
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
+| Average Sunday | Gaznil | [Source code](https://github.com/gaznil/average-sunday) | [MIT](https://github.com/gaznil/average-sunday/blob/main/LICENSE) | |
+| Font: Baloo Chettan 2 (shop signs, English and Malayalam) | The Baloo 2 Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/baloochettan2) | SIL OFL 1.1 | None; licence text beside the file |
+| Font: Barlow Condensed Bold (shop signs) | The Barlow Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | SIL OFL 1.1 | None; licence text beside the file |

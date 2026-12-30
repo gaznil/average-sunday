@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {positionGeometry,attribute,vec3,vec4,mix,normalWorldGeometry,output} from 'three/tsl'
 import type {Game} from '../../core/feature'
 import {solveLimb} from '../../people/feet'
+import {solidsOf} from '../../people/solid'
 import {reach} from '../../world/traffic/rider'
 import {guestX,guestZ,makerX,makerZ,seat,top,type Kit} from './kit'
 import {haircut,shortSleeves} from './guest'
@@ -166,7 +167,7 @@ function grip(a:Actor,side:Side,cup:T.Group,r:number){
   return update
 }
 
-export function people(entries:Crowd,group:T.Group,make:()=>Kit){
+export function people(entries:Crowd,group:T.Group,make:()=>Kit,world?:object){
   const guest=actor(entries,false),maker=actor(entries,true),friend=actor(entries,false,true)
   const tumbler=make(),jug=make(),towel=make()
   glass(tumbler,0,-.058,0,true);mug(jug)
@@ -181,6 +182,11 @@ export function people(entries:Crowd,group:T.Group,make:()=>Kit){
       .009,i%5===1?'#fff0be':'#98352a','plain',14)
   }
   group.add(guest.skin,friend.skin,maker.skin,cup,high,low,stream,towel.build())
+  if(world){
+    group.updateMatrixWorld()
+    for(const a of [guest,friend,maker])
+      solidsOf(world)?.add(a.skin.name,a.root.getWorldPosition(new V()).applyMatrix4(group.matrixWorld))
+  }
   const stats={feet:[...guest.feet,...maker.feet,...friend.feet],bench:Math.max(Math.abs(guest.bench),Math.abs(friend.bench)),guest:0,pour:0,catch:0,sip:0,tilt:0,pull:0,glassBase:0,gaze:0}
   let gaze=0,pourClock=0
   const update=(t:number,dt:number,visitor:T.Vector3,service:number,ordering:boolean)=>{

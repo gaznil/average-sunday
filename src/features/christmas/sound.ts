@@ -7,7 +7,9 @@ import { songBuffer, songContext, startSong, type Playing, type Song } from "../
 export const BEAT_STEP = 0.268; // ~112 BPM eighth-note grid (default street beat)
 const MAX_HEAR_DISTANCE = 38;
 
-export type CarolMode = "default" | "slow" | "fast" | "drums" | "song" | "stopped";
+export type CarolMode = "default" | "song" | "stopped";
+/** An asked song plays its loop this often, fades on its last beat and ends. */
+const ROUNDS = 2;
 
 export type CarolSong = Song;
 
@@ -22,48 +24,24 @@ interface BeatSpec {
   readonly bell: readonly number[];
 }
 
-const PATTERNS: Record<Exclude<CarolMode, "song" | "stopped">, BeatSpec> = {
-  // Original street procession groove (~112 BPM): warm chenda/dhol pulse + gentle brass jingles.
-  default: {
-    stepSec: BEAT_STEP,
-    swing: 0.012,
-    bass: [1.0, 0, 0, 0.74, 0, 0.88, 0, 0],
-    rim: [0, 0.24, 0.56, 0, 0.68, 0, 0.52, 0.72],
-    bell: [0, 0.52, 0, 0.38, 0.92, 0, 0.58, 0.34],
-  },
-  // Slow warm swaying carol beat (~92 BPM).
-  slow: {
-    stepSec: 0.326,
-    swing: 0.018,
-    bass: [1.0, 0, 0, 0.58, 0, 0, 0.80, 0],
-    rim: [0, 0, 0.44, 0, 0.62, 0, 0.36, 0.48],
-    bell: [0.42, 0, 0.68, 0, 0.86, 0, 0.54, 0.36],
-  },
-  // Fast festive street-dance beat (~134 BPM).
-  fast: {
-    stepSec: 0.224,
-    swing: 0.010,
-    bass: [1.0, 0, 0.55, 0.82, 0, 0.94, 0.48, 0],
-    rim: [0, 0.42, 0.74, 0.30, 0.84, 0.34, 0.70, 0.88],
-    bell: [0.50, 0.64, 0.35, 0.62, 1.0, 0.44, 0.78, 0.58],
-  },
-  // Drums only (~116 BPM): punchy traditional Kerala drum call-and-response, zero bells.
-  drums: {
-    stepSec: 0.258,
-    swing: 0.014,
-    bass: [1.0, 0, 0.46, 0.84, 0, 0.92, 0.54, 0.32],
-    rim: [0.22, 0.48, 0.76, 0.28, 0.88, 0.38, 0.74, 0.92],
-    bell: [0, 0, 0, 0, 0, 0, 0, 0],
-  },
+/** The soft procession beat of their walk, before anyone has asked. */
+const WALKING: BeatSpec = {
+  // ~112 BPM: warm chenda/dhol pulse + gentle brass jingles.
+  stepSec: BEAT_STEP,
+  swing: 0.012,
+  bass: [1.0, 0, 0, 0.74, 0, 0.88, 0, 0],
+  rim: [0, 0.24, 0.56, 0, 0.68, 0, 0.52, 0.72],
+  bell: [0, 0.52, 0, 0.38, 0.92, 0, 0.58, 0.34],
 };
 
 export interface CarolSound {
   update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera): void;
   /** Beats of the music that plays now: whole numbers fall on the beat. */
   beat(): number;
-  setMode(mode: Exclude<CarolMode, "song">): void;
   playSong(song: CarolSong): Promise<boolean>;
-  stop(): void;
+  stop(fade?: number): void;
+  /** Set once when a song has played out: how many beats it had. */
+  finished(): number | null;
   getMode(): CarolMode;
   getSong(): CarolSong | null;
   getError(): string;
@@ -74,6 +52,8 @@ export interface CarolSound {
     mode: CarolMode;
     songTitle: string | null;
     beat: number;
+    /** Beats in the whole song as asked. */
+    total: number;
   };
 }
 
@@ -99,6 +79,7 @@ export function createCarolSound(): CarolSound {
 
   let playing: Playing | null = null;
   let loadSeq = 0;
+  let total = 0, ending = false, over: number | null = null;
 
   let mode: CarolMode = "default";
   let currentSong: CarolSong | null = null;
@@ -192,9 +173,11 @@ export function createCarolSound(): CarolSound {
     // Let the settings switch the sound first.
     queueMicrotask(syncMuteImmediate);
   }, { passive: true });
-  function stopSongNode() {
-    playing?.stop(0.08);
+  function stopSongNode(fade = 0.08) {
+    if (!ending) playing?.stop(fade);
     playing = null;
+    ending = false;
+    over = null;
   }
 
   /**
@@ -401,17 +384,6 @@ export function createCarolSound(): CarolSound {
   }
 
   return {
-    setMode(nextMode: Exclude<CarolMode, "song">) {
-      loadSeq++;
-      stopSongNode();
-      currentSong = null;
-      lastError = "";
-      mode = nextMode;
-      accum = 0;
-      eighths = -1;
-      if (nextMode !== "stopped") ensureAudio();
-    },
-
     async playSong(song: CarolSong): Promise<boolean> {
       const seq = ++loadSeq;
       lastError = "";
@@ -422,6 +394,8 @@ export function createCarolSound(): CarolSound {
         if (seq !== loadSeq) return false;
         stopSongNode();
         playing = startSong(buffer, song, drive);
+        const length = song.loopLength ?? buffer.duration - (song.loopStart ?? 0);
+        total = Math.floor(ROUNDS * length * (song.bpm ?? 110) / 60);
         playing.gain.gain.setValueAtTime(0.0001, ac.currentTime);
         playing.gain.gain.linearRampToValueAtTime(0.75, ac.currentTime + 0.35);
         currentSong = song;
@@ -435,9 +409,9 @@ export function createCarolSound(): CarolSound {
       }
     },
 
-    stop() {
+    stop(fade = 0.3) {
       loadSeq++;
-      stopSongNode();
+      stopSongNode(fade);
       currentSong = null;
       lastError = "";
       mode = "stopped";
@@ -456,7 +430,13 @@ export function createCarolSound(): CarolSound {
     beat() {
       if (mode === "song" && playing) return playing.beat();
       if (mode === "song" || mode === "stopped") return 0;
-      return (eighths + accum / PATTERNS[mode].stepSec) / 2;
+      return (eighths + accum / WALKING.stepSec) / 2;
+    },
+
+    finished() {
+      const n = over;
+      over = null;
+      return n;
     },
 
     update(dt: number, groupX: number, groupZ: number, singing: boolean, camera: PerspectiveCamera) {
@@ -470,10 +450,25 @@ export function createCarolSound(): CarolSound {
 
       if (mode === "stopped" || mode === "song") {
         lastAudible = mode === "song" && near && running && !!playing;
+        if (mode === "song" && playing && currentSong) {
+          const b = playing.beat();
+          // The fade is the song's last beat.
+          if (!ending && b >= total - 1) {
+            ending = true;
+            playing.stop((total - b) * 60 / (currentSong.bpm ?? 110));
+          }
+          if (b >= total) {
+            playing = null;
+            ending = false;
+            currentSong = null;
+            mode = "stopped";
+            over = total;
+          }
+        }
         return;
       }
 
-      const spec = PATTERNS[mode];
+      const spec = WALKING;
       accum += dt;
       if (accum < spec.stepSec) return;
       accum %= spec.stepSec;
@@ -505,6 +500,7 @@ export function createCarolSound(): CarolSound {
         mode,
         songTitle: currentSong?.title ?? null,
         beat: Number(this.beat().toFixed(2)),
+        total,
       };
     },
   };

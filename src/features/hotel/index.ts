@@ -49,7 +49,7 @@ export default {
     parts.push({object:hotel,colliders})
   },
   start(game){
-    const actors=people(game.people.entries,hotel,()=>kit(game.look,materials,true))
+    const actors=people(game.people.entries,hotel,()=>kit(game.look,materials,true),game.world)
     const showBackdrop=game.scene.getObjectByName('Buildings')!.userData.showBackdrop
     const visitor=new T.Vector3(),camera=new T.Vector3()
     const inverse=hotel.matrixWorld.clone().invert()

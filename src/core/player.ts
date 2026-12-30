@@ -9,6 +9,7 @@ import {RUN,WALK,type Actor} from './body'
 import {bodyMotion} from '../people/feet'
 import {fallTime,gesture} from '../people/social'
 import {reachable,TOWN} from '../world/maidan/area'
+import {walkAround} from '../people/solid'
 
 export const EDGE=TOWN
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -67,9 +68,13 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
   eyes(true);eyes(false)
 
   function step(d:number,heading:number){return slide(d*Math.sin(heading),-d*Math.cos(heading))}
-  function slide(dx:number,dz:number){
+  const sweep=(dx:number,dz:number)=>{
     kcc.computeColliderMovement(body,{x:dx,y:0,z:dz})
-    const delta=kcc.computedMovement()
+    const m=kcc.computedMovement()
+    return {x:m.x,z:m.z}
+  }
+  function slide(dx:number,dz:number){
+    const delta=walkAround(world,p,dx,dz,sweep)
     const x=p.x+delta.x,z=p.z+delta.z
     if(!reachable(x,z)&&Math.hypot(x,z)>Math.hypot(p.x,p.z)) return 0
     const under=floor(x,p.y+.215,z)
@@ -105,6 +110,13 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     if(!first) course=Math.atan2(-push.x,push.z)
     return 'down'
   }
+  /** Thrown from a vehicle: down at once, on past (x,z) seen from behind, and up again. */
+  function throwDown(x:number,z:number){
+    if(knock.fall) return
+    push.set(x-p.x,0,z-p.z).normalize()
+    knock.fall=.001;knock.side=0;knock.recoil=0;knock.room=1
+    if(!first) course=Math.atan2(push.x,-push.z)
+  }
   function knocked(dt:number){
     calm-=dt
     if(knock.recoil){
@@ -119,7 +131,7 @@ export function walker(world:R.World,actor:Actor,input:Controls,view:Chase,floor
     }
   }
 
-  return {p,body,hit,/** Lying or getting up. */get down(){return knock.fall>0},
+  return {p,body,hit,throwDown,/** Lying or getting up. */get down(){return knock.fall>0},
     /** Push with both hands. */
     swing(){if(!knock.fall&&!knock.swing){knock.swing=.06;knock.shove=true}},
     get moved(){return moved},get ground(){return ground},get speed(){return speed},get course(){return course},

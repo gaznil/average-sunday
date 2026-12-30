@@ -16,6 +16,10 @@ export interface Song {
   readonly cleared?: boolean;
   /** For the car. The band's carols are not (docs/BLUEPRINT.md, D23). */
   readonly drive?: boolean;
+  /** A chenda melam: the band plays it with drums and cymbals, not as a carol. */
+  readonly melam?: boolean;
+  /** Where a recording under an open licence came from. */
+  readonly source?: string;
 }
 
 function isSong(v: unknown): v is Song {
@@ -27,7 +31,7 @@ function isSong(v: unknown): v is Song {
 
 let list: Promise<Song[]> | null = null;
 export function loadSongs(): Promise<Song[]> {
-  list ??= fetch("/assets/music/songs.json", { cache: "no-store" })
+  list ??= fetch("/assets/music/songs.json")
     .then(async (res) => {
       const json: unknown = res.ok ? await res.json() : [];
       return Array.isArray(json) ? json.filter(isSong).map((s) => ({ ...s, by: s.by ?? "", licence: s.licence ?? "" })) : [];

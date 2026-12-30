@@ -1,11 +1,15 @@
 import {Vector3,Quaternion,Matrix4} from 'three/webgpu'
 import type {Feature,Game} from '../../core/feature'
 import {street,type Point} from '../../people/social'
+import {nearestPavement,onRoad} from '../../people/pavement'
+import {solidsOf} from '../../people/solid'
 import type {Walker} from '../../people/routines'
 import type {Vehicle} from '../../world/traffic/drive'
 import R from '@dimforge/rapier3d-compat'
 import {cue} from '../../audio'
 import {talk} from '../../audio/talk'
+import {addressed} from '../../people/address'
+import {AVATAR_BODIES} from '../../core/avatar'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
 import {KNOCK,SCOOTER} from '../../core/ride'
@@ -68,10 +72,11 @@ function start(game:Game){
     }
     if(!near||scene.holding||player.down) return false
     const why=key==='F'?'talk':key==='G'&&range<=1.55?'shove':null
-    if(!why||!scene.start(near,why,me)) return false
+    const road=onRoad(near,game.floor)
+    if(!why||!scene.start(near,why,me,road)) return false
     ui.done(key)
     if(why==='shove') player.swing()
-    if(why==='talk') talkAt.copy(me)
+    if(why==='talk'&&!road) talkAt.copy(me)
     emit(why,near,why)
     return true
   }
@@ -82,6 +87,7 @@ function start(game:Game){
   },true)
   // Where people may go while they fight, chase or run away.
   const torso=new R.Cylinder(.6,.27),upright={x:0,y:0,z:0,w:1}
+  const staticOnly=(c:R.Collider)=>!game.loose.has(c.handle)
   const space={me,foot:true,
     move(p:Walker,x:number,z:number,thrown=false){
       const step=Math.hypot(x-p.x,z-p.z)
@@ -89,11 +95,13 @@ function start(game:Game){
       const floor=game.floor(x,p.y+.45,z)
       if(!floor||Math.abs(floor.y-p.y)>.3) return 0
       const nearer=(q:Point,room:number)=>{const d=Math.hypot(q.x-x,q.z-z);return d<room&&d<Math.hypot(q.x-p.x,q.z-p.z)}
-      if(!thrown&&nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))) return 0
+      if(!thrown&&nearer(me,.62)||locals.some(q=>q!==p&&nearer(q,.55))||(!thrown&&!!solidsOf(game.world)?.blocker(p,x,z))) return 0
       // Never in front of something that drives.
       if(!thrown&&game.traffic.vehicles.some(v=>Math.abs(v.v)>.7&&v.spots.some(s=>
         nearer({x:s.x+Math.sin(v.yaw)*v.v*.5,z:s.z+Math.cos(v.yaw)*v.v*.5},(v.model?.drive.half.x??.65)+.75)))) return 0
-      if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body)) return 0
+      // Somebody thrown starts against the bumper: the vehicle that threw him must not hold him where he stands.
+      const own=thrown?(cars.car??ride.mine)?.body:undefined
+      if(game.world.intersectionWithShape({x,y:floor.y+.95,z},upright,torso,undefined,undefined,player.body,undefined,c=>c!==own)) return 0
       p.x=x;p.z=z;p.y+=(floor.y-p.y)*Math.min(1,step*6)
       return step
     },
@@ -102,11 +110,27 @@ function start(game:Game){
       return d<.05||!game.world.castRay(new R.Ray({x:p.x,y:p.y+.8,z:p.z},{x:dx/d,y:0,z:dz/d}),d,true,undefined,undefined,player.body)
     },
     hit:(p:Walker)=>player.hit(p.x,p.z),
+    pavement(point:Point&{y?:number},ignore?:Walker){
+      if(!onRoad(point,game.floor)) return null
+      const y=point.y??game.floor(point.x,1,point.z)?.y??0
+      const solids=solidsOf(game.world)
+      return nearestPavement({x:point.x,y,z:point.z},game.floor,spot=>{
+        if(solids&&!solids.room(spot,ignore)) return false
+        if(game.world.intersectionWithShape({x:spot.x,y:spot.y+.95,z:spot.z},upright,torso,undefined,undefined,undefined,undefined,staticOnly)) return false
+        const dx=spot.x-point.x,dz=spot.z-point.z,d=Math.hypot(dx,dz)
+        return d<.05||!game.world.castRay(new R.Ray({x:point.x,y:y+.8,z:point.z},{x:dx/d,y:0,z:dz/d}),d,true,undefined,undefined,undefined,undefined,staticOnly)
+      })??null
+    },
   }
   // Something else happened to the player, for example a bird above him: whoever is near has something to say.
   events.addEventListener('street-reaction',e=>{
     const {point,kind}=(e as CustomEvent<{point:Point;kind:'poop'|'crash'}>).detail
     scene.react(point,kind)
+  })
+  // The driver of a town vehicle somebody drove into. He stands where his vehicle is.
+  events.addEventListener('driver-scold',e=>{
+    const {x,y,z}=(e as CustomEvent<{x:number;y:number;z:number}>).detail
+    scene.speak({index:0,x,y,z,yaw:0,length:0,routine:{id:'driver',height:1.5}} as unknown as Walker,'struck','annoyed')
   })
   /** The player's scooter or vehicle among the people: who sees it coming, and who is knocked over. */
   function collide(){
@@ -174,9 +198,11 @@ function start(game:Game){
       zoom=player.speed>0||input.forward||input.right?0:chat?Math.min(1,zoom+dt*3):Math.max(0,zoom-dt*7)
       if(scene.target) framePerson(scene.target,dt)
       const line=scene.speech
+      // To a woman the line is said as to a woman (D47). Its recording is another one, or none yet.
+      const words=line?addressed(line.text,AVATAR_BODIES[person.avatar.body].female):''
       if(line&&line!==last){
         const {who}=line
-        void voice.say(who.routine.id,line.text,line.mood,{get x(){return who.x},get y(){return who.y},get z(){return who.z},height:who.routine.height})
+        void voice.say(who.routine.id,words,line.mood,{get x(){return who.x},get y(){return who.y},get z(){return who.z},height:who.routine.height})
       }
       last=line
       if(voice.count||voiced){
@@ -185,7 +211,7 @@ function start(game:Game){
         for(const p of locals) p.gesture.mouth=voice.mouth(p.routine.id)
         if(cars.driver) cars.driver.gesture.mouth=voice.mouth('driver')
       }
-      ui.show(active?line?.text??'':'',active?cars.message:'')
+      ui.show(active?words:'',active?cars.message:'')
       let buttons=''
       if(active){
         if(trip.vehicle) buttons='RH'

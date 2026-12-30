@@ -102,7 +102,9 @@ function simulate(seed) {
       committedWait[a.id] = committed && a.v < 0.5 ? committedWait[a.id] + dt : 0;
       longestCommitted = Math.max(longestCommitted, committedWait[a.id]);
       const front = a.spots.at(-1);
-      if (a.v > 1) for (const point of rider) {
+      // A rider who comes from behind, faster and the same way, and cuts in was not run over (the same rule as in drive.ts).
+      const overtakes = v > a.v && (Math.sin(a.yaw) * rider[1]?.vx + Math.cos(a.yaw) * rider[1]?.vz) / v > 0.75;
+      if (a.v > 1 && !overtakes) for (const point of rider) {
         if (Math.hypot(front.x-point.x,front.z-point.z) < SIZE[a.kind].half+0.42 && // his real width, not the distance drivers keep
             (point.x-a.x)*Math.sin(a.yaw)+(point.z-a.z)*Math.cos(a.yaw) > SIZE[a.kind].length*.25) {
           incident("front contact",t,a,point);

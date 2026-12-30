@@ -9,11 +9,11 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { AXLE } from "./scooterSpec.ts";
 import { shell, skin, wheel as scooterWheel } from "./scooterShell.ts";
 
-import { darkGlass, line, lowerBody, panels, roadWheel } from "./car.ts";
+import { darkGlass, line, lowerBody, numberPlate, panels, roadWheel } from "./car.ts";
 import type { Add } from "./car.ts";
 
 /** Parked scooters and the shadow/traffic version share the ride's sections. */
-export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
+export function scooterParts(lite = false, plate = false): Map<SurfaceName, BufferGeometry> {
   const level = lite ? "far" : "parked";
   const parts = new Map<SurfaceName, BufferGeometry[]>();
   const add: Add = (name, g, tint = 1) => {
@@ -33,6 +33,7 @@ export function scooterParts(lite = false): Map<SurfaceName, BufferGeometry> {
   for (const [z,r] of [[AXLE.front,AXLE.frontRadius],[AXLE.rear,AXLE.rearRadius]]) {
     scooterWheel(level, (name,g,tint) => add(name,g.translate(0,r,z),tint),r);
   }
+  if (plate) numberPlate(add,.536,-.922,-1,"5831",lite,.205);
   return new Map([...parts].map(([name, list]) => [name, mergeGeometries(list)]));
 }
 
@@ -56,7 +57,7 @@ export function autoBody(add: Add, far = false, glaze = darkGlass(add)): void {
   add("rubber", far ? box(1.16, .10, 1.10, [0, .304, .21]) : bevelBox(1.17, .104, 1.12, [0, .304, .21], .032), .82);
   add("metalDark", box(.96, .037, .575, [0, .363, .031]), .85);
   add("metalDark", far ? box(.97, .14, .17, [0, .38, -1.22]) : bevelBox(.97, .152, .182, [0, .38, -1.22], .032), 1.25);
-  add("metalYellow", box(.244, .099, .014, [0, .427, -1.31]), [1.36, .86, .08]);
+  numberPlate(add,.427,-1.315,-1,"7908",far,.245,true);
   for (const x of [-.468, .468]) {
     add("rubber", box(.175, .155, .056, [x, .606, -1.282]), .62);
     add("trimRed", box(.145, .086, .036, [x, .579, -1.302]), [2.1, .70, .54]);
@@ -96,7 +97,7 @@ export function autoBody(add: Add, far = false, glaze = darkGlass(add)): void {
     add("metalDark", tube([
       [-.41, .47, .92], [-.28, .47, 1.07], [0, .47, 1.11], [.28, .47, 1.07], [.41, .47, .92],
     ], .014, 8, 5), 2.1);
-    add("metalYellow", box(.21, .072, .014, [0, .575, 1.055]), [1.36, .86, .08]);
+    numberPlate(add,.575,1.067,1,"7908",false,.21,true);
   }
   // Rounded black front mudguard over front wheel + trailing-link front fork & shock spring.
   add("paint", skin(level, [
@@ -295,3 +296,51 @@ export function createVehicles(ctx: Context): Part {
 
 
 
+
+export const BIKE_BASE = 1.236;
+
+/** Lightweight 100 cc commuter. Shallow tank, long bench, drum hubs and twin rear shocks. */
+export function motorcycle(add: Add, far = false, wheels = true): void {
+  const rear=-.619, front=rear+BIKE_BASE, radius=.309;
+  const paintTint: Tint=[.26,.032,.042];
+  const mould=(w:number,h:number,d:number,at:Point3,bevel:number)=>far?box(w,h,d,at):bevelBox(w,h,d,at,bevel);
+  if(wheels) for(const z of [front,rear]) motorcycleWheel(add,z,radius,far);
+  const tank=skin(far?"far":"parked",[
+    [-186,564,713,93,685,83],[-97,565,763,135,701,107],[34,572,815,151,732,124],
+    [186,600,839,147,762,116],[317,644,804,108,754,80],[365,679,756,72,725,60],
+  ]);
+  add("paint",tank,paintTint);
+  add("rubber",mould(.235,.097,.652,[0,.729,-.437],.043),1.44);
+  add("paint",mould(.24,.117,.436,[0,.636,-.577],.028),paintTint);
+  add("metalDark",mould(.258,.251,.23,[0,.433,.122],.031),1.25);
+  for(const side of [-1,1]){
+    add("metalDark",bar([side*.111,.396,rear],[side*.11,.402,.012],.041),1.26);
+    add("wallGrey",bar([side*.101,.31,front],[side*.105,.836,.398],.043),1.28);
+    add("wallGrey",bar([side*.14,.345,-.587],[side*.116,.662,-.411],.043),1.19);
+    if(!far) {
+      for(let i=0;i<5;i++) add("wallGrey",box(.232,.008,.155,[0,.43+i*.023,.122]),.91);
+      add("paint",bar([side*.123,.776,.04],[side*.103,.74,.281],.011),[1.24,1.15,.78]);
+    }
+  }
+  add("wallGrey",bar([.166,.327,.235],[.178,.298,-.8],.064),1.58);
+  add("rubber",bar([-.36,1.035,.375],[.36,1.035,.375],.035),.82);
+  add("rubber",mould(.238,.172,.139,[0,.918,.493],.021),.82);
+  add("wallWhite",mould(.181,.107,.024,[0,.92,.569],.012),1.54);
+  add("metalYellow",box(.058,.049,.031,[-.171,.879,.516]),[1.42,.96,.34]);
+  add("metalYellow",box(.058,.049,.031,[.171,.879,.516]),[1.42,.96,.34]);
+  add("trimRed",mould(.151,.055,.039,[0,.646,-.903],.011),[2,.58,.55]);
+  for(const z of [front,rear]) add("paint",mould(.107,.048,.358,[0,.634,z],.018),paintTint);
+  add("rubber",box(.142,.129,.042,[0,.506,-.979]),.73);
+  numberPlate(add,.542,-1.0,-1,"2496",far,.154);
+}
+
+export function motorcycleWheel(add: Add, z: number, radius: number, far: boolean): void {
+  roadWheel(add,0,z,radius,.084,far,true,far?9:14);
+  if (far) return;
+  // Recessed black drum, thin silver spokes and a dark industrial tyre shoulder.
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4;
+    add("wallGrey",box(.008,.123,.007,[.039,.106,0]).rotateX(angle).translate(0,radius,z),1.36);
+    add("wallGrey",box(.008,.123,.007,[-.039,.106,0]).rotateX(angle).translate(0,radius,z),1.36);
+  }
+}

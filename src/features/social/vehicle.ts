@@ -27,7 +27,9 @@ export function vehicles(game:Game){
   const origins=traffic.vehicles.map(({x,y,z,yaw})=>({x,y,z,yaw}))
   let car:Scooter|null=null, original:R.Shape|null=null, driver:Walker|null=null
   let candidate:Candidate|null=null, yielding:Vehicle|null=null, pending:Vehicle|null=null
-  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false
+  let entry:Spot|null=null, side=1, note='', noteAge=0, forced=false, online=false, thrown=false
+  // A crash throws a rider off a scooter taken from the traffic.
+  game.events.addEventListener('rider-fall',()=>{if(trip.vehicle?.kind==='scooter'){thrown=forced=true;trip.give()}})
 
   function notice(text:string){note=text;noteAge=text?2.2:0}
   function bodyOf(v:Vehicle){
@@ -191,7 +193,11 @@ export function vehicles(game:Game){
     game.state.position=player.p.toArray();game.state.speed=0;game.state.phase='foot'
     game.person.root.visible=true;game.person.gloved=0;ride.skid=0
     if(v.kind==='scooter') game.person.previewHelmet(false)
-    trip.finish(); car=null;original=null;entry=null;forced=false
+    if(thrown){
+      player.throwDown(s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw))
+      v.wheels={steer:.4,spin:0,rearSpin:0,pitch:0,lean:1.42}
+    }
+    trip.finish(); car=null;original=null;entry=null;forced=thrown=false
   }
 
   function recoverQueue(){
@@ -214,7 +220,7 @@ export function vehicles(game:Game){
           yaw:Math.atan2(route.x[10]-route.x[8],route.z[10]-route.z[8]),parked:false,occupied:true})
         footprint(v)
       }
-      delete v.left;delete v.queued
+      delete v.left;delete v.queued;delete v.wheels
     }
   }
   function update(dt:number,active:boolean){

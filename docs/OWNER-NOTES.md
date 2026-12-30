@@ -516,3 +516,10 @@ and use seperate agents and do and this chat is heavy tell me to swtch chats new
 
 and also i heard about a repo Fast anything. which audit codes and find what makes apps and games slow, if that reduce quality or like that dont use it else use it if only its better
 ```
+
+## Forty-fourth message, 30 December 2026: Maidan crowd ghosting & real-world thinking
+
+```text
+  my feedback and bugsfound in new deployed version:
+1. in maidan now instead of peaple fying or moving when hitting them its now we go through them. the thing is you just fixed what i said and give another bug, not only in this, keep in mind every time if you are doing something do better like real world what happens think of that. include this too in fix and queue. and do .
+```

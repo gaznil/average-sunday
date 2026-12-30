@@ -1,5 +1,16 @@
 # Handoff: start here
 
+## 30 December 2026 morning | Brief 41 checkpoint
+
+****Saved, not deployed.** Live remains the 29 December version below.** The user limited this session to saving the work, finishing one check and publishing only if the existing combined build passed. No permission to merge PR 2 or change settings.
+
+- **Combined code** in `.worktrees/street`, `n-maidan` at `3ad0d49`. Includes the latest released game, the Police Maidan route and server bounds, lit tree, crowd and five scenic stalls, Milma bus pushing, single set of offers, first-visit audio and iPhone hint. Roadside buildings and distant crowd are simplified. No physical iPhone retest.
+- **Completed** `node tools/maidan-ride.mjs` on this commit. The earlier run timed out in the graphics queue. Retry reached the tree on foot, no boundary leaks in 117,590 cells. Scooter passed 217/217 waypoints in 115 s, 44 km/h peak, no stops or height jumps. See `captures/q/maidan-resume.txt` and `captures/m.png` in street. The gate and stalls were reviewed after Neon's critique in `.worktrees/lanes/log/neon2.txt`.
+- **Checks** from the interrupted session include all six offline checks after the bus merge, bus 17/17, touch, Christmas, first voice and offers. Built game and server passed types, build, room protocol, two-browser connection, shared auto ride and reconnect. Final online exit and 60-second speed gate still unconfirmed at save time.
+- **Separate GitHub backups, excluded from the build**. Indian Coffee House B24 in `.worktrees/boards` on `n-coffee` at `efdd3c6` includes the second pass. Builder stopped during verification, final browser and hotel checks unconfirmed. Khadi B04 in `.worktrees/solid` on `n-khadi` at `48553d0` passed its builder's walkthroughs. Both still need independent review and integration. See brief 38, prompts `p54.txt`, `p55.txt` and logs in `.worktrees/lanes`. Preserve both additions to brief 38.
+- **Next** Start in `.worktrees/street` on `n-maidan`. Check `captures/q/online-resume.txt` for final success and `captures/q/speed-resume.txt` for `pass: true` before considering any release. Commands if missing, one at a time, are `node tools/online/check.mjs` and `node tools/measure.mjs --seconds 60 --ride`. Do not publish a failed build. No live check yet. The older queue and instructions below are history.
+
+
 ## Live version (29 December 2026, night): the batch of [brief 40](briefs/40-fast-and-real.md)
 **https://averagesunday.gaznil.com**, Cloudflare version `d0e7c2bf`. Published with the owner's yes for this one release; **that yes is used up, the next deploy needs a new one.** Pull request 2 is not merged to `main`, that needs a yes too. Nobody is running.
 - **New:** half the download on a phone (menu 3.2 to 1.2 MB, street 19.3 to 8.6 MB) and the browser keeps every file for the second visit; link, menu, character page, loading and credits are one kite scene; five car shapes instead of two, and everybody fits under the roof; a dance for each carol, chenda melam in place of the drums, Esc stops the band; people are solid and wait on the footpath; walls and crashes from brief 36, part A; arms no longer grow on the character page.

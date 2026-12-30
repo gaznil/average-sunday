@@ -1,8 +1,10 @@
 import {
-  CanvasTexture, Color, DataTexture, RepeatWrapping, RGBAFormat, SRGBColorSpace, TextureLoader, type Texture,
+  Color, DataTexture, RepeatWrapping, RGBAFormat, SRGBColorSpace, TextureLoader, type Texture,
 } from "three/webgpu";
 
-const loader = new TextureLoader();
+import { light } from "../core/device.ts";
+
+const loader = new TextureLoader(), folder = light ? "/assets/phone/tex" : "/assets/tex";
 
 export interface SurfaceMaps {
   col: Texture;
@@ -28,7 +30,7 @@ function meanColor(image: CanvasImageSource): Color {
 
 export async function loadMaps(name: string): Promise<SurfaceMaps> {
   const [col, nor, arm] = await Promise.all(
-    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`/assets/tex/${name}_${kind}.jpg`)),
+    ["col", "nor", "arm"].map((kind) => loader.loadAsync(`${folder}/${name}_${kind}.${light?'webp':'jpg'}`)),
   );
   for (const map of [col, nor, arm]) {
     map.wrapS = map.wrapT = RepeatWrapping;
@@ -80,34 +82,64 @@ export function noiseTexture(size = 256): Texture {
   return texture;
 }
 
-/** A dense cluster of small twigs with paired leaflets, like a rain tree, drawn once. */
+/** Rain tree leaves: twigs carrying feathers of many small leaflets, 3 to 4 cm each on a card of 1.5 m, with sky between them. */
 export function leafTexture(): Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const g = canvas.getContext("2d")!;
+  const size = 1024, canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
   let seed = 9;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let twig = 0; twig < 46; twig++) {
+  const feathers: { x: number; y: number; angle: number; long: number; depth: number }[] = [];
+  g.lineCap = "round";
+  for (let twig = 0; twig < 40; twig++) {
     // Twigs start near the middle and end inside the picture, so the card never shows its edge.
-    const turn = random() * Math.PI * 2, start = Math.sqrt(random()) * 150;
-    const x0 = 256 + Math.cos(turn) * start, y0 = 256 + Math.sin(turn) * start;
-    const angle = turn + (random() - 0.5) * 1.6, reach = 70 + random() * 40;
-    const depth = twig / 46;
-    for (let d = 6; d < reach; d += 9) {
+    const turn = twig * 2.39996 + random() * 0.5, start = Math.sqrt(random()) * 270, bend = (random() - 0.5) * 0.9;
+    let x = size / 2 + Math.cos(turn) * start, y = size / 2 + Math.sin(turn) * start, angle = turn + (random() - 0.5) * 1.3;
+    g.strokeStyle = "hsl(38 25% 13%)";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(x, y);
+    const steps = 6;
+    for (let k = 0; k < steps; k++) {
+      x += Math.cos(angle) * 31;
+      y += Math.sin(angle) * 31;
+      angle += bend / steps;
+      g.lineTo(x, y);
+      for (const side of [-1, 1]) feathers.push({ x, y, angle: angle + side * (1.05 - k * 0.07) + (random() - 0.5) * 0.3, long: 62 + random() * 26 - k * 4, depth: twig / 40 });
+    }
+    g.stroke();
+  }
+  feathers.sort((a, b) => a.depth - b.depth);
+  for (const { x, y, angle, long, depth } of feathers) {
+    // A few feathers have turned yellow, as on every rain tree.
+    const old = random() < 0.045, hue = old ? 52 : 74 + random() * 22, light = 9 + depth * 17 + random() * 6 + (old ? 14 : 0);
+    for (let d = 8; d < long; d += 7.4) {
+      const leaf = 10.5 * Math.sin(Math.PI * (0.2 + (d / long) * 0.62));
       for (const side of [-1, 1]) {
         g.save();
-        g.translate(x0 + Math.cos(angle) * d, y0 + Math.sin(angle) * d);
-        g.rotate(angle + side * 1.05);
-        g.fillStyle = `hsl(${76 + random() * 26} ${26 + random() * 18}% ${10 + depth * 11 + random() * 7}%)`;
+        g.translate(x + Math.cos(angle) * d, y + Math.sin(angle) * d);
+        g.rotate(angle + side * 1.12);
+        g.fillStyle = `hsl(${hue + random() * 6} ${30 + random() * 16}% ${light + side * 1.5 + random() * 4}%)`;
         g.beginPath();
-        g.ellipse(9, 0, 10 + random() * 3, 4.6, 0, 0, Math.PI * 2);
+        g.ellipse(leaf * 0.62, 0, leaf * 0.72, leaf * 0.3, 0, 0, Math.PI * 2);
         g.fill();
         g.restore();
       }
     }
   }
-  const texture = new CanvasTexture(canvas);
+  // Give the empty places the colour of the leaves: otherwise every leaf far away gets a black rim.
+  const { data } = g.getImageData(0, 0, size, size);
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 128) {
+    data[i] = 48;
+    data[i + 1] = 55;
+    data[i + 2] = 26;
+  }
+  const texture = new DataTexture(new Uint8Array(data.buffer), size, size, RGBAFormat);
   texture.colorSpace = SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = 1008; // LinearMipmapLinearFilter
+  texture.magFilter = 1006; // LinearFilter
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
   return texture;
 }

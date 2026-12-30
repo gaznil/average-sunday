@@ -18,6 +18,48 @@ const ctx = { scene: new Scene(), camera: new PerspectiveCamera(), renderer: nul
 const { parts, replacesBuildings } = await createStreet(ctx);
 
 const failures = [];
+// Measure the assembled scooter in metres, excluding mirrors and their stems.
+const { fineScooter, LEAN_BACK } = await import("../../src/world/street/scooterFine.ts");
+const { scooterParts } = await import("../../src/world/street/vehicles.ts");
+const { AXLE, DIAL } = await import("../../src/world/street/scooterSpec.ts");
+const fine = fineScooter();
+const rolling = [...fine.wheel.values(), fine.chrome.wheel];
+const parked = scooterParts(), far = scooterParts(true);
+const detailed = [...fine.body.values(), ...fine.front.values(), fine.chrome.body, fine.chrome.front,
+  fine.print.front, fine.print.body, fine.mirrors, fine.needle.clone().applyQuaternion(LEAN_BACK).translate(...DIAL.at.toArray()),
+  ...rolling.map(g => g.clone().translate(0, AXLE.frontRadius, AXLE.front)),
+  ...rolling.map(g => g.clone().scale(1, AXLE.rearRadius / AXLE.frontRadius, AXLE.rearRadius / AXLE.frontRadius)
+    .translate(0, AXLE.rearRadius, AXLE.rear))];
+for (const [level, parts, limit] of [["fine", detailed, 14000], ["parked", [...parked.values()], Infinity],
+  ["far", [...far.values()], 900]]) {
+  const bounds = new Box3(), front = new Box3(), rear = new Box3(), v = new Vector3();
+  let triangles = 0, seat = 0, clearance = Infinity;
+  for (const g of parts) {
+    const tyre = level === "fine" ? detailed.indexOf(g) >= detailed.length - 2 * rolling.length
+      : g === (level === "far" ? far : parked).get("rubber");
+    const pos = g.getAttribute("position");
+    triangles += (g.index?.count ?? pos.count) / 3;
+    for (let i=0; i<pos.count; i++) {
+      v.fromBufferAttribute(pos,i);
+      const {x,y,z} = v;
+      if (y < 1.19 || Math.abs(x) < .19) bounds.expandByPoint(v);
+      if (Math.abs(z + .35) < .005 && Math.abs(x) < .03) seat = Math.max(seat,y);
+      if (Math.abs(z) < .15 && Math.abs(x) < .18) clearance = Math.min(clearance,y);
+      // Extremes of the tyre at axle height, clear of the mudguard and drivetrain.
+      if (tyre && Math.abs(x) < .05 && Math.abs(y - .225) < .019 && Math.abs(z) > .37) (z > 0 ? front : rear).expandByPoint(v);
+    }
+  }
+  const size = bounds.getSize(new Vector3());
+  const metrics = {length:size.z, width:size.x, height:bounds.max.y, seat, clearance,
+    base:front.getCenter(new Vector3()).z-rear.getCenter(new Vector3()).z,
+    frontRadius:front.getSize(new Vector3()).z/2, rearRadius:rear.getSize(new Vector3()).z/2};
+  const target = {length:1.833,width:.677,height:1.165,seat:.765,clearance:.162,base:1.26,frontRadius:.233,rearRadius:.217};
+  console.log(level, triangles, "triangles, mm", Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,Math.round(v*1000)])));
+  if (triangles > limit) failures.push(level+" scooter over "+limit+" triangles");
+  for (const [key,want] of Object.entries(target)) {
+    if (!(Math.abs(metrics[key]/want-1) <= .03)) failures.push(level+" scooter "+key+" outside 3%");
+  }
+}
 const rows = [];
 const total = { piece: "TOTAL", triangles: 0, draws: 0, colliders: 0, size: "", NaN: 0 };
 for (const part of parts) {
@@ -26,7 +68,8 @@ for (const part of parts) {
   let triangles = 0, draws = 0, nan = 0;
   const bounds = new Box3();
   part.object.traverse((o) => {
-    if (!o.isMesh) return;
+    // The plants along the edges are thinned with distance and have their own limit below.
+    if (!o.isMesh || o.name === "verge") return;
     const g = o.geometry, instanced = o instanceof InstancedMesh;
     for (const name of ["position", "normal", "uv", "color"]) {
       const a = g.getAttribute(name);
@@ -56,10 +99,28 @@ const sum = (list, key) => list.reduce((n, r) => n + r[key], 0);
 console.log("street additions:", sum(added, "triangles"), "triangles,", sum(added, "draws"), "draw calls");
 if (sum(added, "triangles") > 132_000) failures.push("additions over 132,000 triangles");
 if (sum(added, "draws") > 45) failures.push("additions over 45 draw calls");
-if (total.triangles > 170_000 + 132_000) failures.push("over 300,000 triangles");
+// 500 more since 29 December 2026: the shop openings got sides and tops, so that nobody sees through a wall.
+if (total.triangles > 170_000 + 132_500) failures.push("over 300,000 triangles");
 if (total.draws > 64 + 45) failures.push("over 109 draw calls");
 const tree = rows.find((r) => r.piece === "tree");
 if (tree.triangles > 14_000) failures.push("tree over 14,000 triangles");
+
+// Grass, weeds and leaves: what is drawn around the player, before anything behind the camera is left out.
+const ground = parts.find((p) => p.object.name === "ground"), verge = [];
+ground.object.traverse((o) => { if (o.name === "verge" && o.isMesh) verge.push(o); });
+const all = verge.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+let most = 0, squares = 0, where = "";
+for (let x = -60; x <= 60; x += 10) for (let z = -60; z <= 60; z += 10) {
+  ctx.camera.position.set(x, 1.7, z);
+  ground.update(0.016, 1);
+  const seen = verge.filter((m) => m.visible), count = seen.reduce((n, m) => n + m.geometry.drawRange.count / 3, 0);
+  if (count > most) [most, where] = [count, `${x}, ${z}`];
+  squares = Math.max(squares, seen.length);
+}
+console.log("edge plants:", all, "triangles in all, at most", most, "around the player at", where + ",", squares, "draw calls");
+if (!verge.length || all > 240_000) failures.push("edge plants: none, or over 240,000 triangles in all");
+if (most > 70_000) failures.push("edge plants over 70,000 triangles around the player");
+if (squares > 30) failures.push("edge plants over 30 draw calls");
 
 // The paving must never cover the road.
 const inside = (x, z) => apron.reduce((hit, a, i) => {

@@ -45,7 +45,7 @@ export function createRainTree(ctx: Context, lite = false): Part {
     const end = point(reach, height - radius * 0.35, rand(-0.08, 0.08));
     bark(tube([fork, elbow, end], 0.2 + radius * 0.06, lite ? 6 : 16, lite ? 5 : 8, 0.35), rand(0.8, 1.05));
 
-    const pads = Math.round(radius * (lite ? 2 : 3)), cards = Math.round((radius * radius * (lite ? 16 : DENSITY)) / pads);
+    const pads = Math.round(radius * (lite ? 2 : 3)), cards = Math.round((radius * radius * (lite ? 9 : DENSITY)) / pads);
     for (let p = 0; p < pads; p++) {
       const a = p * 2.39996 + rand(-0.3, 0.3), r = radius * 0.85 * Math.sqrt((p + 0.4) / pads);
       const pad = new Vector3(...point(reach, height)).add(new Vector3(

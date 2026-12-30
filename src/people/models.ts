@@ -1,16 +1,34 @@
 import * as T from "three/webgpu";
-import {attribute, float, mix, smoothstep, texture, uniform, vec3, uv} from "three/tsl";
+import {attribute, float, mix, smoothstep, texture, uniform, vec3, uv,fwidth} from "three/tsl";
 import {GLTFLoader, type GLTF} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {type Girth,clothRings,clothSides,fabricGeometry,fitCloth,legNames,shoulderDrape,waistRoll} from "./clothes.ts";
+import {fitted,light} from "../core/device.ts";
 import {bodies,routines,type Walker} from "./routines.ts";
 
 type LOD = "mid" | "low";
 type Person = Walker["routine"];
 type Source = (name: string) => Promise<GLTF>;
-export const makeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(parser=>({
+const recorded=new Map<string,Promise<GLTF>>();
+export const makeLoader = (player=false) => {const made=makeGLTFLoader(),load=made.loadAsync.bind(made);
+  // The crowd and the player move by the same recordings: one copy for all.
+  made.loadAsync=url=>{
+    if(!url.includes("-anims-")) return load(url);
+    const shared=(name:string)=>{
+      const kept=recorded.get(name)??load(name);
+      recorded.set(name,kept);
+      return kept;
+    };
+    if(!light)return shared(url);
+    const solo=shared('solo-'+url);
+    if(player)return solo;
+    return Promise.all([solo,shared('crowd-'+url)]).then(([a,b])=>({...a,animations:a.animations.concat(b.animations)}));
+  };
+  return made;
+};
+const makeGLTFLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(parser=>({
   name:"CrowdAtlasInputs",
   beforeRoot() {
     // The crowd uses diffuse atlases and a shared cloth roughness. Skip maps it never samples.
@@ -18,6 +36,11 @@ export const makeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecode
       delete material.normalTexture;
       delete material.occlusionTexture;
       if(material.pbrMetallicRoughness) delete material.pbrMetallicRoughness.metallicRoughnessTexture;
+    }
+    // Shapes for moving faces: 17 MB that nothing in the game uses.
+    for (const mesh of parser.json.meshes??[]) {
+      delete mesh.weights;
+      for (const part of mesh.primitives) delete part.targets;
     }
     return Promise.resolve();
   },
@@ -66,7 +89,7 @@ function makeAtlas(scenes: T.Object3D[]) {
       ctx.drawImage(image,x+4,y+4,tile-8,tile-8);
       if (light.has(map)) darkenHair(ctx,x,y,tile);
     }
-    atlas = new T.CanvasTexture(canvas);
+    atlas = new T.CanvasTexture(fitted(canvas));
   } else {
     atlas = new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
     atlas.needsUpdate = true;
@@ -90,7 +113,7 @@ function material(atlas: T.Texture, rain: boolean) {
   const role = attribute("role","vec3");
   const tone = rgb.dot(vec3(.29,.57,.14));
   const warm = smoothstep(.018,.09,rgb.r.sub(rgb.b)).mul(smoothstep(.008,.045,rgb.r.sub(rgb.g)))
-    .mul(smoothstep(.008,.055,rgb.g)).mul(float(1).sub(smoothstep(.22,.55,rgb.r.sub(rgb.g))));
+    .mul(smoothstep(.008,.055,rgb.g)).mul(float(1).sub(smoothstep(.22,.55,rgb.r.sub(rgb.g))).max(float(1).sub(smoothstep(.66,.85,rgb.r.sub(rgb.g).div(rgb.r.max(.05))))));
   const skinMask = warm.mul(role.x);
   const hairMask = float(1).sub(smoothstep(.013,.16,tone)).mul(role.y).mul(float(1).sub(skinMask));
   const fabric = attribute("colour","vec3");
@@ -100,7 +123,14 @@ function material(atlas: T.Texture, rain: boolean) {
   dyed = mix(dyed,hair.mul(tone.mul(2).add(.67)),hairMask.mul(.8));
   // Generated cloth and accessories use the white atlas tile and baked weave colours.
   const sewn=attribute("sewn","float");
-  m.colorNode = mix(mix(dyed,fabric.mul(detail),sewn.min(1)),fabric.mul(skin).mul(.80),smoothstep(1,2,sewn));
+  // Woven checks: a broad dark band and a fine light thread each way. Too small to see, they become their average.
+  const threads=(v:typeof role.x)=>{
+    const f=fwidth(v).max(.012), d=v.fract().sub(.5).abs(), seen=float(1).sub(smoothstep(.3,.8,f));
+    const band=float(1).sub(smoothstep(float(.2).sub(f),f.add(.2),d)), thread=smoothstep(float(.46).sub(f),float(.47),d);
+    return mix(float(.87),float(1).sub(band.mul(.36)).add(thread.mul(1.05)),seen);
+  };
+  const woven=mix(float(1),threads(role.x).add(threads(role.y)).mul(.44),role.z);
+  m.colorNode = mix(mix(dyed,fabric.mul(detail).mul(woven),sewn.min(1)),fabric.mul(skin).mul(.80),smoothstep(1,2,sewn));
   m.maskNode = sample.a.greaterThan(.35);
   return m;
 }
@@ -109,7 +139,8 @@ function withFabricAttributes(g:T.BufferGeometry, atlas:ReturnType<typeof makeAt
   const n=g.getAttribute("position").count;
   const uv=atlas.uv(null,.5,.5);
   g.setAttribute("uv",new T.Float32BufferAttribute(Array.from({length:n},()=>uv).flat(),2));
-  g.setAttribute("role",new T.Float32BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute("role",g.getAttribute("weave")??new T.Float32BufferAttribute(new Float32Array(n*3),3));
+  g.deleteAttribute("weave");
   g.setAttribute("sewn",new T.Float32BufferAttribute(new Float32Array(n).fill(skin?2:1),1));
   const colours=g.getAttribute("color") as T.BufferAttribute;
   g.setAttribute("colour",colours);
@@ -144,8 +175,10 @@ function bodyPieces(scene:T.Object3D,target:T.Skeleton,atlas:ReturnType<typeof m
         if (bone.includes("Hand")||bone.includes("Finger")) hands+=weights.getComponent(i,j);
       }
       // Preserve the facial texture and free hands. The rest is classified as fabric in the shader.
-      const neck=T.MathUtils.smoothstep(y,1.30,1.47) * Number(x<.17);
-      roles.push(head?1:alpha?0:Math.max(hands,neck),head||alpha?1:0,head||alpha?0:1-Math.max(hands,neck)*.9);
+      const neck=T.MathUtils.smoothstep(y,1.36,1.47) * Number(x<.115);
+      // Shoulders and chest keep the shirt's colour; only the throat itself is left out of the dye.
+      const throat=T.MathUtils.smoothstep(y,1.44,1.51) * Number(x<.075);
+      roles.push(head?1:alpha?0:Math.max(hands,neck),head||alpha?1:0,head||alpha?0:1-Math.max(hands,throat)*.9);
       texcoords.push(...atlas.uv(mat.map,sourceUV.getX(i),sourceUV.getY(i)));
     }
     const cutoff=fit ? fit.waist-.024 : 0;
@@ -323,11 +356,11 @@ function clothProbes(g:T.BufferGeometry,skeleton:T.Skeleton,fit:ReturnType<typeo
 }
 
 export async function createModels(load:Source,rain:boolean) {
-  const files = new Map(await Promise.all(fileNames.map(async n=>[n,await load(n)] as const)));
-  const atlas = makeAtlas(fileNames.slice(0,-2).map(n=>files.get(n)!.scene));
+  const files = new Map(await Promise.all((light?fileNames.filter(n=>!n.endsWith(".mid")):fileNames).map(async n=>[n,await load(n)] as const)));
+  const atlas = makeAtlas(fileNames.slice(0,-2).flatMap(n=>files.get(n)?.scene??[]));
   const shared = material(atlas.atlas,rain);
   const sources=bodies.map(name=>{
-    const mid=files.get(name+".mid")!.scene, low=files.get(name+".low")!.scene;
+    const low=files.get(name+".low")!.scene, mid=files.get(name+".mid")?.scene??low;
     mid.updateMatrixWorld(true);
     low.updateMatrixWorld(true);
     let rig!:T.SkinnedMesh;
@@ -340,7 +373,9 @@ export async function createModels(load:Source,rain:boolean) {
     });
     return {mid,low,rig,size,geometries:new Map<string,Record<LOD,T.BufferGeometry>>()};
   });
+  // Each parsed file holds on to its raw bytes: only what is used is kept.
   const clips = [files.get("rocketbox-anims-male")!.animations,files.get("rocketbox-anims-female")!.animations];
+  files.clear();
   function make(p:Walker) {
     const person = p.routine, model = sources[person.body];
     const variant=[person.garment,person.folded,person.prop,person.id==="apron walker 5"].join("/");
@@ -354,17 +389,19 @@ export async function createModels(load:Source,rain:boolean) {
         const drape=fit && person.garment==="drape" && shoulderDrape(id,fit,pieces.filter(g=>g.getAttribute("role").getY(0)<1),lod==="low");
         if(fit) pieces.push(...lowerLegs(id,fit,person,atlas));
         const clothStart=pieces.reduce((n,g)=>n+g.getAttribute("position").count,0);
-        if(fit) pieces.push(withFabricAttributes(fabricGeometry(id,fit,person.garment!,lod==="low"),atlas));
+        if(fit) pieces.push(withFabricAttributes(fabricGeometry(id,fit,person.garment!,lod==="low",true),atlas));
         if(fit) pieces.push(withFabricAttributes(waistRoll(id,fit,person.garment!,lod==="low"),atlas));
         if(drape) pieces.push(withFabricAttributes(drape,atlas));
         for(const prop of accessory(person,id,rain)) pieces.push(withFabricAttributes(prop,atlas));
         const merged=mergeGeometries(pieces)!;
         if (fit) {
+          merged.userData.wrapStart=clothStart;
           merged.userData.clothProbes=clothProbes(merged,id,fit,clothSides(lod==="low"),clothStart);
         }
         return merged;
       };
-      geometries={mid:geometry("mid"),low:geometry("low")};
+      const low=geometry("low");
+      geometries={mid:model.mid===model.low?low:geometry("mid"),low};
       model.geometries.set(variant,geometries);
     }
     const root=clone(model.mid);

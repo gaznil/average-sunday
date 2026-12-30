@@ -4,10 +4,12 @@ import {
 import {
   abs, output, cameraPosition, cameraViewMatrix, clamp, cross, diffuseColor, dot, exp, float, floor, fract, instanceIndex, mix, normalize, normalLocal, normalWorldGeometry,
   positionLocal, positionViewDirection, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, uniform, uv, vec2,
-  vec3, vec4, vertexColor,
+  vec3, vec4, vertexColor, renderGroup
 } from "three/tsl";
+import { fitted } from "../core/device.ts";
 import type { SurfaceName } from "../core/types.ts";
 import { rooms, spill } from "./rooms.ts";
+import { canopy } from "./shade.ts";
 import { leafTexture, loadMaps, noiseTexture, type SurfaceMaps } from "./textures.ts";
 
 // TSL's published types reject many valid node combinations, so shader graphs are built untyped.
@@ -96,6 +98,7 @@ export interface Library {
   glow(at: Vector3, color: string, strength: number, reach: number): void;
   /** Lies on the road plane. Must be in the scene for the wet road to mirror things. */
   mirror: Node | null;
+  setMirror(on: boolean): void;
 }
 
 export async function createMaterials(weather: Weather, withMirror: boolean): Promise<Library> {
@@ -104,8 +107,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   await Promise.all(names.map(async (name) => maps.set(name, await loadMaps(name))));
   const noise = noiseTexture();
   const mirror: Node | null = withMirror ? reflector({ resolutionScale: 0.35, generateMipmaps: true, bounces: false }) : null;
+  const mirrorStrength = uniform(withMirror ? 1 : 0).setGroup(renderGroup);
   const cache = new Map<SurfaceName, Material>();
-  const lampAt = uniform(new Vector3()), lampColor = uniform(new Color(0, 0, 0)), lampReach = uniform(1);
+  const lampAt = uniform(new Vector3()).setGroup(renderGroup), lampColor = uniform(new Color(0, 0, 0)).setGroup(renderGroup), lampReach = uniform(1).setGroup(renderGroup);
 
   /** Light from the one lamp pool. Reads the finished colour, tint included, or dark steel would glow like cream plastic. */
   function lampPool(normal: Node): Node {
@@ -235,7 +239,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         const facing: Node = clamp(dot(positionViewDirection, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), 0, 1);
         const fresnel: Node = pow(facing.oneMinus(), 5).mul(0.98).add(0.02);
         // The film of water on damp road mirrors too, drawn out into streaks by the grain. Standing water mirrors fully.
-        const amount: Node = fresnel.mul(mix(stones.mul(0.2).mul(weather.wet), 0.92, puddle)).mul(upward);
+        const amount: Node = fresnel.mul(mix(stones.mul(0.2).mul(weather.wet), 0.92, puddle)).mul(upward).mul(mirrorStrength);
         // The sky round the sun is far brighter than anything else: hold it back, or the whole road turns white.
         const light: Node = dot(node.rgb, vec3(0.3, 0.59, 0.11)).toVar();
         // A dull sky on dark road reads as blue paint. Take most of that blue out and let the lamps keep their colour.
@@ -244,7 +248,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
         reflection = seen.mul(amount);
         color = color.mul(amount.oneMinus());
         // The mirror already shows the sky, so the sky light on the road itself is turned down.
-        occlusion = occlusion.mul(mix(float(1), float(0.62), weather.wet.mul(upward)));
+        occlusion = occlusion.mul(mix(float(1), float(0.62), weather.wet.mul(upward).mul(mirrorStrength)));
         (material as Node).envMapIntensity = 1;
       }
     }
@@ -259,11 +263,13 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     if (spec.puddles) {
       // Towards the low sun, wet ground shines past white and loses its grain. Press the glare down softly, darker parts stay as they are.
       const lit: Node = (output as Node).rgb, light: Node = dot(lit, vec3(0.2126, 0.7152, 0.0722)).max(1e-4);
-      const over: Node = light.sub(GLARE.from).max(0);
+      // Dry ground does not glare: there the sun may show, or its shadows disappear.
+      const from: Node = mix(float(0.6), float(GLARE.from), weather.wet);
+      const over: Node = light.sub(from).max(0);
       // The limit follows the stones, or a road towards the sun turns into a flat sheet of sand. On the road no soft noise here: it reads as smudges.
       const worn: Node = spec === SPECS.asphalt ? stones.mul(0.6) : wide.z.mul(0.5).add(close.w.mul(0.5)).sub(0.25).mul(2).clamp(0, 1).mul(0.75).add(0.3);
-      const room: Node = worn.mul(GLARE.room);
-      (material as Node).outputNode = vec4(lit.mul(light.min(GLARE.from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
+      const room: Node = worn.mul(mix(float(0.9), float(GLARE.room), weather.wet));
+      (material as Node).outputNode = vec4(lit.mul(canopy(noise)).mul(light.min(from).add(exp(over.div(room.negate())).oneMinus().mul(room)).div(light)), (output as Node).a);
     }
     // Wires get thicker with distance so they never fall between pixels and turn into dots.
     if (spec === SPECS.wire) material.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.sub(positionWorld).length().mul(0.00045)));
@@ -277,7 +283,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     material.vertexColors = true;
     const map: Node = texture(leafTexture(), uv());
     // A mask, not alphaTest: only the mask also cuts the leaves out of the shadow.
-    material.maskNode = map.a.greaterThan(0.45);
+    // Far away the small leaves melt into half-clear pixels; the limit goes down with them, or a tree gets bald with distance.
+    const grain: Node = uv().dFdx().length().max(uv().dFdy().length()).mul(1024).max(1).log2();
+    material.maskNode = map.a.greaterThan(grain.mul(-0.055).add(0.5).max(0.2));
     const tone: Node = texture(noise, positionWorld.xz.mul(0.23).add(positionWorld.y.mul(0.17)));
     // Pulled towards a dusty olive: the picture grade makes pure green glare.
     const olive: Node = mix(map.rgb, vec3(dot(map.rgb, vec3(0.3, 0.59, 0.11))).mul(vec3(1.12, 1.05, 0.62)), 0.5);
@@ -346,7 +354,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     canvas.width = w;
     canvas.height = h;
     draw(canvas.getContext("2d")!, w, h);
-    const picture: Texture = new CanvasTexture(canvas);
+    const picture: Texture = new CanvasTexture(fitted(canvas));
     picture.colorSpace = SRGBColorSpace;
     picture.anisotropy = 8;
     const material = new MeshStandardNodeMaterial();
@@ -369,5 +377,9 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
     lampReach.value = reach;
   }
 
-  return { surface, sign, glow, mirror };
+  function setMirror(on: boolean): void {
+    mirrorStrength.value = mirror && on ? 1 : 0;
+  }
+
+  return { surface, sign, glow, mirror, setMirror };
 }

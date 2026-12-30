@@ -1,14 +1,17 @@
 import type { Context, Part } from "../../core/types.ts";
 import { createCornerBuilding } from "./cornerBuilding.ts";
 import { createDetails } from "./details.ts";
+import { createEnds } from "./ends.ts";
 import { createFleet } from "./fleet.ts";
 import { createFurniture } from "./furniture.ts";
 import { createGreenery } from "./greenery.ts";
 import { createGround } from "./ground.ts";
+import { createLots } from "./lots.ts";
 import { createPillar } from "./pillar.ts";
 import * as at from "./placements.ts";
 import { createPoles } from "./poles.ts";
 import { BULBS, createTeaStall } from "./teaStall.ts";
+import { createStandTree } from "./standTree.ts";
 import { createRainTree } from "./tree.ts";
 import { createVehicles } from "./vehicles.ts";
 import { createWalls } from "./walls.ts";
@@ -38,9 +41,12 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
       place(createGround(ctx), world, "ground"),
       place(createWalls(ctx), world, "walls"),
       place(createGreenery(ctx), world, "greenery"),
+      place(createStandTree(ctx), world, "standTree"),
+      place(createEnds(ctx), world, "checkpoints"),
+      place(createLots(ctx), world, "lots"),
       place(createFleet(ctx), world, "fleet"),
       place(createFurniture(ctx), world, "furniture"),
     ],
-    replacesBuildings: [532550301],
+    replacesBuildings: [532550301, at.indianOilCanopyId],
   };
 }

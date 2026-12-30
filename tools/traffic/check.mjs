@@ -55,8 +55,13 @@ function simulate(seed) {
   const people = createRoutines(), family = people.filter((p) => p.routine.crossing);
   let struck = 0, longestAtKerb = 0;
   const still = new Map();
+  let illegalWalk = 0;
+  const previous = all.map(a => a.s);
+  const entries = all.map(() => 0), reds = all.map(() => 0);
+  const committedWait = all.map(() => 0);
+  let longestCommitted = 0;
   let longest = 0, touches = 0, hits = 0, moved = 0, near = 0;
-  const dt = 1 / 30, walker = { x: 12, z: 0 }, seconds = 900;
+  const dt = 1 / 30, walker = { x: 12, z: 0 }, seconds = 600;
   let angle = 0, v = 0;
   for (let t = 0; t < seconds; t += dt) {
     const cycle = t % 40, on = cycle < 12; // stands at the kerb first
@@ -76,18 +81,30 @@ function simulate(seed) {
     const rider = phase < 55 ? [-.6,0,.6].map(d => ({
       x:14.6*c-d*s, z:14.6*s+d*c, r:.75, v, vx:-v*s, vz:v*c
     })) : [];
+    const firstStep = !zebra.walking;
     advance(people, dt, rider[1] ?? { x: 0, z: -400 }, zebra);
+    if (firstStep && zebra.walking && zebra.signals.pedestrian !== "green") illegalWalk++;
     walker.vx = on && cycle > 1.5 ? 1.4 : 0;
     step(dt, on ? [walker,...rider] : rider);
     for (const p of family) {
-      still.set(p, p.distance > 0 ? 0 : (still.get(p) ?? 0) + dt);
+      still.set(p, p.distance > 0 || p.pause > 0 ? 0 : (still.get(p) ?? 0) + dt);
       longestAtKerb = Math.max(longestAtKerb, still.get(p));
       for (const a of all) if (a.v > 0.4 && a.spots.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < SIZE[a.kind].half + 0.25)) struck++;
     }
     for (const a of all) {
-      if (a.waited > 45) incident("wait",t,a,rider[1]);
+      const half = SIZE[a.kind].length / 2, line = a.route.stop;
+      if (previous[a.id] + half <= line && a.s + half > line) {
+        entries[a.id]++;
+        if (zebra.signals.aspect(a.route.from) !== "green") reds[a.id]++;
+      }
+      previous[a.id] = a.s;
+      const committed = a.s + half > line && a.s - half <= a.route.exitClear;
+      committedWait[a.id] = committed && a.v < 0.5 ? committedWait[a.id] + dt : 0;
+      longestCommitted = Math.max(longestCommitted, committedWait[a.id]);
       const front = a.spots.at(-1);
-      if (a.v > 1) for (const point of rider) {
+      // A rider who comes from behind, faster and the same way, and cuts in was not run over (the same rule as in drive.ts).
+      const overtakes = v > a.v && (Math.sin(a.yaw) * rider[1]?.vx + Math.cos(a.yaw) * rider[1]?.vz) / v > 0.75;
+      if (a.v > 1 && !overtakes) for (const point of rider) {
         if (Math.hypot(front.x-point.x,front.z-point.z) < SIZE[a.kind].half+0.42 && // his real width, not the distance drivers keep
             (point.x-a.x)*Math.sin(a.yaw)+(point.z-a.z)*Math.cos(a.yaw) > SIZE[a.kind].length*.25) {
           incident("front contact",t,a,point);
@@ -105,8 +122,10 @@ function simulate(seed) {
       for (const b of all) if (b.id > a.id && Math.abs(a.x-b.x)<11 && Math.abs(a.z-b.z)<11 && a.spots.some((s) => b.spots.some((o) => Math.hypot(s.x - o.x, s.z - o.z) < SIZE[a.kind].half + SIZE[b.kind].half - 0.12))) { touches++; incident("overlap",t,a,b); }
     }
   }
-  rows.push({ seed, riderHits, routes: routes.length, "mean km/h": +((moved / all.length / seconds) * 3.6).toFixed(1), "within 40 m, on average": +(near / seconds).toFixed(1), "longest wait, s": +longest.toFixed(1), "touching, frames": touches, "hits on the walker, frames": hits, "family crossings": family.reduce((n, p) => n + p.turns, 0), "family struck, frames": struck, "family longest wait, s": +longestAtKerb.toFixed(1) });
-  if (longest > 45) fail("somebody is stuck");
+  rows.push({ seed, riderHits, red: reds.reduce((a,b)=>a+b), entries: entries.reduce((a,b)=>a+b), "committed wait, s": +longestCommitted.toFixed(1), "mean km/h": +((moved / all.length / seconds) * 3.6).toFixed(1), "within 40 m, on average": +(near / seconds).toFixed(1), "longest wait, s": +longest.toFixed(1), "touching, frames": touches, "hits on the walker, frames": hits, "family crossings": family.reduce((n, p) => n + p.turns, 0), "family struck, frames": struck, "family longest wait, s": +longestAtKerb.toFixed(1) });
+  if (longestCommitted > 45 || longest > 120 || entries.some(n => n < 3)) fail("somebody is stuck");
+  if (reds.some(Boolean)) fail("a vehicle crossed a closed signal");
+  if (illegalWalk) fail("the family started without a walk signal");
   if (riderHits) fail("front contact with rider");
   if (touches > 90) fail("vehicles drive through each other");
   if (struck) fail("a vehicle hits the crossing family");
@@ -117,7 +136,7 @@ if (parentPort) {
   simulate(workerData);
   parentPort.postMessage({rows,failures});
 } else {
-  const seeds = [5,1,9,13,17];
+  const seeds = process.env.TRACE ? [+process.env.TRACE] : Array.from({length:20}, (_, i) => i * 7919 + 5);
   await Promise.all(Array.from({length:4},async () => {
     while (seeds.length) {
       const result = await new Promise((resolve,reject) => {

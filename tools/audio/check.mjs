@@ -8,10 +8,11 @@ import {chromium} from 'playwright-core'
 import {createServer} from 'vite'
 
 const folder=['public/assets/sound','../../public/assets/sound'].find(existsSync)
-const bytes=folder?readdirSync(folder).reduce((n,f)=>n+statSync(folder+'/'+f).size,0):0
 const winget=join(process.env.LOCALAPPDATA??'','Microsoft/WinGet/Packages')
 const ffmpeg=(existsSync(winget)&&readdirSync(winget).filter(n=>n.startsWith('Gyan.FFmpeg')).flatMap(n=>readdirSync(join(winget,n)).map(v=>join(winget,n,v,'bin/ffmpeg.exe'))).find(existsSync))||'ffmpeg'
-const server=await createServer({server:{host:'127.0.0.1',port:5191,strictPort:true},logLevel:'error'})
+// A worktree has a public/ of its own without the downloaded sounds, which are in the main folder's.
+const publicDir=existsSync('public/assets/sound')?'public':'../../public'
+const server=await createServer({publicDir,server:{host:'127.0.0.1',port:5191,strictPort:true,hmr:false,watch:null},logLevel:'error'})
 const errors=[],result={}
 let browser
 function watch(page){
@@ -26,23 +27,29 @@ async function open(){
   await page.waitForFunction(()=>window.parts)
   return page
 }
-// The button, the M key, the remembered choice and the click.
+// The button (M belongs to the map), the remembered choice and the click.
 async function controls(){
   const page=await open()
   await page.evaluate(()=>window.controls())
-  const button=page.locator('#sound')
-  const expect=async(label,what)=>{if(await button.getAttribute('aria-label')!==label) errors.push('button: '+what)}
+  await page.locator('#settings-btn').click()
+  const button=page.locator('#settings [data-sound=on]')
+  const expect=async(on,what)=>{if(await button.getAttribute('aria-checked')!==String(on)||await page.evaluate(()=>document.documentElement.classList.contains('sunday-muted'))===on) errors.push('button: '+what)}
   const box=await button.boundingBox()
   if(!box||box.width<44||box.height<44) errors.push('button: smaller than 44 px')
-  await expect('Mute sound','wrong first label')
+  await expect(true,'wrong first choice')
+  await page.locator('#settings .back').click()
   await page.keyboard.press('m')
-  await expect('Unmute sound','M did not mute')
+  await expect(true,'M belongs to the map and must not mute')
+  await page.locator('#settings-btn').click()
+  await page.locator('#settings [data-sound=off]').click()
+  await expect(false,'click did not mute')
   await page.reload()
   await page.waitForFunction(()=>window.controls)
   await page.evaluate(()=>window.controls())
-  await expect('Unmute sound','choice not remembered')
+  await expect(false,'choice not remembered')
+  await page.locator('#settings-btn').click()
   await button.click()
-  await expect('Mute sound','click did not unmute')
+  await expect(true,'click did not unmute')
   // Let it play for a moment so that any runtime error shows.
   await page.waitForTimeout(2500)
 }
@@ -101,6 +108,8 @@ must(c.squeaks.hard===1&&c.squeaks.gentle===0,'brake squeak wrong')
 const l=result.loops
 console.log('joints (jump at the joint / usual jumps):',l.joints.map(j=>`${j.name} ${j.ratio.toFixed(2)}`).join(', '))
 for(const j of l.joints) must(j.ratio<=1.5,j.name+': click')
+// Only what the game asks for: older files may still lie in the folder.
+const bytes=l.files.reduce((n,f)=>n+(existsSync(`${folder}/${f}.mp3`)?statSync(`${folder}/${f}.mp3`).size:0),0)
 console.log(`load: ${(bytes/1e6).toFixed(2)} MB, ${l.loaded}/${l.files.length} files`)
 must(l.loaded===l.files.length,'files missing')
 must(bytes<=4e6,'load over 4 MB')

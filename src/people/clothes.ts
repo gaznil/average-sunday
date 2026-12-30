@@ -3,8 +3,8 @@ import type {Garment} from "./routines.ts";
 
 export const legNames = ["Bip01_Pelvis","Bip01_L_Thigh","Bip01_R_Thigh","Bip01_L_Calf","Bip01_R_Calf"];
 const palette: Record<Garment, readonly [string,string]> = {
-  white:["#e4decb","#5e6343"], cream:["#d5c49d","#824d3a"], blue:["#3d4c60","#91a0a6"],
-  green:["#385753","#849575"], maroon:["#653c45","#ad7e73"], kameez:["#d8d2cc","#f0dcae"], drape:["#d8d2cc","#f3d28c"],
+  white:["#e4decb","#5e6343"], cream:["#d5c49d","#824d3a"], blue:["#24374f","#91a0a6"],
+  green:["#1d4a40","#849575"], maroon:["#5a1c29","#ad7e73"], kameez:["#d8d2cc","#f0dcae"], drape:["#d8d2cc","#f3d28c"],
 };
 /** Centre and half size of a body where the cloth is tied. */
 export interface Girth { x: number; z: number; width: number; depth: number }
@@ -32,9 +32,9 @@ export function fitCloth(skeleton: T.Skeleton, garment: Garment, folded: boolean
 export const clothRings = [0,.10,.27,.43,.57,.70,.84,.91,.948,.978,1,.998];
 export const clothSides = (low:boolean) => low ? 24 : 40;
 
-export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment, low: boolean) {
+export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment, low: boolean, woven=false) {
   const ids = legNames.map(n=>skeleton.bones.indexOf(skeleton.getBoneByName(n)!));
-  const p:number[]=[], color:number[]=[], weights:number[]=[], skin:number[]=[], indices:number[]=[];
+  const p:number[]=[], color:number[]=[], weights:number[]=[], skin:number[]=[], indices:number[]=[], weave:number[]=[];
   const [base,trim] = palette[garment].map(c=>new T.Color(c));
   const rgb = new T.Color();
   const check = garment==="blue"||garment==="green"||garment==="maroon";
@@ -55,7 +55,9 @@ export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment,
     p.push(lerp(fit.top.x,fit.x,k) + sin*(lerp(fit.top.width,fit.width,k)+flare+fold+seam),y,
       lerp(fit.top.z,fit.z,k) + cos*(lerp(fit.top.depth,fit.depth,k)+flare*.58+fold+seam));
     const stripe = (v:number) => 1-T.MathUtils.smoothstep(Math.abs(v-Math.round(v)),.10,.22);
-    const pattern = check ? .30*stripe(u*11)+.30*stripe(t*(height>.63 ? 11 : 7)) : t>.928&&t<.978 ? .96 : .035*stripe(u*19);
+    // Squares of five centimetres. The material draws them, so they stay sharp however the cloth is pulled.
+    weave.push(u*(garment==="green"?22:26),t*height/.052,check?1:.16);
+    const pattern = check&&woven ? .12 : check ? .30*stripe(u*11)+.30*stripe(t*(height>.63 ? 11 : 7)) : t>.928&&t<.978 ? .96 : .035*stripe(u*19);
     rgb.copy(base).lerp(trim,pattern).multiplyScalar((inside?.72:1)*(.95+Math.cos(a*7+t*2.7)*.055));
     color.push(rgb.r,rgb.g,rgb.b);
     const side = .5+.5*T.MathUtils.smoothstep(Math.abs(sin),0,garment==="drape"?.36:.72)*Math.sign(sin);
@@ -82,6 +84,7 @@ export function fabricGeometry(skeleton: T.Skeleton, fit: Fit, garment: Garment,
   const g = new T.BufferGeometry();
   g.setIndex(indices);
   g.setAttribute("position",new T.Float32BufferAttribute(p,3));
+  if(woven) g.setAttribute("weave",new T.Float32BufferAttribute(weave,3));
   g.setAttribute("color",new T.Float32BufferAttribute(color,3));
   g.setAttribute("skinIndex",new T.Uint16BufferAttribute(skin,4));
   g.setAttribute("skinWeight",new T.Float32BufferAttribute(weights,4));

@@ -54,13 +54,19 @@ export function inRing(x: number, z: number, ring: readonly (readonly number[])[
 
 export const outlines = map.buildings.map((b) => b.rings[0].map((p) => [p.x, p.z]));
 
+const boxes = outlines.map((r) => {
+  const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+});
+const inOutline = (x: number, z: number) => boxes.some((b, i) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inRing(x, z, outlines[i]));
+
 /** Inside a building outline, or closer to one than `margin`. */
 export function inBuilding(x: number, z: number, margin = 0): boolean {
-  if (outlines.some((r) => inRing(x, z, r))) return true;
+  if (inOutline(x, z)) return true;
   if (!margin) return false;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    if (outlines.some((r) => inRing(x + Math.cos(a) * margin, z + Math.sin(a) * margin, r))) return true;
+    if (inOutline(x + Math.cos(a) * margin, z + Math.sin(a) * margin)) return true;
   }
   return false;
 }

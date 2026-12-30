@@ -1,12 +1,14 @@
 import * as T from "three/webgpu";
 import type {Context} from "../core/types.ts";
+import {NOT_MIRRORED} from "../look/light.ts";
 import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
-import {advance,createRoutines,type Mover} from "./routines.ts";
+import {advance,angleDelta,createRoutines,touch,type Blocker,type Mover,type Walker} from "./routines.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
-export const drawLimit=26;
+import {light as phone} from "../core/device.ts";
+export const drawLimit=phone?15:26;
 export const triangleLimit=90_000;
 export const nearLOD=12;
 let assets: ReturnType<typeof createModels> | undefined;
@@ -24,7 +26,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   const object=new T.Group();
   object.name="Junction people";
   const people=createRoutines();
-  const entries=people.map(person=>{
+  function makeEntry(person:Walker){
     const actor=models.make(person);
     const pose=createPose(actor,person);
     actor.root.name=person.routine.id+" rig";
@@ -33,8 +35,9 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     actor.mesh.matrixAutoUpdate=false;
     actor.mesh.visible=false;
     object.add(actor.mesh);
-    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false};
-  });
+    return {person,actor,pose,pending:0,travel:0,distance:0,range:0,on:false,turn:0};
+  }
+  const entries=people.map(makeEntry);
   const patches=new T.InstancedMesh(contact(.91,.83),ctx.look.surface("contact"),people.length);
   patches.name="Pedestrian contacts";
   patches.count=0;
@@ -44,26 +47,46 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
   const bounds=new T.Sphere(new T.Vector3(),1.28);
   const focus=ctx.camera;
   const candidates=entries.slice();
+  // A spare adult rig shares the crowd atlas, LOD budget and contact batch.
+  function makeDriver(){
+    const person=createRoutines()[12];
+    person.routine={...person.routine,id:"driver",body:3,garment:"blue"};
+    person.index=people.length;
+    const driver=makeEntry(person);
+    candidates.push(driver);
+    return driver;
+  }
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
+  /** Near people move in every picture, further ones in every second or third. */
+  const often=(range:number,index:number)=>range<=(phone?12:22) || (frame+index)%(range<=45?2:3)===0;
   function update(dt:number,_time?:number) {
     frame++;
     // Split the movement at low frame rates so a large delta cannot cross a neighbour's space.
     const steps=Math.max(1,Math.ceil(dt/.0334));
     for(const e of entries) e.distance=0;
     for(let i=0;i<steps;i++) {
-      advance(people,dt/steps,player,zebra);
-      for(const e of entries) e.distance+=e.person.distance;
+      advance(people,dt/steps,player,zebra,api.blocked);
+      for(const e of entries) e.distance+=e.person.gesture.controlled?e.person.gesture.pace*dt/steps:e.person.distance;
     }
     focus.updateMatrixWorld();
     projection.multiplyMatrices(focus.projectionMatrix,focus.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection,focus.coordinateSystem,focus.reversedDepth);
-    for(const entry of entries) {
+    for(const entry of candidates) {
       const {actor,person}=entry;
+      const g=person.gesture;
+      if(person.index===people.length){
+        entry.distance=person.distance;
+        if(!g.turn){entry.on=false;entry.range=Infinity;actor.mesh.visible=false;continue;}
+      }
+      const dx=player.x-person.x,dz=player.z-person.z;
+      const face=g.turn?angleDelta(Math.atan2(dx,dz),person.yaw):0;
+      entry.turn+=angleDelta(face,entry.turn)*(1-Math.exp(-10*dt));
+      const yaw=person.yaw+entry.turn;
       actor.root.position.set(person.x,person.y-actor.sole,person.z);
-      actor.root.rotation.y=person.yaw;
+      actor.root.rotation.y=yaw;
       entry.range=focus.position.distanceTo(bounds.center.set(person.x,person.y+.9,person.z));
-      entry.on=entry.range<80 && frustum.intersectsSphere(bounds);
+      entry.on=entry.range<(phone?48:80) && frustum.intersectsSphere(bounds);
       actor.root.visible=actor.mesh.visible=false;
     }
     candidates.sort((a,b)=>a.range-b.range);
@@ -76,7 +99,7 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       entry.travel+=entry.distance;
       if(!entry.on) {
         // Maintain gait phase while off screen without posing a skeleton that will not draw.
-        if(range<=45 || (frame+person.index)%3===0) {
+        if(often(range,person.index)) {
           pose.skip(entry.pending,entry.travel);
           entry.pending=0;
           entry.travel=0;
@@ -94,7 +117,9 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.root.visible=actor.mesh.visible=true;
       actor.mesh.geometry=actor.geometries[lod];
       actor.mesh.castShadow=!!person.length && range<25;
-      if(range<=45 || (frame+person.index)%3===0) {
+      // Too far away to be found in the wet road.
+      actor.mesh.layers.set(range<18?0:NOT_MIRRORED);
+      if(often(range,person.index)) {
         pose.update(entry.pending,entry.travel,player);
         entry.pending=0;
         entry.travel=0;
@@ -103,12 +128,18 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
       actor.mesh.matrix.copy(actor.root.matrixWorld);
       actor.mesh.matrixWorldNeedsUpdate=true;
       // Accumulate distance over skipped animation frames as well as their elapsed time.
-      matrix.makeTranslation(person.x,person.y+.012,person.z);
+      matrix.makeTranslation(actor.root.position.x,person.y+.012,actor.root.position.z);
+      if(person.gesture.fall){
+        // The dark patch lies under the body, not under the place where he stood.
+        const e=pose.hips.matrixWorld.elements, low=Math.max(0,Math.min(1,1.6-(e[13]-person.y)*1.6));
+        matrix.makeScale(1+.5*low,1,1+.5*low).setPosition(e[12],person.y+.012,e[14]);
+      }
       patches.setMatrixAt(patches.count++,matrix);
       triangles+=cost;
     }
     patches.visible=patches.count>0;
     patches.instanceMatrix.needsUpdate=true;
   }
-  return {object,update,entries};
+  const api={object,update,entries,makeDriver,touch,blocked:undefined as Blocker|undefined};
+  return api;
 }

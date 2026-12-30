@@ -18,7 +18,7 @@ Never build wide first: that gives weak output everywhere. One step at a time, i
 3. People first: natural movement, faces and routines.
 4. Works in a browser tab, with no install and no login.
 
-**Not this:** violence, a huge empty map, block people, or a generic AI-looking city.
+**Not this:** blood or cruelty (weapons came in with the owner's order of 29 December 2026, within decision D28 of the [blueprint](BLUEPRINT.md)) (pushing, scuffles and taking a vehicle are allowed as comedy, ordered by the owner on 27 December 2026), a huge empty map, block people, or a generic AI-looking city.
 
 **Long term:** more places, buses, trains, flights, festivals, homes and seasonal events. Each one ships only when it
 matches the quality of the first scene.

@@ -1,7 +1,10 @@
+import {light} from "../core/device.ts"
 import type {Camera,Vector3} from 'three/webgpu'
 import type {Params,SurfaceName} from '../core/types'
-import {createEngine,load,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine'
-import {speaker,type Voice} from './voice'
+import {choice,onOff} from '../core/settings.ts'
+import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine.ts'
+import {speaker,type Voice} from './voice.ts'
+import {talk} from './talk.ts'
 
 export interface Hearing {
   /** The player's feet. */
@@ -10,6 +13,7 @@ export interface Hearing {
   moved:number
   /** What is underfoot. */
   ground:SurfaceName
+  skid?:{amount:number,speed:number}
 }
 
 export interface Audio {
@@ -44,26 +48,8 @@ export function moving(name:VehicleKind):(position:Vector3,speed:number,pedals?:
 }
 
 const KEY='average-sunday.muted'
-const SPEAKER='<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>'
-const ON=SPEAKER+'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'
-const OFF=SPEAKER+'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
 
-/** The round button at the top right. */
-function muteButton(toggle:()=>void){
-  const style=document.createElement('style')
-  style.textContent=`#sound{position:fixed;top:14px;right:14px;z-index:10;width:44px;height:44px;border:0;border-radius:50%;padding:10px;
-    background:#0009;color:#fff;cursor:pointer}#sound:hover{background:#000c}#sound:focus-visible{outline:3px solid #ffb45c;outline-offset:2px}
-    #sound svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}`
-  const button=document.createElement('button')
-  button.id='sound';button.type='button'
-  button.addEventListener('click',toggle)
-  document.head.append(style)
-  document.body.append(button)
-  return (muted:boolean)=>{
-    button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${muted?OFF:ON}</svg>`
-    button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound')
-  }
-}
+interface SundayProbe { __SUNDAY__?: { ready?: boolean } }
 
 export function createAudio(camera:Camera,params:Params):Audio{
   let muted=false
@@ -79,19 +65,33 @@ export function createAudio(camera:Camera,params:Params):Audio{
     gain.linearRampToValueAtTime(muted?0:1,now+seconds)
   }
   // Browsers allow sound only after a key or a click.
+  // Start the warm morning engine right away and load the morning files first so nothing sounds thin before everything decodes.
   function begin(){
     if(!context){
       context=new AudioContext()
       const created=context
-      void load(created).then(buffers=>{
-        engine=createEngine(created,buffers,params,vehicles)
-        engine.output.gain.value=0
-        level(1.5)
-      })
+      const buffers=new Map<string,AudioBuffer>()
+      let seed=1709
+      const random=()=>(seed=(seed*48271)%2147483647)/2147483647
+      engine=createEngine(created,buffers,params,vehicles,random)
+      engine.output.gain.value=0
+      level(1.2)
+      void (async ()=>{
+        const missingStart=await loadBatch(created,START_FILES,buffers)
+        engine?.hydrate()
+        const missingRest=await loadBatch(created,light ? REST_FILES.filter(name=>
+          (params.rain||!['tin','leaves','rain'].includes(name)) &&
+          (params.time==='evening'||!['frogs','insects'].includes(name))) : REST_FILES,buffers)
+        engine?.hydrate()
+        const missing=[...missingStart,...missingRest]
+        if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)
+      })()
     }
     if(context.state==='suspended'&&!document.hidden) void context.resume()
   }
   for(const type of ['pointerdown','pointerup','keydown']) window.addEventListener(type,begin,true)
+  // Play was pressed already: make all sounds now, behind the loading picture. It takes half a second in which nothing moves.
+  if((navigator as {userActivation?:{hasBeenActive:boolean}}).userActivation?.hasBeenActive) begin()
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) void context?.suspend();else void context?.resume()
   })
@@ -99,21 +99,22 @@ export function createAudio(camera:Camera,params:Params):Audio{
   // Every button on the page answers with a quiet click.
   window.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('button,[role=button],summary')) cue('tap')},true)
 
-  const show=muteButton(toggle)
-  function toggle(){
-    muted=!muted
+  function mute(on:boolean){
+    muted=on
     try{localStorage.setItem(KEY,muted?'1':'0')}catch{/* storage may be blocked */}
-    show(muted)
+    document.documentElement.classList.toggle('sunday-muted',muted)
     level(.15)
   }
-  show(muted)
-  window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey) toggle()})
+  document.documentElement.classList.toggle('sunday-muted',muted)
+  choice('sound','Sound','',onOff,()=>muted?'off':'on',v=>mute(v==='off'))
 
   return {voice:stream=>context&&engine?speaker(context,stream,engine.output):null,update(dt,hearing){
     // Old cues must not all sound at once when the sound starts.
     if(!engine||context?.state!=='running'){cues.length=0;for(const f of feet) f.moved=0;return}
     const m=camera.matrixWorld.elements
-    engine.update(dt,{moved:hearing.moved,ground:hearing.ground,at:hearing.position,cues,others:feet,
+    const sunday=(window as unknown as SundayProbe).__SUNDAY__
+    const starting=document.body.classList.contains('sunday-menu')||(sunday!==undefined&&!sunday.ready)
+    engine.update(dt,{moved:hearing.moved,skid:hearing.skid,spoken:talk.count>0,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
     cues.length=0
     for(const f of feet) f.moved=0

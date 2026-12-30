@@ -5,6 +5,8 @@ import { execSync } from "node:child_process";
 import { mkdirSync, rmdirSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
+import {chip} from './chip.mjs'
+await chip() // our turn, until this process ends
 
 const [list = "road", ...given] = process.argv.slice(2);
 const views = list.split(","), settings = given.length ? given : [""];

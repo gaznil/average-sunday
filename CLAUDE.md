@@ -1,9 +1,9 @@
 # Average Sunday: guide for AI agents
 
-Read [docs/ROADMAP.md](docs/ROADMAP.md) first and work only on the current step.
+**First read [docs/OWNER-NOTES.md](docs/OWNER-NOTES.md), the owner's exact words, all of it.** Then [docs/BLUEPRINT.md](docs/BLUEPRINT.md): who owns what, the decisions (D1 to D53), keys, limits, and the order of building; no feature is built before its nine questions are answered. [docs/ROADMAP.md](docs/ROADMAP.md) has the history.
 
 ## STATUS
-Steps 1 to 4 of 6 (look, speed test, scene, one ride) are done and approved. Step 5 (online, premium sound, real shop names) works locally and must not go live yet. The quality batch for the ride is approved (27 December 2026). Now: realism batch 1, [brief 17](docs/briefs/17-realism-1.md), scooter first. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+**Live since 29 December 2026:** https://averagesunday.gaznil.com (branch `realism-1`, pull request 2 not merged to `main`: that needs the owner's yes). Steps 1 to 5 of 6 are built; step 6 (live) still needs a test on a real phone and a key for voice chat. A new deploy needs a new yes. First place: the real Caltex junction, Kannur ([how it looks today](docs/CALTEX-TODAY.md)). Start with [docs/HANDOFF.md](docs/HANDOFF.md), its first section is the live state.
 
 ## WHAT THIS IS
 A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](docs/VISION.md).
@@ -25,4 +25,5 @@ A browser life game set in a small part of Kannur, Kerala. See [docs/VISION.md](
 - Terrain3D and godot_voxel are Godot-only.
 
 ## QUEUE
-Realism batches 1 and 2, then live. The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).
+The order is section 8 of the [blueprint](docs/BLUEPRINT.md) (brief 29, done). First [brief 28](docs/briefs/28-start-menu.md), the start menu, in the design of [brief 31](docs/briefs/31-interface-and-what-every-game-has.md) (his pictures for all screens), then [brief 30](docs/briefs/30-carol-band.md), the carol band's songs and dance and music while driving. [Brief 40](docs/briefs/40-fast-and-real.md) and part A of [brief 36](docs/briefs/36-solid-and-alive.md) are live since the night of 29 December; his remarks on that release come first: [brief 41](docs/briefs/41-after-the-iphone.md). Beside it, each by an agent of its own: Christmas on the Police Maidan ([brief 35](docs/briefs/35-police-maidan.md)) and new people with ready-made tools ([brief 33](docs/briefs/33-ready-made-tools.md)). Phone, photos, shops, jobs: [brief 34](docs/briefs/34-a-life-in-town.md). [Brief 26](docs/briefs/26-play-together.md) is live; only the owner's remarks on the spoken lines are open. Then [brief 25](docs/briefs/25-the-court.md): the court of agents, its first order is the phone screens. Then [brief 27](docs/briefs/27-the-living-town.md), the living town, one batch at a time. Then:
+The lanes at the top of HANDOFF and the rest of [brief 21](docs/briefs/21-owner-feedback.md), then [brief 22](docs/briefs/22-entrance.md) (loading screen, entrance, player dashboard). The owner's ideas wait in [docs/IDEAS.md](docs/IDEAS.md).

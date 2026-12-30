@@ -1,9 +1,11 @@
+import { keptShadows } from "./shadow.ts";
 import {
   Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, PMREMGenerator, Vector3, type DataTexture, type Scene,
   type WebGPURenderer,
 } from "three/webgpu";
 import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, uniform, vec3 } from "three/tsl";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { light as small } from "../core/device.ts";
 import type { TimeOfDay } from "../core/types.ts";
 
 type Node = any;
@@ -44,6 +46,11 @@ interface Mood {
 
 /** Kannur's evening sun is in the west. In the main view, which looks south, that is on the right. */
 export const MOODS: Record<TimeOfDay, Mood> = {
+  // Half past three on a December Sunday, after a shower: clear sun from the south-west, long soft shadows, blue sky with big clouds.
+  sunny: {
+    sky: "kloofendal_48d_partly_cloudy_puresky", skyTint: [1, 1, 1], viewTint: [0.94, 1, 1.05], skyContrast: 1, shoulder: 9, horizon: 1.15, skySunU: 0.595, azimuth: 238, elevation: 33, sun: "#ffe2b8", sunPower: 5.2, skyPower: 0.62, fillPower: 0.5, fill: "#a9c4e8",
+    bounce: "#a58a68", bouncePower: 0.26, hazeFar: "#a9bfd2", hazeSun: "#f0dcb8", haze: 0.0036, exposure: 1.05,
+  },
   evening: {
     sky: "belfast_sunset_puresky", skyTint: [0.93, 1.0, 0.95], viewTint: [0.85, 1, 1.2], skyContrast: 1.45, shoulder: 1.1, horizon: 0.75, skySunU: 0.604, azimuth: 254, elevation: 13, sun: "#ffe0c0", sunPower: 2.05, skyPower: 0.34, fillPower: 0.5, fill: "#9a9da3",
     bounce: "#7d7266", bouncePower: 0.3, hazeFar: "#858d96", hazeSun: "#c9a884", haze: 0.003, exposure: 1.3,
@@ -62,8 +69,8 @@ export const SHADOW_ONLY = 2;
 /** Colour of the haze at the horizon: a soft grey with a hint of blue. */
 const HUMID = [0.95, 1, 1.1];
 
-const SHADOW_HALF = 38;
-const SHADOW_SIZE = 2048;
+const SHADOW_HALF = small ? 28 : 38;
+const SHADOW_SIZE = small === 2 ? 512 : small ? 1024 : 2048;
 
 /**
  * The picture's own clouds are burnt out around the sun. Rain clouds are drawn over that part: flat layers, so they crowd together
@@ -99,7 +106,10 @@ export interface Light {
   color: Color;
   /** Soft light from the whole sky, for materials that do not read the sky picture. */
   shade: Color;
+  /** Shadows of still things are kept, so that they may be updated for every picture. */
+  kept: ReturnType<typeof keptShadows> | null;
   update(focus: Vector3): void;
+  setShadow(size: number, half: number): void;
 }
 
 export async function createLight(scene: Scene, renderer: WebGPURenderer, time: TimeOfDay): Promise<Light> {
@@ -215,16 +225,43 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   // Move the shadow area in whole shadow pixels, so edges do not crawl while walking.
   const right = new Vector3().crossVectors(new Vector3(0, 1, 0), direction).normalize();
   const up = new Vector3().crossVectors(direction, right);
-  const texel = (2 * SHADOW_HALF) / SHADOW_SIZE;
+  let shadowSize = SHADOW_SIZE, shadowHalf = SHADOW_HALF, texel = (2 * shadowHalf) / shadowSize;
   const centre = new Vector3();
+  /** The middle of the shadow area for somebody standing at `focus`, on a whole shadow pixel. */
+  const over = (focus: Vector3, out: Vector3) => {
+    const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel, along = focus.dot(direction);
+    return out.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, along);
+  };
+  const place = (at: Vector3) => {
+    sun.target.position.copy(at);
+    sun.position.copy(at).addScaledVector(direction, 95);
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
+  };
+  // The older way of drawing (WebGL) cannot copy a shadow map: there the whole street is drawn again, every second picture.
+  const kept = (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend && new URLSearchParams(location.search).get("kept") !== "0"
+    ? keptShadows(sun, place, over) : null;
   return {
+    kept,
     sun, direction, color, shade: new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower),
     update(focus) {
       sun.shadow.needsUpdate = true;
-      const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel;
-      centre.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(direction, focus.dot(direction));
-      sun.target.position.copy(centre);
-      sun.position.copy(centre).addScaledVector(direction, 95);
+      if (kept) kept.follow(focus);
+      else place(over(focus, centre));
+    },
+    setShadow(size, half) {
+      if (size === shadowSize && half === shadowHalf) return;
+      shadowSize = size;
+      shadowHalf = half;
+      texel = (2 * half) / Math.max(1, size);
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.setSize(size, size);
+      sun.shadow.camera.left = -half;
+      sun.shadow.camera.right = half;
+      sun.shadow.camera.top = half;
+      sun.shadow.camera.bottom = -half;
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.needsUpdate = true;
     },
   };
 }

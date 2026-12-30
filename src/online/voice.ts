@@ -50,6 +50,11 @@ export function calls(audio:Audio,send:(c:Command)=>void,refresh:()=>void){
       const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
       config=typeof RTCPeerConnection==='function'&&(local||rtc?.iceTransportPolicy==='relay')?rtc:null
     },
+    renew(rtc:RTCConfiguration|null){
+      if(rtc?.iceTransportPolicy!=='relay'){stop();config=null;return}
+      config=rtc
+      for(const {pc} of links.values()) pc.setConfiguration(rtc)
+    },
     toggle,drop,muted,
     get state(){return !config?'unavailable':stream?'on':waiting?'waiting':failed?'denied':'off'},
     connect(ids:string[],me:string){

@@ -3,6 +3,14 @@ import { MeshBuilder, signedArea } from '../map/mesh.ts';
 import type { MeshData } from '../map/mesh.ts';
 import { closestPoint, isPath } from '../map/parse.ts';
 import type { Footprint, MapData, Point } from '../map/parse.ts';
+import { MEASURED } from './measured.ts';
+import { TERMINAL, terminalCollision } from './terminalLayout.ts';
+
+/** Golden Dish is owned by the hotel lane and keeps its existing height. */
+export const GOLDEN_DISH_ID = 1130886743;
+
+/** A feature can supply the ground floor collision for one signed shop before worldFor runs. */
+export const walkIns = new Map<number, number>();
 
 export interface Wall {
   buildingId: number;
@@ -43,7 +51,10 @@ export function buildShells(data: MapData): Shell[] {
   return data.buildings.map(building => {
     const rings = orientedRings(building);
     const area = rings.reduce((sum, ring) => sum + signedArea(ring), 0);
-    const height = (building.levels ?? floorsFor(building.id, area)) * 3.4;
+    const measured = building.id !== GOLDEN_DISH_ID && building.levels === undefined ? MEASURED[building.id] : undefined;
+    const height = measured !== undefined
+      ? Math.max(3.0, measured)
+      : (building.levels ?? floorsFor(building.id, area)) * 3.4;
     const mesh = new MeshBuilder(), footprint = new MeshBuilder();
     const walls: Wall[] = [];
     for (const ring of rings) {
@@ -63,7 +74,7 @@ export function buildShells(data: MapData): Shell[] {
           distanceToRoad = edgeDistance;
           facesRoad = ring === rings[0] && dx * outwardNormal.x + dz * outwardNormal.z > centerDistance * 0.25;
         }
-        mesh.wall(a, b, 0, height);
+        if (walkIns.get(building.id) !== walls.length) mesh.wall(a, b, 0, height);
         walls.push({ buildingId: building.id, a, b, height, outwardNormal, facesRoad, distanceToRoad });
       }
     }
@@ -81,7 +92,9 @@ export function buildShells(data: MapData): Shell[] {
       mesh.flat(a, b, c, 0, false);
       footprint.flat(a, b, c, 0);
     }
+    const geometry = mesh.finish();
     return { buildingId: building.id, name: building.name, height, rings, walls,
-      geometry: mesh.finish(), footprint: footprint.finish() };
+      geometry: building.id === TERMINAL.depotShell ? terminalCollision(geometry) : geometry,
+      footprint: footprint.finish() };
   });
 }

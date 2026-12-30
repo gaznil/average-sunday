@@ -6,4 +6,4 @@ await run(async page=>{
     await page.evaluate(w=>{const n=w.split(',').map(Number);window.__SUNDAY__.spotAt([n.slice(0,3),n.slice(3,6)]);return new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(()=>d())))},where)
     await page.waitForTimeout(150);await page.screenshot({path:`captures/at-${i}.png`})
   }
-},{scale:'0.8333',time:'evening',rain:'1'})
+},{scale:'0.8333',...Object.fromEntries(new URLSearchParams(process.env.Q??''))})

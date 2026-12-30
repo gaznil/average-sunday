@@ -3,9 +3,9 @@ import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { groundAt } from "./geo.ts";
 import { Batch, bar, bevelBox, box, cable, contact, cylinder, matrix, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
-import { adBoard, busStop, dividers, lamps, poleRuns, railings, roadBoard, roadPoles, signals, stalls } from "./placements.ts";
+import { adBoard, busStop, dividers, lamps, poleRuns, railings, roadBoard, roadPoles, stalls } from "./placements.ts";
 import type { Line, Placement } from "./placements.ts";
-import { electricPole, signal } from "./poles.ts";
+import { electricPole } from "./poles.ts";
 
 type Add = (name: SurfaceName, g: BufferGeometry, tint?: Tint) => void;
 
@@ -106,7 +106,6 @@ export function createFurniture(ctx: Context): Part {
   // A few long spans crossing the sky between the runs.
   for (const [a, b] of [[0, 3], [6, 3], [0, 9], [6, 7]]) batch.add("wire", cable(tops[a][1], tops[b][2], rand(0.6, 1.8)));
 
-  for (const s of signals) signal(batch, colliders, s);
 
   for (const lamp of lamps) {
     const add = into(place(lamp));
@@ -189,7 +188,7 @@ export function createFurniture(ctx: Context): Part {
   }
 
   // Wayside stalls (bunk shops): a small closed box on legs, one shuttered open with goods, a sheet roof.
-  for (const stall of stalls) {
+  for (const stall of stalls.slice(1)) {
     const at = place(stall), add = into(at);
     const roof: SurfaceName = stall.tint === "blue" ? "tarpBlue" : "shutter";
     const body: SurfaceName = stall.tint === "blue" ? "metalBlue" : "wood";

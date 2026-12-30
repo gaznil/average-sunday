@@ -1,6 +1,6 @@
 // Water thrown up by wheels on the wet road: drops that fly in arcs, and the fine mist behind them. One draw call for everybody.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
-import { attribute, cameraViewMatrix, float, mix, positionGeometry, smoothstep, uniform, uv, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, float, mix, positionGeometry, smoothstep, uniform, uv, vec3, vec4, renderGroup } from "three/tsl";
 import { NOT_MIRRORED } from "./light.ts";
 
 type Node = any;
@@ -12,7 +12,7 @@ export function createSpray() {
   from.setUsage(DynamicDrawUsage); go.setUsage(DynamicDrawUsage);
   const g = new PlaneGeometry(1, 1);
   g.setAttribute("dropStart", from); g.setAttribute("dropSpeed", go);
-  const clock = uniform(0), material = new MeshBasicNodeMaterial();
+  const clock = uniform(0).setGroup(renderGroup), material = new MeshBasicNodeMaterial();
   material.transparent = true;
   material.depthWrite = false;
   const start: Node = attribute("dropStart", "vec4"), speed: Node = attribute("dropSpeed", "vec4");
@@ -55,6 +55,13 @@ export function createSpray() {
         drop(x + fz * side * 0.05, 0.05 + Math.random() * 0.06, z - fx * side * 0.05, fx * back + fz * out, (foggy ? 0.5 : 1.1) + Math.random() * 1.7 * fast, fz * back - fx * out,
           foggy ? 0.2 + Math.random() * 0.22 * amount : 0.009 + Math.random() * 0.016);
       }
+      owed.set(id, n);
+    },
+    /** Tyre smoke: slow puffs that stay behind where the wheel slides. */
+    smoke(id: number, x: number, z: number, dt: number, amount: number) {
+      let n = (owed.get(id) ?? 0) + dt * 34 * amount;
+      for (; n >= 1; n--) drop(x + (Math.random() - .5) * .3, .08 + Math.random() * .12, z + (Math.random() - .5) * .3,
+        (Math.random() - .5) * .9, .45 + Math.random() * .6, (Math.random() - .5) * .9, .3 + Math.random() * .4);
       owed.set(id, n);
     },
     /** Through a puddle or a hard bump: a sheet of water to both sides. */

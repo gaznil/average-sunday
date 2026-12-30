@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 UA={'User-Agent':'asset-fetch/0.1'}
 g=lambda u:urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
 tex=['worn_asphalt','asphalt_02','plastered_wall_04','painted_concrete_02','red_brick_03','large_sandstone_blocks','concrete_moss','clay_roof_tiles_02','painted_metal_shutter','red_brick_pavers','bark_willow_02','red_dirt_mud_01']
-sky=['belfast_sunset_puresky','evening_road_01_puresky','kloofendal_overcast_puresky']
+sky=['kloofendal_48d_partly_cloudy_puresky','belfast_sunset_puresky','evening_road_01_puresky','kloofendal_overcast_puresky']
 def one(t):
     try:
         f=json.loads(g('https://api.polyhaven.com/files/'+t)); info=json.loads(g('https://api.polyhaven.com/info/'+t)); n=0
@@ -44,3 +44,11 @@ for family, filename, local_name, target in [
             with open(path, 'wb') as asset:
                 asset.write(data)
             print(path, len(data))
+
+# Phones get every surface at a quarter of the size (src/core/device.ts): the full ones alone need 160 MB there.
+from PIL import Image
+if os.path.isdir('public/assets/tex'):
+    os.makedirs('public/assets/tex/small', exist_ok=True)
+    for name in os.listdir('public/assets/tex'):
+        if name.endswith('.jpg'):
+            Image.open('public/assets/tex/' + name).convert('RGB').resize((512, 512), Image.LANCZOS).save('public/assets/tex/small/' + name, quality=82, optimize=True)

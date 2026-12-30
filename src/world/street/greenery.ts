@@ -1,15 +1,16 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from "three/webgpu";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
-import { clear, groundAt, inBuilding, inViewWedge, surfaceAt } from "./geo.ts";
+import { groundAt, inBuilding, surfaceAt } from "./geo.ts";
 import { Batch, contact, instances, matrix, prepare, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { bushRows, lateriteWalls, officeWalls, palms, roadTrees } from "./placements.ts";
+import { selectShadeTrees } from "./lots.ts";
 import { createRainTree } from "./tree.ts";
 
 type Rand = ReturnType<typeof random>;
 
 /** Loose leaf cards filling an ellipsoid, lit as one rounded mass. 2 triangles a card. */
-function crown(rand: Rand, count: number, rx: number, ry: number, cy: number, size: number): BufferGeometry {
+export function crown(rand: Rand, count: number, rx: number, ry: number, cy: number, size: number): BufferGeometry {
   const position: number[] = [], uv: number[] = [], normal: number[] = [], color: number[] = [];
   for (let i = 0; i < count; i++) {
     // Spread evenly round, mostly near the outside.
@@ -100,14 +101,22 @@ export function createGreenery(ctx: Context): Part {
   const patchAt = (x: number, z: number, size: number) => shadows.add("contact", contact(size, size), 1, matrix([x, groundAt(x, z), z]));
 
   // Rain trees: one lighter copy of the hero tree, turned, scaled and tinted.
-  const trees = roadTrees.map(([x, z, size, turn]) => {
+  const trees = [...roadTrees, ...selectShadeTrees()].map(([x, z, size, turn]) => {
     patchAt(x, z, 3.2 * size);
     colliders.push({ center: [x, 1.8, z], half: [0.6 * size, 1.8, 0.6 * size] });
     return matrix([x, groundAt(x, z) - 0.06, z], turn, 0, 0, size);
   });
-  const tints: Tint[] = trees.map((_, i) => ([[1, 1, 1], [0.8, 0.9, 0.75], [1.15, 1.08, 0.8]] as Point3[])[i % 3]);
+  const treePalette: Point3[] = [
+    [1, 1, 0.94],
+    [0.76, 0.90, 0.68],
+    [1.16, 1.10, 0.78],
+    [0.84, 0.92, 0.74],
+    [1.06, 1.02, 0.78],
+  ];
+  const tints: Tint[] = trees.map((_, i) => treePalette[i % treePalette.length]);
   for (const mesh of createRainTree(ctx, true).object.children as Mesh[]) {
-    put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, mesh.name === "leaves" ? tints : undefined);
+    const leaves = mesh.name === "leaves";
+    put(`tree-${mesh.name}`, mesh.geometry, mesh.name as SurfaceName, trees, leaves ? tints : undefined);
   }
 
   const { trunk, top } = palm();
@@ -144,21 +153,6 @@ export function createGreenery(ctx: Context): Part {
     }
   }
   put("bushes", crown(random(5), 16, 0.85, 0.65, 0.6, 0.8), "leaves", bushes, shades);
-
-  // A far belt of treetops so no direction ends on an empty horizon.
-  const belt: ReturnType<typeof matrix>[] = [], far: Tint[] = [];
-  const treetop = (distance: number, a: number) => {
-    const x = Math.sin(a) * distance, z = Math.cos(a) * distance;
-    if (inViewWedge(x, z) || (distance < 150 && !clear(x, z, 5))) return;
-    belt.push(matrix([x, rand(-1.5, 0.5), z], rand(0, 6.3), 0, 0, rand(0.75, 1.3)));
-    const k = rand(0.6, 1);
-    far.push([k, k, k * rand(0.8, 1.1)]);
-  };
-  for (let i = 0; i < 96; i++) treetop(rand(152, 165), (i / 96) * Math.PI * 2);
-  for (let i = 0; i < 80; i++) treetop(rand(170, 190), ((i + 0.5) / 80) * Math.PI * 2);
-  for (let i = 0; i < 90 && belt.length < 172; i++) treetop(rand(85, 135), rand(0, Math.PI * 2));
-  const horizon = put("belt", crown(random(9), 30, 6.5, 5, 5, 6), "leaves", belt, far);
-  horizon.castShadow = horizon.receiveShadow = false;
 
   shadows.build(ctx.look, object);
   return { object, colliders };

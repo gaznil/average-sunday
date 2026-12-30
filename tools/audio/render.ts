@@ -1,6 +1,7 @@
 /** Runs in the browser for check.mjs: renders parts of the soundscape offline and measures them. */
 import {createEngine,FILES,load,LOOPS,type CueEvent,type Feet,type Frame,type Vehicle} from '../../src/audio/engine'
 import {createRider} from '../../src/audio/me'
+import {AIR_BRAKE,KINDS,VEHICLE_HORNS,type VehicleKind} from '../../src/audio/vehicles'
 import {makeSounds} from '../../src/audio/synth'
 
 const RATE=32000,STEP=.025
@@ -120,7 +121,7 @@ async function place(){
 async function throttle(){
   const run=async(tone:boolean)=>{
     const mine:Vehicle={kind:'scooter',x:-6,y:.6,z:34,speed:5,fresh:false,age:1,gas:0,brake:0}
-    return mono(await render({seconds:6,swap:(b,ctx)=>{if(tone){b.set('me-pull',sine(ctx,100));b.delete('me-idle')}},setup:(engine,vehicles)=>{
+    return mono(await render({seconds:6,swap:(b,ctx)=>{if(tone){b.set('v-scooter-run',sine(ctx,100));b.delete('v-scooter-idle')}},setup:(engine,vehicles)=>{
       vehicles.add(mine);engine.buses.place.gain.value=0
       return t=>{mine.gas=t>=2&&t<4?1:0;mine.speed=5+mine.gas*1.5;mine.fresh=true;return {}}
     }}))
@@ -141,7 +142,7 @@ async function throttle(){
 /** A bus drives past 5 m from the ear. */
 async function bus(){
   const v:Vehicle={kind:'bus',x:0,y:.6,z:0,speed:9,fresh:false,age:1}
-  const d=mono(await render({seconds:8,swap:(b,ctx)=>{b.set('bus-eng',sine(ctx,200,.3));b.delete('horn2')},setup:(engine,vehicles)=>{
+  const d=mono(await render({seconds:8,swap:(b,ctx)=>{b.set('v-bus-run',sine(ctx,200,.3));b.set('v-bus-idle',ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate));for(const h of VEHICLE_HORNS) b.delete(h)},setup:(engine,vehicles)=>{
     vehicles.add(v);engine.buses.place.gain.value=0
     return t=>{v.x=-42+t*9;v.z=35;v.fresh=true;return {}}
   }}))
@@ -204,7 +205,93 @@ async function loops(){
   return {joints,loaded:buffers.size,files:FILES}
 }
 
-Object.assign(window,{parts:{ride,place,throttle,bus,cues,loops}})
+/** Cascaded 4th-order Butterworth high-pass at `cutoffHz` to measure exact share of energy above 4 kHz. */
+function highEnergyShare(channels:Float32Array[],cutoffHz:number){
+  const w0=2*Math.PI*cutoffHz/RATE,cosW=Math.cos(w0),sinW=Math.sin(w0)
+  const stage=(input:Float32Array,q:number)=>{
+    const alpha=sinW/(2*q),a0=1+alpha
+    const b0=(1+cosW)/(2*a0),b1=-(1+cosW)/a0,b2=b0,a1=(-2*cosW)/a0,a2=(1-alpha)/a0
+    const out=new Float32Array(input.length)
+    let x1=0,x2=0,y1=0,y2=0
+    for(let i=0;i<input.length;i++){
+      const x0=input[i],y0=b0*x0+b1*x1+b2*x2-a1*y1-a2*y2
+      out[i]=y0;x2=x1;x1=x0;y2=y1;y1=y0
+    }
+    return out
+  }
+  let total=0,high=0
+  for(const ch of channels){
+    const hp=stage(stage(ch,0.5412),1.3066)
+    // Skip first 0.2 s filter settle & startup ramp.
+    const from=Math.round(.2*RATE)
+    for(let i=from;i<ch.length;i++){total+=ch[i]*ch[i];high+=hp[i]*hp[i]}
+  }
+  return total>1e-12?high/total:0
+}
+
+/** First 12 s of the morning start screen vs 12 s of the live street, plus smooth crossfade & bird/splat cues. */
+async function startCompare(){
+  const ear={x:-2.2,y:1.6,z:25.4}
+  const startOut=await render({seconds:12,setup:()=>()=>({ear,at:{x:-2.2,y:0,z:25.4},starting:true})})
+  const streetOut=await render({seconds:12,setup:()=>()=>({ear,at:{x:-2.2,y:0,z:25.4},starting:false})})
+  const fadeOut=await render({seconds:12,setup:()=>t=>({ear,at:{x:-2.2,y:0,z:25.4},starting:t<6})})
+
+  const measure=(out:Float32Array[])=>{
+    const m=mono(out),l=overall(out)
+    return {
+      rmsDb:db(rms(m,0.5,11.5)),
+      peak:l.peak,
+      quietest:l.quietest,
+      loudest:l.loudest,
+      hfShare:highEnergyShare(out,4000),
+    }
+  }
+
+  // Check transition window around t = 6 s for any sudden click or jump.
+  const fadeMono=mono(fadeOut)
+  let maxJump=0
+  for(let i=Math.round(5.5*RATE);i<Math.round(7.5*RATE);i++){
+    maxJump=Math.max(maxJump,Math.abs(fadeMono[i]-fadeMono[i-1]))
+  }
+
+  // Verify the new crow & splat cues are cleanly audible.
+  let last=0
+  const cueList:[CueEvent['name'],number][]=[['crow',.6],['splat',2.4]]
+  const cueOut=mono(await render({seconds:4,setup:engine=>{
+    engine.buses.place.gain.value=0;engine.buses.vehicles.gain.value=0
+    return t=>{
+      const now=cueList.filter(([,at])=>at>=last&&at<=t).map(([name])=>({name,at:{x:-2,y:2,z:24},strength:.9}))
+      last=t+1e-6
+      return {ear,cues:now}
+    }
+  }}))
+
+  return {
+    start:measure(startOut),
+    street:measure(streetOut),
+    crossfade:{maxJump,beforeDb:db(rms(fadeMono,4.5,1.4)),afterDb:db(rms(fadeMono,7.5,2.5))},
+    birdCues:{crow:loudest(cueOut,.5,2.2),splat:loudest(cueOut,2.3,3.5)},
+    wav:wav(startOut),
+  }
+}
+
+/** One vehicle 4 m away: idle 0 to 3 s, pulls away to 6 s, holds to 9 s, stops, idles to 12 s. */
+async function kind(name:VehicleKind){
+  const v:Vehicle={kind:name,x:-6,y:0,z:34,speed:.5,fresh:false,age:1}
+  const out=await render({seconds:12,setup:(engine,vehicles)=>{
+    vehicles.add(v);engine.buses.place.gain.value=0
+    return t=>{
+      v.speed=t<.05?.5:t<3?0:t<6?(t-3)*7/3:t<9?7:t<10.2?7*(10.2-t)/1.2:0
+      v.fresh=true
+      return {}
+    }
+  }})
+  const ctx=new OfflineAudioContext(1,1,RATE),buffers=await load(ctx)
+  const horns=KINDS[name].horns.map(h=>({name:h.name,wav:wav([buffers.get(h.name)!.getChannelData(0),buffers.get(h.name)!.getChannelData(0)])}))
+  return {wav:wav(out),horns,brake:KINDS[name].air?buffers.has(AIR_BRAKE):false}
+}
+
+Object.assign(window,{kind,parts:{ride,place,throttle,bus,cues,loops,startCompare}})
 
 /** The game's own slot, for the button and key test. */
 async function controls(){

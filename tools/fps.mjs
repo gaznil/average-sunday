@@ -2,6 +2,8 @@
 // tools/measure.mjs decides.
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import {chip} from './chip.mjs'
+await chip() // our turn, until this process ends
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 5184, strictPort: true }, logLevel: "error" });
 await server.listen();

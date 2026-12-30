@@ -36,7 +36,7 @@ export function createPrompt(camera:Camera,use:()=>void){
   const hint=(html:string,seconds:number)=>{if(html!==shown){keys.innerHTML=html;shown=html}left=seconds}
   /** Shows a list of keys once in a lifetime of this browser. */
   const teach=(name:string,html:string)=>{if(knows(name,1)) return;teaching=name;hint(html,9)}
-  return {update(dt:number,offer:{scooter:{x:number,y:number,z:number},range:number,ready:boolean}|null,phase:Phase,speed:number,note:string,driving=false){
+  return {update(dt:number,offer:{scooter:{x:number,y:number,z:number},range:number,ready:boolean}|null,phase:Phase,speed:number,note:string,driving=false,held=false){
     // Not while the start screen covers it: nobody would have seen it.
     const open=!document.body.classList.contains('sunday-menu')
     const now=driving?'driving':phase
@@ -60,7 +60,8 @@ export function createPrompt(camera:Camera,use:()=>void){
       x=(at.x*.5+.5)*innerWidth;y=(.5-at.y*.5)*innerHeight
     }
     // Standing still on it: the way off, until it has been used twice.
-    ride.show(!open||driving?null:offer?.ready?'Ride':phase==='riding'&&Math.abs(speed)<1.2&&left<=0&&!knows('E')?'Get off':null)
+    // Never behind an open menu or map: E belongs to that.
+    ride.show(!open||driving||held?null:offer?.ready?'Ride':phase==='riding'&&Math.abs(speed)<1.2&&left<=0&&!knows('E')?'Get off':null)
     button.hidden=!show
     if(show){
       button.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`

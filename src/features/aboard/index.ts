@@ -38,7 +38,7 @@ function start(game:Game){
   }
   function use(){
     const net=game.network
-    if(!net||input.holds.size) return false
+    if(!net||input.holds.size||game.params.cam) return false
     if(sitting){stand();net.alight();return true}
     if(!offer||asked>0) return !!offer
     asked=1.5
@@ -96,7 +96,7 @@ function start(game:Game){
         view.update(v,[dx*c-dz*s,eye.y-(v.y??0)+EYES,dx*s+dz*c],undefined,dt)
       }
       offer=sitting||input.holds.size?null:find()
-      const text=sitting?'Get off':offer?(offer.vehicle.kind==='scooter'?'Sit behind ':'Ride with ')+offer.name:''
+      const text=input.holds.size||game.params.cam?'':sitting?'Get off':offer?(offer.vehicle.kind==='scooter'?'Sit behind ':'Ride with ')+offer.name:''
       words.show(text||null,false,sitting||!offer?undefined:'Sit')
     },
     read:()=>({sitting,offer:offer&&{id:offer.id,place:offer.place},with:game.network?.aboard??null}),

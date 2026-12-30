@@ -12,7 +12,7 @@ const STYLE=`
 #roomier p{margin:0 0 6px}
 #roomier svg{width:19px;height:19px;vertical-align:-4px;fill:none;stroke:var(--mango);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #roomier button{display:block;margin-left:auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--mango);font:inherit;font-weight:800;font-size:17px;touch-action:manipulation}
-@media (orientation:portrait){#roomier{left:20px;right:20px;width:auto;bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 27vh)}}`
+@media (orientation:portrait){#roomier{left:20px;right:20px;width:auto;bottom:auto;top:max(12px,env(safe-area-inset-top))}}`
 
 /** Returns what takes it away again. */
 export function tellFullscreen():()=>void{

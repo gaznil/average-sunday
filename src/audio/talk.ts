@@ -29,7 +29,7 @@ export function createTalk(base='/assets/voice/'){
       limit.threshold.value=-8;limit.ratio.value=12;limit.attack.value=.002
       out.connect(limit).connect(ctx.destination)
     }
-    return ctx?.state==='running'
+    return !!ctx
   }
 
   function fetched(id:string){
@@ -68,6 +68,9 @@ export function createTalk(base='/assets/voice/'){
     newest.set(id,mine)
     const buffer=await fetched(recording(voice,text))
     if(!ctx||!out||newest.get(id)!==mine) return
+    // After a call or a pause the touch on Talk itself wakes the output, a moment after the line began.
+    for(let i=0;i<20&&ctx.state!=='running';i++) await new Promise(r=>setTimeout(r,50))
+    if(ctx.state!=='running'||newest.get(id)!==mine) return
     newest.delete(id)
     stop(id)
     const panner=new PannerNode(ctx,{panningModel:'equalpower',distanceModel:'inverse',refDistance:2.6,rolloffFactor:1.1})

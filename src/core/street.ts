@@ -168,7 +168,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     state.scooter=s&&{x:s.x,z:s.z,yaw:s.yaw,v:s.v}
     state.offer=offer&&{x:offer.scooter.x,z:offer.scooter.z,range:offer.range,ready:offer.ready}
     patch.visible=riding.phase==='foot'&&!driving
-    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving&&state.phase!=='aboard')
+    prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving&&state.phase!=='aboard',input.holds.size>0)
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
     audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground,skid:{amount:riding.skid,speed:Math.abs(state.speed)}})

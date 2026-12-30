@@ -21,7 +21,7 @@ interface Entry extends Offer{name:string;label:string;held:boolean;on:boolean;b
 const STYLE=`
 #offers{position:fixed;right:max(26px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));z-index:12;max-width:31vw;pointer-events:none;
   display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:var(--cream);font:700 18px/1.2 var(--face);text-align:right}
-body:has(#meter:not(.off)) #offers{bottom:calc(max(34px,env(safe-area-inset-bottom)) + 166px)}
+body:not(.sunday-touch):has(#meter:not(.off)) #offers{bottom:calc(max(34px,env(safe-area-inset-bottom)) + 166px)}
 #offers button{pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;gap:11px;min-height:44px;padding:4px 0 4px 14px;border:0;background:none;color:inherit;font:inherit;
   text-align:right;text-shadow:0 1px 2px #0b0f0de6,0 0 12px #0b0f0dcc,0 0 3px #0b0f0d;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #offers button:is(:hover,:focus-visible){color:var(--mango)}

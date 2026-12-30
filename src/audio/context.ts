@@ -23,5 +23,5 @@ function wake(){
 // The offline checks load this file without a browser.
 if(typeof window!=='undefined'){
   for(const type of ['pointerdown','pointerup','touchend','click','keydown']) window.addEventListener(type,wake,true)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden) void context?.suspend();else if(context) output()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) context?.suspend().catch(()=>{/* A call had stopped it already. */});else if(context) output()})
 }

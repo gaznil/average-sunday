@@ -2,6 +2,7 @@
 // Plays from the carol group's 3D world position via PannerNode, follows the sound setting, and keeps the beat the dance follows.
 import type { PerspectiveCamera } from "three/webgpu";
 import { talk } from "../../audio/talk.ts";
+import { opened } from "../../audio/context.ts";
 import { songBuffer, songContext, startSong, type Playing, type Song } from "../music/songs.ts";
 
 export const BEAT_STEP = 0.268; // ~112 BPM eighth-note grid (default street beat)
@@ -166,6 +167,8 @@ export function createCarolSound(): CarolSound {
     master.gain.setTargetAtTime(isMuted() ? 0 : 1, ctx.currentTime, 0.03);
   }
 
+  // Play has opened the output already (audio/context.ts): the drums of the walking band sound at once.
+  if (opened()) unlock();
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
   window.addEventListener("click", () => {

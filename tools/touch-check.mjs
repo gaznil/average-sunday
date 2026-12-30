@@ -134,8 +134,10 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
     assert(a[0] >= 0 && a[1] >= 0 && a[2] <= width + 1 && a[3] <= height + 1, `${name}: pads outside the screen ${boxes}`)
     for (const b of boxes.slice(i + 1)) assert(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${name}: pads lie on each other ${boxes}`)
   }
-  const round = await page.evaluate(() => [...document.querySelectorAll('#touch-actions button')].filter(b => b.offsetParent).map(b => b.dataset.action + Math.round(b.getBoundingClientRect().left)))
-  assert(round.length === 4 && new Set(round.map(r => r.replace(/\D/g, ''))).size === 4, `${name}: buttons on each other while driving ${round}`)
+  const round = await page.evaluate(() => [...document.querySelectorAll('#touch-actions button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.dataset.action, r.left, r.top, r.right, r.bottom] }))
+  assert.equal(round.length, 4, `${name}: ${round.length} round buttons while driving`)
+  for (const [i, a] of round.entries()) for (const b of round.slice(i + 1))
+    assert(a[3] <= b[1] || b[3] <= a[1] || a[4] <= b[2] || b[4] <= a[2], `${name}: ${a[0]} lies on ${b[0]} while driving`)
   const gas = await centerOf(page, '[data-pedal=gas]'), brakes = await centerOf(page, '[data-pedal=brake]'), steer = await centerOf(page, '#touch-steer')
   const finger = (x, y, id) => ({ x: Math.round(x), y: Math.round(y), id })
   const before = await read(page), yaw = () => page.evaluate(() => window.__SUNDAY__.game.ride.mine.yaw), from = await yaw()

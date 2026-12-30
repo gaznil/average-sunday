@@ -531,7 +531,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
       }else if(scooters.some(s=>taken.has(s)&&Math.hypot(s.x-me.p.x,s.z-me.p.z)<2.3)) say('Somebody just took it')
     }else if(phase==='riding') leaving=!leaving
   }
-  window.addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){if(phase==='riding') learn('E');use()}
+  window.addEventListener('keydown',ev=>{if(input.holds.size||ctx.params.cam) return
+    if(ev.code==='KeyE'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){if(phase==='riding') learn('E');use()}
     if(ev.code==='KeyH'&&!ev.repeat&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&phase==='riding'&&mine) cue('horn',mine)})
 
   function fitHat(body:Rig,h:T.Mesh,s:Scooter){

@@ -215,7 +215,7 @@ function start(game:Game){
       let buttons=''
       if(active){
         if(trip.vehicle) buttons='RH'
-        else if(scene.phase==='ask') buttons='12'
+        else if(foot&&scene.phase==='ask') buttons='12'
         else if(ride.phase==='riding') buttons=''
         else if(foot){
           if(near&&!scene.holding) buttons=range<=1.55?'FG':'F'

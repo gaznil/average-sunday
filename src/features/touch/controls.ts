@@ -71,15 +71,31 @@ body.sunday-touch #meter{top:122px;right:max(14px,env(safe-area-inset-right));bo
 body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px;opacity:.75}
 
 @media (orientation:landscape) and (max-height:520px){
-  #touch-pad-left{width:min(36vw,240px);height:min(62vh,220px)}
-  #touch-stick{left:max(22px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:112px;height:112px}
-  #touch-knob{width:46px;height:46px;margin:-23px 0 0 -23px}
-  #touch-actions{right:max(20px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));gap:8px;
-    grid-template-columns:46px 46px 56px;grid-template-rows:46px 56px}
-  #touch-actions button{width:46px;height:46px}
-  #touch-actions button.primary{width:56px;height:56px}
-  body.sunday-touch #meter{top:auto;left:50%;right:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:86px;height:86px}
+  #touch-pad-left{width:min(36vw,230px);height:min(50dvh,calc(100dvh - 118px))}
+  #touch-stick{left:max(18px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:clamp(84px,29dvh,112px);height:clamp(84px,29dvh,112px)}
+  #touch-knob{width:42%;height:42%;margin:-21% 0 0 -21%}
+  #touch-steer,#touch-pedals{bottom:max(12px,env(safe-area-inset-bottom))}
+  #touch-steer{left:max(14px,env(safe-area-inset-left));gap:8px}
+  #touch-pedals{right:max(14px,env(safe-area-inset-right));gap:8px}
+  #touch-steer i{width:clamp(58px,19dvh,72px);height:clamp(58px,20dvh,76px);border-radius:16px}
+  #touch-pedals i{width:clamp(56px,18dvh,70px);height:clamp(56px,19dvh,74px);border-radius:16px}
+  #touch-pedals [data-pedal=gas]{width:clamp(56px,18dvh,68px);height:clamp(74px,26dvh,100px)}
+  #touch-actions{right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:7px;
+    grid-template-columns:44px 44px 54px;grid-template-rows:44px 54px}
+  #touch-actions button{width:44px;height:44px}
+  #touch-actions button.primary{width:54px;height:54px}
+  body.touch-pedals #touch-actions{bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(74px,26dvh,100px) + 10px);
+    grid-template-columns:repeat(4,44px);grid-template-rows:44px}
+  body.touch-pedals #touch-actions button{width:44px;height:44px}
+  body.sunday-touch #meter{top:auto;left:50%;right:auto;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:clamp(66px,22dvh,86px);height:clamp(66px,22dvh,86px)}
   body.sunday-touch #meter.off{transform:translateX(-50%) translateY(14px) scale(.94)}
+}
+@media (orientation:landscape) and (max-height:340px){
+  #touch-actions{gap:6px;grid-template-columns:42px 42px 50px;grid-template-rows:42px 50px}
+  #touch-actions button{width:42px;height:42px;font-size:9px}
+  #touch-actions button.primary{width:50px;height:50px;font-size:10px}
+  body.touch-pedals #touch-actions{grid-template-columns:repeat(4,42px);grid-template-rows:42px}
+  body.touch-pedals #touch-actions button{width:42px;height:42px}
 }
 
 /* Held upright the player fills the middle down to the feet: two columns at the edge. */
@@ -143,7 +159,7 @@ const BUTTONS: readonly ButtonSpec[] = [
 const HAND = '<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5m0-1V4.500a1.500 1.500 0 0 1 3 0V11m0-4a1.500 1.500 0 0 1 3 0v6.500a7 7 0 0 1-7 7c-3 0-4.300-1.600-5.600-4l-1.700-3.200a1.400 1.400 0 0 1 2.400-1.500L8 14"/>'
 
 function dispatchKey(type: 'keydown' | 'keyup', code: string, key: string) {
-  window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }))
+  document.body.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }))
 }
 
 function capture(el: Element, id: number) {
@@ -223,6 +239,7 @@ export function createTouchControls(game: Game) {
       if (e.pointerId === activePointer) release()
     })
     el.addEventListener('pointercancel', (e) => {
+      done = false
       if (e.pointerId === activePointer) release()
     })
     el.addEventListener('lostpointercapture', release)

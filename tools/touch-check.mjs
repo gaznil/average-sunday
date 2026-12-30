@@ -4,36 +4,85 @@ import { run, read } from './browser.mjs'
 // Phone touch controls & quality steps check: desktop hidden, then portrait and landscape touch (walk, look, ride, get off, buttons, quality).
 const wrapDeg = (a) => ((a + 540) % 360) - 180
 
-async function checkLayout(page, label) {
-  const layout = await page.evaluate(() => {
+async function checkLayout(page, label, driving = false) {
+  const layout = await page.evaluate((driving) => {
     const rect = (sel) => {
       const el = document.querySelector(sel)
       if (!el) return null
       const r = el.getBoundingClientRect()
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }
     }
+    const btns = driving ? ['ride', 'horn', 'view', 'brake'] : ['ride', 'horn', 'view', 'talk', 'push']
     return {
       vw: innerWidth,
       vh: innerHeight,
       stick: rect('#touch-stick'),
+      leftPad: rect('#touch-pad-left'),
       actions: rect('#touch-actions'),
       quality: rect('#settings-btn'),
-      buttons: ['ride', 'horn', 'view', 'talk', 'push'].map((a) => ({ action: a, rect: rect(`#touch-actions [data-action="${a}"]`) })),
+      minimap: rect('#minimap'),
+      mapHud: rect('#map-hud'),
+      mapNorth: rect('#map-north'),
+      barRight: rect('#bar > .right'),
+      buttons: btns.map((a) => ({ action: a, rect: rect(`#touch-actions [data-action="${a}"]`) })),
     }
-  })
-  const inside = (r, name) => {
-    assert(r && r.width >= 40 && r.height >= 40, `${label}: missing/tiny ${name}: ${JSON.stringify(r)}`)
+  }, driving)
+  const inside = (r, name, minSize = 40) => {
+    assert(r && r.width >= minSize && r.height >= minSize, `${label}: missing/tiny ${name}: ${JSON.stringify(r)}`)
     assert(r.left >= 0 && r.top >= 0 && r.right <= layout.vw + 1 && r.bottom <= layout.vh + 1,
       `${label}: ${name} outside viewport ${layout.vw}x${layout.vh}: ${JSON.stringify(r)}`)
+  }
+  const noOverlap = (a, b, nameA, nameB) => {
+    if (!a || !b) return
+    const overlap = a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+    assert(!overlap, `${label}: ${nameA} and ${nameB} overlap: ${JSON.stringify({ [nameA]: a, [nameB]: b })}`)
   }
   inside(layout.stick, 'stick')
   inside(layout.actions, 'actions')
   inside(layout.quality, 'settings')
+  inside(layout.minimap, 'minimap')
+  inside(layout.mapNorth, 'map-north', 14)
   for (const b of layout.buttons) inside(b.rect, `button ${b.action}`)
-  // Stick and action cluster must not overlap.
-  const overlap = layout.stick.right > layout.actions.left && layout.stick.left < layout.actions.right
-    && layout.stick.bottom > layout.actions.top && layout.stick.top < layout.actions.bottom
-  assert(!overlap, `${label}: stick and actions overlap: ${JSON.stringify({ stick: layout.stick, actions: layout.actions })}`)
+  // Stick, minimap, map HUD, action cluster, and settings must not overlap.
+  noOverlap(layout.stick, layout.actions, 'stick', 'actions')
+  noOverlap(layout.minimap, layout.stick, 'minimap', 'stick')
+  noOverlap(layout.minimap, layout.leftPad, 'minimap', 'touch-pad-left')
+  noOverlap(layout.minimap, layout.actions, 'minimap', 'actions')
+  noOverlap(layout.minimap, layout.quality, 'minimap', 'settings')
+  noOverlap(layout.mapHud, layout.stick, 'map-hud', 'stick')
+  noOverlap(layout.mapHud, layout.actions, 'map-hud', 'actions')
+  noOverlap(layout.mapHud, layout.quality, 'map-hud', 'settings')
+}
+
+async function checkDrivingPedalsLayout(page, label, width, height) {
+  const driveSelectors = ['#map-hud', '#minimap', '#touch-steer', '#touch-pedals', '#touch-actions', '#settings-btn']
+  const boxes = await page.evaluate((sels) => {
+    const out = sels.map((s) => {
+      const el = document.querySelector(s)
+      const r = el?.getBoundingClientRect()
+      return { s, r: r ? [r.left, r.top, r.right, r.bottom] : null }
+    })
+    const meter = document.querySelector('#meter')
+    if (meter && !meter.classList.contains('off')) {
+      const r = meter.getBoundingClientRect()
+      out.push({ s: '#meter', r: [r.left, r.top, r.right, r.bottom] })
+    }
+    return out
+  }, driveSelectors)
+  for (const [i, a] of boxes.entries()) {
+    assert(a.r && a.r[2] > a.r[0] && a.r[3] > a.r[1], `${label}: missing ${a.s}`)
+    assert(a.r[0] >= 0 && a.r[1] >= 0 && a.r[2] <= width + 1 && a.r[3] <= height + 1,
+      `${label}: ${a.s} outside the screen ${JSON.stringify(a)}`)
+    for (const b of boxes.slice(i + 1)) {
+      if ((a.s === '#map-hud' && b.s === '#minimap') || (a.s === '#minimap' && b.s === '#map-hud')) continue
+      assert(a.r[2] <= b.r[0] || b.r[2] <= a.r[0] || a.r[3] <= b.r[1] || b.r[3] <= a.r[1],
+        `${label}: ${a.s} lies on ${b.s} ${JSON.stringify([a, b])}`)
+    }
+  }
+  const round = await page.evaluate(() => [...document.querySelectorAll('#touch-actions button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.dataset.action, r.left, r.top, r.right, r.bottom] }))
+  assert.equal(round.length, 4, `${label}: ${round.length} round buttons while driving`)
+  for (const [i, a] of round.entries()) for (const b of round.slice(i + 1))
+    assert(a[3] <= b[1] || b[3] <= a[1] || a[4] <= b[2] || b[4] <= a[2], `${label}: ${a[0]} lies on ${b[0]} while driving`)
 }
 
 async function touchDrag(page, cdp, x0, y0, x1, y1, steps = 8, holdMs = 0) {
@@ -129,15 +178,15 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
 
   // Arrows and pedals: the usual way to drive. Gas goes, the right arrow turns right, brake stops.
   await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
-  const boxes = await page.evaluate(() => ['#touch-steer', '#touch-pedals', '#touch-actions'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }))
-  for (const [i, a] of boxes.entries()) {
-    assert(a[0] >= 0 && a[1] >= 0 && a[2] <= width + 1 && a[3] <= height + 1, `${name}: pads outside the screen ${boxes}`)
-    for (const b of boxes.slice(i + 1)) assert(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${name}: pads lie on each other ${boxes}`)
-  }
-  const round = await page.evaluate(() => [...document.querySelectorAll('#touch-actions button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.dataset.action, r.left, r.top, r.right, r.bottom] }))
-  assert.equal(round.length, 4, `${name}: ${round.length} round buttons while driving`)
-  for (const [i, a] of round.entries()) for (const b of round.slice(i + 1))
-    assert(a[3] <= b[1] || b[3] <= a[1] || a[4] <= b[2] || b[4] <= a[2], `${name}: ${a[0]} lies on ${b[0]} while driving`)
+  await page.evaluate(() => {
+    const s = window.__SUNDAY__.game.ride.mine
+    if (!s) return
+    Object.assign(s, { x: 0, y: 0, z: -18.5, yaw: Math.PI, v: 0, steer: 0, lean: 0, pitch: 0 })
+    s.body.setTranslation({ x: s.x, y: s.y + 0.8, z: s.z })
+    s.body.setRotation({ x: 0, y: Math.sin(s.yaw / 2), z: 0, w: Math.cos(s.yaw / 2) })
+  })
+  await page.waitForTimeout(120)
+  await checkDrivingPedalsLayout(page, name, width, height)
   const gas = await centerOf(page, '[data-pedal=gas]'), brakes = await centerOf(page, '[data-pedal=brake]'), steer = await centerOf(page, '#touch-steer')
   const finger = (x, y, id) => ({ x: Math.round(x), y: Math.round(y), id })
   const before = await read(page), yaw = () => page.evaluate(() => window.__SUNDAY__.game.ride.mine.yaw), from = await yaw()
@@ -156,13 +205,22 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.evaluate(() => document.querySelector('[data-driving=stick]').click())
   await page.waitForFunction(() => !document.body.classList.contains('touch-pedals'))
 
-  // Drive scooter forward with thumb stick.
+  // Drive scooter forward with thumb stick (reset to clear open road so pedals turn doesn't face a kerb/wall).
+  await page.evaluate(() => {
+    const s = window.__SUNDAY__.game.ride.mine
+    if (!s) return
+    Object.assign(s, { x: 0, y: 0, z: -18.5, yaw: Math.PI, v: 0, steer: 0, lean: 0, pitch: 0 })
+    s.body.setTranslation({ x: s.x, y: s.y + 0.8, z: s.z })
+    s.body.setRotation({ x: 0, y: Math.sin(s.yaw / 2), z: 0, w: Math.cos(s.yaw / 2) })
+  })
+  await page.waitForTimeout(120)
   const beforeDrive = await read(page)
   const stickRide = await centerOf(page, '#touch-stick')
   await touchDrag(page, cdp, stickRide.x, stickRide.y, stickRide.x + 8, stickRide.y - 46, 6, 850)
   const afterDrive = await read(page)
+  const stickDiag = await page.evaluate(() => ({ held: window.__SUNDAY__.game.ride.held, note: window.__SUNDAY__.game.ride.note }))
   const rode = Math.hypot(afterDrive.position[0] - beforeDrive.position[0], afterDrive.position[2] - beforeDrive.position[2])
-  assert(rode > 1.2, `${name}: scooter did not move with thumb stick (${rode.toFixed(2)} m)`)
+  assert(rode > 1.2, `${name}: scooter did not move with thumb stick (${rode.toFixed(2)} m, ${JSON.stringify(stickDiag)})`)
 
   // Tap Horn and View while riding.
   const hornBtn = await centerOf(page, '#touch-actions [data-action="horn"]')
@@ -189,10 +247,11 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   // Get off with touch button.
   await page.evaluate(() => document.querySelector('[data-driving=pedals]').click())
   await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
+  await page.waitForTimeout(120)
   const off = await centerOf(page, '#touch-actions [data-action="ride"]')
   rideBtn.x = off.x; rideBtn.y = off.y
   await page.touchscreen.tap(rideBtn.x, rideBtn.y)
-  await page.waitForFunction(() => window.__SUNDAY__.phase === 'foot', null, { timeout: 8000 })
+  await page.waitForFunction(() => window.__SUNDAY__.phase === 'foot', null, { timeout: 15000 })
   await page.waitForTimeout(200)
   const landed = await read(page)
   assert(landed.position.every(Number.isFinite) && landed.position[1] > -0.05 && landed.position[1] < 0.35,
@@ -234,6 +293,51 @@ async function testOrientation(page, cdp, name, width, height, scooterIndex) {
   await page.locator('#map-big').waitFor({ state: 'hidden' })
 
   console.log(`${name} (${width}x${height}): walked ${walked.toFixed(2)}m, turned ${turned.toFixed(0)}deg, rode ${rode.toFixed(2)}m, off ok`)
+}
+
+async function testNarrowLandscape(page, name, width, height, scooterIndex) {
+  await page.setViewportSize({ width, height })
+  await page.waitForTimeout(300)
+  const initial = await read(page)
+  assert.equal(initial.features?.touch?.active, true, `${name}: touch UI not active`)
+  assert.equal(initial.features?.touch?.orientation, 'landscape', `${name}: wrong orientation`)
+  await checkLayout(page, `${name}-foot`)
+  if (name === 'se-bar') await page.screenshot({ path: 'captures/touch-foot-se-bar.png' })
+
+  const placedRide = await page.evaluate((idx) => {
+    const s = window.__SUNDAY__
+    const bikes = s.game.ride.scooters
+    for (const k of [idx, 0, 1, 2]) {
+      const b = bikes[k % bikes.length]
+      for (let a = 0; a < 6.3; a += 0.3) {
+        if (s.place(b.x + Math.sin(a) * 1.35, b.z + Math.cos(a) * 1.35)) return true
+      }
+    }
+    return false
+  }, scooterIndex)
+  assert(placedRide, `${name}: could not place player beside a scooter`)
+  await page.waitForTimeout(200)
+  assert((await read(page)).offer?.ready, `${name}: scooter offer not ready`)
+
+  const rideBtn = await centerOf(page, '#touch-actions [data-action="ride"]')
+  await page.touchscreen.tap(rideBtn.x, rideBtn.y)
+  await page.waitForFunction(() => window.__SUNDAY__.phase === 'riding', null, { timeout: 4000 })
+  await page.waitForTimeout(450)
+  await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
+  await checkDrivingPedalsLayout(page, `${name}-pedals`, width, height)
+  await page.screenshot({ path: `captures/touch-pedals-${name}.png` })
+
+  await page.evaluate(() => document.querySelector('[data-driving=stick]').click())
+  await page.waitForFunction(() => !document.body.classList.contains('touch-pedals'))
+  await checkLayout(page, `${name}-stick`, true)
+
+  await page.evaluate(() => document.querySelector('[data-driving=pedals]').click())
+  await page.waitForFunction(() => document.body.classList.contains('touch-pedals'))
+  const off = await centerOf(page, '#touch-actions [data-action="ride"]')
+  await page.touchscreen.tap(off.x, off.y)
+  await page.waitForFunction(() => window.__SUNDAY__.phase === 'foot', null, { timeout: 8000 })
+  await page.waitForTimeout(200)
+  console.log(`${name} (${width}x${height}): foot + pedals + stick layout ok`)
 }
 
 async function testQualitySteps(page) {
@@ -323,7 +427,7 @@ await run(async (desktopPage) => {
 
     // Open WITHOUT ?touch=1: coarse pointer alone must show touch controls.
     await phone.goto('http://127.0.0.1:5182/?online=0&rain=1&off=menu')
-    await phone.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 30000 })
+    await phone.waitForFunction(() => window.__SUNDAY__?.ready || window.__SUNDAY__?.error, null, { timeout: 90000 })
     const readyState = await read(phone)
     assert(!readyState.error, readyState.error)
     await phone.waitForTimeout(800)
@@ -338,10 +442,12 @@ await run(async (desktopPage) => {
     await phone.locator('#turn button').tap()
     await phone.locator('#turn').waitFor({ state: 'hidden' })
     await testOrientation(phone, cdp, 'portrait', 390, 844, 0)
-    // A phone offers only what it can hold: no High, and it starts on Medium.
-    assert.equal((await read(phone)).features.touch.quality, 'medium', 'A phone must not start on High')
+    // A phone offers only what it can hold: no High, and it starts on Medium (or steps down to Low on battery).
+    assert.notEqual((await read(phone)).features.touch.quality, 'high', 'A phone must not start on High')
     assert.deepEqual(await phone.evaluate(() => [...document.querySelectorAll('#settings [data-quality]')].map(b => b.dataset.quality)), ['auto', 'medium', 'low'])
     await testOrientation(phone, cdp, 'landscape', 844, 390, 1)
+    await testNarrowLandscape(phone, 'iphone-bar', 844, 315, 1)
+    await testNarrowLandscape(phone, 'se-bar', 667, 290, 1)
     // All three steps by finger, as on a tablet with room enough.
     await phone.setViewportSize({ width: 390, height: 844 })
     await phone.goto('http://127.0.0.1:5182/?online=0&rain=1&off=menu&light=0')

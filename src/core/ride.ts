@@ -96,6 +96,8 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     return {...home,v:0,steer:.25,lean:.08,pitch:0,spin:0,rearSpin:0,home,body,left:0,boxed:false}
   })
   const kcc=world.createCharacterController(.02)
+  const extraPeople:(()=>Iterable<Bystander>)[]=[]
+  function* allPeople():Iterable<Bystander>{yield* people;for(const read of extraPeople) yield* read()}
   const quat=(yaw:number)=>({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
   function settle(s:Scooter){
     s.body.setTranslation({x:s.x,y:s.y+MIDDLE,z:s.z})
@@ -300,7 +302,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slimOf(s),0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
     // Walls and vehicles do not brake for anybody: he hits them (D44). Only the reason for standing still is kept.
     if(hit&&hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
-    for(const p of people){
+    for(const p of allPeople()){
       // Knocked down he flies ahead; once he lies there, nobody rolls over him.
       if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.45:v>KNOCK)) continue
       const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,aside=Math.abs(dx*fz-dz*fx)
@@ -469,8 +471,10 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     return {scooter:best,range}
   }
   /** Room for a person to stand. */
-  const fits=(x:number,y:number,z:number,radius:number)=>!people.some(p=>Math.hypot(p.x-x,p.z-z)<.55)
-    &&!world.intersectionWithShape({x,y:y+.98,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.72,radius),undefined,undefined,undefined,undefined,c=>c!==me.body)
+  const fits=(x:number,y:number,z:number,radius:number)=>{
+    for(const p of allPeople()) if(Math.hypot(p.x-x,p.z-z)<.55) return false
+    return !world.intersectionWithShape({x,y:y+.98,z},{x:0,y:0,z:0,w:1},new R.Cylinder(.72,radius),undefined,undefined,undefined,undefined,c=>c!==me.body)
+  }
   /** Ground beside the scooter where a person fits: the left side first, as people do, then wider and wider. */
   function footing(s:Scooter):{x:number,y:number,z:number}|null{
     for(const [radius,near] of [[.42,false],[.31,true]] as const) for(const r of [.78,1.05,1.4,1.9,2.6,3.4]) for(const k of [1,-1,.75,-.75,1.3,-1.3,1.6,-1.6,.4,-.4,2,0]){
@@ -584,6 +588,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     set calm(on:boolean){calm=on},get calm(){return calm},
     onHit(fn:typeof struck){struck=fn},
     onPush(fn:typeof shove){shove=fn},
+    addBystanders(read:()=>Iterable<Bystander>){extraPeople.push(read)},
     /** A crash throws the rider off the scooter, which lies down where it is. */
     throwOff(){
       const s=mine

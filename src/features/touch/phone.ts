@@ -7,6 +7,7 @@ export function phoneUI(){
   const style=document.createElement('style')
   style.textContent=`
   html.finger,html.finger body{height:100dvh;min-height:100svh;overflow:hidden;margin:0;padding:0}
+  html.finger canvas{width:100%;height:100%}
   .finger :is(kbd,#keys,#settings dl,#map-expand){display:none!important}
   .finger :is(#hotel-act,#hotel-leave,#hotel-close,#milma-ui button){
     min-height:44px;min-width:44px;touch-action:manipulation}

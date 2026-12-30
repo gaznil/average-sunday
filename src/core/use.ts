@@ -36,11 +36,12 @@ body:not(.sunday-touch):has(#meter:not(.off)) #offers{bottom:calc(max(34px,env(s
 .finger #offers p{font-size:14px}
 body.sunday-touch #offers{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 130px)}
 body.sunday-touch #offers :is([data-key=E],[data-key=F],[data-key=G],[data-key=H]){display:none}
+body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 176px)}
 @media (orientation:landscape) and (max-height:520px){
   .finger #offers{right:max(20px,env(safe-area-inset-right))}
   body.sunday-touch #offers{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 120px)}
+  body.touch-pedals #offers{bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(74px,26dvh,100px) + 58px)}
 }
-body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 176px)}
 @media (orientation:portrait) and (max-width:520px){
   .finger #offers{max-width:24vw}
   .finger #offers button{padding:0 11px}

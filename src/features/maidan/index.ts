@@ -25,6 +25,10 @@ export default {
     scene.traverse((o) => { if (o instanceof DirectionalLight) sun ??= o; if (o instanceof HemisphereLight) sky ??= o; });
     const was = { sun: sun?.intensity ?? 0, sky: sky?.intensity ?? 0, colour: sky?.color.clone(), ground: sky?.groundColor.clone(), back: scene.backgroundIntensity, air: scene.environmentIntensity };
     const still = matchMedia("(prefers-reduced-motion:reduce)");
+    window.addEventListener("keydown", (ev) => {
+      if (game.input.holds.size || game.params.cam) return;
+      if (ev.code === "KeyH" && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) made?.horn();
+    });
     async function open() {
       state = "building";
       const begun = performance.now();
@@ -57,7 +61,7 @@ export default {
         made.far(distance > SEEN);
         const syncTime = serverTime(game.scene);
         const t = syncTime !== null ? syncTime / 1000 : time;
-        made.update(still.matches ? 0 : t, out, evening ? 1 - out * 0.76 : 1);
+        made.update(dt, still.matches ? 0 : t, out, evening ? 1 - out * 0.76 : 1);
         if (evening && sky && was.colour && was.ground) {
           // Under the crown its light falls on everybody's face and shoulders.
           const near = Math.max(0, 1 - Math.max(0, distance - 20) / 60) * out, warm = 0.5 + 0.5 * Math.sin(t * 0.55);
@@ -66,7 +70,7 @@ export default {
           sky.groundColor.copy(was.ground).lerp(earth, near * 0.6);
         }
       },
-      read: () => ({ state, settled: state === "here" || state === "far" || state === "failed", took: Math.round(took), draws: made?.draws, triangles: made?.triangles, bulbs: made?.bulbs }),
+      read: () => ({ state, settled: state === "here" || state === "far" || state === "failed", took: Math.round(took), draws: made?.draws, triangles: made?.triangles, bulbs: made?.bulbs, crowd: made?.crowdRead() }),
     };
   },
 } satisfies Feature;

@@ -3,6 +3,7 @@ import {Vector3} from 'three/webgpu'
 import type {Game} from '../../core/feature'
 import type {Scooter} from '../../core/ride'
 import {beside,doorAt,loan,type Point} from '../../people/social'
+import {solidsOf} from '../../people/solid'
 import type {Walker} from '../../people/routines'
 import {footprint,type Vehicle} from '../../world/traffic/drive'
 import {routes} from '../../world/traffic/routes'
@@ -58,7 +59,8 @@ export function vehicles(game:Game){
     if(!floor||Math.abs(floor.y-atY)>.36||!reachable(p.x,p.z,-1)) return null
     if(locals.some(({person})=>Math.hypot(person.x-p.x,person.z-p.z)<.58)||
       drivers.some(d=>d.person!==ignore&&Math.hypot(d.person.x-p.x,d.person.z-p.z)<.58)||
-      game.network?.read().others.some(other=>Math.hypot(other.x-p.x,other.z-p.z)<.58)) return null
+      game.network?.read().others.some(other=>Math.hypot(other.x-p.x,other.z-p.z)<.58)||
+      solidsOf(world)?.room({x:p.x,y:floor.y,z:p.z},ignore,.58)===false) return null
     const spot={...p,y:floor.y}
     if(world.intersectionWithShape({...p,y:floor.y+.96},upright,driverBody,undefined,undefined,player.body)) return null
     return spot

@@ -6,7 +6,8 @@ const STYLE=`
 #bar>div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 #bar>.right{margin-left:auto;justify-content:flex-end}
 #bar>div>*{position:relative;flex:none;pointer-events:auto}
-#bar [hidden]{display:none!important}`
+#bar [hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:440px){#bar{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));gap:6px}}`
 /** From left to right. The left corner stays free: there the keys are shown once. */
 const PLACES={music:0,purse:1,wheel:2,company:3,settings:4}
 let side:HTMLElement|null=null

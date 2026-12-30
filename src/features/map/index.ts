@@ -117,8 +117,13 @@ const STYLE = `
 /* A finger opens the map by touching it. */
 body.sunday-touch{-webkit-tap-highlight-color:transparent}
 body.sunday-touch #map-expand{display:none}
-body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:21px;--mini-size:118px}
+body.sunday-touch #map-hud{top:calc(max(12px,env(safe-area-inset-top)) + 54px);bottom:auto;left:max(12px,env(safe-area-inset-left));flex-direction:column-reverse;gap:10px;--mini-size:clamp(94px,16dvh,118px)}
 body.sunday-touch #map-banner{max-width:170px}
+@media (orientation:landscape) and (max-height:520px){
+  body.sunday-touch #map-hud{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));flex-direction:row-reverse;align-items:flex-start;gap:10px;--mini-size:clamp(74px,25dvh,104px)}
+  body.sunday-touch #map-north{width:18px;height:18px;font-size:9.5px}
+  body.sunday-touch #map-banner{max-width:min(28vw,175px);padding-top:4px}
+}
 /* The large map takes the whole phone: two fingers make it larger, one moves it. */
 @media (max-width:620px),(max-height:520px){
   #map-big{padding:0}
@@ -593,12 +598,14 @@ function createMapFeature(game: Game): Live {
     setOpen(!open)
   }, { capture: true })
 
-  window.addEventListener('resize', () => {
+  const onResize = (): void => {
     ensureCanvas()
     measureMini()
     if (open) applyBigTransform(true)
     else miniDirty = true
-  })
+  }
+  window.addEventListener('resize', onResize)
+  window.visualViewport?.addEventListener('resize', onResize)
 
   measureMini()
   applyMiniTransform(game.player.p.x, game.player.p.z, game.input.look.heading, miniZoom)

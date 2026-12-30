@@ -101,7 +101,7 @@ export async function createScene(game: Game) {
   await breath();
   const ground = createGround(game.look, !game.params.rain); root.add(ground.mesh, createEdge());
   await breath();
-  const crowd = await createCrowd(game.look, evening ? 430 : 150, evening); root.add(crowd.mesh, crowd.shades);
+  const crowd = await createCrowd(game, evening ? 430 : 150, evening); root.add(crowd.mesh, crowd.shades);
   if (evening) {
     // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
     glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
@@ -117,13 +117,16 @@ export async function createScene(game: Game) {
     root, draws, triangles, bulbs: strings.bulbs,
     /** The houses of the town hide the tree and what is round it from the junction; walls and trees along the road stay. */
     far(hidden: boolean) { for (const o of [tree.group, strings.mesh, stars.mesh, crowd.mesh, crowd.shades, glow]) o.visible = !hidden; },
-    update(time: number, dusk: number, dim: number) {
+    update(dt: number, time: number, dusk: number, dim: number) {
       clock.value = time; day.value = dim;
       const { camera, renderer, player } = game;
       pixel.value = 2 * Math.tan((camera.fov * Math.PI) / 360) / renderer.domElement.height;
       lit.value = evening ? 0.75 + 0.25 * dusk : 0;
       me.value.set(player.p.x, player.p.z);
+      crowd.update(dt);
     },
+    horn: () => crowd.horn(),
+    crowdRead: () => crowd.read(),
     /** Height of the ground for things that stand on it. */
     fieldHeight,
   };

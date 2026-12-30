@@ -25,7 +25,7 @@ interface Prop {
   /** 0 standing; else seconds since it was hit. */
   down:number
 }
-interface Struck {v:Vehicle;home:{x:number,z:number,yaw:number};vx:number;vz:number;spin:number;age:number;scolded:boolean;from?:{x:number,z:number,yaw:number}}
+interface Struck {v:Vehicle;home:{x:number,y?:number,z:number,yaw:number};vx:number;vz:number;spin:number;age:number;scolded:boolean;side?:number;body?:R.Collider;from?:{x:number,z:number,yaw:number}}
 
 /** For tools/crash-check.mjs, which drives without waiting for frames. */
 export const test:{R?:typeof R,game?:Game,step?:(dt:number,movers:Scooter[])=>void,read?:()=>unknown,reset?:()=>void}={}
@@ -136,11 +136,71 @@ function start(game:Game){
   }
   function knockVehicle(v:Vehicle,hx:number,hz:number,pace:number){
     let w=struck.get(v)
-    if(!w) struck.set(v,w={v,home:{x:v.x,z:v.z,yaw:v.yaw},vx:0,vz:0,spin:0,age:0,scolded:false})
-    Object.assign(w,{vx:hx*pace,vz:hz*pace,age:0,from:undefined,spin:(Math.random()<.5?-1:1)*Math.min(1.6,pace*.18)})
+    if(!w) struck.set(v,w={v,home:{x:v.x,y:v.y,z:v.z,yaw:v.yaw},vx:0,vz:0,spin:0,age:0,scolded:false})
+    Object.assign(w,{vx:hx*pace,vz:hz*pace,age:0,from:undefined,spin:pace?(Math.random()<.5?-1:1)*Math.min(1.6,pace*.18):0})
     v.struck=true;v.v=v.push=0
     if(v.kind==='scooter'&&pace>2) v.wheels={steer:.4,spin:0,rearSpin:0,pitch:0,lean:1.42}
+    return w
   }
+  function vehicleAt(thing:R.Collider){
+    const p=thing.translation()
+    return traffic.vehicles.find(v=>{const c=traffic.solids[v.id]?.center;return !!c&&Math.hypot(c[0]-p.x,c[2]-p.z)<.03})
+  }
+  const turnOf=(yaw:number)=>({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)})
+  // The next controller substep runs before traffic redraws its boxes.
+  function sync(v:Vehicle,body:R.Collider){
+    const solid=traffic.solids[v.id],y=(v.y??0)+(v.model!.height+.21)/2
+    solid.center[0]=v.x;solid.center[1]=y;solid.center[2]=v.z;solid.yaw=v.yaw
+    body.setTranslation({x:v.x,y,z:v.z});body.setRotation(turnOf(v.yaw))
+  }
+  function clear(body:R.Collider,x:number,y:number,z:number,yaw:number){
+    const shape=body.shape as R.Cuboid,h=shape.halfExtents,sin=Math.sin(yaw),cos=Math.cos(yaw)
+    const inside=(p:{x:number,z:number})=>{
+      const dx=p.x-x,dz=p.z-z
+      return Math.abs(dx*cos-dz*sin)<h.x+.42&&Math.abs(dx*sin+dz*cos)<h.z+.42
+    }
+    if(game.people.entries.some(e=>inside(e.person))||game.network?.obstacles().some(inside)) return false
+    return !world.intersectionWithShape({x,y,z},turnOf(yaw),shape,undefined,undefined,body)
+  }
+  ride.onPush((s,thing,dt)=>{
+    const free=ride.scooters.find(o=>o.body===thing)
+    const v=free?undefined:vehicleAt(thing),other=free??v
+    if(!other||v?.guest||v?.borrowed||free&&game.network?.read().state==='online') return
+    const mine=MASS[moverKind(s)],mass=MASS[v?.kind??'scooter']
+    if(mine<=mass) return
+    const pace=Math.min(2.05,1.35*Math.sqrt(mine/mass/10)),d=Math.min(pace,Math.abs(s.v))*dt
+    const way=Math.sign(s.v),fx=Math.sin(s.yaw)*way,fz=Math.cos(s.yaw)*way
+    const offset=(other.x-s.x)*fz-(other.z-s.z)*fx
+    const w=v&&struck.get(v),side=w?.side??(offset<0?-1:1)
+    const h=thing.halfExtents()
+    if(!h) return
+    // Keep the same side once sliding. Against a wall try along the bumper, then the other way.
+    for(const [forward,across] of [[1,.8],[1,0],[0,1],[1,-.8],[0,-1]]){
+      // Even with the bus at rest the engine still presses against the pinned vehicle.
+      const shift=(forward?d:pace*dt)*side*across
+      const x=other.x+d*fx*forward+fz*shift,z=other.z+d*fz*forward-fx*shift
+      const floor=game.floor(x,(other.y??0)+.4,z)
+      if(!floor) continue
+      const y=floor.y+(free?.8:h.y+.21)
+      let yaw=other.yaw+shift*.11
+      if(!clear(thing,x,y,z,yaw)){
+        yaw=other.yaw
+        if(!across||!clear(thing,x,y,z,yaw)) continue
+      }
+      if(v){
+        const hit=w??knockVehicle(v,0,0,0)
+        hit.body=thing;hit.side=across<0?-side:side
+        hit.age=Math.min(hit.age,1);hit.from=undefined;hit.vx=hit.vz=hit.spin=0
+        Object.assign(v,{x,y:floor.y,z,yaw})
+        footprint(v);sync(v,thing)
+      }else if(free){
+        Object.assign(free,{x,y:floor.y,z,yaw,left:0,boxed:true,lean:1.42})
+        thing.setTranslation({x,y,z});thing.setRotation(turnOf(yaw))
+      }
+      return pace
+    }
+    return 0
+  })
   function crash(s:Scooter,into:number){
     tally.hardest=Math.max(tally.hardest,into)
     if(clock-heard<.45||into<1.6) return
@@ -160,8 +220,7 @@ function start(game:Game){
       fling(loosely,s,hx,hz,speed)
       after=give(loosely.mass,speed)
     }else if(loose.has(thing.handle)){
-      const p=thing.translation()
-      const other=traffic.vehicles.find(v=>{const c=traffic.solids[v.id]?.center;return !!c&&Math.hypot(c[0]-p.x,c[2]-p.z)<.03})
+      const other=vehicleAt(thing)
       const free=ride.scooters.find(o=>o.body===thing)
       if(other&&!other.guest&&!other.borrowed){
         const mass=other.parked&&other.kind==='scooter'?110:MASS[other.kind]
@@ -233,10 +292,13 @@ function start(game:Game){
     target.x=(a.x+b.x)/2+Math.cos(target.yaw)*side;target.z=(a.z+b.z)/2-Math.sin(target.yaw)*side
     return target
   }
-  function done(w:Struck){delete w.v.struck;delete w.v.wheels;struck.delete(w.v)}
+  function done(w:Struck){
+    if(w.body) sync(w.v,w.body)
+    delete w.v.struck;delete w.v.wheels;struck.delete(w.v)
+  }
   function slide(w:Struck,dt:number){
     const v=w.v
-    if(v.borrowed){delete v.struck;struck.delete(v);return}
+    if(v.borrowed||v.guest){delete v.struck;struck.delete(v);return}
     w.age+=dt
     const pace=Math.hypot(w.vx,w.vz)
     if(pace>.05){
@@ -255,6 +317,14 @@ function start(game:Game){
     if(!w.scolded&&w.age>.7){
       w.scolded=true
       if(v.occupied&&!v.parked) events.dispatchEvent(new CustomEvent('driver-scold',{detail:{x:v.x,y:v.y??0,z:v.z}}))
+    }
+    if(w.body){
+      // A shove can leave a wall between here and the old spot. Return out of sight.
+      const home=w.home
+      if(w.age<(v.parked?(v.kind==='scooter'?LIE:30):7)||!unseen(home.x,1,home.z)||!unseen(v.x,1,v.z)) return
+      if(!clear(w.body,home.x,(home.y??0)+(v.model!.height+.21)/2,home.z,home.yaw)) return
+      Object.assign(v,home);footprint(v);done(w)
+      return
     }
     if(v.parked){
       if(w.age>(v.kind==='scooter'?LIE:30)&&unseen(w.home.x,1,w.home.z)&&unseen(v.x,1,v.z)){Object.assign(v,w.home);footprint(v);done(w)}

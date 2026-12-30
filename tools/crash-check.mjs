@@ -52,6 +52,11 @@ await run(async page=>{
         const n=t.yaw+turn,back=far+half.z+t.thick,x=t.x+Math.sin(n)*back,z=t.z+Math.cos(n)*back,under=floorAt(x,z)
         if(!under||under.y>.3||Math.hypot(x,z)>146) continue
         const heading=Math.atan2(t.x-x,t.z-z),shape=new R.Cuboid(half.x,.5,half.z),from={x,y:under.y+.8,z}
+        // At 5 km/h the driver waits for people, who stand still throughout the wall test.
+        if(t.kind==='building wall'&&g.people.entries.some(({person:p})=>{
+          const dx=p.x-x,dz=p.z-z,along=dx*Math.sin(heading)+dz*Math.cos(heading)
+          return along>0&&along<back+1&&Math.abs(dx*Math.cos(heading)-dz*Math.sin(heading))<half.x+.43
+        })) continue
         if(world.intersectionWithShape(from,quat(heading),shape,undefined,undefined,body,undefined,c=>c!==g.player.body)) continue
         const hit=world.castShape(from,quat(heading),{x:Math.sin(heading),y:0,z:Math.cos(heading)},shape,0,back+.3,false,undefined,undefined,body,undefined,c=>c!==g.player.body)
         const first=hit?.collider.translation()
@@ -63,9 +68,9 @@ await run(async page=>{
     }
     const scooter=(a,v)=>({x:a.x,y:a.y,z:a.z,yaw:a.yaw,v:0,steer:0,lean:0,pitch:0,spin:0,rearSpin:0,home:{...a},body,left:0,boxed:false,shape:v.shape})
     function drive(t,v,kmh,dt){
-      const a=approach(t,v)
-      if(!a) return null
       test.reset();world.step()
+      const a=approach(t,v)
+      if(!a) throw Error('Lost clear approach for '+v.name+' against '+t.kind+' at '+kmh)
       const h=size(v)
       body.setHalfExtents({x:h.x,y:.55,z:h.z})
       const s=scooter(a,v)
@@ -93,6 +98,7 @@ await run(async page=>{
 
     const table=[],tried={}
     for(const [kind,list] of Object.entries(seen)) for(const v of vehicles){
+      test.reset();world.step()
       const t=list.find(t=>approach(t,v))
       if(!t){table.push({thing:kind,vehicle:v.name,cells:'no clear way at any'});continue}
       const cells={}

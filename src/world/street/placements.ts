@@ -100,9 +100,9 @@ export const cars: Car[] = [
 export const standTree = { x: 27, z: -19.5 };
 // Two of the fixed 37 traffic slots move here from the two parked scooter rows.
 export const autoStand: Placement[] = [
-  { x: 26, z: -22.9, yaw: -94 * DEG }, { x: 29.2, z: -23.15, yaw: -92 * DEG },
-  { x: 32.4, z: -23.4, yaw: -95 * DEG }, { x: 35.6, z: -23.6, yaw: -93 * DEG },
-  { x: 38.8, z: -23.8, yaw: -91 * DEG },
+  { x: 26, z: -22.3, yaw: -94 * DEG }, { x: 29.2, z: -22.55, yaw: -92 * DEG },
+  { x: 32.4, z: -22.8, yaw: -95 * DEG }, { x: 35.6, z: -23, yaw: -93 * DEG },
+  { x: 38.8, z: -23.2, yaw: -91 * DEG },
 ];
 export const carrier: Placement = { x: 47, z: -23.8, yaw: -92 * DEG };
 /** Rows of parked scooters: first, step, count, facing. */

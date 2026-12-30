@@ -2,7 +2,7 @@
 
 ## 30 December 2026 morning | Brief 41 checkpoint
 
-****Saved, not deployed.** Live remains the 29 December version below.** The user limited this session to saving the work, finishing one check and publishing only if the existing combined build passed. No permission to merge PR 2 or change settings.
+**Saved, not deployed.** Live remains the 29 December version below. The user limited this session to saving the work, finishing one check and publishing only if the existing combined build passed. No permission to merge PR 2 or change settings.
 
 - **Combined code** in `.worktrees/street`, `n-maidan` at `3ad0d49`. Includes the latest released game, the Police Maidan route and server bounds, lit tree, crowd and five scenic stalls, Milma bus pushing, single set of offers, first-visit audio and iPhone hint. Roadside buildings and distant crowd are simplified. No physical iPhone retest.
 - **Completed** `node tools/maidan-ride.mjs` on this commit. The earlier run timed out in the graphics queue. Retry reached the tree on foot, no boundary leaks in 117,590 cells. Scooter passed 217/217 waypoints in 115 s, 44 km/h peak, no stops or height jumps. See `captures/q/maidan-resume.txt` and `captures/m.png` in street. The gate and stalls were reviewed after Neon's critique in `.worktrees/lanes/log/neon2.txt`.

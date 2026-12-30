@@ -1,6 +1,7 @@
 import type { Game } from '../../core/feature'
 import { sense, choice } from '../../core/settings'
 import { screenChoice } from '../../core/screen'
+import { top } from '../../core/use'
 
 const LOOK_X = 0.0065
 const LOOK_Y = 0.005
@@ -65,7 +66,7 @@ body.touch-pedals #touch-actions button[data-action=view]{grid-column:3}
 body.touch-pedals #touch-actions button.primary{grid-column:4}
 
 /* Keep existing HUD clear of the thumb stick and action buttons on phones. */
-body.sunday-touch :is(#keys,#social [data-key=H]),body.touch-driving #social [data-key=E]{display:none!important}
+body.sunday-touch #keys{display:none!important}
 body.sunday-touch #meter{top:122px;right:max(14px,env(safe-area-inset-right));bottom:auto;left:auto;width:88px;height:88px}
 body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px;opacity:.75}
 
@@ -121,6 +122,9 @@ const BUTTONS: readonly ButtonSpec[] = [
     icon: '<circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/><path d="M9 17h4l3-7h-4l-1.5 3.5M14 7h3l2 4"/>',
   },
 ]
+
+/** For everything that is not getting on something: a hand. */
+const HAND = '<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5m0-1V4.500a1.500 1.500 0 0 1 3 0V11m0-4a1.500 1.500 0 0 1 3 0v6.500a7 7 0 0 1-7 7c-3 0-4.300-1.600-5.600-4l-1.700-3.200a1.400 1.400 0 0 1 2.400-1.500L8 14"/>'
 
 function dispatchKey(type: 'keydown' | 'keyup', code: string, key: string) {
   window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }))
@@ -186,8 +190,8 @@ export function createTouchControls(game: Game) {
       e.stopPropagation()
       if (activePointer !== null) return
       // Opening a modal on contact lets the later synthetic click land inside it.
-      // Hotel actions are single taps. Dispatch once from the click listener below.
-      if (spec.action === 'ride' && document.body.dataset.hotelAction) {
+      // Offers on foot are single taps. Dispatch once from the click listener below.
+      if (spec.action === 'ride' && top('E') && !driving) {
         lastPointerTime = -1000
         return
       }
@@ -409,8 +413,10 @@ export function createTouchControls(game: Game) {
   let lastPhase = ''
   let lastDriving = ''
   let lastReady = false
+  let lastHand = false
   let lastThrough = false
-  let lastHotelAct = ''
+  let lastOffer = '', lastNear = ''
+  let driving = false
 
   function syncMode() {
     touchEnabled = forced === '1' || (forced !== '0' && coarse.matches)
@@ -449,7 +455,7 @@ export function createTouchControls(game: Game) {
 
     // On a scooter of his own, or in anything taken from the traffic. Riding along he steers nothing.
     const along = game.state.phase === 'aboard'
-    const driving = game.ride.phase === 'riding' || (game.ride.phase === 'foot' && game.state.phase !== 'foot' && !along)
+    driving = game.ride.phase === 'riding' || (game.ride.phase === 'foot' && game.state.phase !== 'foot' && !along)
     const mode = driving ? pedals ? 'pedals' : 'stick' : along ? 'aboard' : 'foot'
     if (mode !== lastDriving) {
       lastDriving = mode
@@ -465,23 +471,33 @@ export function createTouchControls(game: Game) {
       lastPhase = ''
     }
     const phase = driving ? 'riding' : along ? 'aboard' : game.ride.phase
-    const ready = !!game.ride.offer?.ready
+    // The one big button does what is offered now (core/use.ts): its word and picture change, no second button appears.
+    const best = phase === 'foot' ? top('E') : null
+    const ready = !!best && !best.held
     const through = game.ride.through > 0.5
-    const hotelAct = phase === 'foot' ? (document.body.dataset.hotelAction ?? '') : ''
+    const offered = best && !best.held ? best.short : ''
+    const near = (top('F') ? 'F' : '') + (top('G') ? 'G' : '')
 
-    if (phase !== lastPhase || ready !== lastReady || hotelAct !== lastHotelAct) {
+    if (phase !== lastPhase || ready !== lastReady || offered !== lastOffer || near !== lastNear) {
       lastPhase = phase
       lastReady = ready
-      lastHotelAct = hotelAct
+      lastOffer = offered
+      lastNear = near
       const riding = phase !== 'foot'
-      const rideText = driving && game.ride.phase === 'foot' ? 'Get out' : riding ? 'Get off' : hotelAct === 'order' ? 'Order' : hotelAct === 'help' ? 'Carry' : 'Ride'
+      const rideText = driving && game.ride.phase === 'foot' ? 'Get out' : riding ? 'Get off' : offered || 'Ride'
       rideBtn.labelEl.textContent = rideText
-      rideBtn.el.setAttribute('aria-label', rideText)
-      rideBtn.el.classList.toggle('accent', !riding && (ready || !!hotelAct))
+      rideBtn.el.setAttribute('aria-label', ready ? best!.label : rideText)
+      const hand = ready && best!.name !== 'ride' && best!.name !== 'street-E' && best!.name !== 'aboard'
+      if (hand !== lastHand) {
+        lastHand = hand
+        rideBtn.el.querySelector('svg')!.innerHTML = hand ? HAND : BUTTONS.find(b => b.action === 'ride')!.icon
+      }
+      rideBtn.el.classList.toggle('accent', ready)
+      rideBtn.el.classList.toggle('dim', !riding && !ready)
       rideBtn.el.classList.toggle('lit', riding)
       hornBtn.el.classList.toggle('dim', phase !== 'riding')
-      talkBtn.el.classList.toggle('dim', riding)
-      pushBtn.el.classList.toggle('dim', riding)
+      talkBtn.el.classList.toggle('dim', !near.includes('F'))
+      pushBtn.el.classList.toggle('dim', !near.includes('G'))
     }
     if (through !== lastThrough) {
       lastThrough = through

@@ -199,7 +199,7 @@ await run(async (page) => {
       for (let a = 0; a < 6.3; a += 0.4) if (s.place(x + Math.sin(a) * 3, z + Math.cos(a) * 3)) return true;
       return false;
     }), "no room to stand by the band");
-    await page.locator("#carol-prompt").waitFor({ state: "visible", timeout: 8000 });
+    await page.locator("#offers [data-offer=carol]").waitFor({ state: "visible", timeout: 8000 });
     await page.keyboard.press("e");
     await page.locator(`#carol-menu [data-song="${file}"]`).click();
     await page.waitForFunction(() => window.__SUNDAY__.features.christmas.carol.sound.mode === "song", null, { timeout: 8000 });
@@ -208,7 +208,7 @@ await run(async (page) => {
   await ask(short.file);
   const from = Date.now();
   assert.equal((await carol()).sound.total, Math.floor(2 * short.loopLength * short.bpm / 60), "not two rounds");
-  await page.locator("#carol-stopkey").waitFor({ state: "visible", timeout: 3000 });
+  await page.locator("#offers [data-offer=carol-stop]").waitFor({ state: "visible", timeout: 3000 });
   await page.locator("#carol-call").waitFor({ state: "visible", timeout: 45000 });
   const seconds = (Date.now() - from) / 1000;
   assert.equal((await carol()).sound.mode, "stopped");
@@ -224,7 +224,7 @@ await run(async (page) => {
   await page.waitForTimeout(400);
   assert.equal((await carol()).sound.mode, "stopped", "Esc did not stop the band");
   assert.equal(await page.evaluate(() => document.body.classList.contains("settings-open")), false, "that Esc opened Settings too");
-  assert.equal(await page.locator("#carol-stopkey").isVisible(), false);
+  assert.equal(await page.locator("#offers [data-offer=carol-stop]").isVisible(), false);
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.body.classList.contains("settings-open"), null, { timeout: 3000 });
   console.log(`Songs ok: ${short.title} ended by itself after ${seconds.toFixed(1)} s, Esc stops the melam, the next Esc is Settings.`);

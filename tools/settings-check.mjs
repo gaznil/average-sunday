@@ -46,7 +46,7 @@ await run(async page=>{
   await talk()
   assert(!await page.locator('#social .said').isVisible(),'a caption although subtitles are off')
   assert(!await page.locator('#keys').isVisible(),'the keys come a second time')
-  assert(!await page.locator('#social [data-key=F]').isVisible())
+  assert(!await page.locator('#offers [data-offer=street-F]').isVisible())
   await shot('clean')
 })
 console.log('settings passed')

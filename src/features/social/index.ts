@@ -220,7 +220,7 @@ function start(game:Game){
         else if(foot){
           if(near&&!scene.holding) buttons=range<=1.55?'FG':'F'
         }
-        if(foot&&cars.offer&&(!cars.offer.reason||cars.offer.reason==='Driver is stopping')) buttons+='E'
+        if(foot&&cars.offer) buttons+=!cars.offer.reason||cars.offer.reason==='Driver is stopping'?'E':'e'
       }
       ui.buttons(buttons,!!trip.vehicle||!!cars.offer)
     }}

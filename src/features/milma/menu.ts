@@ -1,4 +1,5 @@
 import type {Order} from './people'
+import {offer} from '../../core/use'
 
 export const prices: Record<Order, number> = {tea: 12, smoke: 18, both: 30}
 export const names: Record<Order, string> = {tea: 'Tea', smoke: 'Cigarette', both: 'Tea and cigarette'}
@@ -15,8 +16,7 @@ export function makeMenu(actions: {
     #milma-ui [hidden]{display:none!important}
     #milma-ui button{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;background:#2d2820;border:1px solid #655848;border-radius:9px;padding:9px 14px}
     #milma-ui button:hover,#milma-ui button:focus-visible{background:#473929;border-color:#c29b66}
-    #milma-ui .prompt,#milma-ui .subtitle{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:90vw}
-    #milma-ui .prompt{bottom:max(16%,104px);background:#17140fed;border-color:#90724a}
+    #milma-ui .subtitle{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:90vw}
     #milma-ui .subtitle{bottom:max(7%,40px);padding:6px 13px;background:#17140fe8;border-radius:6px}
     #milma-ui .subtitle small{display:block;color:#e1d5c1;font-weight:400}
     #milma-ui .scrim{position:absolute;inset:0;display:grid;place-items:center;background:#160f0960;pointer-events:auto}
@@ -36,8 +36,7 @@ export function makeMenu(actions: {
     b.onclick = act
     return b
   }
-  const prompt = button('', actions.prompt)
-  prompt.className = 'prompt'
+  const prompt = offer('milma', {key: 'E', order: 5, act: actions.prompt})
   const sub = document.createElement('div')
   sub.className = 'subtitle'
   const Malayalam = document.createTextNode('')
@@ -77,17 +76,14 @@ export function makeMenu(actions: {
   footer.append(note, button('Close', actions.close))
   panel.append(header, choices, paying, footer)
   scrim.append(panel)
-  root.append(sheet, prompt, scrim, sub)
+  root.append(sheet, scrim, sub)
   document.body.append(root)
-  prompt.hidden = scrim.hidden = sub.hidden = true
-  let previousStage: Stage = 'idle', previousHint = '', previousLine = ''
+  scrim.hidden = sub.hidden = true
+  let previousStage: Stage = 'idle', previousLine = ''
   return {
     show(stage: Stage, order: Order | null, rupees: number, hint: string, message: string, line: string) {
-      if (hint !== previousHint) {
-        previousHint = hint
-        prompt.hidden = !hint
-        prompt.textContent = document.documentElement.classList.contains('finger') ? hint.replace(/^E \u00b7 /, '') : hint
-      }
+      // On a phone's round button only the last word that matters fits.
+      prompt.show(hint || null, false, /drink|smoke/i.exec(hint)?.[0].replace(/^./, c => c.toUpperCase()) ?? hint)
       if (stage !== previousStage) {
         scrim.hidden = stage !== 'order' && stage !== 'pay'
         choices.hidden = stage !== 'order'

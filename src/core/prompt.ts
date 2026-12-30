@@ -2,14 +2,13 @@
 import {Vector3,type Camera} from 'three/webgpu'
 import type {Phase} from './ride'
 import {knows,learn} from './settings'
+import {offer as offering,taught} from './use'
 
 const STYLE=`
-#use{position:fixed;left:0;top:0;z-index:9;display:flex;align-items:center;gap:9px;border:0;border-radius:24px;padding:7px 16px 7px 7px;
-  background:#14110ee0;color:#fff;font:600 16px/1 system-ui;cursor:pointer;white-space:nowrap;transition:opacity .18s}
-#use kbd,#keys kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;box-sizing:border-box;border-radius:14px;padding:0 9px;background:#ffb02e;color:#1d1303;font:700 14px/1 system-ui}
-#use:focus-visible{outline:3px solid #ffb02e;outline-offset:3px}
-#use.far{padding:0;width:12px;height:12px;gap:0;border-radius:50%;background:#ffb02e;box-shadow:0 0 0 4px #14110e80;pointer-events:none}
-#use.far *{display:none}
+/* Over a free scooter: only a point, larger once it is in reach. The words stand with all other offers (use.ts). */
+#use{position:fixed;left:0;top:0;z-index:9;width:14px;height:14px;border-radius:50%;background:#ffb02e;box-shadow:0 0 0 5px #14110e8c;pointer-events:none;transition:opacity .18s}
+#use.far{width:10px;height:10px;box-shadow:0 0 0 3px #14110e80}
+#keys kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;box-sizing:border-box;border-radius:14px;padding:0 9px;background:#ffb02e;color:#1d1303;font:700 14px/1 system-ui}
 #use[hidden],#keys[hidden]{display:none}
 /* In the top left corner, the first time only: then the street is free. */
 #keys{position:fixed;left:max(26px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));z-index:9;display:flex;flex-direction:column;gap:9px;max-width:min(320px,70vw);
@@ -27,11 +26,9 @@ export function createPrompt(camera:Camera,use:()=>void){
   const style=document.createElement('style')
   style.textContent=STYLE
   document.head.append(style)
-  const button=document.createElement('button')
-  button.id='use';button.type='button';button.hidden=true
-  button.innerHTML='<kbd>E</kbd><span></span>'
-  button.addEventListener('click',()=>{use();button.blur()})
-  const label=button.querySelector('span')!
+  const button=document.createElement('div')
+  button.id='use';button.hidden=true;button.setAttribute('aria-hidden','true')
+  const ride=offering('ride',{key:'E',order:9,act(){if(before==='riding'){learn('E');taught()}use()}})
   const keys=document.createElement('div')
   keys.id='keys';keys.hidden=true;keys.setAttribute('role','status')
   document.body.append(button,keys)
@@ -62,17 +59,13 @@ export function createPrompt(camera:Camera,use:()=>void){
       show=at.z<=1&&at.z>=0&&Math.abs(at.x)<.95&&Math.abs(at.y)<.95
       x=(at.x*.5+.5)*innerWidth;y=(.5-at.y*.5)*innerHeight
       far=!offer.ready
-      label.textContent='Ride'
-    }else if(phase==='riding'&&Math.abs(speed)<1.2){
-      // Standing still: the way off, until it has been used twice.
-      show=left<=0&&!knows('E');x=Math.min(innerWidth/2+230,innerWidth-80);y=innerHeight-(innerWidth<700?150:56)
-      label.textContent='Get off'
     }
+    // Standing still on it: the way off, until it has been used twice.
+    ride.show(!open||driving?null:offer?.ready?'Ride':phase==='riding'&&Math.abs(speed)<1.2&&left<=0&&!knows('E')?'Get off':null)
     button.hidden=!show
     if(show){
       button.className=far?'far':''
       button.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`
-      button.setAttribute('aria-label',label.textContent+' (E)')
     }
   }}
 }

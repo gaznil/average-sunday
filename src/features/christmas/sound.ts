@@ -154,8 +154,7 @@ export function createCarolSound(): CarolSound {
       panner.connect(master);
       master.connect(ctx.destination);
     }
-    if (ctx.state === "suspended" && !document.hidden) void ctx.resume();
-    return ctx;
+    return songContext();
   }
 
   const unlock = () => {

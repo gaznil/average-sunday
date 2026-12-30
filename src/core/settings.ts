@@ -1,7 +1,7 @@
 // Everything the player can set, in one place: the gear at the top right or Esc. The street itself stays free of buttons.
 import {toBar} from './bar.ts'
 import {design} from './design.ts'
-import {light} from './device.ts'
+import {cramped,light} from './device.ts'
 
 const STYLE=`
 #settings-btn{width:44px;height:44px;border:0;border-radius:50%;padding:10px;background:#14110e8c;color:#fff;cursor:pointer;transition:background .18s}
@@ -61,10 +61,9 @@ function build(){
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Settings')
   root.innerHTML=`<div class="sheet"><h2>Settings</h2><div class="rows"></div><dl>${KEYS.map(([what,key])=>`<div><dt>${what}</dt><dd>${key}</dd></div>`).join('')}</dl><button type="button" class="back">Back to the game</button><p class="legal">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p></div>`
   rows=root.querySelector('.rows')
-  if(/iPhone/.test(navigator.userAgent)&&!document.fullscreenEnabled&&
-     !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!(navigator as Navigator&{standalone?:boolean}).standalone){
+  if(cramped){
     const tip=document.createElement('p')
-    tip.textContent='For more room, tap Share, then Add to Home Screen and open the game there.'
+    tip.textContent='For the whole screen, tap Share, then Add to Home Screen and open the game there. Or choose Hide Toolbar in the page menu beside the address.'
     rows!.before(tip)
   }
   document.head.append(style);document.body.append(root)
@@ -76,7 +75,7 @@ function build(){
     const open=!root!.hidden
     if(e.code==='Escape'&&!e.repeat){
       // Something else is open: Esc belongs to that.
-      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden]),#carol-stopkey:not([hidden])'))) return
+      if(!open&&(!holds||holds.size||e.defaultPrevented||document.querySelector('#nearby:not([hidden]),#wave-wheel:not([hidden]),[data-offer=carol-stop]:not([hidden])'))) return
       e.preventDefault();e.stopImmediatePropagation()
       show(!open)
     }else if(open){

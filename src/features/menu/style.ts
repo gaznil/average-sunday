@@ -1,5 +1,5 @@
 // Start menu and character screen in the one design (core/design.ts).
-const HUD = ':is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor, #use, #keys, #social, #touch-ui, #meter)'
+const HUD = ':is(#map-hud, #map-big, #settings-btn, #company, #nearby, .visitor, #use, #offers, #keys, #social, #touch-ui, #meter)'
 
 export const MENU_STYLE = `
 /* Hide gameplay HUD while the start screen is open, and softly fade every element in after Play. */

@@ -4,6 +4,8 @@ import {actor} from './body'
 import {light,note} from './device'
 import {DefaultLoadingManager} from 'three/webgpu'
 import {phoneUI} from '../features/touch/phone'
+// Listens for the first touch from now on: Play opens the sound of the street that comes after it.
+import '../audio/context'
 
 import {canvas,openStage,output,params,query,state,step} from './stage'
 

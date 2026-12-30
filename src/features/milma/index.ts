@@ -159,9 +159,9 @@ async function start(game: Game) {
           game.camera.position.y -= .40
         }
 
-        const hint = !available() ? '' : stage === 'using' ? 'E · Stop' : stage === 'ready'
-          ? (nearSeat ? 'E · Sit and ' : 'E · ') + (order === 'tea' ? 'drink tea' : order === 'both' ? 'drink and smoke' : 'smoke')
-          : stage === 'idle' && nearCounter ? 'E · Milma' : ''
+        const hint = !available() ? '' : stage === 'using' ? 'Stop' : stage === 'ready'
+          ? (nearSeat ? 'Sit and ' : '') + (order === 'tea' ? (nearSeat ? 'drink tea' : 'Drink tea') : order === 'both' ? (nearSeat ? 'drink and smoke' : 'Drink and smoke') : nearSeat ? 'smoke' : 'Smoke')
+          : stage === 'idle' && nearCounter ? 'Milma' : ''
         ui.show(stage, order, purse.balance, hint, message, subtitles() && now < lineUntil ? line : '')
         if (available() && !nearCounter && d2 < 7.5 ** 2 && (p.x - bench.x) ** 2 + (p.z - bench.z) ** 2 < 4.1 ** 2 &&
           now >= gossipAt && now >= lineUntil) {

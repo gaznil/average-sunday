@@ -134,8 +134,8 @@ async function checkKeyboardAndEarlyExit(page){
     const s=window.__SUNDAY__
     return {
       order:s.features.hotel.order,
-      promptText:document.querySelector('#hotel-prompt')?.textContent?.trim()??'',
-      promptHidden:document.querySelector('#hotel-prompt')?.hidden??true,
+      promptText:document.querySelector('#offers [data-offer=hotel]')?.textContent?.trim()??'',
+      promptHidden:document.querySelector('#offers [data-offer=hotel]')?.hidden??true,
       pos:[...s.position],
       heading:s.heading,
       pitch:s.game.input.look.pitch,

@@ -30,7 +30,7 @@ body:has(#meter:not(.off)) #offers{bottom:calc(max(34px,env(safe-area-inset-bott
   font:800 15px/1 var(--face);text-shadow:none;box-shadow:0 2px 10px #0b0f0d66}
 #offers p{margin:0;padding:5px 0;text-shadow:0 1px 2px #0b0f0de6,0 0 12px #0b0f0dcc,0 0 3px #0b0f0d;font-size:16px;font-weight:600}
 #offers [hidden],html:not(.finger) #offers .known,body:is(.sunday-menu,.sunday-menu-fade,.settings-open,.hotel-order) #offers{display:none}
-.finger #offers{font-size:15px;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}
+.finger #offers{max-width:calc(33.3vw - max(16px,env(safe-area-inset-right)));font-size:15px;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}
 .finger #offers button{padding:0 16px;border-radius:22px;background:rgba(11,15,13,.78)}
 .finger #offers kbd{display:none}
 .finger #offers p{font-size:14px}
@@ -56,7 +56,7 @@ function build(){
   document.body.append(box)
   // E belongs to the offer that is shown, and to nobody else. Without an offer the key goes on to whoever listens.
   window.addEventListener('keydown',e=>{
-    if(e.code!=='KeyE'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||typing(e)||document.body.classList.contains('settings-open')) return
+    if(e.code!=='KeyE'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||typing(e)||document.body.matches('.settings-open,.hotel-order')) return
     const first=winner('E')
     if(!first) return
     e.preventDefault();e.stopImmediatePropagation()

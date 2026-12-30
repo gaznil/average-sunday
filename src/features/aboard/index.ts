@@ -6,26 +6,17 @@ import type {Feature,Game} from '../../core/feature'
 import {cabinView} from '../../core/cabinView'
 import {placesIn,sitIn} from '../../core/seats'
 import type {Vehicle} from '../../world/traffic/drive'
+import {offer as offering} from '../../core/use'
 
-const STYLE=`
-#aboard{position:fixed;left:50%;bottom:max(15%,94px);transform:translateX(-50%);z-index:10;min-height:44px;border:0;border-radius:22px;padding:9px 16px;
-  background:#14110eed;color:#fff;font:600 16px/1.35 system-ui;cursor:pointer;transition:background .18s;max-width:88vw}
-#aboard:is(:hover,:focus-visible){background:#ffb02e;color:#14110e}
-#aboard b{color:#ffb02e;margin-right:7px}#aboard:is(:hover,:focus-visible) b{color:inherit}
-#aboard[hidden]{display:none}
-body.sunday-touch #aboard b{display:none}`
 const SLOW=2.6,eye=new Vector3()
 /** Eyes above the hips on a seat. */
 const EYES=.62
 
 function start(game:Game){
   const {player,person,ride,input}=game,view=cabinView(game)
-  const style=document.createElement('style'),button=document.createElement('button')
-  style.textContent=STYLE
-  button.id='aboard';button.type='button';button.hidden=true
-  document.head.append(style);document.body.append(button)
+  const words=offering('aboard',{key:'E',order:1,act:()=>void use()})
   type Offer={id:string;name:string;vehicle:Vehicle;place:number}
-  let offer:Offer|null=null,asked=0,sitting=false,last={x:0,y:0,z:0,yaw:0},wide=.65,long=1,shown=''
+  let offer:Offer|null=null,asked=0,sitting=false,last={x:0,y:0,z:0,yaw:0},wide=.65,long=1
   const torso=new R.Cylinder(.7,.31),upright={x:0,y:0,z:0,w:1}
 
   function find():Offer|null{
@@ -54,11 +45,6 @@ function start(game:Game){
     net.board(offer.id,offer.place)
     return true
   }
-  button.onclick=()=>{button.blur();use()}
-  window.addEventListener('keydown',e=>{
-    if(e.code!=='KeyE'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,[contenteditable=true]')) return
-    if(use()) e.stopImmediatePropagation()
-  },true)
 
   function sit(v:Vehicle){
     sitting=true;asked=0
@@ -111,11 +97,7 @@ function start(game:Game){
       }
       offer=sitting||input.holds.size?null:find()
       const text=sitting?'Get off':offer?(offer.vehicle.kind==='scooter'?'Sit behind ':'Ride with ')+offer.name:''
-      if(text!==shown){
-        shown=text
-        button.hidden=!text
-        button.replaceChildren(Object.assign(document.createElement('b'),{textContent:'E'}),text)
-      }
+      words.show(text||null,false,sitting||!offer?undefined:'Sit')
     },
     read:()=>({sitting,offer:offer&&{id:offer.id,place:offer.place},with:game.network?.aboard??null}),
   }

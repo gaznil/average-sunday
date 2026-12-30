@@ -2,6 +2,8 @@
 // A song is cut on the beat and repeats between loopStart and loopStart+loopLength without a joint:
 // its file holds a little of the loop again before and after, so a decoder's own delay does not matter.
 
+import { output } from "../../audio/context.ts";
+
 export interface Song {
   readonly file: string;
   readonly title: string;
@@ -40,16 +42,8 @@ export function loadSongs(): Promise<Song[]> {
   return list;
 }
 
-let context: AudioContext | null = null;
-/** One context for all songs. Browsers let it sound only after a key or a touch. */
-export function songContext(): AudioContext {
-  if (!context) {
-    context = new AudioContext();
-    document.addEventListener("visibilitychange", () => void (document.hidden ? context!.suspend() : context!.resume()));
-  }
-  if (context.state === "suspended" && !document.hidden) void context.resume();
-  return context;
-}
+/** The page's one output. Browsers let it sound only after a key or a touch. */
+export const songContext = output;
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 export function songBuffer(song: Song): Promise<AudioBuffer> {

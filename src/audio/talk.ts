@@ -2,6 +2,7 @@ import {recording,voiceOf} from '../people/spoken.ts'
 import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
 import {speech} from '../core/settings.ts'
+import {opened} from './context.ts'
 
 interface Source extends Point {height:number}
 /** Over the street noise. The limiter behind it keeps a near voice from breaking up. */
@@ -16,27 +17,28 @@ export function createTalk(base='/assets/voice/'){
   const kept=new Map<string,Promise<AudioBuffer|null>>()
   const playing=new Map<string,{source:AudioBufferSourceNode;panner:PannerNode;meter:AnalyserNode;at:Source}>()
   const wave=new Float32Array(256)
-  const begin=()=>{
-    if(!ctx){
-      ctx=new AudioContext();out=ctx.createGain()
+  /** The newest line of each person: on a slow line an older recording may arrive after it, and is then left out. */
+  const newest=new Map<string,number>()
+  let lines=0
+  /** The page's output was opened by the touch on Play (context.ts): nobody has to touch again before the first line. */
+  function ready(){
+    const open=opened()
+    if(!ctx&&open){
+      ctx=open;out=ctx.createGain()
       const limit=ctx.createDynamicsCompressor()
       limit.threshold.value=-8;limit.ratio.value=12;limit.attack.value=.002
       out.connect(limit).connect(ctx.destination)
     }
-    if(ctx.state==='suspended'&&!document.hidden) void ctx.resume()
-  }
-  // The offline checks load this file without a browser.
-  if(typeof window!=='undefined'){
-    for(const type of ['pointerdown','keydown']) window.addEventListener(type,begin,true)
-    document.addEventListener('visibilitychange',()=>document.hidden?void ctx?.suspend():void ctx?.resume())
+    return ctx?.state==='running'
   }
 
   function fetched(id:string){
     let got=kept.get(id)
     if(!got&&ctx){
       const at=ctx
-      got=fetch(base+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error(String(r.status))))
-        .then(data=>at.decodeAudioData(data)).catch(()=>null)
+      // Before the many files of the street that are still on their way.
+      got=fetch(base+id+'.mp3',{priority:'high'} as RequestInit).then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error(String(r.status))))
+        .then(data=>at.decodeAudioData(data)).catch(()=>{kept.delete(id);return null})
       kept.set(id,got)
       if(kept.size>60) kept.delete(kept.keys().next().value!)
     }
@@ -60,10 +62,13 @@ export function createTalk(base='/assets/voice/'){
   }
   /** `at` is read while the voice sounds, so it walks along with the speaker. */
   async function say(id:string,text:string,mood:Mood,at:Source){
-    if(!ctx||ctx.state!=='running'||muted()) return
+    if(!ready()||muted()) return
     const [voice,pitch]=voiceOf(id),[higher,louder]=tone[mood]
+    const mine=++lines
+    newest.set(id,mine)
     const buffer=await fetched(recording(voice,text))
-    if(!ctx||!out) return
+    if(!ctx||!out||newest.get(id)!==mine) return
+    newest.delete(id)
     stop(id)
     const panner=new PannerNode(ctx,{panningModel:'equalpower',distanceModel:'inverse',refDistance:2.6,rolloffFactor:1.1})
     panner.connect(out)

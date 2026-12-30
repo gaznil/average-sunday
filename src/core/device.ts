@@ -20,6 +20,10 @@ export const light=find()
 /** The last visit ended while the street was loading. */
 export const lastEnded=ended
 
+/** An iPhone in the browser: Apple lets no page there fill the screen. From the home screen the game has all of it. */
+export const cramped=here&&/iPhone/.test(navigator.userAgent)&&!document.fullscreenEnabled&&
+  !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!(navigator as Navigator&{standalone?:boolean}).standalone
+
 /** Put down before the street loads, taken away when it stands or when the visitor leaves by himself. */
 export const note={
   put(){store.set(NOTE,'1');window.addEventListener('pagehide',note.clear);document.addEventListener('visibilitychange',hidden)},

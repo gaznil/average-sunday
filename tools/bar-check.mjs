@@ -8,7 +8,7 @@ await run(async page=>{
   // Everything a player can have at once, also what only shows online or in the tea shop.
   const show=()=>page.evaluate(()=>{for(const id of ['quick','hotel-purse']){const e=document.getElementById(id);if(e) e.hidden=false}})
   const look=()=>page.evaluate(()=>{
-    const seen=[...document.querySelectorAll('#bar>div>*,#minimap,#map-expand,#map-north,#map-banner,#meter:not(.off),#use:not(.far),#keys')].filter(e=>e.checkVisibility({checkOpacity:true}))
+    const seen=[...document.querySelectorAll('#bar>div>*,#minimap,#map-expand,#map-north,#map-banner,#meter:not(.off),#offers,#keys')].filter(e=>e.checkVisibility({checkOpacity:true}))
       .map(e=>{const r=e.getBoundingClientRect();return {id:e.id,l:r.left,t:r.top,r:r.right,b:r.bottom}})
     const out=[],inside=new Set(['minimap map-expand','minimap map-north'])
     for(const [i,a] of seen.entries()){

@@ -5,6 +5,7 @@ import {choice,onOff} from '../core/settings.ts'
 import {createEngine,loadBatch,REST_FILES,START_FILES,type Cue,type CueEvent,type Feet,type Point,type Vehicle,type VehicleKind} from './engine.ts'
 import {speaker,type Voice} from './voice.ts'
 import {talk} from './talk.ts'
+import {opened,output} from './context.ts'
 
 export interface Hearing {
   /** The player's feet. */
@@ -68,7 +69,7 @@ export function createAudio(camera:Camera,params:Params):Audio{
   // Start the warm morning engine right away and load the morning files first so nothing sounds thin before everything decodes.
   function begin(){
     if(!context){
-      context=new AudioContext()
+      context=output()
       const created=context
       const buffers=new Map<string,AudioBuffer>()
       let seed=1709
@@ -87,14 +88,10 @@ export function createAudio(camera:Camera,params:Params):Audio{
         if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)
       })()
     }
-    if(context.state==='suspended'&&!document.hidden) void context.resume()
   }
   for(const type of ['pointerdown','pointerup','keydown']) window.addEventListener(type,begin,true)
   // Play was pressed already: make all sounds now, behind the loading picture. It takes half a second in which nothing moves.
-  if((navigator as {userActivation?:{hasBeenActive:boolean}}).userActivation?.hasBeenActive) begin()
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden) void context?.suspend();else void context?.resume()
-  })
+  if(opened()) begin()
 
   // Every button on the page answers with a quiet click.
   window.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('button,[role=button],summary')) cue('tap')},true)

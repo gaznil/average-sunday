@@ -11,6 +11,7 @@ import {turn} from '../../core/screen'
 import {openSettings, settingsOpen, settingsRemote, waitingRows} from '../../core/settings'
 import {params, state, type Stage} from '../../core/stage'
 import {createHill, ground} from './hill'
+import {tellFullscreen} from './fullscreen'
 import {createHome, type Line} from './home'
 import {createKite} from './kite'
 import {CATEGORIES, createPanel, type Category, type Weather} from './panel'
@@ -101,8 +102,10 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   document.body.classList.add('sunday-menu')
   waitingRows()
   if (lastEnded && light) home.say('Last time the street was too heavy for this phone. It now loads a lighter one.')
+  let told = () => {}
   function go(next: typeof page) {
     page = next
+    if (next !== 'home') told()
     targetSpin = 0
     panel.show(next === 'character')
     home.show(next === 'home', 3)
@@ -113,6 +116,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   function leave() {
     if (leaving) return
     leaving = true
+    told()
     void turn()
     person.previewHelmet(false)
     home.show(false)
@@ -281,6 +285,7 @@ export async function openLobby({renderer, camera}: Stage, person: Actor, canvas
   // Two pictures later the player really stands there.
   requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     state.lobby = true
+    told = tellFullscreen()
     home.root.inert = false
     intro.__INTRO_CLOSE__?.()
     if (!light) person.prefetchBodies()

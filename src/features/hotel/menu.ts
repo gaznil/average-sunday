@@ -1,5 +1,6 @@
 // UI for the walk-in tea shop: purse pill, 8 m hint, counter/table prompt, menu panel, seated bar, and Malayalam/English subtitles.
 import { toBar } from '../../core/bar'
+import { offer } from '../../core/use'
 import { MENU_ITEMS, type Cart, type MenuItemId, type OrderStage } from './order'
 import { SPEAKER_LABEL, type ShortLine } from './talk'
 import { subtitles } from '../../core/settings'
@@ -58,16 +59,6 @@ const STYLE = `
   display:inline-flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0008;pointer-events:none}
 #hotel-hint .dot{width:8px;height:8px;border-radius:50%;background:#ffb02e;flex:none}
 
-#hotel-prompt{position:fixed;left:50%;bottom:max(16%,104px);transform:translateX(-50%);
-  pointer-events:auto;min-height:46px;padding:7px 18px 7px 8px;border:1.5px solid #ffb02e78;border-radius:24px;
-  background:#14110ef0;color:#fff;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;
-  box-shadow:0 8px 26px #0008;transition:background .16s,color .16s,transform .12s}
-#hotel-prompt:hover,#hotel-prompt:active{background:#ffb02e;color:#14110e;border-color:#ffb02e}
-#hotel-prompt kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;
-  background:#ffb02e;color:#1d1303;font:800 14px/1 system-ui}
-#hotel-prompt:hover kbd,#hotel-prompt:active kbd{background:#14110e;color:#ffb02e}
-body.sunday-touch #hotel-prompt{bottom:max(22%,136px)}
-
 #hotel-tap{position:fixed;inset:0;pointer-events:auto;z-index:13;background:transparent;border:0;padding:0}
 
 #hotel-sub{position:fixed;left:50%;bottom:max(86px,10vh);transform:translateX(-50%);z-index:15;
@@ -82,11 +73,12 @@ body.sunday-touch #hotel-prompt{bottom:max(22%,136px)}
 
 body.hotel-order #keys,body.hotel-order #map-hud,body.hotel-order #use{display:none}
 @media(pointer:coarse){
-  #hotel-bar #hotel-act kbd,#hotel-bar #hotel-leave kbd,#hotel-prompt kbd{display:none}
+  #hotel-bar #hotel-act kbd,#hotel-bar #hotel-leave kbd{display:none}
   #hotel-bar #hotel-wait-track{width:45px}
 }
-#hotel-bar{width:max-content;position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:16;
-  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:94vw;pointer-events:none}
+/* Seated: the same corner as every offer (core/use.ts), not over the table. */
+#hotel-bar{width:max-content;position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:16;
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;max-width:94vw;pointer-events:none}
 #hotel-bar>*{pointer-events:auto}
 #hotel-wait{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:22px;
   background:#14110ef0;border:1px solid #ffffff22;color:#fff;font-size:14px;box-shadow:0 6px 20px #0008}
@@ -152,7 +144,7 @@ body.hotel-order #keys,body.hotel-order #map-hud,body.hotel-order #use{display:n
   .hotel-row{padding:7px 10px}
 }
 @media (prefers-reduced-motion:reduce){
-  #hotel-purse,#hotel-prompt,#hotel-act,#hotel-leave,#hotel-wait-fill,.hotel-row,#hotel-submit{transition:none}
+  #hotel-purse,#hotel-act,#hotel-leave,#hotel-wait-fill,.hotel-row,#hotel-submit{transition:none}
 }
 `
 
@@ -181,18 +173,8 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
   hintEl.innerHTML = '<span class="dot" aria-hidden="true"></span><span></span>'
   hintEl.lastElementChild!.textContent = `${name} · Walk in for chaya`
 
-  // Context prompt (Order / Carry glasses)
-  const promptBtn = document.createElement('button')
-  promptBtn.id = 'hotel-prompt'
-  promptBtn.type = 'button'
-  promptBtn.hidden = true
-  promptBtn.innerHTML = '<kbd>E</kbd><span>Order</span>'
-  const promptLabel = promptBtn.querySelector('span')!
-  promptBtn.addEventListener('click', e => {
-    e.stopPropagation()
-    promptBtn.blur()
-    handlers.onPrompt()
-  })
+  // Order / Carry glasses: stands with all other offers.
+  const prompt = offer('hotel', { key: 'E', order: 4, act: () => handlers.onPrompt() })
 
   // Tap-anywhere catcher during eating
   const tapArea = document.createElement('button')
@@ -367,7 +349,7 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
     closeBtn.textContent = 'Close'
     closeBtn.setAttribute('aria-label', 'Close menu')
   }
-  root.append(hintEl, promptBtn, tapArea, subEl, barEl, menuEl)
+  root.append(hintEl, tapArea, subEl, barEl, menuEl)
   document.body.append(root)
 
   // Cached DOM state so update() does zero redundant DOM writes.
@@ -403,15 +385,9 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
       if (state.hiddenAll) document.body.classList.remove('hotel-order')
     }
     if (state.hiddenAll) {
-      if (document.body.dataset.hotelAction) delete document.body.dataset.hotelAction
+      prompt.show(null)
+      lastPrompt = ''
       return
-    }
-
-    // Touch primary button sync (only on foot idle when prompt is shown)
-    const touchAction = state.stage === 'idle' ? state.prompt : ''
-    if ((document.body.dataset.hotelAction ?? '') !== touchAction) {
-      if (touchAction) document.body.dataset.hotelAction = touchAction
-      else delete document.body.dataset.hotelAction
     }
 
     // Purse pill
@@ -454,14 +430,7 @@ export function createHotelUI(name: string, handlers: HotelUIHandlers) {
     const showPrompt: PromptKind = state.stage === 'idle' ? state.prompt : ''
     if (showPrompt !== lastPrompt) {
       lastPrompt = showPrompt
-      promptBtn.hidden = !showPrompt
-      if (showPrompt === 'order') {
-        promptLabel.textContent = 'Order'
-        promptBtn.setAttribute('aria-label', 'Order at tea shop (E)')
-      } else if (showPrompt === 'help') {
-        promptLabel.textContent = 'Carry glasses · +₹40'
-        promptBtn.setAttribute('aria-label', 'Help carry glasses for 40 rupees (E)')
-      }
+      prompt.show(showPrompt === 'order' ? 'Order' : showPrompt === 'help' ? 'Carry glasses · +₹40' : null, false, showPrompt === 'help' ? 'Carry' : 'Order')
     }
 
     // Stage panels

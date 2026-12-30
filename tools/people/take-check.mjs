@@ -59,7 +59,7 @@ await run(async page=>{
     await key.down('w')
     try{
       await page.waitForFunction(id=>window.__SUNDAY__.features.social.offer===(id<0?undefined:id)&&
-        document.querySelector('#social button[data-key=E]:not([hidden])'),target,{timeout:2000})
+        document.querySelector('#offers [data-offer=street-E]:not([hidden])'),target,{timeout:2000})
     }catch{
       assert.fail(`${label}: no take prompt (${JSON.stringify(await social())})`)
     }finally{await key.up('w')}
@@ -133,7 +133,7 @@ await run(async page=>{
   await key.down('w')
   try{
     await page.waitForFunction(()=>window.__SUNDAY__.speed>=3.6&&
-      document.querySelector('#social button[data-key=G]:not([hidden])'),null,wait)
+      document.querySelector('#offers [data-offer=street-G]:not([hidden])'),null,wait)
     await page.evaluate(()=>{
       const s=window.__SUNDAY__, samples=[]
       window.pushSpeeds=samples

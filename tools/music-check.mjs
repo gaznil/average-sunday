@@ -42,7 +42,7 @@ await run(async (page) => {
   });
   const open = async () => {
     assert(await walkUp(), "no room to stand by the band");
-    await page.locator("#carol-prompt").waitFor({ state: "visible", timeout: 8000 });
+    await page.locator("#offers [data-offer=carol]").waitFor({ state: "visible", timeout: 8000 });
     await page.keyboard.press("e");
     await page.locator("#carol-menu [data-song]").first().waitFor({ state: "visible", timeout: 8000 });
   };

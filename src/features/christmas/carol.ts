@@ -12,6 +12,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cue } from "../../audio/index.ts";
 import { design } from "../../core/design.ts";
 import type { Game } from "../../core/feature.ts";
+import { offer } from "../../core/use.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { createPose } from "../../people/pose.ts";
 import { angleDelta, between, type Walker } from "../../people/routines.ts";
@@ -68,25 +69,11 @@ const FINALE = 3.5;
 
 // Words of the one design (core/design.ts): a night panel on the right, cream words, mango for what is chosen.
 const CAROL_UI_STYLE = `
-#carol-prompt{position:fixed;left:50%;bottom:calc(max(16%,104px) + 48px);transform:translateX(-50%);z-index:12;
-  pointer-events:auto;min-height:46px;padding:7px 20px 7px 8px;border:0;border-radius:24px;
-  background:var(--panel);color:var(--cream);font:700 17px/1.2 var(--face);text-shadow:var(--shade);
-  display:inline-flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer}
-#carol-prompt[hidden],#carol-menu[hidden]{display:none!important}
-#carol-prompt:is(:hover,:focus-visible){color:var(--mango)}
-#carol-prompt kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:15px;
-  background:var(--mango);color:var(--ink);font:800 14px/1 var(--face);text-shadow:none}
-body.sunday-touch #carol-prompt{bottom:calc(max(22%,136px) + 48px)}
-#carol-stopkey,#carol-call{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16%,104px) + 102px);z-index:12;white-space:nowrap}
-body.sunday-touch :is(#carol-stopkey,#carol-call){bottom:calc(max(22%,136px) + 102px)}
-#carol-stopkey{pointer-events:auto;min-height:44px;min-width:44px;padding:6px 18px 6px 8px;border:0;border-radius:22px;background:var(--panel);
-  color:var(--cream);font:700 16px/1 var(--face);display:inline-flex;align-items:center;gap:9px;cursor:pointer}
-#carol-stopkey kbd{display:inline-grid;place-items:center;height:28px;padding:0 9px;border-radius:14px;background:var(--mango);color:var(--ink);font:800 13px/1 var(--face)}
-body.sunday-touch #carol-stopkey{padding-left:18px}
-body.sunday-touch #carol-stopkey kbd{display:none}
+#carol-menu[hidden]{display:none!important}
+/* The call of the band, not an offer: over the singers in the upper part of the picture. */
+#carol-call{position:fixed;left:50%;transform:translateX(-50%);top:max(17%,84px);z-index:12;white-space:nowrap}
 #carol-call{color:var(--mango);font:800 clamp(24px,5vh,40px)/1 var(--face);text-shadow:var(--shade);pointer-events:none}
-#carol-stopkey[hidden],#carol-call[hidden]{display:none!important}
-@media(pointer:coarse){#carol-prompt kbd{display:none}#carol-prompt{padding-left:20px}}
+#carol-call[hidden]{display:none!important}
 
 #carol-menu{position:fixed;inset:0;z-index:19;pointer-events:auto;color:var(--cream);font-family:var(--face);
   background:linear-gradient(270deg,rgba(11,15,13,.9) 0,rgba(11,15,13,.82) min(340px,100vw),rgba(11,15,13,0) min(560px,100%))}
@@ -616,35 +603,23 @@ export function createCarolGroup(game: Game) {
   let songsFetched = false;
   let menuOpen = false;
   let nearGroup = false;
-  let promptShown = false;
 
   design();
   const styleEl = document.createElement("style");
   styleEl.textContent = CAROL_UI_STYLE;
   document.head.append(styleEl);
 
-  const promptBtn = document.createElement("button");
-  promptBtn.id = "carol-prompt";
-  promptBtn.type = "button";
-  promptBtn.hidden = true;
-  promptBtn.innerHTML = "<kbd>E</kbd><span>Ask for a song</span>";
-  promptBtn.setAttribute("aria-label", "Ask the carol singers for a song (E)");
-  document.body.append(promptBtn);
-
-  // Shown while a song he asked for plays within hearing: Esc, or a tap.
-  const stopKey = document.createElement("button");
-  stopKey.id = "carol-stopkey";
-  stopKey.type = "button";
-  stopKey.hidden = true;
-  stopKey.innerHTML = "<kbd>Esc</kbd><span>Stop</span>";
-  stopKey.setAttribute("aria-label", "Stop the band");
+  // Both stand with all other offers (core/use.ts). Stop: while a song he asked for plays within hearing.
+  const asking = offer("carol", { key: "E", order: 2, short: "Song", act: openMenu });
+  const stopping = offer("carol-stop", { key: "Esc", order: 1, act: () => hush() });
+  let mayStop = false, mayAsk = false;
   // What the leader calls out at the end.
   const callEl = document.createElement("div");
   callEl.id = "carol-call";
   callEl.setAttribute("role", "status");
   callEl.textContent = "Happy Christmas!";
   callEl.hidden = true;
-  document.body.append(stopKey, callEl);
+  document.body.append(callEl);
 
   const menuEl = document.createElement("section");
   menuEl.id = "carol-menu";
@@ -747,8 +722,7 @@ export function createCarolGroup(game: Game) {
     if (menuOpen || !nearGroup || !canAsk()) return;
     menuOpen = true;
     game.input.holds.add("carol");
-    promptBtn.hidden = true;
-    promptShown = false;
+    asking.show(null);
     facePlayerAndPerform(14);
     renderMenu();
     menuEl.hidden = false;
@@ -769,11 +743,6 @@ export function createCarolGroup(game: Game) {
     game.input.holds.delete("carol");
   }
 
-  promptBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    promptBtn.blur();
-    openMenu();
-  });
   closeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     closeBtn.blur();
@@ -787,12 +756,6 @@ export function createCarolGroup(game: Game) {
   });
   menuEl.addEventListener("click", (e) => {
     if (e.target === menuEl) closeMenu();
-  });
-
-  stopKey.addEventListener("click", (e) => {
-    e.stopPropagation();
-    stopKey.blur();
-    hush();
   });
 
   window.addEventListener("keydown", (e) => {
@@ -818,17 +781,11 @@ export function createCarolGroup(game: Game) {
       return;
     }
     // Settings leaves Esc alone while this offer is shown (core/settings.ts).
-    if (e.code === "Escape" && !stopKey.hidden) {
+    if (e.code === "Escape" && mayStop) {
       e.preventDefault();
       e.stopImmediatePropagation();
       hush();
       return;
-    }
-    if (e.code === "KeyE" && nearGroup && canAsk()) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      openMenu();
     }
   }, true);
 
@@ -862,15 +819,16 @@ export function createCarolGroup(game: Game) {
     }
 
     const wantPrompt = !menuOpen && nearGroup && canAsk();
-    if (wantPrompt !== promptShown) {
-      promptShown = wantPrompt;
-      promptBtn.hidden = !wantPrompt;
+    asking.show(wantPrompt ? "Ask for a song" : null);
+    if (wantPrompt !== mayAsk) {
+      mayAsk = wantPrompt;
     }
 
     // Keep the group performing in place while the menu is open or a chosen song is playing nearby.
     const songPlayingHere = sound.getMode() === "song" && playerDist < HEARING;
     const offerStop = sound.getMode() === "song" && playerDist < HEARING && !game.params.cam && game.input.holds.size === 0;
-    if (stopKey.hidden === offerStop) stopKey.hidden = !offerStop;
+    mayStop = offerStop;
+    stopping.show(offerStop ? "Stop" : null);
     // The checks can hold the music at one beat to look at a step.
     const hooks = window as unknown as { __CAROL_BEAT__?: number; __CAROL_DANCE__?: string; __CAROL_END__?: number };
     const forced = hooks.__CAROL_BEAT__;
@@ -1046,7 +1004,7 @@ export function createCarolGroup(game: Game) {
         distanceWalked: Number(distanceWalked.toFixed(2)),
         position: [Number(groupX.toFixed(2)), Number(PAVEMENT.toFixed(2)), Number(groupZ.toFixed(2))],
         yaw: Number(groupYaw.toFixed(3)),
-        promptVisible: promptShown,
+        promptVisible: asking.shown,
         menuOpen,
         songsCount: songs.length,
         finale: Number(finale.toFixed(2)),

@@ -5,7 +5,7 @@ export const MEASURED: Record<number, number> = {
   532550303: 8.5,
   796363236: 13.5,
   801580975: 11.0,
-  884260855: 7.0,
+  884260855: 10.5, // Three storeys in the January 2026 street view (brief 38, house A).
   889524412: 11.0,
   889524414: 9.0,
   924858637: 7.5,

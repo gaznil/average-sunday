@@ -238,3 +238,15 @@ Look only (D53): nothing saved or published. Source rule from the owner: photos 
 **Bharatham Heritages (Heritage Inn), B09.** (-203, -135). Lane gate with a green "BHARATHAM HERITAGE" board and a cream board; compound with a chequered tile yard under a sheet roof, two-storey cream house with a curved balcony. Hall: grey veined marble floor, white walls, dark wood glass-front cabinet, maroon patterned curtains, sofas at the far end, ceiling fan; about 5 x 14 m. Room: cane chair and round glass table, white bed, zebra-stripe or black fretwork headboard, maroon curtains, wooden wardrobe. Bathroom: pale tile with a patterned strip, brown chequer floor. No reception desk seen. Sure: high. [Profile](https://www.google.com/maps/search/Bharatham+Heritages+Kannur/@11.877318,75.371683,19z).
 
 **Cita Pani.** (124, 114), KSRTC Complex. Listed open until 2 AM. Black fascia with lit white "CITA PANI"; open front with a chicken rotisserie and steel counter. Inside about 4 x 7 m: wood-plank floor, turquoise wall with "Eat well. Eat right. Eat together.", red-brown brick-tone lower wall, barred window, white tables with steel-and-blue chairs, a globe pendant, water-bottle packs stacked in the corner. Another front in the profile reads "family restaurant", so there may be a second dining room, not pictured. Sure: medium-high. [Profile](https://www.google.com/maps/search/Cita+Pani+Caltex+Kannur/@11.875069,75.374686,19z).
+
+## Built: Indian Coffee House
+
+1. Enter B24 on foot. Order at the counter or a free table. Driving, riding along and other seats give no offer.
+2. Solo and online use the local purse. A friend sees you pause where you ordered. A changed balance affects only you.
+3. The shared E offer opens Order. Choose with 1–3, E confirms or takes a sip or bite, Esc leaves.
+4. On desktop and either phone orientation the panel and actions sit at bottom right. Walking controls hide during service.
+5. Only the tea shop balance persists, with its existing fallback of ₹250.
+6. Tubes stay on from morning to night. The roof covers the room in rain.
+7. Within 25 m, up to 15k triangles and ten draws. One painted atlas, shared people and voices, no new asset files or messages.
+8. No health gate yet. Short funds block payment. Disconnecting or losing a companion has no effect on service.
+9. Friendly service for everyone. The wood hall follows the profile notes. Its floor and seating plan are estimates.

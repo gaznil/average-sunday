@@ -2,7 +2,7 @@ import { Box3, Group, Mesh, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { closestPoint, insideRing } from "../map/parse.ts";
 import { addCornerShop } from "../street/cornerBuilding.ts";
-import { Batch, matrix, random } from "../street/kit.ts";
+import { Batch, matrix, random, box } from "../street/kit.ts";
 import { building } from "../street/placements.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
 import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
@@ -11,7 +11,7 @@ import { buildClutter } from "./clutter.ts";
 import { dressWall } from "./facades.ts";
 import type { Finish } from "./facades.ts";
 import { buildingScheme, hashSeed, SE_CORNER_ID } from "./paints.ts";
-import { wallFrame } from "./geometry.ts";
+import { facade, wallFrame } from "./geometry.ts";
 import type { GeometryBatch } from "./geometry.ts";
 import { buildLandmark, LANDMARKS } from "./landmarks.ts";
 import { CINEMA } from "./placeArt.ts";
@@ -32,6 +32,53 @@ const FINISHES: Finish[] = [
 ];
 
 const REGIONAL = new Set(["wallWhite", "concrete", "window", "metalDark"]);
+
+// B24, house A. The library shares the upper storeys but keeps its own ground floor.
+function coffeeFront(batch: GeometryBatch, wall: Wall, index: number, atlas: ReturnType<typeof makeSignAtlas>) {
+  const { width: w, place } = wallFrame(wall);
+  const { face, solid } = facade(batch, place);
+  const trim = "#ac392f", plaster = "#eeeada";
+  function block(x: number, y: number, z: number, width: number, h: number, d: number, colour: string) {
+    batch.add(atlas.material, atlas.solid(box(width, h, d, [x, y, z]), colour), 1, place);
+  }
+  const mid = w / 2;
+  const open = index === 1 && walkIns.get(wall.buildingId) === index;
+  if (open) {
+    const x = w / 4;
+    for (const [a,b] of [[0,x-1.2],[x+1.2,x+1.9],[x+4.26,w]]) block((a+b)/2,1.25,-.07,b-a,2.5,.14,plaster);
+    block(mid,3,-.07,w,1,.14,plaster);
+    for (const edge of [x-1.23,x+1.23]) block(edge,1.25,-.06,.08,2.5,.22,trim);
+    block(x,2.47,-.06,2.54,.06,.22,trim);
+    block(x+3.08,.4,-.07,2.36,.8,.14,plaster);
+    for (const u of [1.9,2.69,3.47,4.26]) block(x+u,1.65,-.05,.046,1.7,.21,"#463a36");
+    block(x+3.08,.8,0,2.49,.09,.36,trim);
+    // Keep the dark shell behind the glazing when the dining room is culled.
+    face("wallGrey", 0, w-.07, 0, 3.35, -10.1, .14);
+    for (const u of [.03,w-.09]) solid("wallGrey",.04,3.35,10.1,[u,1.675,-5.05],.14);
+    solid("wallGrey",w-.1,.04,10.1,[mid-.04,3.33,-5.05],.14);
+  } else if (index !== 2) block(mid,1.75,-.07,w,3.5,.14,plaster);
+  if (index === 1) {
+    const art = SHOP_NAMES.findIndex(s => s.wall[0] === wall.buildingId && s.wall[1] === index);
+    block(mid,2.97,.095,w,.88,.19,"#861e1c");
+    batch.add(atlas.material,atlas.board(art,w-.06,.81).translate(mid,2.97,.196),1,place);
+    block(mid,2.52,.11,w,.06,.24,"#8a2924");
+  }
+  block(mid,7,-.07,w,7,.14,plaster);
+  const bays = Math.round(w / 2.35), pitch = w / bays;
+  for (const y of [5.09,8.55]) {
+    block(mid,y+1.72,.03,w,.13,.16,"#d6d2bf");
+    for (let i=0;i<bays;i++) {
+      const x = (i+.5)*pitch, span = pitch*.72;
+      face("window",x-span/2,x+span/2,y-.76,y+.76,.02,[.61,.84,1.02]);
+      for (const s of [-1,1]) {
+        block(x+s*span/2,y,.1,.13,1.63,.24,trim);
+        block(x,y+s*.78,.13,span+.16,.14,.32,trim);
+      }
+      block(x,y,.06,.045,1.45,.08,"#493837");
+      block(x,y+.37,.06,span-.1,.044,.08,"#493837");
+    }
+  }
+}
 
 /** Compute world-space Box3 of a local board rectangle with a safety padding margin. */
 function boardWorldBox(place: ReturnType<typeof wallFrame>["place"], x: number, y: number, w: number, h: number, z: number, pad = 0.08): Box3 {
@@ -324,6 +371,11 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const needsNeighbourCheck = within130 && !wall.facesRoad && signs.length === 0
         && Math.hypot(wall.b.x - wall.a.x, wall.b.z - wall.a.z) > 2.5;
       const closeNeighbour = needsNeighbourCheck ? hasCloseNeighbour(shell, wall) : false;
+      if (shell.buildingId === 884260855) {
+        coffeeFront(batch, wall, index, atlas);
+        if (index === 2) dressPlaceFront(batch, wall, index, 3.5, signs, atlas);
+        continue;
+      }
       if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
       const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
       dressWall(batch, wall, {

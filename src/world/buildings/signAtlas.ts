@@ -129,6 +129,20 @@ const treatments: readonly Treatment[] = [
 
 function boardArt(g: CanvasRenderingContext2D, index: number, { w, h }: Cell, ratio: number) {
   const sign = signs[index];
+  if (sign.name === "Indian Coffee House") {
+    g.fillStyle = "#b51f22";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#fffdf2";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = '700 84px "Barlow Condensed", sans-serif';
+    g.fillText("INDIAN COFFEE HOUSE", w * .38, h * .5, w * .70);
+    g.fillRect(w * .75, h * .18, 1, h * .64);
+    g.font = '700 45px "Barlow Condensed", sans-serif';
+    g.fillText("NON VEG.", w * .87, h * .33, w * .19);
+    g.fillText("SECTION", w * .87, h * .67, w * .19);
+    return;
+  }
   const real = index <= CORNER_SIGN;
   const [ground, ink, accent, finish, condensed] = treatments[index % treatments.length];
   const rand = random(index * 907 + 103);

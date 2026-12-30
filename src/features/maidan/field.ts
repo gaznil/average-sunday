@@ -13,7 +13,7 @@ export function corner(i: number, k: number): [number, number, number] {
 }
 
 /** Earth under and beside the whole road west, a little below it: the map has none between the carriageways out there. Corners in turn, facing up. */
-export const UNDER: [number, number, number][] = [[-520, -0.03, -138], [-520, -0.03, -58], [-108, -0.03, -58], [-108, -0.03, -138]];
+export const UNDER: [number, number, number][] = [[-520, -0.03, -205], [-520, -0.03, -58], [-108, -0.03, -58], [-108, -0.03, -205]];
 
 /** Loose triangles, facing up. */
 export function fieldTriangles(): Float32Array {

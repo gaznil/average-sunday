@@ -107,7 +107,7 @@ export default {
     function syncPurseFlash():void{
       if(purse.changeSeq!==lastPurseSeq){
         lastPurseSeq=purse.changeSeq
-        purseFlash=2.8
+        purseFlash=4.2
       }
     }
 
@@ -259,6 +259,7 @@ export default {
         const pDistSq=px*px+pz*pz
 
         if(hintTimer>0) hintTimer=Math.max(0,hintTimer-dt)
+        syncPurseFlash()
         if(purseFlash>0) purseFlash=Math.max(0,purseFlash-dt)
         if(postSubTimer>0){
           postSubTimer=Math.max(0,postSubTimer-dt)

@@ -21,7 +21,9 @@ await run(async page=>{
     while(todo.length){
       const [i,k]=todo.pop(),x=i*S,z=k*S
       if(Math.hypot(x,z)<town-8) continue
-      if(x<-486||x>-60||z>89||z<-139||(x>-299&&z>-70&&Math.hypot(x,z)>town+2)){leaks.push([x,z]);if(leaks.length>12) break;continue}
+      const inSchoolYard = x >= -342 && x <= -246 && z >= -188
+      const inSouthYard = x >= -358 && x <= -249 && z >= -112 && z <= -34
+      if(x<-486||x>-60||z>89||(z<-139&&!inSchoolYard)||(x>-299&&z>-70&&Math.hypot(x,z)>town+2&&!inSouthYard)){leaks.push([x,z]);if(leaks.length>12) break;continue}
       for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=key(i+a+2048,k+b+2048);if(!seen.has(n)&&free((i+a)*S,(k+b)*S)){seen.add(n);todo.push([i+a,k+b])}}
     }
     return {leaks,cells:seen.size,tree:seen.has(key(-2*392+2048,2*4+2048))}

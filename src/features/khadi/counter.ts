@@ -28,7 +28,7 @@ export function counter(game:Game){
     panel.hidden=next.hidden=buy.hidden=false
     const [name,price]=lengths[i]
     buy.disabled=!purse.canAfford(price)
-    line.textContent=name+' · ₹'+price+(buy.disabled?' · Not enough in purse':'')
+    line.textContent=`${name} · ₹${price} · Purse ₹${purse.balance}`+(buy.disabled?' · Not enough':'')
   }
   function leave(){
     panel.hidden=true

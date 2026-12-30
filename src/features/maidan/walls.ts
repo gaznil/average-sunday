@@ -84,6 +84,11 @@ function shell(b: Batch, { at: [x, z], w, d, h, yaw, tint, kind }: Shell, evenin
     return;
   }
 
+  if (kind === "traffic") {
+    trafficStation(b, m, w, d, h, tint, evening, rand);
+    return;
+  }
+
   // Base volume
   b.add("wallWhite", box(w, h, d, [0, h / 2, 0]), tint, m);
   b.add("wallWhite", box(w + 0.7, 0.16, d + 0.7, [0, h, 0]), 0.5, m);
@@ -96,12 +101,6 @@ function shell(b: Batch, { at: [x, z], w, d, h, yaw, tint, kind }: Shell, evenin
     b.add("wallWhite", box(14.5, 0.18, 12.5, [0, h + 3.25, -2]), 0.48, m);
     b.add("wallWhite", box(w - 2, 1.05, 0.18, [0, 3.4, d / 2 + 0.1]), hex(0x1a4e8a), m);
     b.add("wallWhite", box(16, 0.9, 0.18, [-6, 6.7, d / 2 + 0.1]), hex(0x215c9e), m);
-  } else if (kind === "traffic") {
-    // Pitched light grey cap #919596 + red-over-navy sign board facing north (-Z)
-    b.add("wallWhite", box(w + 0.9, 0.55, d + 0.9, [0, h + 0.3, 0]), hex(0x919596), m);
-    b.add("wallWhite", box(w - 1.5, 0.6, d - 2.2, [0, h + 0.85, 0]), hex(0x7c8082), m);
-    b.add("wallWhite", box(6.8, 0.55, 0.14, [0, 3.75, -d / 2 - 0.1]), hex(0xb52b25), m);
-    b.add("wallWhite", box(6.8, 0.55, 0.14, [0, 3.2, -d / 2 - 0.1]), hex(0x172b54), m);
   } else if (kind === "school") {
     // Curved/stepped dark roof ridge
     b.add("wallWhite", box(w - 2.5, 0.9, d - 2, [0, h + 0.5, 0]), hex(0x3a3d3e), m);
@@ -117,8 +116,9 @@ function shell(b: Batch, { at: [x, z], w, d, h, yaw, tint, kind }: Shell, evenin
     b.add("wallWhite", box(w - 12, 0.6, d - 12, [0, h + 1.9, 0]), hip, m);
   }
 
-  windows(b, w, d, h, m, face, evening, rand);
-  if (kind === "traffic" || kind === "slate") windows(b, w, d, h, m, -face, evening, rand);
+  if (kind === "school") windows(b, w, d, h, m, face, evening, rand, 1);
+  else windows(b, w, d, h, m, face, evening, rand);
+  if (kind === "slate") windows(b, w, d, h, m, -face, evening, rand);
 }
 const pane = (w: number, h: number, x: number, y: number, face: number, z: number) => new PlaneGeometry(w, h).rotateY(face > 0 ? 0 : Math.PI).translate(x, y, face * z);
 
@@ -151,6 +151,9 @@ export function createWalls({ look, params }: Context, glows: Glow[]) {
   }
   for (const s of SHELLS) shell(b, s, evening, rand);
   schoolGateway(b);
+  schoolClassroom(b, evening);
+  trafficGate(b);
+  turfGate(b);
   shelters(b);
   turf(b, evening, glows);
   floodlights(b, evening, glows);
@@ -184,6 +187,155 @@ function schoolGateway(b: Batch) {
   b.add("wallWhite", box(6.8, 0.25, 1.7, [0, 3.72, 0]), tile, m);
   b.add("wallWhite", box(5.4, 0.45, 1.5, [0, 4.05, 0]), tile, m);
   b.add("wallWhite", box(4.6, 0.25, 0.65, [0, 4.35, 0]), tile, m);
+}
+
+function windowUnit(b: Batch, x: number, y: number, z: number, yaw: number, m: Matrix4, evening: boolean) {
+  const wm = m.clone().multiply(matrix([x, y, z], yaw));
+  b.add("wallWhite", box(1.5, 1.25, 0.14, [0, 0, 0]), evening ? [2.8, 2.0, 1.0] : [0.12, 0.16, 0.19], wm);
+  b.add("wallWhite", box(1.7, 0.1, 0.34, [0, -0.66, 0]), [0.76, 0.74, 0.69], wm);
+  b.add("wallWhite", box(1.66, 0.08, 0.24, [0, 0.66, 0]), [0.76, 0.74, 0.69], wm);
+  b.add("wallWhite", box(0.08, 1.25, 0.18, [0, 0, 0]), [0.42, 0.3, 0.18], wm);
+}
+
+function trafficGate(b: Batch) {
+  for (const sx of [-277, -283]) {
+    const pm = matrix([sx, 0, -111.0], 0);
+    b.add("wallWhite", box(0.55, 2.2, 0.55, [0, 1.1, 0]), policeTint, pm);
+    b.add("wallWhite", box(0.68, 0.12, 0.68, [0, 2.24, 0]), coping, pm);
+    b.add("wallWhite", box(0.18, 0.95, 0.18, [0, 2.75, 0]), steelTint, pm);
+  }
+  const bm = matrix([-280, 0, -111.0], 0);
+  b.add("wallWhite", box(6.4, 0.72, 0.18, [0, 3.35, 0]), [0.9, 0.89, 0.86], bm);
+  b.add("wallWhite", box(6.1, 0.3, 0.22, [0, 3.51, 0]), hex(0xb52b25), bm);
+  b.add("wallWhite", box(6.1, 0.3, 0.22, [0, 3.21, 0]), hex(0x172b54), bm);
+}
+
+function turfGate(b: Batch) {
+  for (const sx of [-323, -327]) {
+    const pm = matrix([sx, 0, -110.6], 0);
+    b.add("wallWhite", box(0.42, 1.85, 0.42, [0, 0.92, 0]), policeTint, pm);
+    b.add("wallWhite", box(0.52, 0.1, 0.52, [0, 1.88, 0]), coping, pm);
+  }
+}
+
+function trafficStation(b: Batch, m: Matrix4, w: number, d: number, h: number, tint: Tint, evening: boolean, rand: ReturnType<typeof random>) {
+  const gf = 3.6, wood = hex(0x6b4426), cream = hex(0xdcd6c9), greyTile = hex(0xb4b1aa);
+  // Upper floor + roof + pitched cap + Kerala Police red-over-navy fascia facing north (-Z)
+  b.add("wallWhite", box(w, h - gf, d, [0, gf + (h - gf) / 2, 0]), tint, m);
+  b.add("wallWhite", box(w + 0.7, 0.16, d + 0.7, [0, h, 0]), 0.5, m);
+  b.add("wallWhite", box(w + 0.9, 0.55, d + 0.9, [0, h + 0.3, 0]), hex(0x919596), m);
+  b.add("wallWhite", box(w - 1.5, 0.6, d - 2.2, [0, h + 0.85, 0]), hex(0x7c8082), m);
+  b.add("wallWhite", box(6.8, 0.55, 0.14, [0, 3.75, -d / 2 - 0.1]), hex(0xb52b25), m);
+  b.add("wallWhite", box(6.8, 0.55, 0.14, [0, 3.2, -d / 2 - 0.1]), hex(0x172b54), m);
+  windows(b, w, d, h, m, -1, evening, rand, 1);
+  windows(b, w, d, h, m, 1, evening, rand, 1);
+
+  // Tiled ground floor + bright cream plaster inner lining so the interior reads clearly by day and evening
+  const innerWall = hex(0xdcd6c8);
+  for (let ix = 0; ix < 6; ix++) for (let iz = 0; iz < 6; iz++) {
+    const tx = -w / 2 + 1.15 + ix * ((w - 0.4) / 6), tz = -d / 2 + 1.05 + iz * ((d - 0.4) / 6);
+    b.add("wallWhite", box((w - 0.5) / 6, 0.06, (d - 0.5) / 6, [tx, 0.03, tz]), (ix + iz) % 2 ? cream : greyTile, m);
+  }
+  b.add("wallWhite", box(w - 0.6, 0.08, d - 0.6, [0, gf - 0.06, 0]), [1.1, 1.08, 1.02], m);
+  b.add("wallWhite", box(w - 0.6, gf - 0.1, 0.06, [0, gf / 2, d / 2 - 0.31]), innerWall, m);
+  b.add("wallWhite", box(0.06, gf - 0.1, d - 0.6, [-w / 2 + 0.31, gf / 2, 0]), innerWall, m);
+  b.add("wallWhite", box(0.06, gf - 0.1, d - 0.6, [w / 2 - 0.31, gf / 2, 0]), innerWall, m);
+  b.add("wallWhite", box(1.8, 0.06, 0.5, [0, gf - 0.12, 0]), [4.2, 3.8, 2.9], m);
+  // Ground-floor perimeter walls (leaving 2.8 m open doorway at x = -1.4..1.4, z = -d/2)
+  b.add("wallWhite", box(w, gf, 0.28, [0, gf / 2, d / 2 - 0.14]), tint, m);
+  b.add("wallWhite", box(0.28, gf, d, [-w / 2 + 0.14, gf / 2, 0]), tint, m);
+  b.add("wallWhite", box(0.28, gf, d, [w / 2 - 0.14, gf / 2, 0]), tint, m);
+  b.add("wallWhite", box(5.1, gf, 0.28, [-3.95, gf / 2, -d / 2 + 0.14]), tint, m);
+  b.add("wallWhite", box(5.1, gf, 0.28, [3.95, gf / 2, -d / 2 + 0.14]), tint, m);
+  b.add("wallWhite", box(2.8, gf - 2.5, 0.28, [0, 2.5 + (gf - 2.5) / 2, -d / 2 + 0.14]), tint, m);
+  for (const sx of [-3.95, 3.95]) windowUnit(b, sx, 1.55, -d / 2, 0, m, evening);
+  for (const sz of [-2.4, 2.4]) {
+    windowUnit(b, -w / 2, 1.55, sz, Math.PI / 2, m, evening);
+    windowUnit(b, w / 2, 1.55, sz, Math.PI / 2, m, evening);
+  }
+
+  // Front porch steps & canopy
+  b.add("wallWhite", box(4.2, 0.05, 1.6, [0, 0.025, -d / 2 - 0.8]), [0.72, 0.7, 0.66], m);
+  b.add("wallWhite", box(4.4, 0.16, 1.8, [0, 2.85, -d / 2 - 0.9]), hex(0x919596), m);
+  for (const px of [-1.95, 1.95]) b.add("wallWhite", box(0.14, 2.85, 0.14, [px, 1.425, -d / 2 - 1.65]), [0.85, 0.84, 0.8], m);
+
+  // Interior furniture: reception counter, duty officer desk + chair, waiting bench, wall notice board
+  b.add("wallWhite", box(3.4, 1.05, 0.72, [2.8, 0.525, -1.2]), wood, m);
+  b.add("wallWhite", box(3.55, 0.08, 0.86, [2.8, 1.08, -1.2]), cream, m);
+  b.add("wallWhite", box(2.0, 0.08, 1.0, [3.2, 0.76, 2.4]), wood, m);
+  for (const lx of [2.3, 4.1]) for (const lz of [1.98, 2.82]) b.add("wallWhite", box(0.08, 0.74, 0.08, [lx, 0.37, lz]), steelTint, m);
+  b.add("wallWhite", box(0.55, 0.45, 0.55, [3.2, 0.225, 3.3]), steelTint, m);
+  b.add("wallWhite", box(0.55, 0.5, 0.08, [3.2, 0.7, 3.55]), wood, m);
+  b.add("wallWhite", box(2.6, 0.08, 0.56, [-3.8, 0.46, -1.5]), wood, m);
+  for (const bx of [-4.9, -2.7]) b.add("wallWhite", box(0.1, 0.44, 0.48, [bx, 0.22, -1.5]), steelTint, m);
+  b.add("wallWhite", box(2.4, 1.2, 0.08, [-2.2, 1.75, d / 2 - 0.32]), wood, m);
+  b.add("wallWhite", box(2.15, 0.98, 0.04, [-2.2, 1.75, d / 2 - 0.35]), hex(0xc9a875), m);
+  for (const nx of [-2.85, -2.2, -1.55]) b.add("wallWhite", box(0.45, 0.58, 0.03, [nx, 1.78, d / 2 - 0.37]), [0.94, 0.93, 0.9], m);
+}
+
+function schoolClassroom(b: Batch, evening: boolean) {
+  const m = matrix([-273, 0, -162], 0);
+  const wallTint = [0.84, 0.82, 0.76] as Tint, cream = hex(0xdfd8c8), greyTile = hex(0xb5b3ac);
+  const wood = hex(0x6e4627), benchWood = hex(0x825530), tile = hex(0x9b422e), boardGreen = hex(0x214a32);
+  const w = 22, d = 12, h = 4.2;
+
+  // Tiled cream/grey floor across classroom (z = -6..6) and verandah (z = 6..9.5)
+  for (let ix = 0; ix < 11; ix++) for (let iz = 0; iz < 8; iz++) {
+    const tx = -w / 2 + 1.0 + ix * 2.0, tz = -d / 2 + 0.97 + iz * 1.94;
+    b.add("wallWhite", box(1.96, 0.06, 1.9, [tx, 0.03, tz]), (ix + iz) % 2 ? cream : greyTile, m);
+  }
+  // Low verandah step at south approach
+  b.add("wallWhite", box(4.6, 0.04, 0.9, [0, 0.02, 9.95]), greyTile, m);
+
+  // Classroom walls (open 3.4 m doorway at x = -1.7..1.7, z = 6)
+  b.add("wallWhite", box(w, h, 0.28, [0, h / 2, -d / 2]), wallTint, m);
+  b.add("wallWhite", box(0.28, h, d, [-w / 2, h / 2, 0]), wallTint, m);
+  b.add("wallWhite", box(0.28, h, d, [w / 2, h / 2, 0]), wallTint, m);
+  b.add("wallWhite", box(9.3, h, 0.28, [-6.35, h / 2, d / 2]), wallTint, m);
+  b.add("wallWhite", box(9.3, h, 0.28, [6.35, h / 2, d / 2]), wallTint, m);
+  b.add("wallWhite", box(3.4, h - 2.6, 0.28, [0, 2.6 + (h - 2.6) / 2, d / 2]), wallTint, m);
+  b.add("wallWhite", box(w + 0.6, 0.24, d + 0.6, [0, h + 0.12, 0]), hex(0x3a3d3e), m);
+
+  // Windows with sills on south front & side walls
+  for (const wx of [-8.2, -4.4, 4.4, 8.2]) windowUnit(b, wx, 1.7, d / 2, 0, m, evening);
+  for (const wz of [-2.8, 2.8]) {
+    windowUnit(b, -w / 2, 1.7, wz, Math.PI / 2, m, evening);
+    windowUnit(b, w / 2, 1.7, wz, Math.PI / 2, m, evening);
+  }
+
+  // Verandah pillars, low parapet, and Mangalore-trimmed verandah roof
+  for (const px of [-10.2, -6.0, -2.2, 2.2, 6.0, 10.2]) {
+    b.add("wallWhite", box(0.32, 3.6, 0.32, [px, 1.8, 9.2]), wallTint, m);
+    b.add("wallWhite", box(0.42, 0.1, 0.42, [px, 3.55, 9.2]), coping, m);
+  }
+  for (const rx of [-6.2, 6.2]) {
+    b.add("wallWhite", box(8.0, 0.85, 0.22, [rx, 0.425, 9.2]), wallTint, m);
+    b.add("wallWhite", box(8.0, 0.08, 0.3, [rx, 0.88, 9.2]), coping, m);
+  }
+  b.add("wallWhite", box(w + 0.6, 0.22, 4.0, [0, 3.65, 7.7]), cream, m);
+  b.add("wallWhite", box(w + 0.8, 0.22, 0.45, [0, 3.72, 9.75]), tile, m);
+
+  // Green blackboard with chalk lines on north wall (z = -5.75)
+  b.add("wallWhite", box(5.4, 1.65, 0.08, [0, 1.9, -5.76]), wood, m);
+  b.add("wallWhite", box(5.1, 1.4, 0.04, [0, 1.9, -5.71]), boardGreen, m);
+  b.add("wallWhite", box(5.4, 0.08, 0.18, [0, 1.06, -5.68]), wood, m);
+  for (const [cy, cw] of [[2.28, 3.6], [2.02, 2.8], [1.76, 3.2]] as const) {
+    b.add("wallWhite", box(cw, 0.03, 0.02, [-2.1 + cw / 2, cy, -5.68]), [0.92, 0.92, 0.88], m);
+  }
+
+  // Teacher's desk + chair
+  b.add("wallWhite", box(1.8, 0.07, 0.9, [-2.8, 0.76, -3.4]), wood, m);
+  for (const lx of [-3.6, -2.0]) for (const lz of [-3.78, -3.02]) b.add("wallWhite", box(0.08, 0.74, 0.08, [lx, 0.37, lz]), steelTint, m);
+  b.add("wallWhite", box(0.5, 0.45, 0.5, [-2.8, 0.225, -4.3]), steelTint, m);
+  b.add("wallWhite", box(0.5, 0.45, 0.07, [-2.8, 0.68, -4.52]), wood, m);
+
+  // 6 wooden student desks & benches in two rows (west & east of central aisle)
+  for (const sx of [-5.5, 5.5]) for (const sz of [-1.2, 1.2, 3.6]) {
+    b.add("wallWhite", box(2.4, 0.06, 0.6, [sx, 0.74, sz]), benchWood, m);
+    for (const lx of [sx - 1.05, sx + 1.05]) b.add("wallWhite", box(0.07, 0.72, 0.52, [lx, 0.36, sz]), steelTint, m);
+    b.add("wallWhite", box(2.4, 0.06, 0.36, [sx, 0.45, sz + 0.62]), wood, m);
+    for (const lx of [sx - 1.05, sx + 1.05]) b.add("wallWhite", box(0.07, 0.43, 0.3, [lx, 0.215, sz + 0.62]), steelTint, m);
+  }
 }
 
 function shelters(b: Batch) {

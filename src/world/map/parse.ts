@@ -113,6 +113,8 @@ function positive(value?: string): number | undefined {
   return Number.isFinite(number) && number > 0 ? number : undefined;
 }
 
+const WEST_DUAL = new Set([26331433, 1041349667, 1041349668, 276027356, 1041349663]);
+
 export function parseMap(data: OsmData, roadRadius = RADIUS): MapData {
   const nodes = new Map<number, Point>();
   const ways = new Map<number, Element>();
@@ -161,10 +163,11 @@ export function parseMap(data: OsmData, roadRadius = RADIUS): MapData {
     if (!tags.highway || points.length < 2 || !nearOrigin(points, false, roadRadius)) continue;
     const roundabout = tags.junction === 'roundabout';
     const oneWay = roundabout || ['yes', '1', 'true', '-1'].includes(tags.oneway ?? '');
-    const lanes = positive(tags.lanes) ?? (roundabout || (!oneWay && !tags.highway.endsWith('_link') &&
+    const westDual = WEST_DUAL.has(way.id);
+    const lanes = westDual ? 2 : positive(tags.lanes) ?? (roundabout || (!oneWay && !tags.highway.endsWith('_link') &&
       !['service', 'track'].includes(tags.highway)) ? 2 : 1);
     const road = { id: way.id, points, nodeIds: way.nodes ?? [], highway: tags.highway, lanes,
-      width: lanes * LANE_WIDTH, oneWay, roundabout, tags };
+      width: westDual ? 6.4 : lanes * LANE_WIDTH, oneWay, roundabout, tags };
     if (isPath(road)) road.width = positive(tags.width) ?? 1.6;
     roads.push(road);
   }

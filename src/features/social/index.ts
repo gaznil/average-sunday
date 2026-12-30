@@ -13,6 +13,7 @@ import {AVATAR_BODIES} from '../../core/avatar'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
 import {KNOCK,SCOOTER} from '../../core/ride'
+import {reachable} from '../../world/maidan/area.ts'
 
 function start(game:Game){
   const {player,person,input,ride,events}=game,me=player.p
@@ -91,7 +92,7 @@ function start(game:Game){
   const space={me,foot:true,
     move(p:Walker,x:number,z:number,thrown=false){
       const step=Math.hypot(x-p.x,z-p.z)
-      if(!step||Math.hypot(x,z)>143) return 0
+      if(!step||!reachable(x,z,-3)) return 0
       const floor=game.floor(x,p.y+.45,z)
       if(!floor||Math.abs(floor.y-p.y)>.3) return 0
       const nearer=(q:Point,room:number)=>{const d=Math.hypot(q.x-x,q.z-z);return d<room&&d<Math.hypot(q.x-p.x,q.z-p.z)}

@@ -37,7 +37,7 @@ function start(game:Game){
   let shake=0,heard=0,clock=0,thrown:Scooter|null=null
   const tally={crashes:0,hardest:0,falls:0}
 
-  // ---- The loose things. They stand in the street's merged drawings: each is cut out, so that it can move.
+  // ---- The loose things. They stand in the street's merged drawings: each owns the vertices it can move.
   function prop(kind:Prop['kind'],mass:number,home:T.Vector3,yaw:number,half:number,thin:number,draw:Prop['draw'],collider?:R.Collider){
     const made:Prop={kind,mass,home,yaw,half,thin,draw,collider,pos:home.clone(),speed:new T.Vector3(),axis:new T.Vector3(1,0,0),angle:0,rate:0,down:0}
     props.push(made)
@@ -87,33 +87,41 @@ function start(game:Game){
     }
     const cones=heaps.filter(h=>h.top>.55&&h.top<.66&&h.list.length>20)
     cones.forEach((c,n)=>{for(const t of c.list) t.owner=frames.length+n})
-    const shown:T.Mesh[][]=Array.from({length:frames.length+cones.length},()=>[])
     const homes=[...frames.map(f=>new T.Vector3(f.x,f.y,f.z)),...cones.map(c=>new T.Vector3(c.x,under(c.x,c.z)+.3,c.z))]
+    // A checkpoint stays one drawing per material. Only a hit changes its vertices.
+    // Keep the original coordinates for exact restoration, even after many impacts.
+    const shown:Prop['draw'][][]=homes.map(()=>[])
+    const point=new T.Vector3(),normal=new T.Vector3()
     for(const {mesh,g,tris} of cut){
-      const keep=(owner:number)=>{
-        const made=new T.BufferGeometry(),index=tris.flatMap((t,i)=>t.owner===owner?[i*3,i*3+1,i*3+2]:[])
-        if(!index.length) return null
-        for(const [name,a] of Object.entries(g.attributes)){
-          const from=a.array as Float32Array,size=a.itemSize,to=new (from.constructor as Float32ArrayConstructor)(index.length*size)
-          index.forEach((v,i)=>{for(let k=0;k<size;k++) to[i*size+k]=from[v*size+k]})
-          made.setAttribute(name,new T.BufferAttribute(to,size,a.normalized))
-        }
-        return made
-      }
-      homes.forEach((home,owner)=>{
-        const part=keep(owner)
-        if(!part) return
-        part.translate(-home.x,-home.y,-home.z)
-        const piece=new T.Mesh(part,mesh.material)
-        piece.name='loose';piece.layers.mask=mesh.layers.mask;piece.castShadow=mesh.castShadow;piece.receiveShadow=true
-        piece.position.copy(home)
-        checkpoints.add(piece)
-        shown[owner].push(piece)
+      const vertices:number[][]=homes.map(()=>[])
+      tris.forEach(({owner},i)=>{if(owner>=0) vertices[owner].push(i*3,i*3+1,i*3+2)})
+      if(!vertices.some(list=>list.length))continue
+      mesh.geometry=g
+      const p=g.getAttribute('position') as T.BufferAttribute,n=g.getAttribute('normal') as T.BufferAttribute
+      // Stream usage retains the arrays when the phone frees static scenery in slim().
+      p.setUsage(T.StreamDrawUsage);n.setUsage(T.StreamDrawUsage)
+      const start=p.clone(),directions=n.clone()
+      vertices.forEach((list,owner)=>{
+        if(!list.length)return
+        const home=homes[owner]
+        shown[owner].push((pos,turn)=>{
+          for(const i of list){
+            point.fromBufferAttribute(start,i)
+            normal.fromBufferAttribute(directions,i)
+            if(pos!==home){
+              point.sub(home).applyQuaternion(turn).add(pos)
+              normal.applyQuaternion(turn)
+            }
+            p.setXYZ(i,point.x,point.y,point.z)
+            n.setXYZ(i,normal.x,normal.y,normal.z)
+          }
+          p.needsUpdate=n.needsUpdate=true
+          g.boundingSphere=null
+        })
       })
-      mesh.geometry=keep(-1)??new T.BufferGeometry()
     }
     homes.forEach((home,n)=>{
-      const f=frames[n],draw=(pos:T.Vector3,turn:T.Quaternion)=>{for(const piece of shown[n]){piece.position.copy(pos);piece.quaternion.copy(turn)}}
+      const f=frames[n],draw=(pos:T.Vector3,turn:T.Quaternion)=>{for(const move of shown[n])move(pos,turn)}
       if(f) prop('barrier',18,home,f.yaw,.55,.23,draw,f.collider)
       else prop('cone',3,home,0,.3,.18,draw)
     })

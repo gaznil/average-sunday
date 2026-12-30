@@ -57,7 +57,10 @@ export async function loadBatch(ctx:BaseAudioContext,names:readonly string[],buf
       const reply=await fetch(base+name+'.mp3')
       if(!reply.ok) throw Error(reply.statusText)
       const buffer=await ctx.decodeAudioData(await reply.arrayBuffer())
-      buffers.set(name,LOOPS.includes(name)?seamless(ctx,buffer):buffer)
+      if(LOOPS.includes(name)){
+        await new Promise(r=>setTimeout(r,0))
+        buffers.set(name,seamless(ctx,buffer))
+      }else buffers.set(name,buffer)
     }catch{missing.push(name)}
   }))
   return missing

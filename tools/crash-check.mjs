@@ -38,6 +38,23 @@ await run(async page=>{
         ;(seen['building wall']??=[]).push({kind:'building wall',x:x+x/17.4*d,z:z+z/17.4*d,yaw:Math.atan2(n.x,n.z),collider:hit.collider,thick:0})
       }
     }
+    // A loose prop must move on screen as well as in physics. Its vertices must return exactly.
+    const checkpoints=g.scene.getObjectByName('checkpoints')
+    const paint=checkpoints.getObjectByName('paint').geometry.getAttribute('position')
+    const original=paint.array.slice()
+    const verified=new Set()
+    function checkDrawing(t){
+      let moved=false
+      for(let i=0;i<paint.count;i++){
+        const j=3*i
+        if(Math.abs(original[j]-t.x)>1.1||Math.abs(original[j+2]-t.z)>1.1)continue
+        if(Math.hypot(paint.getX(i)-original[j],paint.getY(i)-original[j+1],paint.getZ(i)-original[j+2])>.1){moved=true;break}
+      }
+      if(!moved)throw Error(t.kind+' physics moved without the paint')
+      test.reset()
+      if(!original.every((v,i)=>paint.array[i]===v))throw Error(t.kind+' did not return exactly')
+      verified.add(t.kind)
+    }
     const loose=test.read().props
     for(const kind of ['barrier','cone']) seen[kind]=loose.filter(p=>p.kind===kind).map(p=>({kind,x:p.x,z:p.z,yaw:p.yaw,loose:true,thick:.3}))
     // Parked scooters belong to the traffic.
@@ -104,6 +121,7 @@ await run(async page=>{
       const cells={}
       for(const kmh of PACES) for(const dt of DTS){
         const r=drive(t,v,kmh,dt)
+        if(t.loose&&!t.vehicle&&r.flew>.6&&!verified.has(t.kind))checkDrawing(t)
         const cell=cells[kmh]??={ok:true,through:false,met:0,flew:null,fell:false}
         cell.fell||=r.fell
         cell.ok&&=r.ok;if(!r.ok)(cell.why??=[]).push(r);cell.through||=r.through;cell.met=Math.max(cell.met,r.met)
@@ -112,6 +130,7 @@ await run(async page=>{
       table.push({thing:kind,vehicle:v.name,cells})
     }
     test.reset()
+    if(!verified.has("cone")||!verified.has("barrier"))throw Error("Loose drawing checks incomplete")
     body.setHalfExtents(was.half);body.setTranslation(was.at);body.setRotation(was.turn)
 
     // ---- The kerb.

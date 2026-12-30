@@ -33,20 +33,26 @@ export function createStartMorning(
   warmth.gain.value=3.5
   const topTrim=filter('lowpass',3400,warmth)
 
-  // Always-ready warm foundation (plays immediately on frame 0 even before MP3s finish decoding):
-  // 1. Tea-shop stove & kettle simmer softly left-of-centre.
-  const stovePan=pan(-.28,topTrim)
-  const stoveGain=gain(.42,stovePan)
-  const stoveSrc=ctx.createBufferSource()
-  stoveSrc.buffer=made.stove;stoveSrc.loop=true;stoveSrc.start(0,random()*made.stove.duration)
-  stoveSrc.connect(stoveGain)
-
-  // 2. Very soft distant temple/mosque morning harmonic drone (far right-back, deeply warm 160-650 Hz).
-  const dronePan=pan(.22,topTrim)
-  const droneGain=gain(.26,dronePan)
-  const droneSrc=ctx.createBufferSource()
-  droneSrc.buffer=made.morningDrone;droneSrc.loop=true;droneSrc.start(0,random()*made.morningDrone.duration)
-  droneSrc.connect(droneGain)
+  // Always-ready warm foundation (started only when the start screen is actually active):
+  let stoveStarted=false,droneStarted=false
+  function ensureFoundation(){
+    if(!stoveStarted){
+      stoveStarted=true
+      const stovePan=pan(-.28,topTrim)
+      const stoveGain=gain(.42,stovePan)
+      const stoveSrc=ctx.createBufferSource()
+      stoveSrc.buffer=made.stove;stoveSrc.loop=true;stoveSrc.start(0,random()*made.stove.duration)
+      stoveSrc.connect(stoveGain)
+    }
+    if(!droneStarted){
+      droneStarted=true
+      const dronePan=pan(.22,topTrim)
+      const droneGain=gain(.26,dronePan)
+      const droneSrc=ctx.createBufferSource()
+      droneSrc.buffer=made.morningDrone;droneSrc.loop=true;droneSrc.start(0,random()*made.morningDrone.duration)
+      droneSrc.connect(droneGain)
+    }
+  }
 
   // Warm recording beds (always registered so progressive decoding hydrates them cleanly as soon as each MP3 arrives).
   let bedsFaded=false
@@ -195,6 +201,7 @@ export function createStartMorning(
         bus.gain.setTargetAtTime(starting?1:0,ctx.currentTime,.75)
       }
       if(starting||bus.gain.value>.015){
+        if(starting) ensureFoundation()
         clock+=dt
         tickBeds()
         if(starting) scheduleMorning()

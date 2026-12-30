@@ -8,6 +8,7 @@ import {footprint,type Vehicle} from '../../world/traffic/drive'
 import {routes} from '../../world/traffic/routes'
 import {sitIn} from '../../core/seats'
 import {cabinView} from '../../core/cabinView'
+import {reachable} from '../../world/maidan/area.ts'
 
 const upright={x:0,y:0,z:0,w:1}
 const STOP=3.2
@@ -54,7 +55,7 @@ export function vehicles(game:Game){
   }
   function space(p:Point,atY:number,ignore?:Walker){
     const floor=game.floor(p.x,Math.max(.95,atY+.45),p.z)
-    if(!floor||Math.abs(floor.y-atY)>.36||Math.hypot(p.x,p.z)>145) return null
+    if(!floor||Math.abs(floor.y-atY)>.36||!reachable(p.x,p.z,-1)) return null
     if(locals.some(({person})=>Math.hypot(person.x-p.x,person.z-p.z)<.58)||
       drivers.some(d=>d.person!==ignore&&Math.hypot(d.person.x-p.x,d.person.z-p.z)<.58)||
       game.network?.read().others.some(other=>Math.hypot(other.x-p.x,other.z-p.z)<.58)) return null

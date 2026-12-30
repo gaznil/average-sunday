@@ -74,7 +74,7 @@ export function makeSounds(ctx:BaseAudioContext){
     }
   })
   /** Distant bronze temple bell: true bell partial ratios, warm low-mid resonance, zero high-frequency fizz. */
-  const templeBell=make(3.8,data=>{
+  const templeBell=()=>make(3.8,data=>{
     // Hum, prime, minor-third tierce, quint, nominal (natural bronze bell modes).
     const modes:readonly [number,number,number][]=[
       [246,.34,1.75],[492,.44,1.35],[586,.26,.95],[738,.18,.68],[984,.12,.45],[1238,.05,.28],
@@ -92,7 +92,7 @@ export function makeSounds(ctx:BaseAudioContext){
     }
   })
   /** Seamless warm distant morning devotional drone (integer cycles over 6 s: zero loop click, strictly 160-660 Hz). */
-  const morningDrone=make(6,data=>{
+  const morningDrone=()=>make(6,data=>{
     const total=data.length
     for(let i=0;i<total;i++){
       const u=i/total
@@ -104,7 +104,7 @@ export function makeSounds(ctx:BaseAudioContext){
     }
   })
   /** Seamless low-mid tea-shop stove & kettle simmer (rolled off hard above ~650 Hz: warm body, zero radio hiss). */
-  const stove=make(5,data=>{
+  const stove=()=>make(5,data=>{
     const n=data.length,fade=Math.round(.4*rate)
     const raw=new Float32Array(n+fade)
     let lp1=0,lp2=0,lp3=0
@@ -145,6 +145,9 @@ export function makeSounds(ctx:BaseAudioContext){
       data[i]=Math.max(-.9,Math.min(.9,plop+burst+drip))
     }
   })
+  const lazy=<T>(fn:()=>T)=>{let v:T|undefined;return ()=>v??=fn()}
+  const getTempleBell=lazy(templeBell),getMorningDrone=lazy(morningDrone),getStove=lazy(stove)
+  const getKoel=lazy(()=>[koel(1120),koel(1240)]),getBulbul=lazy(()=>[bulbul(1),bulbul(1.08)])
   return {
     /** White noise, to be filtered into wind or tyre hiss. Its ends are noise too, so it loops unheard. */
     noise:make(5.3,data=>{for(let i=0;i<data.length;i++) data[i]=noise()*.5}),
@@ -160,11 +163,11 @@ export function makeSounds(ctx:BaseAudioContext){
     leave:tones(.6,[[0,784,.09,.22],[.13,523,.12,.2]]),
     bump:[bump(72),bump(84),bump(63)],
     splat,
-    templeBell,
-    morningDrone,
-    stove,
-    koel:[koel(1120),koel(1240)],
-    bulbul:[bulbul(1),bulbul(1.08)],
+    get templeBell(){return getTempleBell()},
+    get morningDrone(){return getMorningDrone()},
+    get stove(){return getStove()},
+    get koel(){return getKoel()},
+    get bulbul(){return getBulbul()},
     /** The street throwing sound back: warm damped reflections off damp laterite and plaster (low-passed so no metallic hiss). */
     street:(()=>{
       const ir=ctx.createBuffer(2,Math.round(.45*rate),rate)

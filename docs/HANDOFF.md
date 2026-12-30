@@ -1,7 +1,8 @@
 # Handoff: start here
 
-## READY FOR DEPLOY (30 December 2026): `n-maidan` (Queue #3 + Message 46 + Message 47)
-Built and verified on `.worktrees/street` (`n-maidan`, Critic `PASS`).
+## LIVE NOW (30 December 2026, 18:45): `n-maidan` at `7172913`
+Published with the owner's yes ("deploy you have my yes"), Cloudflare version `21af7efc` (`21af7efc-bb6b-4009-bb01-46278e949b45`), built and deployed from `.worktrees/street` (`n-maidan`, `7172913`). **That deploy yes is now used up; the next deploy needs a new one.**
+- **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (`30.0 s` and `42.4 s` after Play, `3.45 m` apart).
 - **Queue #3 — Police Maidan Huge Christmas Party & DJ Concert Stage (`src/features/maidan/stage.ts`, `crowd.ts`, `place.ts`, `scene.ts`, `index.ts`):**
   - 28 m × 12 m elevated stage, 14 m steel box-truss gantry, dual subwoofer + line-array PA towers, elevated DJ booth, 3 animated 3D performers (DJ + 2 wing dancers), 18 m × 7.5 m TSL animated LED concert backdrop, 12 sweeping volumetric light beams, floodlight wash pools, D18-compliant spatial procedural 128 BPM festival EDM audio, and a dense 480-person Maidan crowd with ~30% filming smartphones in the concert zone.
 - **Message 46 — Turf Football, Auto-Run Lock, Voice Mode, iPhone Rapier WASM Speed, Night Lights:**

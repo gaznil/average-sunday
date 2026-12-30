@@ -43,7 +43,7 @@ export function createGround(look: Look, dry: boolean) {
   // It dries fast: no standing water unless it rains.
   if (dry) m.roughnessNode = float(0.96);
   const patch: Node = texture(noise, at.mul(1 / 3.1)).w;
-  m.emissiveNode = ((soil.emissiveNode ?? vec3(0)) as Node).add((diffuseColor as Node).rgb.mul(treeLight(positionWorld)).mul(patch.mul(0.5).add(0.62)).mul(4.6));
+  m.emissiveNode = ((soil.emissiveNode ?? vec3(0)) as Node).add((diffuseColor as Node).rgb.mul(treeLight(positionWorld)).mul(patch.mul(0.5).add(0.62)).mul(5.8));
   const mesh = new Mesh(g, m);
   mesh.name = "Maidan ground";
   mesh.receiveShadow = true;

@@ -28,7 +28,7 @@ export function createGlows(list: readonly Glow[]) {
   const size: Node = c.z.mul(smoothstep(0, 0.02, seen));
   m.vertexNode = (cameraProjectionMatrix as Node).mul((cameraViewMatrix as Node).mul(vec4(at.add(lies.select(vec3(c.x, 0, c.y.negate()).mul(size), vec3(0))), 1)).add(lies.select(vec4(0), vec4(c.xy.mul(size), 0, 0))));
   const from: Node = varying(c.xy), r: Node = from.length(), fall: Node = smoothstep(1, 0, r);
-  m.colorNode = vec4((varying(attribute("aColour", "vec3") as Node) as Node).mul(fall.mul(fall).mul(fall)).mul(varying(seen)).mul(lit.mul(0.999).add(float(0.001))), 1);
+  m.colorNode = vec4((varying(attribute("aColour", "vec3") as Node) as Node).mul(fall.mul(fall).mul(fall)).mul(varying(seen)).mul(lit), 1);
   const mesh = new Mesh(g, m);
   mesh.name = "Maidan glow";
   mesh.frustumCulled = false;

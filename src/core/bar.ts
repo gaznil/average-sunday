@@ -7,9 +7,11 @@ const STYLE=`
 #bar>.right{margin-left:auto;justify-content:flex-end}
 #bar>div>*{position:relative;flex:none;pointer-events:auto}
 #bar [hidden]{display:none!important}
+#clock-pill{height:30px;padding:0 9px;font-size:13px;background:rgba(20,17,14,.62);color:#ffecba;border-radius:999px;display:flex;align-items:center;font-family:var(--face,system-ui,sans-serif);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (orientation:landscape) and (max-height:340px){#clock-pill{display:none}}
 @media (orientation:landscape) and (max-height:440px){#bar{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));gap:6px}}`
 /** From left to right. The left corner stays free: there the keys are shown once. */
-const PLACES={music:0,purse:1,wheel:2,company:3,settings:4}
+const PLACES={clock:0,music:1,purse:2,wheel:3,company:4,settings:5}
 let side:HTMLElement|null=null
 
 function build(){

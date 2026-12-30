@@ -5,6 +5,7 @@ import {contact} from "../world/street/kit.ts";
 import {createModels,makeLoader} from "./models.ts";
 import {createPose} from "./pose.ts";
 import {advance,angleDelta,createRoutines,touch,type Blocker,type Mover,type Walker} from "./routines.ts";
+import {gesture} from "./social.ts";
 import type {Zebra} from "../world/traffic/zebra.ts";
 
 import {light as phone} from "../core/device.ts";
@@ -55,6 +56,49 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     const driver=makeEntry(person);
     candidates.push(driver);
     return driver;
+  }
+  /** Shared 3D rig factory for external crowd pools (e.g. Police Maidan), reusing already-loaded models and atlas. */
+  function createCrowdActor(spec: { body: number; height: number; garment?: Walker["routine"]["garment"]; folded?: boolean; index: number; child?: boolean }) {
+    const person = {
+      routine: {
+        id: `crowd-${spec.index}`,
+        body: spec.body,
+        height: spec.height,
+        garment: spec.garment,
+        folded: spec.folded,
+        child: spec.child,
+        activities: ["idle_breathe", "idle_look_around"] as const,
+      },
+      index: spec.index,
+      length: 0,
+      at: () => [0, 0] as const,
+      s: 0,
+      x: 0,
+      z: 0,
+      y: 0,
+      gesture: gesture(),
+      side: 0,
+      direction: 1,
+      avoid: 0,
+      stepX: 0,
+      stepZ: 0,
+      stalled: 0,
+      passSide: 0,
+      yaw: 0,
+      distance: 0,
+      pause: 0,
+      going: false,
+      turns: 0,
+      speed: 0,
+      clock: ((spec.index * 0.618034) % 1) * Math.PI * 2,
+    } as Walker;
+    const actor = models.make(person);
+    const pose = createPose(actor, person);
+    actor.root.name = `maidan-crowd-${spec.index}`;
+    actor.root.visible = false;
+    actor.mesh.matrixAutoUpdate = false;
+    actor.mesh.visible = false;
+    return { person, actor, pose };
   }
   const contactTriangles=(patches.geometry.index?.count??patches.geometry.getAttribute("position").count)/3;
   let frame=0;
@@ -140,6 +184,6 @@ export function assemblePeople(ctx:Context,player:Mover,models:Models,zebra?:Zeb
     patches.visible=patches.count>0;
     patches.instanceMatrix.needsUpdate=true;
   }
-  const api={object,update,entries,makeDriver,touch,blocked:undefined as Blocker|undefined};
+  const api={object,update,entries,makeDriver,createCrowdActor,touch,blocked:undefined as Blocker|undefined};
   return api;
 }

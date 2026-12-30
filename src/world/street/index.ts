@@ -1,3 +1,5 @@
+import { Group } from "three/webgpu";
+import { getClock } from "../../core/clock.ts";
 import type { Context, Part } from "../../core/types.ts";
 import { createCornerBuilding } from "./cornerBuilding.ts";
 import { createDetails } from "./details.ts";
@@ -28,9 +30,22 @@ export async function createStreet(ctx: Context): Promise<{ parts: Part[]; repla
   const world = { x: 0, z: 0, yaw: 0 };
   const stall = place(createTeaStall(ctx), at.teaStall, "teaStall");
   stall.object.updateMatrixWorld();
-  if (ctx.params.time === "evening") ctx.look.glow(stall.object.localToWorld(BULBS.clone()), "#ff9d4d", 7, 9);
+  const bulbPos = stall.object.localToWorld(BULBS.clone());
+  let lastGlow = (getClock(ctx.scene)?.night ?? (ctx.params.time === "evening" ? 1 : 0)) * 7;
+  ctx.look.glow?.(bulbPos, "#ff9d4d", lastGlow, 9);
+  const stallGlow: Part = {
+    object: new Group(),
+    update() {
+      const strength = (getClock(ctx.scene)?.night ?? (ctx.params.time === "evening" ? 1 : 0)) * 7;
+      if (Math.abs(strength - lastGlow) > 0.02) {
+        lastGlow = strength;
+        ctx.look.glow?.(bulbPos, "#ff9d4d", strength, 9);
+      }
+    },
+  };
   return {
     parts: [
+      stallGlow,
       place(createPillar(ctx), at.pillar, "pillar"),
       place(createCornerBuilding(ctx), at.building, "cornerBuilding"),
       stall,

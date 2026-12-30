@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {attribute,positionGeometry} from 'three/tsl'
 import {MeshoptSimplifier} from 'meshoptimizer/simplifier'
 import type {Game} from '../../core/feature'
+import {solidsOf} from '../../people/solid'
 import {reach} from '../../world/traffic/rider'
 
 // Reuse the street rigs, skins and clips. Only the pose and shirt belong to the shop.
@@ -40,7 +41,9 @@ export function staff(game:Game,room:T.Group){
     for(const i of indices)low=Math.min(low,skin.getVertexPosition(i,p).y)
     root.position.y+=.01-low
     root.updateMatrixWorld(true)
+    room.updateMatrixWorld(true)
     room.add(skin)
+    solidsOf(game.world)?.add(skin.name, room.localToWorld(root.position.clone()))
     return {root,mixer}
   }
   const manager=person(true),seller=person(false),hand=new T.Vector3()

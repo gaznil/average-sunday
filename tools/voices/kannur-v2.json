@@ -1,0 +1,562 @@
+[
+  {
+    "id": "caltex_01",
+    "voice": "orus",
+    "scene": "caltex",
+    "ml": "ബാ മച്ചാനേ, ചായ ചൂടായിക്ക്ന്ന്. കാൽടെക്സ് ജംഗ്ഷനിൽ ഇന്ന് നല്ല തെരക്കാണല്ലാ.",
+    "en": "Come on mate, the tea is hot. Caltex junction is busy today, is it not?",
+    "style": "Warm middle-aged Kannur tea-shop owner speaking affectionately in North Kerala Malayalam"
+  },
+  {
+    "id": "caltex_02",
+    "voice": "charon",
+    "scene": "caltex",
+    "ml": "ഇങ്ങള് കണ്ടിനാ, ആ ബസ്സ് ഇനീം ആടത്തന്നെ കെടക്കാണ്. രാവിലെ തൊട്ടേ ബ്ലോക്കാ.",
+    "en": "Did you see that, that bus is still stuck right there. Jammed since morning.",
+    "style": "Gruff older Kannur regular leaning on a tea-shop counter, mildly exasperated"
+  },
+  {
+    "id": "caltex_03",
+    "voice": "puck",
+    "scene": "caltex",
+    "ml": "എടാ മച്ചാനേ, വൈന്നേരം ഗ്രൗണ്ടില് കളിക്ക് ബര്ന്നാ? ഓൻ വരാന്ന് പറഞ്ഞിക്ക്ന്ന്.",
+    "en": "Hey bro, coming to play at the ground this evening? He said he is coming.",
+    "style": "Upbeat young Kannur football fan speaking fast and friendly"
+  },
+  {
+    "id": "caltex_04",
+    "voice": "enceladus",
+    "scene": "caltex",
+    "ml": "മിണ്ടാണ്ട് നിക്ക് മോനേ, പത്രത്തിലെ ചരമക്കോളം കയിഞ്ഞിറ്റേ ബാക്കി ഒള്ളൂ.",
+    "en": "Stay quiet, son, only after the obituary column in the paper is done.",
+    "style": "Calm elderly retired Kannur schoolmaster speaking slowly with dry dignity"
+  },
+  {
+    "id": "caltex_05",
+    "voice": "puck",
+    "scene": "caltex",
+    "ml": "ഓള് പറയ്ന്നത് കേട്ടാ? ഈട പീടിയേല് പുതിയ സാധനം ഇറങ്ങീക്ക്ന്ന് പോലും.",
+    "en": "Did you hear what she said? Apparently new stock arrived at the shop here.",
+    "style": "Lively gossipy Kannur local leaning in to share news"
+  },
+  {
+    "id": "caltex_06",
+    "voice": "sulafat",
+    "scene": "caltex",
+    "ml": "അയിന് ഇങ്ങള് എന്തിനാ ഇത്ര ആലോചിക്കണേ? നേരെ പോയി ചോയിക്ക്.",
+    "en": "For that, why are you thinking so much? Go straight and ask.",
+    "style": "Expressive middle-aged Kannur woman speaking briskly and practically"
+  },
+  {
+    "id": "caltex_07",
+    "voice": "fenrir",
+    "scene": "caltex",
+    "ml": "എടാ, ബസ്സ് പോയാ? അര മണിക്കൂറായി ഞാൻ ഈട വെയിലത്ത് നിക്ക്ന്ന്!",
+    "en": "Hey, has the bus gone? I have been standing here in the sun for half an hour!",
+    "style": "Hurried young Kannur commuter checking the road impatiently"
+  },
+  {
+    "id": "caltex_08",
+    "voice": "aoede",
+    "scene": "caltex",
+    "ml": "അയ്യോ, റീല് എടുക്ക്വാണോ? എന്നെ ഇങ്ങോട്ട് കൂട്ടല്ലേ ട്ടാ!",
+    "en": "Oh no, are you shooting a reel? Do not include me in it, okay!",
+    "style": "Playful young Kannur college girl laughing slightly while dodging a camera"
+  },
+  {
+    "id": "hotel_01",
+    "voice": "orus",
+    "scene": "hotel",
+    "ml": "ഇരിക്ക്, ബെർതെ നിക്കണ്ട. നല്ല ചൂട് പൊറോട്ടയും ബീഫും ഇപ്പോ ഇറങ്ങും.",
+    "en": "Sit down, do not stand around. Hot porotta and beef will come out right now.",
+    "style": "Welcoming Kannur hotel tea-maker shouting warmly over kitchen clatter"
+  },
+  {
+    "id": "hotel_02",
+    "voice": "puck",
+    "scene": "hotel",
+    "ml": "ചേട്ടാ, നല്ല പാങ്ങുള്ള ഒരു കട്ടൻ ചായ ഇങ്ങോട്ട് പോരട്ടെ, മധുരം കൊറച്ച്.",
+    "en": "Brother, send over a really good black tea here, less sugar.",
+    "style": "Casual young Kannur customer ordering across a busy tea shop"
+  },
+  {
+    "id": "hotel_03",
+    "voice": "orus",
+    "scene": "hotel",
+    "ml": "പൈശ തികയൂലല്ലാ? സാരൂല്ല, ആ മേശേലെ ഗ്ലാസ്സ് ഇങ്ങ് എടുത്താ നാപ്പത് രൂപ തരാ.",
+    "en": "Short on cash, huh? No worries, bring the glasses from that table and I will give you forty rupees.",
+    "style": "Kind, practical Kannur tea-shop owner offering a fair deal"
+  },
+  {
+    "id": "hotel_04",
+    "voice": "charon",
+    "scene": "hotel",
+    "ml": "പഴംപൊരിക്ക് എന്താ വെല! പണ്ട് അഞ്ചു രൂപക്ക് രണ്ടെണ്ണം കിട്ട്വായിന്.",
+    "en": "What a price for banana fritters! Back then you used to get two for five rupees.",
+    "style": "Nostalgic older Kannur regular grumbling good-naturedly"
+  },
+  {
+    "id": "hotel_05",
+    "voice": "orus",
+    "scene": "hotel",
+    "ml": "ആ, നന്നായി. ഇതാ നാപ്പത് രൂപ. ഇനി പറ, എന്താ ബേണ്ടേ?",
+    "en": "Ah, well done. Here is forty rupees. Now tell me, what do you want?",
+    "style": "Satisfied Kannur hotel owner handing over cash cheerfully"
+  },
+  {
+    "id": "hotel_06",
+    "voice": "kore",
+    "scene": "hotel",
+    "ml": "എനക്ക് രണ്ട് ഉന്നക്കായയും ഒരു ലൈം ജ്യൂസും മതി, ബേഗം കിട്ട്വോ?",
+    "en": "Just two unnakkaya and a lime juice for me, can I get it quick?",
+    "style": "Brisk young Kannur woman ordering snacks on the go"
+  },
+  {
+    "id": "milma_01",
+    "voice": "orus",
+    "scene": "milma",
+    "ml": "ജി പേ ഇല്ല, ബേണ്ട. പൈശ ആയിറ്റ് താ മച്ചാനേ, ഈട നെറ്റ് കിട്ടൂല.",
+    "en": "No GPay, do not bother. Give it in cash mate, there is no signal here.",
+    "style": "Matter-of-fact Kannur Milma booth owner tapping the counter"
+  },
+  {
+    "id": "milma_02",
+    "voice": "orus",
+    "scene": "milma",
+    "ml": "ചായയാ, സിഗരറ്റാ, ബിസ്ക്കറ്റാ? ബേഗം പറ, ആള്ക്കാര് നിക്ക്ന്ന്ണ്ട്.",
+    "en": "Tea, cigarette, or biscuit? Say it quick, people are waiting.",
+    "style": "Busy Kannur Milma shopkeeper speaking briskly"
+  },
+  {
+    "id": "milma_03",
+    "voice": "fenrir",
+    "scene": "milma",
+    "ml": "എടാ, തീപ്പെട്ടി ഉണ്ടാ? ബെഞ്ചില് ഇരിക്ക്, ഇപ്പോ ഒരു പുക ബലിച്ച് എണീക്കാ.",
+    "en": "Hey, got a match? Sit on the bench, let us have a quick smoke and get up.",
+    "style": "Relaxed tough-sounding Kannur guy sitting on the smoking bench"
+  },
+  {
+    "id": "milma_04",
+    "voice": "charon",
+    "scene": "milma",
+    "ml": "ഇത് നിർത്തണം എന്ന്ണ്ട്, പക്ഷെ ഈട ബന്നാ അറിയാണ്ട് കത്തിച്ചു പോവും.",
+    "en": "I mean to quit this, but when I come here I light up without even thinking.",
+    "style": "Reflective older Kannur smoker chuckling softly on the bench"
+  },
+  {
+    "id": "milma_05",
+    "voice": "orus",
+    "scene": "milma",
+    "ml": "ചില്ലറ ഉണ്ടെങ്കില് താ, നൂറിന്റെ നോട്ട് മാറാൻ ഈട ആരും ഇല്ല.",
+    "en": "Give me change if you have it, there is nobody here to break a hundred note.",
+    "style": "Practical Kannur booth keeper squinting at a banknote"
+  },
+  {
+    "id": "milma_06",
+    "voice": "puck",
+    "scene": "milma",
+    "ml": "മിൽമ ബൂത്തിലെ ചൂട് പാല്, അതാ ഞായറാഴ്ചത്തെ ഏറ്റവും നല്ല പാങ്ങ്!",
+    "en": "Hot milk at the Milma booth, that is the best vibe on a Sunday!",
+    "style": "Cheerful young Kannur local appreciating simple Sunday comfort"
+  },
+  {
+    "id": "maidan_tree_01",
+    "voice": "aoede",
+    "scene": "maidan_tree",
+    "ml": "ഹോ, പോലീസ് മൈതാനത്തെ ക്രിസ്മസ് ട്രീ കണ്ടിനാ? എന്ത് പാങ്ങാ ലൈറ്റ് ഇട്ടപ്പോ!",
+    "en": "Whoa, did you see the Christmas tree at Police Maidan? How gorgeous with the lights on!",
+    "style": "Delighted young Kannur woman admiring festive lights in the evening"
+  },
+  {
+    "id": "maidan_tree_02",
+    "voice": "puck",
+    "scene": "maidan_tree",
+    "ml": "എടാ മച്ചാനേ, ഈ ട്രീന്റെ ചോട്ടില് നിന്ന് ഒരു ഫോട്ടോ എടുത്തേ, ലൈറ്റ് നല്ലോണം ബരട്ടെ.",
+    "en": "Hey bro, take a photo right under this tree, let the lights come out well.",
+    "style": "Excited young Kannur guy posing for a photo at Police Maidan"
+  },
+  {
+    "id": "maidan_tree_03",
+    "voice": "sulafat",
+    "scene": "maidan_tree",
+    "ml": "കുട്ട്യോൾക്ക് ഈ മരത്തിന്റെ ചോട്ടില് കളിക്കാൻ എന്തൊരു സന്തോഷാ.",
+    "en": "How happy the kids are playing right under this tree.",
+    "style": "Warm Kannur mother watching children around the decorated tree"
+  },
+  {
+    "id": "maidan_tree_04",
+    "voice": "enceladus",
+    "scene": "maidan_tree",
+    "ml": "കൊല്ലം തോറും മൈതാനത്ത് ഈ നക്ഷത്രോം ലൈറ്റും കാണാൻ തന്നെ ഒരു രസാ.",
+    "en": "Every year it is a joy just to see these stars and lights at the Maidan.",
+    "style": "Gentle elderly Kannur resident smiling at the evening crowd"
+  },
+  {
+    "id": "maidan_tree_05",
+    "voice": "kore",
+    "scene": "maidan_tree",
+    "ml": "ഇന്ന് രാത്രി നല്ല തെരക്കാ, ട്രീന്റെ അടുത്ത് നിക്കാൻ പോലും സ്ഥലം ഇല്ല.",
+    "en": "Huge crowd tonight, there is not even space to stand near the tree.",
+    "style": "Lively young Kannur woman speaking over festival crowd noise"
+  },
+  {
+    "id": "maidan_tree_06",
+    "voice": "zephyr",
+    "scene": "maidan_tree",
+    "ml": "നക്ഷത്രം മോളില് തെളിഞ്ഞപ്പോ മൈതാനം മൊത്തം പൊളി ആയിക്കണു.",
+    "en": "Once the star lit up on top, the whole Maidan started looking awesome.",
+    "style": "Cheerful Kannur local admiring the illuminated Maidan tree"
+  },
+  {
+    "id": "maidan_night_01",
+    "voice": "zephyr",
+    "scene": "maidan_night",
+    "ml": "രാത്രിയാവുമ്പോ മൈതാനത്ത് നല്ല കാറ്റാ, കടല് അടുത്തല്ലേ.",
+    "en": "At night there is a lovely breeze at the Maidan, the sea is close by after all.",
+    "style": "Relaxed Kannur woman enjoying the cool evening sea breeze"
+  },
+  {
+    "id": "maidan_night_02",
+    "voice": "charon",
+    "scene": "maidan_night",
+    "ml": "പത്ത് മണി ആയി, ഇനി പീടിയൊക്കെ അടക്കും. ബേഗം പോവാ.",
+    "en": "It is ten o'clock, the shops will close soon. Let us head back quickly.",
+    "style": "Steady older Kannur father checking the time at night"
+  },
+  {
+    "id": "maidan_night_03",
+    "voice": "puck",
+    "scene": "maidan_night",
+    "ml": "ഈ ലൈറ്റൊക്കെ കത്തുമ്പോ മൈതാനം കാണാൻ നല്ല ചന്തണ്ട് ട്ടാ.",
+    "en": "When all these lights are burning, the Maidan looks really pretty, you know.",
+    "style": "Friendly young Kannur local strolling through the lit-up Maidan"
+  },
+  {
+    "id": "maidan_night_04",
+    "voice": "leda",
+    "scene": "maidan_night",
+    "ml": "മോനേ, ഇരുട്ടായി, ബേഗം ബീട്ടിലേക്ക് പോവാൻ നോക്ക്.",
+    "en": "Dear, it has gotten dark, try to head home soon.",
+    "style": "Caring elderly Kannur woman speaking gently"
+  },
+  {
+    "id": "maidan_night_05",
+    "voice": "orus",
+    "scene": "maidan_night",
+    "ml": "രാത്രി ഒരു ചൂട് കട്ടൻ കുടിച്ച് മൈതാനത്ത് ഇരിക്കണ സുഖം ബേറെയാ.",
+    "en": "The comfort of sipping hot black tea at the Maidan at night is something else.",
+    "style": "Contented middle-aged Kannur man relaxing on a bench"
+  },
+  {
+    "id": "maidan_night_06",
+    "voice": "fenrir",
+    "scene": "maidan_night",
+    "ml": "മൈതാനത്തെ പാട്ട് കേട്ടാ? ഇന്നും നല്ല പരിപാടി ഉണ്ട് പോലും.",
+    "en": "Hear the music at the Maidan? Apparently there is a good programme tonight too.",
+    "style": "Energetic young Kannur guy pointing toward the stage lights"
+  },
+  {
+    "id": "maidan_stall_01",
+    "voice": "sulafat",
+    "scene": "maidan_stall",
+    "ml": "ചൂട് കല്ലുമ്മക്കായും ഉന്നക്കായും ഉണ്ട്! ബാ മച്ചാനേ, ഒരെണ്ണം തിന്ന് നോക്ക്.",
+    "en": "Hot stuffed mussels and unnakkaya here! Come mate, try one.",
+    "style": "Warm enthusiastic Kannur food-stall vendor calling out to passersby"
+  },
+  {
+    "id": "maidan_stall_02",
+    "voice": "orus",
+    "scene": "maidan_stall",
+    "ml": "ബലൂൺ ബേണാ? കുട്ടിക്ക് ഒരു ചുവന്ന ബലൂൺ എടുക്ക്, ഇരുപത് രൂപയേ ഒള്ളൂ.",
+    "en": "Want a balloon? Get a red balloon for the kid, only twenty rupees.",
+    "style": "Friendly Kannur street vendor smiling at families"
+  },
+  {
+    "id": "maidan_stall_03",
+    "voice": "puck",
+    "scene": "maidan_stall",
+    "ml": "ഈട കപ്പലണ്ടി പൊതി ഇരുപത് രൂപയാ? നല്ല ചൂട് ഉണ്ട് ട്ടാ!",
+    "en": "A packet of roasted peanuts is twenty rupees here? Nice and hot though!",
+    "style": "Upbeat young Kannur snack buyer chatting at a stall"
+  },
+  {
+    "id": "maidan_stall_04",
+    "voice": "aoede",
+    "scene": "maidan_stall",
+    "ml": "ചേട്ടാ, നല്ല എരിവുള്ള മുളക് ബജി രണ്ടെണ്ണം ഇങ്ങോട്ട് എടുത്തേ.",
+    "en": "Brother, give me two spicy chilli bajjis over here.",
+    "style": "Cheerful young Kannur woman ordering street snacks"
+  },
+  {
+    "id": "maidan_stall_05",
+    "voice": "enceladus",
+    "scene": "maidan_stall",
+    "ml": "മൈതാനത്ത് ഉത്സവം ആയാ പിന്നെ പീടിയക്കാരുടെ കച്ചോടം പൊടിപൊടിക്കും.",
+    "en": "When there is a fest at the Maidan, the stallkeepers' business booms.",
+    "style": "Observant elderly Kannur man watching the busy stalls"
+  },
+  {
+    "id": "maidan_stall_06",
+    "voice": "kore",
+    "scene": "maidan_stall",
+    "ml": "ഐസ്ക്രീം തീർന്നാ? അയ്യോ, ഓള് ഇപ്പോ കരയും!",
+    "en": "Ran out of ice cream? Oh no, she is going to cry now!",
+    "style": "Playfully flustered Kannur auntie at an ice-cream cart"
+  },
+  {
+    "id": "maidan_hit_01",
+    "voice": "fenrir",
+    "scene": "maidan_hit",
+    "ml": "ഏയ്! എന്താടാ ഇത്, കണ്ണ് പൊട്ടനാണാ നീ? മൈതാനത്ത് മര്യാദക്ക് നടക്ക്!",
+    "en": "Hey! What is this, are you blind? Walk properly in the Maidan!",
+    "style": "Angry young Kannur man snapping after being bumped hard"
+  },
+  {
+    "id": "maidan_hit_02",
+    "voice": "sulafat",
+    "scene": "maidan_hit",
+    "ml": "ഉയ്യെന്റപ്പാ! ഇതെന്താ കാട്ടണേ? ആള്ക്കാര് ഇരിക്കുന്നടത്താ ഇടിക്കണേ!",
+    "en": "Oh my! What are you doing? Crashing right where people are sitting!",
+    "style": "Shocked, indignant Kannur woman reacting to a sudden hit"
+  },
+  {
+    "id": "maidan_hit_03",
+    "voice": "charon",
+    "scene": "maidan_hit",
+    "ml": "ആഹ്, എന്റെ നടു! എടാ, ബോധം ഇല്ലേ നിനക്ക്? കലമ്പ് ഉണ്ടാക്കാൻ ബന്നതാ?",
+    "en": "Ah, my back! Hey, have you no sense? Did you come here to pick a fight?",
+    "style": "Pained, furious older Kannur man shouting after being knocked down"
+  },
+  {
+    "id": "maidan_hit_04",
+    "voice": "leda",
+    "scene": "maidan_hit",
+    "ml": "അയ്യോ മോനേ, എന്റെ കാല്! നോക്കി നടക്ക്, ചെറിയ കുട്ട്യോളും ഉണ്ട് ഈട.",
+    "en": "Oh dear, my leg! Look where you go, there are little children here too.",
+    "style": "Distressed elderly Kannur woman scolding after a bump"
+  },
+  {
+    "id": "maidan_hit_05",
+    "voice": "puck",
+    "scene": "maidan_hit",
+    "ml": "എന്താ മച്ചാനേ ഇത്, ഇങ്ങനെയാ ആൾക്കാരെ ഇടിക്കണേ? സോറി എങ്കിലും പറ!",
+    "en": "What is this mate, is this how you ram into people? At least say sorry!",
+    "style": "Annoyed young Kannur local rubbing his shoulder"
+  },
+  {
+    "id": "maidan_horn_01",
+    "voice": "charon",
+    "scene": "maidan_horn",
+    "ml": "ഹോണടി നിർത്തെടാ! ചെവി പൊട്ടിപ്പോവും, ഈട ആള്ക്കാര് നിക്ക്ന്ന്ണ്ട്!",
+    "en": "Stop honking! My ears will burst, people are standing right here!",
+    "style": "Irritated Kannur man waving a vehicle away from the crowd"
+  },
+  {
+    "id": "maidan_horn_02",
+    "voice": "aoede",
+    "scene": "maidan_horn",
+    "ml": "ഉയ്യെന്റപ്പാ, പേടിച്ചു പോയി! എന്തിനാ ഇങ്ങനെ ഒച്ച ഉണ്ടാക്ക്ന്നേ?",
+    "en": "Oh my, you scared me! Why make such a racket?",
+    "style": "Startled young Kannur woman jumping at a loud horn"
+  },
+  {
+    "id": "maidan_horn_03",
+    "voice": "orus",
+    "scene": "maidan_horn",
+    "ml": "കേട്ടു, കേട്ടു! മുന്നില് ബ്ലോക്കാ, ഇങ്ങനെ അടിച്ചാ ബണ്ടി പറക്ക്വോ?",
+    "en": "Heard you, heard you! There is a block ahead, will the vehicle fly if you honk like that?",
+    "style": "Sarcastic Kannur bystander gesturing at jammed traffic"
+  },
+  {
+    "id": "maidan_horn_04",
+    "voice": "zephyr",
+    "scene": "maidan_horn",
+    "ml": "ഈ ഹോൺ കേട്ട് തല ബേദന എടുക്ക്ന്ന്, ഒന്ന് മെല്ലെ പോ ചേട്ടാ.",
+    "en": "Getting a headache from this horn, go easy brother.",
+    "style": "Tired Kannur pedestrian covering an ear"
+  },
+  {
+    "id": "maidan_horn_05",
+    "voice": "fenrir",
+    "scene": "maidan_horn",
+    "ml": "അയിന് ഇങ്ങനെ കിടന്ന് കൂക്കണ്ട, ഞങ്ങള് മാറിത്തരാ!",
+    "en": "No need to blare like that for this, we are moving aside!",
+    "style": "Sharp Kannur guy glaring back at a honking driver"
+  },
+  {
+    "id": "maidan_push_01",
+    "voice": "fenrir",
+    "scene": "maidan_push",
+    "ml": "കയ്യെടുക്കെടാ! ആരോടാ ഈ തള്ളല്? തൊട്ട് കളിക്കല്ലേ!",
+    "en": "Take your hand off! Who do you think you are shoving? Do not mess around!",
+    "style": "Confrontational young Kannur man pushing back fiercely"
+  },
+  {
+    "id": "maidan_push_02",
+    "voice": "charon",
+    "scene": "maidan_push",
+    "ml": "എന്താടാ, അടി ബേണാ നിനക്ക്? കലമ്പ് ആക്കാൻ നോക്കല്ലേ!",
+    "en": "What, do you want a fight? Do not try to start trouble!",
+    "style": "Tough Kannur man squaring up after being shoved"
+  },
+  {
+    "id": "maidan_push_03",
+    "voice": "kore",
+    "scene": "maidan_push",
+    "ml": "തൊടല്ലേ! എന്ത് പണിയാ ഇത്? മാറി നിക്ക് ആടുന്ന്!",
+    "en": "Do not touch! What kind of act is this? Stand back over there!",
+    "style": "Fierce Kannur woman snapping at someone pushing"
+  },
+  {
+    "id": "maidan_push_04",
+    "voice": "orus",
+    "scene": "maidan_push",
+    "ml": "ആള്ക്കാര് കാണ്ന്ന്ണ്ട്, നിർത്ത്! എന്തിനാ ഇങ്ങനെ ഉന്തണേ?",
+    "en": "People are watching, stop it! Why are you shoving like this?",
+    "style": "Firm peacemaker in Kannur trying to break up a scuffle"
+  },
+  {
+    "id": "maidan_push_05",
+    "voice": "puck",
+    "scene": "maidan_push",
+    "ml": "നിനക്കെന്താ ഭ്രാന്താ? വെറുതെ ചൊറയാക്കാൻ ബര്വാണാ?",
+    "en": "Are you mad? Coming here just to pick a fight?",
+    "style": "Aggravated young Kannur guy stepping back defensively"
+  },
+  {
+    "id": "maidan_chase_01",
+    "voice": "fenrir",
+    "scene": "maidan_chase",
+    "ml": "നിക്കെടാ ആട! ഓടല്ലേ, പിടിക്ക് ഓനെ!",
+    "en": "Stop right there! Do not run, catch him!",
+    "style": "Breathless angry Kannur man shouting mid-chase"
+  },
+  {
+    "id": "maidan_chase_02",
+    "voice": "charon",
+    "scene": "maidan_chase",
+    "ml": "ഏടക്കാടാ പായ്ന്നേ? നിന്നെ ഞാൻ ഇന്ന് ബിടൂല!",
+    "en": "Where are you bolting to? I will not let you off today!",
+    "style": "Determined Kannur pursuer yelling across the Maidan"
+  },
+  {
+    "id": "maidan_chase_03",
+    "voice": "puck",
+    "scene": "maidan_chase",
+    "ml": "അയ്യോ, അടിക്കല്ലേ! ഞാൻ പോയ്ക്കോളാ, എന്റുമ്മാ!",
+    "en": "Oh no, do not hit me! I am leaving, oh mother!",
+    "style": "Panicked Kannur guy fleeing in a hurry"
+  },
+  {
+    "id": "maidan_chase_04",
+    "voice": "sulafat",
+    "scene": "maidan_chase",
+    "ml": "പോലീസിനെ ബിളിക്ക്! ഓൻ ആട ഓടിപ്പോണ്!",
+    "en": "Call the police! He is running off over there!",
+    "style": "Urgent Kannur bystander pointing across the square"
+  },
+  {
+    "id": "maidan_chase_05",
+    "voice": "orus",
+    "scene": "maidan_chase",
+    "ml": "ബണ്ടി നിർത്ത്, ഓനെ തടയ്! കലമ്പ് ഉണ്ടാക്കീറ്റ് ഓടാൻ നോക്ക്വാ!",
+    "en": "Stop the bike, block him! Trying to run after making trouble!",
+    "style": "Commanding Kannur shopkeeper shouting to stop a runner"
+  },
+  {
+    "id": "traffic_crash_01",
+    "voice": "fenrir",
+    "scene": "traffic_crash",
+    "ml": "എന്റെ ബണ്ടീന്ന് കീയ്! കണ്ണ് കാണുന്നില്ലേ നിനക്ക്? വണ്ടി പൊളിച്ചല്ലാ!",
+    "en": "Get out of my vehicle! Can you not see? You wrecked the ride!",
+    "style": "Furious Kannur driver shouting after a collision"
+  },
+  {
+    "id": "traffic_crash_02",
+    "voice": "orus",
+    "scene": "traffic_crash",
+    "ml": "ബണ്ടി നിർത്തെടാ! ആട്ടോന്റെ മുന്നില് കൊണ്ടോയി ഇടിക്കാണാ?",
+    "en": "Stop the vehicle! Crashing right in front of the auto?",
+    "style": "Shocked Kannur auto driver slamming the brakes"
+  },
+  {
+    "id": "traffic_crash_03",
+    "voice": "aoede",
+    "scene": "traffic_crash",
+    "ml": "അയ്യോ! ആളെ ഇടിച്ചു! ആർക്കും ഒന്നും പറ്റീല്ലല്ലാ?",
+    "en": "Oh no! He hit somebody! Nobody is hurt, right?",
+    "style": "Worried young Kannur witness rushing closer"
+  },
+  {
+    "id": "traffic_crash_04",
+    "voice": "charon",
+    "scene": "traffic_crash",
+    "ml": "നമ്പറ് നോക്കിക്കോ! ബസ്സിനെ ഉരച്ചീറ്റ് പോവാൻ നോക്ക്വാ!",
+    "en": "Note the number! Trying to slip away after scraping the bus!",
+    "style": "Alert older Kannur bystander calling out at a junction"
+  },
+  {
+    "id": "traffic_crash_05",
+    "voice": "enceladus",
+    "scene": "traffic_crash",
+    "ml": "മെല്ലെ ഓടിച്ചാ എന്താ, ജീവൻ കയ്യിലില്ലേ?",
+    "en": "What is wrong with driving slowly, do you not value your life?",
+    "style": "Shaken elderly Kannur pedestrian lecturing a reckless driver"
+  },
+  {
+    "id": "traffic_crash_06",
+    "voice": "puck",
+    "scene": "traffic_crash",
+    "ml": "ഉയ്യെന്റപ്പാ! ഇപ്പോ തീർന്നേനെ, ബ്രേക്ക് പിടിച്ചത് ഭാഗ്യം!",
+    "en": "Oh my! That was almost the end, lucky the brakes caught!",
+    "style": "Relieved young Kannur rider catching his breath after a near miss"
+  },
+  {
+    "id": "female_pair_01",
+    "voice": "aoede",
+    "scene": "female_pair",
+    "ml": "എടീ, ആ ചുരിദാറ് എന്ത് പാങ്ങാ! ഏടന്ന് ബാങ്ങിയതാ?",
+    "en": "Hey girl, how lovely is that churidar! Where did you buy it?",
+    "style": "Warm excited young Kannur woman complimenting her friend"
+  },
+  {
+    "id": "female_pair_02",
+    "voice": "kore",
+    "scene": "female_pair",
+    "ml": "മോളേ, മയക്ക് മുമ്പേ ബീട്ടില് എത്തണം, ബസ്സ് ബന്നാ കയറ്.",
+    "en": "Dear, we must get home before the rain, get on when the bus comes.",
+    "style": "Caring Kannur sister speaking affectionately to a younger girl"
+  },
+  {
+    "id": "female_pair_03",
+    "voice": "sulafat",
+    "scene": "female_pair",
+    "ml": "ചേച്ചീ, പീടിയേല് നല്ല അയില വന്നിക്ക്ന്ന്, നോക്കീറ്റ് പോവാ.",
+    "en": "Sister, good mackerel has arrived at the stall, let us check before going.",
+    "style": "Friendly middle-aged Kannur woman chatting with an older neighbour"
+  },
+  {
+    "id": "female_pair_04",
+    "voice": "leda",
+    "scene": "female_pair",
+    "ml": "മോളേ, സൂക്ഷിച്ച് പോണേ, ഈട രാത്രി നല്ല തിരക്കാ.",
+    "en": "Dear, go carefully, it gets very crowded here at night.",
+    "style": "Gentle elderly Kannur woman advising a young girl"
+  },
+  {
+    "id": "female_pair_05",
+    "voice": "zephyr",
+    "scene": "female_pair",
+    "ml": "എടീ, ഉന്നക്കായ തിന്നാൻ പോവാ? ഞാൻ ബരാം, കാത്തിരിക്ക്!",
+    "en": "Hey girl, going to eat unnakkaya? I will come too, wait up!",
+    "style": "Cheerful young Kannur woman calling out to her friend"
+  },
+  {
+    "id": "female_pair_06",
+    "voice": "sulafat",
+    "scene": "female_pair",
+    "ml": "ചേച്ചീ, ഇങ്ങോട്ട് ബാ, ഓട്ടോ ഈട നിക്ക്ന്ന്ണ്ട്!",
+    "en": "Sister, come this way, there is an auto waiting right here!",
+    "style": "Helpful Kannur woman waving her older companion over"
+  }
+]

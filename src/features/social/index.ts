@@ -12,7 +12,7 @@ import {addressed} from '../../people/address'
 import {AVATAR_BODIES} from '../../core/avatar'
 import {vehicles} from './vehicle'
 import {panel} from './speech'
-import {KNOCK,SCOOTER} from '../../core/ride'
+import {KNOCK,SCOOTER,type Scooter} from '../../core/ride'
 import {reachable} from '../../world/maidan/area.ts'
 
 function start(game:Game){
@@ -26,6 +26,7 @@ function start(game:Game){
   let near:Walker|null=null,range=Infinity,honk=false,zoom=0
   let last:typeof scene.speech=null,voiced=false
   let announced:Vehicle|null=null
+  let prevVeh:Vehicle|Scooter|null=null,prevX=0,prevZ=0
   function emit(name:string,who:Walker,action:string,vehicleId?:number){
     events.dispatchEvent(new CustomEvent(name,{detail:{
       id:who.routine.id,playerId:game.network?.read().id||'local',vehicleId,action,
@@ -136,20 +137,38 @@ function start(game:Game){
   /** The player's scooter or vehicle among the people: who sees it coming, and who is knocked over. */
   function collide(){
     const s=cars.car??(ride.phase==='riding'?ride.mine:null)
-    if(!s||Math.abs(s.v)<=KNOCK) return
+    if(!s){prevVeh=null;return}
+    const sx0=prevVeh===s?prevX:s.x,sz0=prevVeh===s?prevZ:s.z
+    prevVeh=s;prevX=s.x;prevZ=s.z
+    if(Math.abs(s.v)<=KNOCK) return
     const {half}=s.shape??SCOOTER,way=Math.sign(s.v),ahead=s.yaw+(way<0?Math.PI:0),speed=Math.abs(s.v)
     const sin=Math.sin(ahead),cos=Math.cos(ahead)
+    const moveDist=Math.hypot(s.x-sx0,s.z-sz0)
+    const steps=Math.max(1,Math.min(8,Math.ceil(moveDist/.35)))
     for(const p of locals){
-      const dx=p.x-s.x,dz=p.z-s.z,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
-      if(along<-half.z||along>half.z+8||aside>half.x+1.1||p.routine.child||p.routine.crossing||Math.abs(p.y-s.y)>.6) continue
-      const gap=along-half.z-.22
-      if(gap<=0&&aside<half.x+.24){
-        if(!scene.strike(p,s,ahead,speed)) continue
-        cue('bump',p,1)
-        // Whoever drives gets a fright and brakes: nobody is rolled over.
-        s.v*=half.z<1.1?.35:half.z<2.6?.36:.45
-        emit('bump',p,'bump')
-      }else if(gap>0&&gap<speed*.55&&aside<half.x+.55) scene.brace(p,s,ahead,game.floor(p.x,p.y+.4,p.z)?.name==='footpath')
+      if(p.routine.child||p.routine.crossing||Math.abs(p.y-s.y)>.6) continue
+      let hit=false
+      for(let k=1;k<=steps;k++){
+        const t=k/steps,cx=sx0+(s.x-sx0)*t,cz=sz0+(s.z-sz0)*t
+        const dx=p.x-cx,dz=p.z-cz,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
+        if(along<-half.z||along>half.z+8||aside>half.x+1.1) continue
+        const gap=along-half.z-.22
+        if(gap<=0&&aside<half.x+.24){
+          if(!scene.strike(p,{x:cx,z:cz},ahead,speed)) continue
+          cue('bump',p,1)
+          // Whoever drives gets a fright and brakes: nobody is rolled over.
+          s.v*=half.z<1.1?.35:half.z<2.6?.44:.68
+          emit('bump',p,'bump')
+          hit=true
+          break
+        }
+      }
+      if(!hit){
+        const dx=p.x-s.x,dz=p.z-s.z,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
+        const gap=along-half.z-.22
+        if(along>=-half.z&&along<=half.z+8&&gap>0&&gap<speed*.55&&aside<half.x+.55)
+          scene.brace(p,s,ahead,game.floor(p.x,p.y+.4,p.z)?.name==='footpath')
+      }
     }
   }
   function framePerson(p:Walker,dt:number){

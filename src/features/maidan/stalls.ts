@@ -1,15 +1,15 @@
 // The gate dressed for Christmas and the small stalls between it and the tree: tea, sweets, balloons, toys. All in the plaster batch
 // of walls.ts, so they cost no drawing of their own. Places are numbers in place.ts, what stops people follows from them.
-import { SphereGeometry, type Matrix4 } from "three/webgpu";
+import { SphereGeometry, type Material, type Matrix4 } from "three/webgpu";
 import { GATE } from "../../world/maidan/area.ts";
 import { bar, box, cylinder, matrix, random, type Batch, type Tint } from "../../world/street/kit.ts";
 import type { Glow } from "./glow.ts";
 import { STALLS } from "./place.ts";
 
-const LAMP: Tint = [9, 6.4, 3.4], BAMBOO: Tint = [0.62, 0.46, 0.22];
+const BULB: Tint = [1.0, 0.82, 0.55], BAMBOO: Tint = [0.62, 0.46, 0.22];
 const PAPER: [number, number, number][] = [[0.85, 0.05, 0.04], [0.95, 0.62, 0.05], [0.05, 0.42, 0.2], [0.06, 0.25, 0.62], [0.9, 0.86, 0.74], [0.75, 0.12, 0.42]];
 
-export function dressGate(b: Batch, evening: boolean, glows: Glow[]) {
+export function dressGate(b: Batch, glows: Glow[], litEmissive: Material) {
   const m: Matrix4 = matrix([GATE.x, 0, GATE.z], GATE.yaw), half = GATE.half + 0.55, top = 4.5;
   const over = (x: number) => top + 0.75 * (1 - (x / half) ** 2);
   for (const s of [-1, 1]) b.add("wallWhite", cylinder(0.075, 0.055, top + 0.1, 6, [s * half, 0, 0]), BAMBOO, m);
@@ -19,24 +19,24 @@ export function dressGate(b: Batch, evening: boolean, glows: Glow[]) {
     const x = -half + (2 * half * k) / N, u = -half + (2 * half * (k + 1)) / N;
     b.add("wallWhite", bar([x, over(x), 0], [u, over(u), 0], 0.07), BAMBOO, m);
     b.add("wallWhite", bar([x, over(x) - 0.55, 0], [u, over(u) - 0.55, 0], 0.03), BAMBOO, m);
-    const dye = PAPER[k % PAPER.length], bright = evening ? 2.2 : 1;
-    b.add("wallWhite", cylinder(0.001, 0.17, 0.36, 3, [(x + u) / 2, over((x + u) / 2) - 0.92, 0]), dye.map((c) => c * bright) as Tint, m);
+    const dye = PAPER[k % PAPER.length];
+    b.add("wallWhite", cylinder(0.001, 0.17, 0.36, 3, [(x + u) / 2, over((x + u) / 2) - 0.92, 0]), dye, m);
   }
   for (let k = 0; k <= 34; k++) {
     const x = -half + (2 * half * k) / 34;
-    b.add("wallWhite", box(0.09, 0.11, 0.09, [x, over(x) + 0.07, 0]), evening ? LAMP : 1.1, m);
+    b.add(litEmissive, box(0.09, 0.11, 0.09, [x, over(x) + 0.07, 0]), BULB, m);
   }
-  for (const s of [-1, 1]) for (let y = 0.6; y < top; y += 0.32) b.add("wallWhite", box(0.08, 0.1, 0.08, [s * half, y, 0.1]), evening ? LAMP : 1.1, m);
-  if (evening) for (let k = 0; k <= 17; k++) {
+  for (const s of [-1, 1]) for (let y = 0.6; y < top; y += 0.32) b.add(litEmissive, box(0.08, 0.1, 0.08, [s * half, y, 0.1]), BULB, m);
+  for (let k = 0; k <= 17; k++) {
     const x = -half + (2 * half * k) / 17;
     glows.push({ at: [GATE.x + Math.cos(GATE.yaw) * x, over(x) + 0.07, GATE.z - Math.sin(GATE.yaw) * x], size: 0.42, colour: [0.8, 0.52, 0.22] });
   }
   glows.push({ at: [GATE.x, 0.09, GATE.z + 1], size: 17, colour: [0.13, 0.082, 0.036], flat: true });
 }
 
-export function createStalls(b: Batch, evening: boolean, glows: Glow[]) {
-  const rand = random(612), bright = evening ? 2 : 1;
-  const dyed = (c: readonly number[], k = 1) => c.map((v) => v * bright * k) as Tint;
+export function createStalls(b: Batch, glows: Glow[], litEmissive: Material) {
+  const rand = random(612);
+  const dyed = (c: readonly number[], k = 1) => c.map((v) => v * k) as Tint;
   STALLS.forEach(({ at: [x, z], yaw, kind }, i) => {
     const m = matrix([x, 0.03, z], yaw), cloth = PAPER[(i * 2) % PAPER.length], other = PAPER[4];
     for (const sx of [-1.25, 1.25]) for (const sz of [-0.6, 0.75]) b.add("wallWhite", cylinder(0.04, 0.035, sz > 0 ? 2.45 : 2.15, 5, [sx, 0, sz], true), BAMBOO, m);
@@ -71,7 +71,7 @@ export function createStalls(b: Batch, evening: boolean, glows: Glow[]) {
     if (kind === "toys" || kind === "balloons") for (let k = 0; k < 16; k++) b.add("wallWhite", box(rand(0.08, 0.17), rand(0.08, 0.2), 0.1, [-1.1 + (k % 8) * 0.31, 0.98, 0.16 + Math.floor(k / 8) * 0.3]), dyed(PAPER[(k * 5 + i) % 6]), m);
     if (kind === "toys") for (let k = 0; k < 7; k++) b.add("wallWhite", box(0.15, 0.24, 0.05, [-1.05 + k * 0.35, 1.85, 0.7]), dyed(PAPER[(k + 2) % 6]), m);
     // One bare bulb under the roof.
-    b.add("wallWhite", box(0.07, 0.1, 0.07, [0, 2.02, 0.35]), evening ? LAMP : 1.1, m);
+    b.add(litEmissive, box(0.07, 0.1, 0.07, [0, 2.02, 0.35]), BULB, m);
     const c = Math.cos(yaw), s = Math.sin(yaw), out = (f: number): [number, number] => [x + s * f, z + c * f];
     glows.push({ at: [out(0.35)[0], 2.05, out(0.35)[1]], size: 0.95, colour: [0.7, 0.45, 0.2] }, { at: [out(1.2)[0], 0.09, out(1.2)[1]], size: 8, colour: [0.17, 0.105, 0.045], flat: true });
   });

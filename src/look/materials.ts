@@ -7,6 +7,7 @@ import {
   vec3, vec4, vertexColor, renderGroup
 } from "three/tsl";
 import { fitted } from "../core/device.ts";
+import { clockNightUniform } from "../core/clock.ts";
 import type { SurfaceName } from "../core/types.ts";
 import { rooms, spill } from "./rooms.ts";
 import { canopy } from "./shade.ts";
@@ -318,7 +319,7 @@ export async function createMaterials(weather: Weather, withMirror: boolean): Pr
   function lamp(): Material {
     const material = new MeshStandardNodeMaterial();
     material.colorNode = solid(vec3(1, 0.8, 0.5));
-    material.emissiveNode = vec3(9, 4.6, 1.5);
+    material.emissiveNode = vec3(9, 4.6, 1.5).mul(mix(float(0.04), float(1), clockNightUniform()));
     return material;
   }
 

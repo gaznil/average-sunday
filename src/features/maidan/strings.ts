@@ -1,6 +1,6 @@
 // Every string of lights in one drawing: thin ribbons that turn to the eye. The bulbs are worked out for each pixel, so they stay
 // round points at any distance and never crawl: far away only every second, fourth or eighth bulb is drawn, a little brighter.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicNodeMaterial, NormalBlending } from "three/webgpu";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, NormalBlending } from "three/webgpu";
 import { attribute, cameraPosition, cross, exp, float, floor, fract, max, mix, normalize, positionLocal, sin, smoothstep, varying, vec2, vec3, vec4 } from "three/tsl";
 import { TREE } from "../../world/maidan/area.ts";
 import { clock, GOLD, ICE, lit, pixel, through, wave, wind, type Node } from "./air.ts";
@@ -9,7 +9,7 @@ import type { Strand } from "./tree.ts";
 /** Metres between two bulbs, and how far a bulb is lit up around. */
 const GAP = 0.34, BULB = 0.034;
 
-export function createStrings(strands: readonly Strand[], evening: boolean) {
+export function createStrings(strands: readonly Strand[]) {
   let segments = 0, metres = 0;
   for (const s of strands) segments += s.points.length - 1;
   const position = new Float32Array(segments * 12), along = new Float32Array(segments * 12), data = new Float32Array(segments * 16), index = new Uint32Array(segments * 6);
@@ -35,9 +35,6 @@ export function createStrings(strands: readonly Strand[], evening: boolean) {
   g.setAttribute("aData", new BufferAttribute(data, 4));
   g.setIndex(new BufferAttribute(index, 1));
 
-  const m = new MeshBasicNodeMaterial({ name: "Maidan strings" });
-  m.transparent = true; m.depthWrite = false; m.side = DoubleSide; m.fog = false;
-  m.blending = evening ? AdditiveBlending : NormalBlending;
   const aData: Node = attribute("aData", "vec4"), dir: Node = normalize(attribute("aAlong", "vec3") as Node);
   const p: Node = positionLocal, foot: Node = vec3(TREE.x, 0, TREE.z);
   const kindV: Node = floor(aData.z);
@@ -47,41 +44,71 @@ export function createStrings(strands: readonly Strand[], evening: boolean) {
   const at: Node = p.add(wind(p)).add(swing);
   const eye: Node = cameraPosition.sub(foot).sub(at), far: Node = eye.length();
   const sideways: Node = normalize(cross(dir, eye).add(vec3(1e-5, 0, 1e-5)));
-  const half: Node = max(float(evening ? 0.15 : 0.05), far.mul(pixel).mul(evening ? 5.5 : 2));
-  // Brought a little nearer to the eye, so that the bark it lies on does not cut the glow in half.
-  m.positionNode = at.add(sideways.mul(aData.x).mul(half)).add(normalize(eye).mul(0.1));
 
-  const s: Node = varying(aData.y), t: Node = varying(aData.x.mul(half)), seed: Node = varying(aData.w), kb: Node = varying(aData.z), rest: Node = varying(p), px: Node = varying(far.mul(pixel));
-  const kind: Node = floor(kb.add(0.001)), bright: Node = kb.sub(kind).mul(2);
-  // Metres along the string for one pixel, and across it.
-  const ds: Node = max(vec2((s as Node).dFdx(), (s as Node).dFdy()).length(), px.mul(0.5)), dt: Node = max(vec2((t as Node).dFdx(), (t as Node).dFdy()).length(), 1e-5);
-  const steps: Node = floor(max(ds.mul(3.4 / GAP).log2(), 0).add(0.999)), gap: Node = steps.exp2().mul(GAP);
-  const which: Node = floor(s.div(gap).add(0.5)), off: Node = vec2(s.sub(which.mul(gap)).div(ds), t.div(dt)).length();
-  const chance: Node = fract(sin(which.mul(gap).mul(12.9898).add(seed.mul(78.233))).mul(43758.5453));
-  const radius: Node = max(float(BULB).div(px), 0.95);
-  const core: Node = smoothstep(radius.add(0.75), radius.sub(0.6), off);
-  if (evening) {
-    const glow: Node = exp(off.div(radius).mul(-0.75)).mul(0.2).add(exp(off.div(radius).mul(-0.27)).mul(0.035));
-    const gold: Node = wave(rest);
-    // Branches and trunk are mostly warm, the dome and the curtains cool.
-    const warm: Node = mix(mix(float(0.62), float(0.1), smoothstep(0.4, 0.6, kind)), float(0.92), smoothstep(2.4, 2.6, kind));
-    const colour: Node = mix(ICE, GOLD, max(gold, smoothstep(warm.oneMinus(), warm.oneMinus().add(0.12), chance).mul(0.85)));
-    const twinkle: Node = sin(clock.mul(chance.mul(2.2).add(0.8)).add(chance.mul(50))).mul(0.22).add(0.85);
-    // Drops of light that fall down the curtains.
-    const fall: Node = smoothstep(0.86, 1, fract(s.mul(0.16).sub(clock.mul(0.34)).add(seed.mul(9)))).mul(smoothstep(1.5, 1.6, kind)).mul(smoothstep(2.5, 2.4, kind)).mul(1.4).add(1);
-    // A bulb smaller than a pixel gives less light; one that stands for eight gives more.
-    const share: Node = float(BULB).div(px.mul(0.95)).min(1).pow(0.62).mul(steps.mul(0.32).exp2());
-    m.colorNode = vec4(colour.mul(core.mul(4.2).add(glow.mul(2.6))).mul(twinkle).mul(fall).mul(share).mul(bright).mul(through(0.0011)).mul(lit), 1);
-  } else {
-    // By day: a dark cord with small clear bulbs that catch the sky.
-    const cord: Node = smoothstep(0.012, 0.004, t.abs().sub(px.mul(0.4))).mul(0.75);
-    m.colorNode = mix(vec3(0.02, 0.022, 0.02), vec3(0.6, 0.62, 0.6), core.mul(0.7));
-    m.opacityNode = max(cord, core.mul(0.8)).mul(smoothstep(0.09, 0.02, px));
+  function buildMaterial(name: string, isNight: boolean) {
+    const m = new MeshBasicNodeMaterial({ name });
+    m.transparent = true; m.depthWrite = false; m.side = DoubleSide; m.fog = false;
+    m.blending = isNight ? AdditiveBlending : NormalBlending;
+    const half: Node = max(float(isNight ? 0.15 : 0.05), far.mul(pixel).mul(isNight ? 5.5 : 2));
+    // Brought a little nearer to the eye, so that the bark it lies on does not cut the glow in half.
+    m.positionNode = at.add(sideways.mul(aData.x).mul(half)).add(normalize(eye).mul(0.1));
+
+    const s: Node = varying(aData.y), t: Node = varying(aData.x.mul(half)), seed: Node = varying(aData.w), kb: Node = varying(aData.z), rest: Node = varying(p), px: Node = varying(far.mul(pixel));
+    const kind: Node = floor(kb.add(0.001)), bright: Node = kb.sub(kind).mul(2);
+    // Metres along the string for one pixel, and across it.
+    const ds: Node = max(vec2((s as Node).dFdx(), (s as Node).dFdy()).length(), px.mul(0.5)), dt: Node = max(vec2((t as Node).dFdx(), (t as Node).dFdy()).length(), 1e-5);
+    const steps: Node = floor(max(ds.mul(3.4 / GAP).log2(), 0).add(0.999)), gap: Node = steps.exp2().mul(GAP);
+    const which: Node = floor(s.div(gap).add(0.5)), off: Node = vec2(s.sub(which.mul(gap)).div(ds), t.div(dt)).length();
+    const chance: Node = fract(sin(which.mul(gap).mul(12.9898).add(seed.mul(78.233))).mul(43758.5453));
+    const radius: Node = max(float(BULB).div(px), 0.95);
+    const core: Node = smoothstep(radius.add(0.75), radius.sub(0.6), off);
+    if (isNight) {
+      const glow: Node = exp(off.div(radius).mul(-0.75)).mul(0.2).add(exp(off.div(radius).mul(-0.27)).mul(0.035));
+      const gold: Node = wave(rest);
+      // Branches and trunk (kind === 3) are mostly warm, the dome and the curtains cool.
+      const isTrunk: Node = smoothstep(2.4, 2.6, kind);
+      const warm: Node = mix(mix(float(0.62), float(0.1), smoothstep(0.4, 0.6, kind)), float(0.94), isTrunk);
+      const colour: Node = mix(ICE, GOLD, max(gold, smoothstep(warm.oneMinus(), warm.oneMinus().add(0.12), chance).mul(0.85)));
+      const twinkle: Node = sin(clock.mul(chance.mul(2.4).add(0.8)).add(chance.mul(50))).mul(0.24).add(0.86);
+      // Cascading meteor-drop pulses falling down the hanging curtains (kind === 2).
+      const isCurtain: Node = smoothstep(1.5, 1.6, kind).mul(smoothstep(2.5, 2.4, kind));
+      const fall: Node = smoothstep(0.82, 1, fract(s.mul(0.16).sub(clock.mul(0.36)).add(seed.mul(9)))).mul(isCurtain).mul(1.7).add(1);
+      const trunkGlow: Node = isTrunk.mul(0.35).add(1);
+      // A bulb smaller than a pixel gives less light; one that stands for eight gives more.
+      const share: Node = float(BULB).div(px.mul(0.95)).min(1).pow(0.62).mul(steps.mul(0.32).exp2());
+      m.colorNode = vec4(colour.mul(core.mul(4.2).add(glow.mul(2.6))).mul(twinkle).mul(fall).mul(trunkGlow).mul(share).mul(bright).mul(through(0.0011)).mul(lit), 1);
+    } else {
+      // By day: a dark cord with small clear bulbs that catch the sky.
+      const cord: Node = smoothstep(0.012, 0.004, t.abs().sub(px.mul(0.4))).mul(0.75);
+      m.colorNode = mix(vec3(0.02, 0.022, 0.02), vec3(0.6, 0.62, 0.6), core.mul(0.7));
+      m.opacityNode = max(cord, core.mul(0.8)).mul(smoothstep(0.09, 0.02, px)).mul(lit.oneMinus());
+    }
+    return m;
   }
-  const mesh = new Mesh(g, m);
+
+  const dayMesh = new Mesh(g, buildMaterial("Maidan strings day", false));
+  dayMesh.name = "Maidan strings day";
+  dayMesh.frustumCulled = true;
+  dayMesh.renderOrder = 20;
+
+  const nightMesh = new Mesh(g, buildMaterial("Maidan strings night", true));
+  nightMesh.name = "Maidan strings night";
+  nightMesh.frustumCulled = true;
+  nightMesh.renderOrder = 20;
+  nightMesh.visible = false;
+
+  const mesh = new Group();
   mesh.name = "Maidan strings";
   mesh.position.set(TREE.x, 0, TREE.z);
-  mesh.frustumCulled = true;
-  mesh.renderOrder = 20;
-  return { mesh, bulbs: Math.round(metres / GAP), triangles: segments * 2 };
+  mesh.add(dayMesh, nightMesh);
+
+  return {
+    mesh,
+    bulbs: Math.round(metres / GAP),
+    triangles: segments * 2,
+    setNight(night: number) {
+      dayMesh.visible = night < 0.98;
+      nightMesh.visible = night > 0.01;
+    },
+  };
 }

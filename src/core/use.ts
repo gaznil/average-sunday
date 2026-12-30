@@ -62,10 +62,12 @@ function build(){
   box=document.createElement('section')
   box.id='offers';box.setAttribute('aria-label','What you can do here')
   document.body.append(box)
-  // E belongs to the offer that is shown, and to nobody else. Without an offer the key goes on to whoever listens.
+  // Offer keys belong to the winning offer shown, and to nobody else. Without an offer the key goes on to whoever listens.
   window.addEventListener('keydown',e=>{
-    if(e.code!=='KeyE'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||typing(e)||document.body.matches('.settings-open,.hotel-order')) return
-    const first=winner('E')
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||typing(e)||document.body.matches('.settings-open,.hotel-order')) return
+    const key=e.code==='KeyE'?'E':e.code==='KeyF'?'F':e.code==='KeyG'?'G':null
+    if(!key) return
+    const first=winner(key)
     if(!first) return
     e.preventDefault();e.stopImmediatePropagation()
     first.act()

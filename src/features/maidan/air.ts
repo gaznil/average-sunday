@@ -37,7 +37,7 @@ export function wave(p: Node): Node {
   return smoothstep(0.35, 0.95, sin(r.mul(0.16).sub(clock.mul(0.55)).add(p.x.mul(0.045)).add(p.y.mul(0.05))).mul(0.5).add(0.5));
 }
 
-export const ICE: Node = vec3(0.62, 0.8, 1.12), GOLD: Node = vec3(1.25, 0.74, 0.27);
+export const ICE: Node = vec3(0.78, 0.96, 1.38), GOLD: Node = vec3(1.55, 0.92, 0.34);
 
 /** Light that falls from the lit crown on a place in the world. Strongest under the tree, gone a hundred metres away. */
 export function treeLight(world: Node): Node {

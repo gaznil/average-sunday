@@ -4,6 +4,7 @@ import { DoubleSide } from "three/webgpu";
 import { attribute, float, mix, normalView, normalWorld, positionGeometry, positionViewDirection, pow, smoothstep, texture, uv, vec3, vec4, vertexColor } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
+import { clockNightUniform } from "../../core/clock.ts";
 import { NOT_MIRRORED } from "../../look/light.ts";
 import { canopy } from "../../look/shade.ts";
 import { light } from "../../core/device.ts";
@@ -89,7 +90,7 @@ const CAR_COLOURS: Record<CarShape,Tint> = {
 const CROWD: Kind[] = ["bus", "auto", "auto", "auto", "auto", "auto", "car", "car", "car", "car", "scooter", "scooter", "scooter", "scooter", "scooter", "carrier"];
 
 /** Paint for things on wheels, and the additive glow of their lamps. */
-export function paintwork(evening: boolean): { coat: MeshStandardNodeMaterial; shine: MeshBasicNodeMaterial } {
+export function paintwork(_evening = false): { coat: MeshStandardNodeMaterial; shine: MeshBasicNodeMaterial } {
   const coat = new MeshStandardNodeMaterial();
   const base: Node = vertexColor(), own: Node = attribute("own", "vec3"), kind: Node = uv();
   const mud: Node = smoothstep(0.75, 0.15, (positionGeometry as Node).y).mul(0.45);
@@ -103,7 +104,7 @@ export function paintwork(evening: boolean): { coat: MeshStandardNodeMaterial; s
   shine.blending = AdditiveBlending;
   shine.fog = false;
   const centre: Node = uv().sub(0.5).mul(2);
-  shine.colorNode = vec4((vertexColor() as Node).rgb.mul(pow(centre.length().min(1).oneMinus(), 1.8)).mul(evening ? 1 : 0.25), 1);
+  shine.colorNode = vec4((vertexColor() as Node).rgb.mul(pow(centre.length().min(1).oneMinus(), 1.8)).mul(mix(float(0.28), float(1.4), clockNightUniform())), 1);
   return { coat, shine };
 }
 
@@ -466,7 +467,7 @@ function glazing(object: Group, capacity: number) {
 }
 
 /** One shared material for all bus lettering, with a backlit Malayalam/English destination board. */
-function busSignMaterial(evening: boolean): MeshStandardNodeMaterial {
+function busSignMaterial(_evening = false): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({
     transparent: true,
     depthWrite: false,
@@ -479,7 +480,7 @@ function busSignMaterial(evening: boolean): MeshStandardNodeMaterial {
   const isBoard: Node = smoothstep(0.74, 0.76, (uv() as Node).y);
   material.colorNode = vec4(sample.rgb, 1);
   material.opacityNode = sample.a;
-  material.emissiveNode = sample.rgb.mul(sample.a).mul(isBoard).mul(evening ? 1.55 : 0.45);
+  material.emissiveNode = sample.rgb.mul(sample.a).mul(isBoard).mul(mix(float(0.45), float(1.7), clockNightUniform()));
   material.roughnessNode = float(0.42);
   material.metalnessNode = float(0);
   return material;

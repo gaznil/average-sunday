@@ -1,7 +1,8 @@
 ﻿import { Group, InstancedMesh, Matrix4, Mesh, PlaneGeometry, type Node } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as THREE from "three/webgpu";
-import { cameraPosition, mix, positionWorld, renderGroup, smoothstep, uniform, vec3, vec4 } from "three/tsl";
+import { cameraPosition, float, mix, positionWorld, renderGroup, smoothstep, uniform, vec3, vec4 } from "three/tsl";
+import { clockNightUniform } from "../../core/clock.ts";
 import data from "../../../data/osm-caltex.json" with { type: "json" };
 import type { Collider, Context, Part } from "../../core/types.ts";
 import { BOX_OVERHANG, FACE_FRONT, slabBox } from "../buildings/geometry.ts";
@@ -345,14 +346,16 @@ function horizon(ctx: Context) {
   // Fade the last blocks and traffic together before either route endpoint.
   if (ctx.scene.fogNode) {
     const lit = ctx.scene.fogNode as Node<"vec4">;
-    const mist = ctx.params.time === "evening" ? vec3(0.25, 0.22, 0.20) : vec3(0.58, 0.56, 0.53);
+    // deno-lint-ignore no-explicit-any
+    const night = clockNightUniform() as any;
+    const mist = mix(vec3(0.58, 0.56, 0.53), vec3(0.11, 0.14, 0.20), night);
     // On the way west the mist goes with the eye instead: the ground lies beyond the ring of mist round the town.
     const out = uniform(0).setGroup(renderGroup), eye = positionWorld.xz.sub(cameraPosition.xz);
     const town = smoothstep(225 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz)).mul(out.oneMinus());
     const far = smoothstep(240 ** 2, 460 ** 2, eye.dot(eye)).max(smoothstep(-475, -515, positionWorld.x)).mul(out);
-    const cap = ctx.params.time === "evening" ? 0.65 : 0.55;
+    const cap = mix(float(0.55), float(0.65), night);
     // It is later in the evening there, and the air is darker.
-    const dim = ctx.params.time === "evening" ? out.mul(-0.78).add(1) : out.mul(-0.3).add(1);
+    const dim = out.mul(mix(float(-0.3), float(-0.78), night)).add(1);
     ctx.scene.fogNode = vec4(mix(lit.rgb, mist, town.max(far).mul(cap)).mul(dim), lit.a);
     return { ground, walk: (x: number, z: number) => { out.value = outward(x, z); } };
   }

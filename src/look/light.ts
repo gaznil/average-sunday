@@ -3,8 +3,9 @@ import {
   Color, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight, PCFShadowMap, PMREMGenerator, Vector3, type DataTexture, type Scene,
   type WebGPURenderer,
 } from "three/webgpu";
-import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, uniform, vec3 } from "three/tsl";
+import { cameraPosition, clamp, dot, exp, float, fog, mix, normalize, positionWorld, pow, renderGroup, uniform } from "three/tsl";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { clockNightUniform, type TownClock } from "../core/clock.ts";
 import { light as small } from "../core/device.ts";
 import type { TimeOfDay } from "../core/types.ts";
 
@@ -109,6 +110,7 @@ export interface Light {
   /** Shadows of still things are kept, so that they may be updated for every picture. */
   kept: ReturnType<typeof keptShadows> | null;
   update(focus: Vector3): void;
+  applyClock(clock: TownClock): void;
   setShadow(size: number, half: number): void;
 }
 
@@ -210,15 +212,20 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   scene.add(sun, sun.target);
 
   // Warm light coming back up from the ground, which keeps shaded shop fronts from going grey.
-  scene.add(new HemisphereLight(mood.fill, mood.bounce, mood.bouncePower * 3));
+  const hemi = new HemisphereLight(mood.fill, mood.bounce, mood.bouncePower * 3);
+  scene.add(hemi);
 
-  const far = new Color(mood.hazeFar), near = new Color(mood.hazeSun);
+  const uHazeFar = uniform(new Color(mood.hazeFar)).setGroup(renderGroup);
+  const uHazeSun = uniform(new Color(mood.hazeSun)).setGroup(renderGroup);
+  const uHaze = uniform(mood.haze).setGroup(renderGroup);
+  const uSkyPower = uniform(mood.skyPower).setGroup(renderGroup);
+  const uNight = clockNightUniform();
   const ray: Node = positionWorld.sub(cameraPosition);
   const distance: Node = ray.length();
   const toSun: Node = pow(clamp(dot(normalize(ray), uniform(direction)), 0, 1), 4);
   const low: Node = exp(positionWorld.y.max(0).mul(-0.022));
-  const amount: Node = float(1).sub(exp(distance.mul(-mood.haze))).mul(low.mul(0.75).add(0.25));
-  scene.fogNode = fog(mix(vec3(far.r, far.g, far.b), vec3(near.r, near.g, near.b), toSun).mul(mood.skyPower + 0.2), amount);
+  const amount: Node = float(1).sub(exp(distance.mul(uHaze.negate()))).mul(low.mul(0.75).add(0.25));
+  scene.fogNode = fog(mix(uHazeFar, uHazeSun, toSun).mul(uSkyPower.add(mix(float(0.2), float(0.02), uNight))), amount);
 
   renderer.toneMappingExposure = mood.exposure;
 
@@ -241,13 +248,31 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   // The older way of drawing (WebGL) cannot copy a shadow map: there the whole street is drawn again, every second picture.
   const kept = (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend && new URLSearchParams(location.search).get("kept") !== "0"
     ? keptShadows(sun, place, over) : null;
+  const shade = new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower);
   return {
     kept,
-    sun, direction, color, shade: new Color(0.9, 0.98, 1).multiplyScalar(mood.fillPower),
+    sun, direction, color, shade,
     update(focus) {
       sun.shadow.needsUpdate = true;
       if (kept) kept.follow(focus);
       else place(over(focus, centre));
+    },
+    applyClock(clock) {
+      const a = clock.atmosphere();
+      sun.color.copy(a.sunColor);
+      color.copy(a.sunColor);
+      sun.intensity = a.sunPower;
+      hemi.color.copy(a.fillColor);
+      hemi.groundColor.copy(a.bounceColor);
+      hemi.intensity = a.bouncePower * 3;
+      scene.backgroundIntensity = a.skyPower;
+      scene.environmentIntensity = a.fillPower;
+      shade.setRGB(0.9, 0.98, 1).multiplyScalar(a.fillPower);
+      renderer.toneMappingExposure = a.exposure;
+      uHazeFar.value.copy(a.hazeFar);
+      uHazeSun.value.copy(a.hazeSun);
+      uHaze.value = a.haze;
+      uSkyPower.value = a.skyPower;
     },
     setShadow(size, half) {
       if (size === shadowSize && half === shadowHalf) return;

@@ -11,7 +11,7 @@ const PAPERS: V[] = [[0.93, 0.07, 0.06], [0.93, 0.07, 0.06], [0.95, 0.62, 0.08],
 /** The colour the air round a star takes. */
 export const paperOf = (i: number): V => PAPERS[(i * 5 + 3) % PAPERS.length];
 
-export function createStars(hooks: TreeShape["hooks"], evening: boolean) {
+export function createStars(hooks: TreeShape["hooks"]) {
   const rand = random(24), position: number[] = [], normal: number[] = [], colour: number[] = [], hook: number[] = [], paper: number[] = [];
   /** `glow`: 1 at the bulb, 0 at the tips. (u, v): place on the paper, for its punched pattern. */
   function corner(p: V, n: V, c: V, at: V, glow: number, u: number, v: number, turn: number) {
@@ -62,13 +62,11 @@ export function createStars(hooks: TreeShape["hooks"], evening: boolean) {
   const turned: Node = vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
   const lean: Node = vec2(sin(clock.mul(0.9).add(seed.mul(3))), sin(clock.mul(0.73).add(seed.mul(5)))).mul(0.05).mul(p.y.negate());
   m.positionNode = turned.add(vec3(lean.x, 0, lean.y)).add(h.xyz).add(wind(h.xyz));
-  if (evening) {
-    const a: Node = varying(attribute("aPaper", "vec3") as Node), colourNode: Node = (diffuseColor as Node).rgb;
-    // Rows of punched holes along each point, where the bulb shines through white.
-    const cell: Node = vec2(a.y.mul(9), a.z.mul(9)), hole: Node = smoothstep(0.3, 0.2, fract(cell).sub(0.5).length()).mul(smoothstep(0.1, 0.2, a.y)).mul(smoothstep(0.92, 0.8, a.y));
-    const burn: Node = a.x.mul(a.x).mul(2.6).add(a.x.mul(1.1)).add(0.16);
-    m.emissiveNode = mix(colourNode, colourNode.mul(0.6).add(vec3(0.5, 0.42, 0.3)), a.x.pow(4).mul(0.55).add(hole.mul(0.5))).mul(burn).mul(lit).mul(sin(clock.mul(0.7).add(seed)).mul(0.08).add(0.95));
-  }
+  const a: Node = varying(attribute("aPaper", "vec3") as Node), colourNode: Node = (diffuseColor as Node).rgb;
+  // Rows of punched holes along each point, where the bulb shines through white.
+  const cell: Node = vec2(a.y.mul(9), a.z.mul(9)), hole: Node = smoothstep(0.3, 0.2, fract(cell).sub(0.5).length()).mul(smoothstep(0.1, 0.2, a.y)).mul(smoothstep(0.92, 0.8, a.y));
+  const burn: Node = a.x.mul(a.x).mul(2.6).add(a.x.mul(1.1)).add(0.16);
+  m.emissiveNode = mix(colourNode, colourNode.mul(0.6).add(vec3(0.5, 0.42, 0.3)), a.x.pow(4).mul(0.55).add(hole.mul(0.5))).mul(burn).mul(lit).mul(sin(clock.mul(0.7).add(seed)).mul(0.08).add(0.95));
   m.outputNode = veiled(0.0014);
   void float; void normalize; void vec4;
   const mesh = new Mesh(g, m);

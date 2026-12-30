@@ -15,6 +15,7 @@ export interface Hearing {
   /** What is underfoot. */
   ground:SurfaceName
   skid?:{amount:number,speed:number}
+  night?:number
 }
 
 export interface Audio {
@@ -81,8 +82,7 @@ export function createAudio(camera:Camera,params:Params):Audio{
         const missingStart=await loadBatch(created,START_FILES,buffers)
         engine?.hydrate()
         const missingRest=await loadBatch(created,light ? REST_FILES.filter(name=>
-          (params.rain||!['tin','leaves','rain'].includes(name)) &&
-          (params.time==='evening'||!['frogs','insects'].includes(name))) : REST_FILES,buffers)
+          (params.rain||!['tin','leaves','rain'].includes(name))) : REST_FILES,buffers)
         engine?.hydrate()
         const missing=[...missingStart,...missingRest]
         if(missing.length) console.warn(`Sound: ${missing.length} files missing (python tools/fetch_sounds.py): ${missing.join(', ')}`)
@@ -111,7 +111,7 @@ export function createAudio(camera:Camera,params:Params):Audio{
     const m=camera.matrixWorld.elements
     const sunday=(window as unknown as SundayProbe).__SUNDAY__
     const starting=document.body.classList.contains('sunday-menu')||(sunday!==undefined&&!sunday.ready)
-    engine.update(dt,{moved:hearing.moved,skid:hearing.skid,spoken:talk.count>0,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
+    engine.update(dt,{moved:hearing.moved,skid:hearing.skid,night:hearing.night,spoken:talk.count>0,ground:hearing.ground,at:hearing.position,cues,others:feet,starting,
       ear:{x:m[12],y:m[13],z:m[14]},forward:{x:-m[8],y:-m[9],z:-m[10]},up:{x:m[4],y:m[5],z:m[6]}})
     cues.length=0
     for(const f of feet) f.moved=0

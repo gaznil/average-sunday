@@ -4,6 +4,7 @@ import { AdditiveBlending, MeshBasicNodeMaterial } from "three/webgpu";
 import {
   abs, cameraPosition, cross, dot, float, floor, fract, hash, max, min, mix, normalize, normalWorldGeometry, positionWorld, pow, select, smoothstep, step, uv, vec2, vec3, vec4, vertexColor,
 } from "three/tsl";
+import { clockNightUniform } from "../core/clock.ts";
 
 type Node = any;
 
@@ -64,11 +65,12 @@ export function rooms(evening: boolean, dust: (metres: Node) => Node): MeshBasic
   const cloth: Node = mix(vec3(0.5, 0.22, 0.12), vec3(0.45, 0.42, 0.3), step(0.5, chance(11))).mul(abs(fract(at.x.mul(5.5)).sub(0.5)).mul(0.9).add(0.55));
   room = (select(shop, room, mix(room, cloth.mul(lamp).mul(0.42), step(at.x, drawn))));
 
+  const night: Node = clockNightUniform();
   const on: Node = select(shop, float(1), mix(float(0.13), float(0.6), step(0.38, chance(12))));
-  const power = evening ? 1.7 : 0.6;
+  const power: Node = mix(float(0.6), float(1.7), night);
   // The street in the glass: more of it the flatter you look.
   const grazing: Node = pow(dir.z.oneMinus(), 5).mul(0.6).add(0.045);
-  const up: Node = look.y, sky: Node = mix(vec3(0.36, 0.31, 0.26), vec3(0.4, 0.43, 0.47), smoothstep(-0.05, 0.35, up)).mul(evening ? 0.9 : 1.6);
+  const up: Node = look.y, sky: Node = mix(vec3(0.36, 0.31, 0.26), vec3(0.4, 0.43, 0.47), smoothstep(-0.05, 0.35, up)).mul(mix(float(1.6), float(0.45), night));
   const film: Node = dust(vec2(along, P.y));
   made.colorNode = vec4(mix(room.mul(on).mul(power).mul(film.mul(0.5).oneMinus()), sky, grazing).mul((vertexColor() as Node).g.mul(0.35).add(0.72)), 1);
   return made;
@@ -83,6 +85,6 @@ export function spill(): MeshBasicNodeMaterial {
   made.blending = AdditiveBlending;
   made.fog = false;
   const side: Node = abs((uv() as any).x.sub(0.5)).mul(2), out: Node = (uv() as any).y;
-  made.colorNode = vec4((vertexColor() as Node).rgb.mul(smoothstep(1, 0.25, side)).mul(pow(out.oneMinus(), 1.7)), 1);
+  made.colorNode = vec4((vertexColor() as Node).rgb.mul(smoothstep(1, 0.25, side)).mul(pow(out.oneMinus(), 1.7)).mul(mix(float(0.08), float(1), clockNightUniform())), 1);
   return made;
 }

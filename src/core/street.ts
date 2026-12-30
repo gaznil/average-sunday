@@ -19,13 +19,27 @@ import {spots} from './cameras'
 import {online} from '../online'
 import {createSpray} from '../look/spray'
 import {createMeter} from './meter'
-import {settingsHold,senseChoice,speechChoice,subtitleChoice} from './settings'
+import {settingsHold,senseChoice,speechChoice,subtitleChoice,timeChoice} from './settings'
+import {bindClock,clockNightUniform,createClock} from './clock.ts'
+import {toBar} from './bar.ts'
+import {serverTime} from '../online/clock.ts'
 import {features,type Game,type Live} from './feature'
 
 /** The whole junction with everything in it. Loaded by main.ts, at once or after the start screen. `made` is the player from there. */
 export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   const scene=new T.Scene()
-  Object.assign(state,{mode:params.rain?'rain':'dry',time:params.time})
+  const clock=createClock(params,query)
+  bindClock(scene,clock)
+  clockNightUniform().value=clock.night
+  const clockPill=document.createElement('div')
+  clockPill.id='clock-pill'
+  let lastClockText=clock.format()
+  clockPill.textContent=lastClockText
+  toBar('clock',clockPill)
+  Object.assign(state,{mode:params.rain?'rain':'dry',time:params.time,hour:clock.hour,night:clock.night,setHour:(h:number)=>{
+    clock.setHour(h);clockNightUniform().value=clock.night;state.hour=clock.hour;state.night=clock.night
+    const label=clock.format();if(label!==lastClockText){lastClockText=label;clockPill.textContent=label}
+  }})
   const looks=import.meta.glob<{createLook:(ctx:Omit<Context,'look'>)=>Promise<Look>}>('../look/index.ts')
   const streets=import.meta.glob<{createStreet:(ctx:Context)=>Promise<{parts:Part[],replacesBuildings:number[]}>}>('../world/street/index.ts')
   const [{createLook},{createStreet},person]=await Promise.all([
@@ -71,6 +85,10 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
   scene.add(person.root)
   const input=controls(canvas)
   settingsHold(input.holds);senseChoice();speechChoice();subtitleChoice()
+  timeChoice(()=>clock.mode,m=>{
+    clock.setMode(m);clockNightUniform().value=clock.night;state.hour=clock.hour;state.night=clock.night
+    const label=clock.format();if(label!==lastClockText){lastClockText=label;clockPill.textContent=label}
+  })
   // The camera looks past the player and the scooter under him, but not past anything else.
   const view=chase(world,camera,c=>c!==player.body&&c!==ride?.mine?.body)
   const player=walker(world,person,input,view,floor)
@@ -140,6 +158,11 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     last=now
     const dt=Math.min(.1,state.frameMs/1000)
     time+=dt
+    clock.update(dt,serverTime(scene))
+    clockNightUniform().value=clock.night
+    state.hour=clock.hour;state.night=clock.night
+    const clockText=clock.format()
+    if(clockText!==lastClockText){lastClockText=clockText;clockPill.textContent=clockText}
     network?.update(dt)
     Object.assign(nearby,network?.avoid(me)??me)
     // Traffic first: the camera must see where the buses are now, not where they were.
@@ -171,7 +194,7 @@ export async function openStreet({renderer,camera,resize}:Stage,made?:Actor){
     prompt.update(dt,params.cam?null:offer,params.cam?'foot':riding.phase,s?.v??0,riding.note,driving&&state.phase!=='aboard',input.holds.size>0)
     if(s) motor(at.set(s.x,.6,s.z),riding.engine,riding.pedals)
     traffic.vehicles.forEach((v,i)=>engines[i](at.set(v.x,.6,v.z),v.v))
-    audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground,skid:{amount:riding.skid,speed:Math.abs(state.speed)}})
+    audio.update(dt,{position:player.p,moved:params.cam||driving||riding.phase!=='foot'?0:player.moved,ground:player.ground,skid:{amount:riding.skid,speed:Math.abs(state.speed)},night:clock.night})
     // What the wheels of the others throw up, near enough to be seen.
     for(const v of traffic.vehicles) if(v.v>3&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<26){
       const wide=v.kind==='bus'?1.05:v.kind==='scooter'?0:.6,rear=v.kind==='bus'?-3:v.kind==='scooter'?-.6:-1.2

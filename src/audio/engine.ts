@@ -46,6 +46,8 @@ export interface Frame {
   others?:Iterable<Feet>
   /** True before the game starts (intro / character screen): plays the warm Kannur morning scene and crossfades into the street. */
   starting?:boolean
+  /** 0 day .. 1 night from TownClock. */
+  night?:number
 }
 
 /** Loads a list of sound files into `buffers`, returning any missing names. */
@@ -187,8 +189,8 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
       const pan=ctx.createStereoPanner();pan.pan.value=side;pan.connect(all);scatter(name,pan,between(.96,1.04))
     }
   }
-  function placed(name:string,at:Point,ref:number,dry:number,rain:number,rolloff=1.2,cut=0){
-    const s=spot(at,ref,rolloff).panner
+  function placed(name:string,at:Point,ref:number,dry:number,rain:number,rolloff=1.2,cut=0,to:AudioNode=streetMix){
+    const s=spot(at,ref,rolloff,to).panner
     const target=cut?filterNode('lowpass',cut,s):s
     scatter(name,level(target,dry,rain),between(.95,1.05))
   }
@@ -210,10 +212,9 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
   // Drips and evening insects trimmed gently above 3.6-4.2 kHz so dry beds stay warm without thin static hiss.
   for(const p of [trees[0],trees[1],high(teaStall,2.3),high(busStop,2.3)]) placed('drips',p,2.5,.30,0,1.4,4200)
   const green=bushRows.map(([x0,z0,x1,z1])=>({x:(x0+x1)/2,y:.4,z:(z0+z1)/2}))
-  if(params.time==='evening'){
-    for(const i of [0,3,5,7]) if(green[i]) placed('insects',green[i],9,.26,.10,1.2,3600)
-    for(const i of [1,6,8]) if(green[i]) placed('frogs',green[i],8,.28,.48)
-  }
+  const nightBedGain=gainNode(params.time==='evening'?1:0,streetMix)
+  for(const i of [0,3,5,7]) if(green[i]) placed('insects',green[i],9,.26,.10,1.2,3600,nightBedGain)
+  for(const i of [1,6,8]) if(green[i]) placed('frogs',green[i],8,.28,.48,1.2,0,nightBedGain)
   const stall=high(teaStall,1.3),stallSpot=spot(stall,2,1.3)
   const talk=gainNode(.34,filterNode('lowpass',1500,stallSpot.panner))
   scatter('murmur',talk)
@@ -478,6 +479,8 @@ export function createEngine(ctx:BaseAudioContext,buffers:Map<string,AudioBuffer
         for(const w of wet) w.gain.gain.setTargetAtTime(params.rain?w.rain:w.dry,ctx.currentTime,raining===null?.05:1)
         raining=params.rain
       }
+      const n=frame.night??(params.time==='evening'?1:0)
+      glide(nightBedGain.gain,n>.35?Math.min(1,(n-.35)/.65):0,.8)
       listen(frame)
       pieces()
       events()

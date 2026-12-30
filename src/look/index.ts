@@ -5,6 +5,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import { light as phone } from "../core/device.ts";
+import { clockNightUniform, getClock } from "../core/clock.ts";
 import type { Context, Look } from "../core/types.ts";
 import { createLight, NOT_MIRRORED, SHADOW_ONLY, type Light } from "./light.ts";
 import { createMaterials } from "./materials.ts";
@@ -51,6 +52,11 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
   const allowBlur = !phone && query.get("blur") !== "0";
   let mirrorOn = allowMirror, blurOn = allowBlur;
   const light = await createLight(scene, renderer, params.time);
+  const initialClock = getClock(scene);
+  if (initialClock) {
+    clockNightUniform().value = initialClock.night;
+    light.applyClock(initialClock);
+  }
   const materials = await createMaterials(
     { wet: uniform(Number(query.get("wet") ?? (params.time === "sunny" && !params.rain ? 0.22 : 1))), rain: uniform(params.rain ? 1 : 0), sunDirection: light.direction, sunColor: light.color, shade: light.shade, evening: params.time === "evening" },
     allowMirror,
@@ -162,6 +168,11 @@ export async function createLook(ctx: Omit<Context, "look">): Promise<Look & { s
     },
     update(dt: number, focus: Vector3) {
       elapsed = dt;
+      const clock = getClock(scene);
+      if (clock) {
+        clockNightUniform().value = clock.night;
+        light.applyClock(clock);
+      }
       if (preparing) toWindow();
       // Shadows and the puddle mirror take turns, so no frame has to draw the street three times.
       frame++;

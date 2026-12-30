@@ -1,4 +1,4 @@
-import {recording,voiceOf} from '../people/spoken.ts'
+import {geminiVoiceOf,recording,recordingFor,voiceOf} from '../people/spoken.ts'
 import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
 import {speech} from '../core/settings.ts'
@@ -10,6 +10,13 @@ const LEVEL={soft:1,normal:2.1,loud:3.4}
 const muted=()=>document.documentElement.classList.contains('sunday-muted')
 /** A raised voice is higher, faster and louder. */
 const tone:Record<Mood,readonly[number,number]>={kind:[1,1],joking:[1.03,1.1],worried:[1.06,1.15],annoyed:[1.045,1.6]}
+
+const geminiManifestFiles = import.meta.glob<{default?:unknown}>('./gemini-manifest.json', {eager:true})
+const geminiManifestIds: Set<string> | null = (() => {
+  const mod = geminiManifestFiles['./gemini-manifest.json']?.default
+  const list = Array.isArray(mod) ? mod : (mod && typeof mod === 'object' && Array.isArray((mod as {ids?:unknown}).ids) ? (mod as {ids:unknown[]}).ids : null)
+  return list ? new Set(list.filter((x): x is string => typeof x === 'string')) : null
+})()
 
 /** Spoken lines, each heard from the mouth of whoever says it. The recordings are fetched when first needed. */
 export function createTalk(base='/assets/voice/'){
@@ -66,7 +73,13 @@ export function createTalk(base='/assets/voice/'){
     const [voice,pitch]=voiceOf(id),[higher,louder]=tone[mood]
     const mine=++lines
     newest.set(id,mine)
-    const buffer=await fetched(recording(voice,text))
+    const geminiId=recordingFor(geminiVoiceOf(id),text)
+    let useGemini=Boolean(geminiManifestIds?.has(geminiId))
+    let buffer=useGemini?await fetched(geminiId):null
+    if(!buffer){
+      useGemini=false
+      buffer=await fetched(recording(voice,text))
+    }
     if(!ctx||!out||newest.get(id)!==mine) return
     // After a call or a pause the touch on Talk itself wakes the output, a moment after the line began.
     for(let i=0;i<20&&ctx.state!=='running';i++) await new Promise(r=>setTimeout(r,50))
@@ -77,7 +90,7 @@ export function createTalk(base='/assets/voice/'){
     panner.connect(out)
     if(!buffer){murmur(pitch,panner);setTimeout(()=>panner.disconnect(),700);return}
     const source=ctx.createBufferSource(),gain=ctx.createGain(),meter=ctx.createAnalyser()
-    source.buffer=buffer;source.playbackRate.value=pitch*higher
+    source.buffer=buffer;source.playbackRate.value=(useGemini?1:pitch)*higher
     gain.gain.value=louder;meter.fftSize=256
     source.connect(gain).connect(panner);gain.connect(meter)
     const p={source,panner,meter,at}

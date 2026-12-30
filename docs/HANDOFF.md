@@ -1,5 +1,18 @@
 # Handoff: start here
 
+## READY TO DEPLOY (30 December 2026): `n-maidan` (saved locally, NOT deployed yet)
+**Saved and Critic-verified `PASS`, NOT deployed yet — waiting for the owner's explicit yes.** Live remains `73f948c` (`https://averagesunday.gaznil.com`).
+- **Queue #2 — 24-hour day/night clock + Kochi-level night tree lighting (`src/core/clock.ts`, `src/look/*`, `src/world/*`, `src/features/maidan/*`, `src/core/bar.ts`, `src/core/settings.ts`, `src/audio/engine.ts`):**
+  - Moving 48-minute town clock (`DAY_MS = 48 * 60 * 1000`, server-synced online, `Auto` / `Morning` / `Afternoon` / `Dusk` / `Night` in Settings, compact `#clock-pill` in `#bar`) driving a 6-keyframe Kannur atmosphere curve with fixed sun direction so `keptShadows` never invalidates.
+  - All `params.time === "evening"` static gates replaced with live `clockNightUniform()` / `getClock(scene)?.night`: Caltex lamps, shop windows, vehicle headlights & bus boards, and night crickets/frogs transition smoothly from day to dusk to night with zero shader recompiles.
+  - Kochi-level night tree on Police Maidan: dual-mode daytime cords + blazing gold/ice LED cascades, trunk uplighting, canopy micro-bulbs, punched-paper stars, floodlights, and red-earth bounce pools all driven smoothly by `lit`.
+- **Owner's Message 45 — 3D Maidan Crowd, Real-World Physics, & Gemini Kannur Multi-Voice Pipeline (`src/people/index.ts`, `src/features/maidan/crowd.ts`, `src/features/khadi/people.ts`, `src/core/ride.ts`, `src/core/use.ts`, `src/features/social/index.ts`, `src/people/spoken.ts`, `src/audio/talk.ts`, `tools/voices/gemini_speak.py`, `tools/voices/kannur-v2.json`):**
+  - **Hybrid 3D near-pool:** up to 18 real 3D rigged Rocketbox characters (`15` adults + `3` children; `8 + 2` on phone) replace nearby 2D billboard cards within `24 m` (hiding the billboard quad completely), with LOD switching, articulated falls (`feet.ts` `bodyMotion`), and dynamic contact shadows.
+  - **Real-world physics:** swept continuous vehicle collision in both Maidan (`crowd.ts`) and Caltex (`social/index.ts`), mass-weighted slowdown (`scooter 0.35–0.36`, `auto/car 0.44–0.45`, `bus 0.68`), post-rise `runner` / `fighter` / `caller` / `scold` reactions + witness gasps, desktop `F` Talk & `G` Push via `use.ts`, solid Khadi shop staff, and strict D50 child dodging.
+  - **Gemini Kannur Malayalam voice pipeline:** 10 distinct Gemini voice profiles (`spoken.ts`), zero-404 `gemini-manifest.json` drop-in (`talk.ts`, preserving all 752 existing MP3s until generated), 70-line scene-accurate Kannur slang script (`tools/voices/kannur-v2.json`), and `tools/voices/gemini_speak.py` (`--dry-run` validated; awaiting `GEMINI_API_KEY` to synthesize).
+- **Checks passed (Critic `PASS`):** `tsc --noEmit` (0 errors), `check-all.mjs offline` (6/6), `clock-check.mjs`, `maidan-crowd-physics-check.mjs` (4/4), `maidan-ride.mjs` (217/217 waypoints, 0 stops/jumps/leaks), `touch-check.mjs` (portrait, landscape, `844x315`, `667x290`, quality steps), `settings-check.mjs`, `voice-check.mjs`, `offers-check.mjs`, `map-view-check.mjs`, `people/solid-check.mjs` (0 overlaps), `people/knock-check.mjs` (`scooter`, `car`, `child`), `people/fight-check.mjs`, `gemini_speak.py --dry-run` (70 lines), and `vite build`.
+- **Honest caveats / not checked:** Physical iPhone Safari hardware, full 60s Iris Xe riding FPS benchmark, and `online/check.mjs` were not re-run in this batch. Gemini TTS `.mp3` generation requires `GEMINI_API_KEY`.
+
 ## 30 December 2026 morning | Brief 41 checkpoint
 
 **Saved, not deployed.** Live remains the 29 December version below. Release held on the 60-second riding speed gate. No permission to merge PR 2 or change settings.

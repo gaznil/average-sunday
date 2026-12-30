@@ -39,8 +39,8 @@ function leafBulbs(p: Node) {
   return { bulbs: smoothstep(size.mul(1.35), size.mul(0.55), off).mul(there).mul(share).mul(twinkle).mul(5.2), halo: exp(from.length().mul(-7.5)).mul(there).mul(twinkle), tint };
 }
 
-function createTree({ look, params }: Game, shape: TreeShape) {
-  const evening = params.time === "evening", group = new Group();
+function createTree({ look }: Game, shape: TreeShape) {
+  const group = new Group();
   // Light of the strings on wood and leaves, stronger where a string lies close: soft patches, never an even wash.
   const p: Node = positionLocal, n: Node = normalWorldGeometry;
   const patch: Node = clamp(p.x.mul(1.1).sin().mul(p.z.mul(0.93).add(p.y).sin()).mul(0.5).add(0.62), 0.12, 1.1);
@@ -50,11 +50,10 @@ function createTree({ look, params }: Game, shape: TreeShape) {
   const wood = (look.surface("bark") as MeshStandardNodeMaterial).clone() as MeshStandardNodeMaterial;
   wood.name = "Maidan wood"; wood.fog = false;
   wood.positionNode = p.add(wind(p));
-  if (evening) {
-    const trunk: Node = smoothstep(13, 2, p.y).mul(smoothstep(15, 2, p.xz.length()));
-    wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(mix(colour.mul(patch.add(0.35)).mul(2), GOLD.mul(below.mul(0.7).add(0.5)).mul(3.4), trunk)).mul(lit));
-  }
-  else wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(vec3(0.17, 0.175, 0.18)));
+  const trunk: Node = smoothstep(11, 2, p.y).mul(smoothstep(15, 2, p.xz.length()));
+  const dayAmbient: Node = vec3(0.17, 0.175, 0.18);
+  const nightUplight: Node = mix(colour.mul(patch.add(0.35)).mul(2), GOLD.mul(below.mul(0.7).add(0.5)).mul(3.4), trunk);
+  wood.emissiveNode = (wood.emissiveNode as Node).add((diffuseColor as Node).rgb.mul(mix(dayAmbient, nightUplight, lit)));
   wood.outputNode = veiled(0.0014);
   const g = geometry({ position: [shape.wood.position, 3], normal: [shape.wood.normal, 3], uv: [shape.wood.uv, 2], color: [new Float32Array(shape.wood.position.length).fill(1), 3] }, shape.wood.index);
   group.add(new Mesh(g, wood));
@@ -64,13 +63,11 @@ function createTree({ look, params }: Game, shape: TreeShape) {
   green.positionNode = p.add(wind(p)).add(vec3(clock.mul(1.7).add(p.x.mul(1.3)).sin().mul(0.05), 0, clock.mul(1.3).add(p.z).sin().mul(0.05)));
   // Under a dome of leaves it is dim by day; by evening the strings light it from within.
   const inside: Node = smoothstep(9, 0, vec3(0, 17, 0).sub(p).length().sub(16)).mul(0.55);
-  let glow: Node = (green.emissiveNode as Node).mul(inside.oneMinus()).mul(day).mul(evening ? 0.55 : 1);
-  if (evening) {
-    // Small bulbs sewn all through the leaves, worked out for each pixel: thousands more without a single triangle.
-    const { bulbs, halo, tint } = leafBulbs(p);
-    glow = glow.add((diffuseColor as Node).rgb.mul(colour).mul(patch.mul(patch).mul(0.55).add(0.05).add(halo.mul(2.6))).mul(lit)).add(tint.mul(bulbs).mul(lit));
-    green.maskNode = (green.maskNode as Node).or(bulbs.greaterThan(0.9));
-  }
+  const { bulbs, halo, tint } = leafBulbs(p);
+  let glow: Node = (green.emissiveNode as Node).mul(inside.oneMinus()).mul(day).mul(mix(float(1), float(0.55), lit));
+  // Small bulbs sewn all through the leaves, worked out for each pixel: thousands more without a single triangle.
+  glow = glow.add((diffuseColor as Node).rgb.mul(colour).mul(patch.mul(patch).mul(0.55).add(0.05).add(halo.mul(2.6))).mul(lit)).add(tint.mul(bulbs).mul(lit));
+  green.maskNode = (green.maskNode as Node).or(bulbs.mul(lit).greaterThan(0.9));
   green.emissiveNode = glow;
   green.outputNode = veiled(0.0014);
   const shade = new Float32Array(shape.leaves.shade.length * 3);
@@ -82,15 +79,15 @@ function createTree({ look, params }: Game, shape: TreeShape) {
 }
 
 export async function createScene(game: Game) {
-  const evening = game.params.time === "evening", root = new Group(), glows: Glow[] = [];
+  const root = new Group(), glows: Glow[] = [];
   root.name = "Police Maidan";
-  if (!evening) mist.value.set(0.36, 0.4, 0.46);
+  mist.value.set(0.36, 0.4, 0.46);
   const shape = await growTree(breath);
   const tree = createTree(game, shape); root.add(tree.group);
   await breath();
-  const strings = createStrings(shape.strands, evening); root.add(strings.mesh);
+  const strings = createStrings(shape.strands); root.add(strings.mesh);
   await breath();
-  const stars = createStars(shape.hooks, evening); root.add(stars.mesh);
+  const stars = createStars(shape.hooks); root.add(stars.mesh);
   await breath();
   const { walls, trees } = createWalls(game, glows); root.add(walls, trees);
   for (const mesh of trees.children as Mesh[]) {
@@ -101,27 +98,36 @@ export async function createScene(game: Game) {
   await breath();
   const ground = createGround(game.look, !game.params.rain); root.add(ground.mesh, createEdge());
   await breath();
-  const crowd = await createCrowd(game, evening ? 430 : 150, evening); root.add(crowd.mesh, crowd.shades);
-  if (evening) {
-    // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
-    glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
-    glows.push({ at: [TREE.x, TREE.height + 1.6, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24  }, { at: [TREE.x, TREE.height + 1.6, TREE.z], size: 30, colour: [0.42, 0.32, 0.17], near: 190 });
-    shape.hooks.forEach(({ at, cord, size, kind }, i) => { if (kind === "star") glows.push({ at: [TREE.x + at[0], at[1] - cord - size, TREE.z + at[2]], size: size * 2.6, colour: paperOf(i).map((c) => c * 0.2 + 0.015) as [number, number, number], near: 5 }); });
-    for (const [x, y, z] of wayLamps) glows.push({ at: [x, y, z], size: 1.5, colour: [0.7, 0.47, 0.23] }, { at: [x, 0.2, z], size: 9, colour: [0.12, 0.082, 0.042], flat: true });
-  }
-  const glow = createGlows(glows); if (evening) root.add(glow);
+  const crowd = await createCrowd(game, 260); root.add(crowd.mesh, crowd.rigGroup, crowd.shades);
+  // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
+  glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
+  glows.push({ at: [TREE.x, TREE.height + 1.6, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24 }, { at: [TREE.x, TREE.height + 1.6, TREE.z], size: 30, colour: [0.42, 0.32, 0.17], near: 190 });
+  shape.hooks.forEach(({ at, cord, size, kind }, i) => { if (kind === "star") glows.push({ at: [TREE.x + at[0], at[1] - cord - size, TREE.z + at[2]], size: size * 2.6, colour: paperOf(i).map((c) => c * 0.2 + 0.015) as [number, number, number], near: 5 }); });
+  for (const [x, y, z] of wayLamps) glows.push({ at: [x, y, z], size: 1.5, colour: [0.7, 0.47, 0.23] }, { at: [x, 0.2, z], size: 9, colour: [0.12, 0.082, 0.042], flat: true });
+  const glow = createGlows(glows);
+  glow.visible = lit.value > 0.01;
+  root.add(glow);
   root.traverse((o: Object3D) => { o.layers.set(1); const m = o as Mesh; if (m.isMesh && m.parent !== tree.group) m.castShadow = false; });
-  let draws = 0, triangles = 0;
+  let draws = 0, triangles = 0, isFar = false;
   root.traverse((o) => { const m = o as Mesh; if (m.isMesh) { draws++; triangles += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; } });
   return {
     root, draws, triangles, bulbs: strings.bulbs,
+    get lit() { return lit.value; },
     /** The houses of the town hide the tree and what is round it from the junction; walls and trees along the road stay. */
-    far(hidden: boolean) { for (const o of [tree.group, strings.mesh, stars.mesh, crowd.mesh, crowd.shades, glow]) o.visible = !hidden; },
-    update(dt: number, time: number, dusk: number, dim: number) {
-      clock.value = time; day.value = dim;
+    far(hidden: boolean) {
+      isFar = hidden;
+      for (const o of [tree.group, strings.mesh, stars.mesh, crowd.mesh, crowd.rigGroup, crowd.shades]) o.visible = !hidden;
+      glow.visible = !hidden && lit.value > 0.01;
+    },
+    update(dt: number, time: number, dusk: number, night: number) {
+      clock.value = time;
+      lit.value = night;
+      day.value = 1 - dusk * 0.76 * night;
+      mist.value.set(0.36 + (0.06 - 0.36) * night, 0.4 + (0.08 - 0.4) * night, 0.46 + (0.13 - 0.46) * night);
+      glow.visible = !isFar && night > 0.01;
+      strings.setNight(night);
       const { camera, renderer, player } = game;
       pixel.value = 2 * Math.tan((camera.fov * Math.PI) / 360) / renderer.domElement.height;
-      lit.value = evening ? 0.75 + 0.25 * dusk : 0;
       me.value.set(player.p.x, player.p.z);
       crowd.update(dt);
     },

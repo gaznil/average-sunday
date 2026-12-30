@@ -7,6 +7,7 @@ export const params:Params={time:(['sunny','evening','overcast'] as const).find(
 export const canvas=document.querySelector('canvas')!
 export const output=document.querySelector('output')!
 export const state={ready:false,/** The start screen can be used. */lobby:false,error:'',engine:'three',backend:'',renderer:'',mode:params.rain?'rain':'dry',time:params.time as string,
+  hour:15.5,night:0,setHour:null as null|((h:number)=>void),
   cam:'walk',position:[0,0,0],frameMs:0,/** Milliseconds of script a picture, smoothed. */busy:0,drawCalls:0,triangles:0,resolution:[0,0],heading:180,
   /** Share of the screen's own pixels that is drawn. */
   scale:T.MathUtils.clamp(Number(query.get('scale'))||.8333,.6,1),

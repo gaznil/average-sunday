@@ -304,7 +304,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     if(hit&&hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
     for(const p of allPeople()){
       // Knocked down he flies ahead; once he lies there, nobody rolls over him.
-      if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.45:v>KNOCK)) continue
+      if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.7:v>KNOCK)) continue
       const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,aside=Math.abs(dx*fz-dz*fx)
       if(ahead>0&&ahead<look+half.z+1.1&&aside<half.x+.43){
         const free=ahead-half.z-.75

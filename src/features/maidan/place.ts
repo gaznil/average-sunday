@@ -44,6 +44,12 @@ export const WALLS: Wall[] = [...SOUTH_SIDE, ...NORTH_SIDE, ...BOUNDS];
 /** The rope round the trunk, so that nobody leans on the light strings. */
 export const RING = 6.4;
 
+/** Small stalls on both sides of the way from the gate to the tree, their fronts to the people walking by. */
+export interface Stall { at: Spot; yaw: number; kind: "tea" | "sweets" | "balloons" | "toys" }
+const along = Math.hypot(TREE.x - GATE.x, TREE.z - GATE.z), dx = (TREE.x - GATE.x) / along, dz = (TREE.z - GATE.z) / along;
+export const STALLS: Stall[] = ([[15, -1, "tea"], [19, 1, "balloons"], [23, -1, "sweets"], [28, 1, "toys"], [33, -1, "tea"]] as const).map(([far, side, kind]) => ({
+  at: [GATE.x + dx * far + dz * side * 7.6, GATE.z + dz * far - dx * side * 7.6], yaw: Math.atan2(-dz * side, dx * side), kind }));
+
 export const SHELLS: Shell[] = [
   { at: [-178.8, -99.6], w: 25.2, d: 7.4, h: 7.2, yaw: -0.36, tint: [0.98, 0.86, 0.66], solid: true },
   { at: [-225, -99.5], w: 42, d: 9.5, h: 4.4, yaw: 0, tint: [0.92, 0.78, 0.58] },
@@ -77,6 +83,9 @@ export function solids(): Collider[] {
   walls(out);
   for (const { at: [x, z], w, d, h, yaw, solid } of SHELLS) if (solid) out.push({ center: [x, h / 2, z], half: [w / 2, h / 2, d / 2], yaw });
   for (const side of [-1, 1]) out.push({ center: [beside(side * GATE.half)[0], 1, beside(side * GATE.half)[1]], half: [0.32, 1, 0.32], yaw: GATE.yaw });
+  // The stalls, and the two bamboo poles of the bow over the gate.
+  for (const { at: [x, z], yaw } of STALLS) out.push({ center: [x + Math.sin(yaw) * 0.1, 0.75, z + Math.cos(yaw) * 0.1], half: [1.3, 0.75, 0.75], yaw });
+  for (const side of [-1, 1]) out.push({ center: [beside(side * (GATE.half + 0.55))[0], 1, beside(side * (GATE.half + 0.55))[1]], half: [0.09, 1, 0.09], yaw: GATE.yaw });
   // The ring of rope round the trunk: twelve straight pieces.
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 2 * Math.PI, r = RING * Math.cos(Math.PI / 12);

@@ -5,6 +5,7 @@ import { GATE, TREE } from "../../world/maidan/area.ts";
 import { crown } from "../../world/street/greenery.ts";
 import { bar, Batch, box, cylinder, matrix, paint, random, type Point3, type Tint } from "../../world/street/kit.ts";
 import type { Glow } from "./glow.ts";
+import { createStalls, dressGate } from "./stalls.ts";
 import { beside, RING, SHADE, SHELLS, WALLS, type Shell } from "./place.ts";
 
 // Plain on purpose: ground, walls and gate get their real look in a second round. Places and sizes are numbers in place.ts.
@@ -65,7 +66,7 @@ export function createWalls({ look, params }: Context, glows: Glow[]) {
     rope(b, p(i), p(i + 1), 1, 2.4, 0.2);
   }
   for (const s of SHELLS) shell(b, s, evening, rand);
-  gate(b, evening, glows);
+  gate(b, evening, glows); dressGate(b, evening, glows); createStalls(b, evening, glows);
 
   // Shade trees behind the walls: from the street one sees only their crowns.
   const leaf = crown(random(9), 40, 4.1, 2.7, 0, 3.5);

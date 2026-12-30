@@ -49,7 +49,7 @@ export function createStars(hooks: TreeShape["hooks"], evening: boolean) {
         face([x - 0.03, y, 0], [x + 0.03, y, 0], [x, y - size * 0.55, 0.02], tint, at, [0.2, 0.2, 0], [[0, 0], [0, 0], [0, 0]], turn);
       }
     }
-    if (cord) { const t = 0.012; face([-t, 0, 0], [t, 0, 0], [0, low + size, 0], [0.02, 0.02, 0.02], at, [0, 0, 0], [[0, 0], [0, 0], [0, 0]], turn); }
+    if (cord) { const t = 0.02; face([-t, 0, 0], [t, 0, 0], [0, low + size, 0], [0.62, 0.5, 0.32], at, [0.3, 0.3, 0.3], [[0, 0], [0, 0], [0, 0]], turn); }
   });
   const g = new BufferGeometry();
   for (const [name, list, n] of [["position", position, 3], ["normal", normal, 3], ["color", colour, 3], ["aHook", hook, 4], ["aPaper", paper, 3]] as const) g.setAttribute(name, new BufferAttribute(new Float32Array(list), n));

@@ -26,7 +26,7 @@ export function createEdge() {
   const line: Node = low.mul(0.16).add(smoothstep(0.48, 0.78, mid).mul(0.13)).add(fine.sub(0.5).mul(0.17)).add(0.12);
   m.maskNode = v.lessThan(max(line, 0.08));
   // The mist lies thickest on the ground.
-  m.colorNode = (mist as Node).mul(day).mul(mix(vec3(0.98), vec3(0.56, 0.6, 0.64), smoothstep(0.02, 0.4, v)));
+  m.colorNode = (mist as Node).mul(day).mul(mix(vec3(0.95, 0.92, 0.89), vec3(0.44, 0.46, 0.52), smoothstep(0.02, 0.4, v)));
   const mesh = new Mesh(g, m);
   mesh.name = "Maidan edge"; mesh.frustumCulled = false;
   return mesh;

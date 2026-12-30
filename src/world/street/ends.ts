@@ -345,14 +345,15 @@ function horizon(ctx: Context) {
   // Fade the last blocks and traffic together before either route endpoint.
   if (ctx.scene.fogNode) {
     const lit = ctx.scene.fogNode as Node<"vec4">;
-    const mist = ctx.params.time === "evening" ? vec3(0.18, 0.185, 0.19) : vec3(0.52, 0.55, 0.61);
+    const mist = ctx.params.time === "evening" ? vec3(0.25, 0.22, 0.20) : vec3(0.58, 0.56, 0.53);
     // On the way west the mist goes with the eye instead: the ground lies beyond the ring of mist round the town.
     const out = uniform(0).setGroup(renderGroup), eye = positionWorld.xz.sub(cameraPosition.xz);
-    const town = smoothstep(161 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz)).mul(out.oneMinus());
-    const far = smoothstep(95 ** 2, 235 ** 2, eye.dot(eye)).max(smoothstep(-466, -498, positionWorld.x)).mul(out);
+    const town = smoothstep(225 ** 2, HAZE ** 2, positionWorld.xz.dot(positionWorld.xz)).mul(out.oneMinus());
+    const far = smoothstep(240 ** 2, 460 ** 2, eye.dot(eye)).max(smoothstep(-475, -515, positionWorld.x)).mul(out);
+    const cap = ctx.params.time === "evening" ? 0.65 : 0.55;
     // It is later in the evening there, and the air is darker.
     const dim = ctx.params.time === "evening" ? out.mul(-0.78).add(1) : out.mul(-0.3).add(1);
-    ctx.scene.fogNode = vec4(mix(lit.rgb, mist, town.max(far)).mul(dim), lit.a);
+    ctx.scene.fogNode = vec4(mix(lit.rgb, mist, town.max(far).mul(cap)).mul(dim), lit.a);
     return { ground, walk: (x: number, z: number) => { out.value = outward(x, z); } };
   }
   return { ground, walk() {} };

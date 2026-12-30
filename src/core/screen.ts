@@ -2,26 +2,60 @@
 // no page do that, so there a card asks to turn the phone, with a way to play upright all the same.
 import {choice} from './settings'
 
-const KEY='sunday-screen',coarse=matchMedia('(pointer:coarse)'),upright=matchMedia('(orientation:portrait)')
+const KEY='sunday-screen',FS_KEY='sunday-fullscreen',coarse=matchMedia('(pointer:coarse)'),upright=matchMedia('(orientation:portrait)')
 const small=()=>coarse.matches&&Math.min(screen.width,screen.height)<=600
 type Way='side'|'free'
-let way:Way='side'
-try{if(localStorage.getItem(KEY)==='free') way='free'}catch{/* Private window. */}
+type FS='on'|'off'
+let way:Way='side',fsWanted:FS='on'
+try{
+  if(localStorage.getItem(KEY)==='free') way='free'
+  if(localStorage.getItem(FS_KEY)==='off') fsWanted='off'
+}catch{/* Private window. */}
 type Lock=ScreenOrientation&{lock?:(way:string)=>Promise<void>}
+type WebkitFS=HTMLElement&{webkitRequestFullscreen?:()=>Promise<void>|void}
+type WebkitDoc=Document&{webkitFullscreenElement?:Element|null;webkitExitFullscreen?:()=>Promise<void>|void}
+
+const fsElement=()=>document.fullscreenElement||(document as WebkitDoc).webkitFullscreenElement
+
+/** Enters full screen on any touch device, trying standard options, plain call, and webkit fallback. */
+export async function enterFullscreen(){
+  if(fsElement()) return
+  const el=document.documentElement as WebkitFS
+  try{
+    if(el.requestFullscreen){
+      try{await el.requestFullscreen({navigationUI:'hide'});return}
+      catch{await el.requestFullscreen();return}
+    }
+  }catch{/* Fallback below. */}
+  try{await el.webkitRequestFullscreen?.()}catch{/* Browser denied or unsupported. */}
+}
+
+async function exitFullscreen(){
+  if(!fsElement()) return
+  const doc=document as WebkitDoc
+  try{
+    if(document.exitFullscreen){await document.exitFullscreen();return}
+  }catch{/* Fallback below. */}
+  try{await doc.webkitExitFullscreen?.()}catch{/* Ignore. */}
+}
 
 /** Only straight after a touch: browsers allow full screen and turning at no other moment. */
 export async function turn(){
-  if(!small()) return
+  if(!coarse.matches) return
+  if(fsWanted!=='off'&&!fsElement()) await enterFullscreen()
   const turning=screen.orientation as Lock|undefined
   try{
     if(way==='free'){turning?.unlock?.();return}
-    if(!document.fullscreenElement) await document.documentElement.requestFullscreen?.({navigationUI:'hide'})
-    await turning?.lock?.('landscape')
+    if(small()) await turning?.lock?.('landscape')
   }catch{/* This phone does not let a page turn it: the card asks. */}
 }
 function set(next:Way){
   way=next
   try{localStorage.setItem(KEY,next)}catch{/* It holds until the page closes. */}
+}
+function setFs(next:FS){
+  fsWanted=next
+  try{localStorage.setItem(FS_KEY,next)}catch{/* It holds until the page closes. */}
 }
 
 const STYLE=`
@@ -36,6 +70,36 @@ const STYLE=`
 
 /** In the street: the line in the settings, and the card while a phone is held upright. `hold` keeps the player still meanwhile. */
 export function screenChoice(hold:(on:boolean)=>void){
+  const el=document.documentElement as WebkitFS
+  const canFS=!!(el.requestFullscreen||el.webkitRequestFullscreen)
+  if(canFS){
+    const renderFs=choice(
+      'fullscreen' as Parameters<typeof choice>[0],
+      'Full screen',
+      '',
+      [['on','On'],['off','Off']],
+      ()=>coarse.matches?fsWanted:(fsElement()?'on':'off'),
+      next=>{
+        setFs(next)
+        if(next==='on') void enterFullscreen()
+        else void exitFullscreen()
+      },
+    )
+    document.addEventListener('fullscreenchange',renderFs)
+    document.addEventListener('webkitfullscreenchange',renderFs)
+    if(coarse.matches){
+      let lastTry=0
+      document.addEventListener('pointerup',e=>{
+        if(fsWanted==='off'||fsElement()) return
+        const now=Date.now()
+        if(now-lastTry<3000) return
+        const t=e.target as Element|null
+        if(t?.closest('#settings,#touch-stick,#touch-actions,#touch-pedals,input,button,a,select,textarea')) return
+        lastTry=now
+        void enterFullscreen()
+      },{passive:true})
+    }
+  }
   if(!small()) return
   const style=document.createElement('style'),card=document.createElement('div')
   style.textContent=STYLE

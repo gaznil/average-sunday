@@ -14,7 +14,7 @@ export const pixel: Node = shared(0.001);
 /** 0 strings dark, 1 lit. */
 export const lit: Node = shared(0);
 /** Colour of the mist far away. */
-export const mist: Node = shared(new Vector3(0.18, 0.185, 0.19));
+export const mist: Node = shared(new Vector3(0.25, 0.22, 0.20));
 /** 1 the light the town has, less the later it gets on the way out. */
 export const day: Node = shared(1);
 /** The player's place, so that people step aside. */
@@ -51,4 +51,4 @@ export function through(amount: number): Node {
   const d: Node = positionWorld.sub(cameraPosition).length();
   return exp(d.mul(-amount));
 }
-export const veiled = (amount: number): Node => vec4(mix(mist.mul(day), (output as Node).rgb, max(through(amount), 0)), (output as Node).a);
+export const veiled = (amount: number): Node => vec4(mix(mist.mul(day), (output as Node).rgb, max(through(amount * 0.45), 0.45)), (output as Node).a);

@@ -19,7 +19,7 @@ for(const touch of [false,true]){
       await page.waitForTimeout(480)
     }
     const press=async(key,selector)=>touch?page.locator(selector).tap({timeout:6000}):page.keyboard.press(key)
-    const act=()=>press('KeyE','#coffee footer button:last-child')
+    const act=()=>press('KeyE','[data-offer=coffee]')
     const open=()=>press('KeyE','#touch-actions button.primary')
     const wall=async(key,side)=>{
       await page.keyboard.down('Key'+key)
@@ -48,7 +48,7 @@ for(const touch of [false,true]){
     await wait('menu')
     await press('Digit2','#coffee section button:nth-of-type(2)')
     assert.equal((await read()).item,1)
-    await press('Escape','#coffee footer button:first-child')
+    await press('Escape','[data-offer=coffee-leave]')
     await wait('idle')
     await move('W',2,-6.96)
     const counter=await read()

@@ -6,6 +6,7 @@ await run(async page=>{
     console.log(name,await page.evaluate(()=>window.__SUNDAY__.features.coffee))
     await page.screenshot({path:'build/coffee-'+name+'.jpg',quality:93})
   }
+  await shot('day')
   for(const name of ['street','door','counter','table']){
     await page.evaluate(name=>window.__SUNDAY__.setCamera('coffee-'+name),name)
     await shot(name)
@@ -24,4 +25,8 @@ await run(async page=>{
   await page.keyboard.press('KeyE')
   await page.waitForTimeout(180)
   await page.screenshot({path:'build/coffee-sip.jpg',quality:93})
-},{online:0,cam:'coffee-door'},{device:{viewport:{width:1200,height:675}}})
+},{online:0,cam:'coffee-across'},{device:{viewport:{width:1200,height:675}}})
+await run(async page=>{
+  await page.waitForTimeout(850)
+  await page.screenshot({path:'build/coffee-evening.jpg',quality:93})
+},{online:0,time:'evening',cam:'coffee-across'},{device:{viewport:{width:1200,height:675}}})

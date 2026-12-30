@@ -2,7 +2,7 @@ import { Box3, Group, Mesh, Vector3 } from "three/webgpu";
 import type { Context, Part } from "../../core/types.ts";
 import { closestPoint, insideRing } from "../map/parse.ts";
 import { addCornerShop } from "../street/cornerBuilding.ts";
-import { Batch, matrix, random } from "../street/kit.ts";
+import { Batch, matrix, random, box } from "../street/kit.ts";
 import { building } from "../street/placements.ts";
 import { CORNER_SHOP, SHOP_NAMES } from "./names.ts";
 import { INVENTED_NAMES, makeSignAtlas } from "./signAtlas.ts";
@@ -33,32 +33,51 @@ const FINISHES: Finish[] = [
 
 const REGIONAL = new Set(["wallWhite", "concrete", "window", "metalDark"]);
 
-// B24 wall 1 has two bays. Keep the upper storey, board, awning and second window.
-function coffeeDoor(batch: GeometryBatch, wall: Wall): GeometryBatch {
-  const { width, place } = wallFrame(wall);
+// B24, house A. The library shares the upper storeys but keeps its own ground floor.
+function coffeeFront(batch: GeometryBatch, wall: Wall, index: number, atlas: ReturnType<typeof makeSignAtlas>) {
+  const { width: w, place } = wallFrame(wall);
   const { face, solid } = facade(batch, place);
-  const { paint, trim } = PLACE_FRONTS.get(wall.buildingId)!;
-  const x = width / 4;
-  face("wallWhite", 0, x - 1.25, 0, 2.5, 0, paint);
-  face("wallWhite", x + 1.25, width, 0, 2.5, 0, paint);
-  for (const edge of [x - 1.25, x + 1.25]) solid("wallWhite", 0.1, 2.5, 0.22, [edge, 1.25, -0.06], trim);
-  solid("wallWhite", 2.6, 0.1, 0.22, [x, 2.49, -0.06], trim);
-  // Dark shell behind the lining when the room is culled.
-  face("wallGrey", 0, width - 0.07, 0, 3.35, -10.1, 0.14);
-  for (const u of [0.03, width - 0.09]) solid("wallGrey", 0.04, 3.35, 10.1, [u, 1.675, -5.05], 0.14);
-  solid("wallGrey", width - 0.1, 0.04, 10.1, [width / 2 - 0.04, 3.33, -5.05], 0.14);
-  return { add(key, g, tint, transform) {
-    g.computeBoundingBox();
-    const { min, max } = g.boundingBox!;
-    if (max.x <= width / 2 && max.y < 2.6 && min.z < 0.1) return;
-    // The two plaster strips span both bays. Retain only the lintel.
-    if (min.y < 0.31 && max.x >= width - 0.01 && min.x <= 0.01) {
-      if (max.y < 2.5) return;
-      const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) if (p.getY(i) < 2.5) p.setY(i, 2.5);
+  const trim = "#ac392f", plaster = "#eeeada";
+  function block(x: number, y: number, z: number, width: number, h: number, d: number, colour: string) {
+    batch.add(atlas.material, atlas.solid(box(width, h, d, [x, y, z]), colour), 1, place);
+  }
+  const mid = w / 2;
+  const open = index === 1 && walkIns.get(wall.buildingId) === index;
+  if (open) {
+    const x = w / 4;
+    for (const [a,b] of [[0,x-1.2],[x+1.2,x+1.9],[x+4.26,w]]) block((a+b)/2,1.25,-.07,b-a,2.5,.14,plaster);
+    block(mid,3,-.07,w,1,.14,plaster);
+    for (const edge of [x-1.23,x+1.23]) block(edge,1.25,-.06,.08,2.5,.22,trim);
+    block(x,2.47,-.06,2.54,.06,.22,trim);
+    block(x+3.08,.4,-.07,2.36,.8,.14,plaster);
+    for (const u of [1.9,2.69,3.47,4.26]) block(x+u,1.65,-.05,.046,1.7,.21,"#463a36");
+    block(x+3.08,.8,0,2.49,.09,.36,trim);
+    // Keep the dark shell behind the glazing when the dining room is culled.
+    face("wallGrey", 0, w-.07, 0, 3.35, -10.1, .14);
+    for (const u of [.03,w-.09]) solid("wallGrey",.04,3.35,10.1,[u,1.675,-5.05],.14);
+    solid("wallGrey",w-.1,.04,10.1,[mid-.04,3.33,-5.05],.14);
+  } else if (index !== 2) block(mid,1.75,-.07,w,3.5,.14,plaster);
+  if (index === 1) {
+    const art = SHOP_NAMES.findIndex(s => s.wall[0] === wall.buildingId && s.wall[1] === index);
+    block(mid,2.97,.095,w,.88,.19,"#861e1c");
+    batch.add(atlas.material,atlas.board(art,w-.06,.81).translate(mid,2.97,.196),1,place);
+    block(mid,2.52,.11,w,.06,.24,"#8a2924");
+  }
+  block(mid,7,-.07,w,7,.14,plaster);
+  const bays = Math.round(w / 2.35), pitch = w / bays;
+  for (const y of [5.09,8.55]) {
+    block(mid,y+1.72,.03,w,.13,.16,"#d6d2bf");
+    for (let i=0;i<bays;i++) {
+      const x = (i+.5)*pitch, span = pitch*.72;
+      face("window",x-span/2,x+span/2,y-.76,y+.76,.02,[.61,.84,1.02]);
+      for (const s of [-1,1]) {
+        block(x+s*span/2,y,.1,.13,1.63,.24,trim);
+        block(x,y+s*.78,.13,span+.16,.14,.32,trim);
+      }
+      block(x,y,.06,.045,1.45,.08,"#493837");
+      block(x,y+.37,.06,span-.1,.044,.08,"#493837");
     }
-    batch.add(key, g, tint, transform);
-  } };
+  }
 }
 
 /** Compute world-space Box3 of a local board rectangle with a safety padding margin. */
@@ -352,8 +371,12 @@ export function createBuildings(ctx: Context, shells: Shell[]): Part {
       const needsNeighbourCheck = within130 && !wall.facesRoad && signs.length === 0
         && Math.hypot(wall.b.x - wall.a.x, wall.b.z - wall.a.z) > 2.5;
       const closeNeighbour = needsNeighbourCheck ? hasCloseNeighbour(shell, wall) : false;
-      const front = shell.buildingId === 884260855 && walkIns.get(shell.buildingId) === index ? coffeeDoor(batch, wall) : batch;
-      if (exterior && dressPlaceFront(front, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
+      if (shell.buildingId === 884260855) {
+        coffeeFront(batch, wall, index, atlas);
+        if (index === 2) dressPlaceFront(batch, wall, index, 3.5, signs, atlas);
+        continue;
+      }
+      if (exterior && dressPlaceFront(batch, wall, index, wallHeight, signs, atlas, { within130, closeNeighbour })) continue;
       const isSeCornerSide = shell.buildingId === SE_CORNER_ID && index === 2;
       dressWall(batch, wall, {
         backdrop: walkIns.get(shell.buildingId) === index ? backdrop : undefined,

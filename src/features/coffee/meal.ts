@@ -20,9 +20,9 @@ export function meal(make:()=>Kit){
         else k.add(new T.CylinderGeometry(.038,.036,.052,12,1,true).rotateZ(Math.PI/2).translate(x,.049,.019),j%2?'#de9d49':'#ffc373')
       }
     }else{
-      cup(k,0,0,0,18)
-      k.can([0,.06,0],.038,.002,'#4d2412','plain',.038,16)
-      k.rim([0,.063,0],.035,.003,'#bd8c58','plain',14)
+      cup(k,0,0,0,36)
+      k.turn([0,0,0],[[.036,.061],[0,.061]],'#4d2412','plain',36)
+      k.turn([0,0,0],[[.039,.063],[.036,.061]],'#bd8c58','plain',36)
     }
     const mesh=k.build().children[0] as T.Mesh
     group.add(mesh)
@@ -37,6 +37,15 @@ export function meal(make:()=>Kit){
   const hand=(servingHand(make()).children[0] as T.Mesh).geometry
   hand.scale(1.16,.84,1.22).translate(-.005,-.018,0)
   const positions=hand.attributes.position.array as Float32Array
+  // Keep the finger pads outside the taper, including the blended knuckle edges.
+  for(let i=0;i<positions.length;i+=3){
+    const radius=Math.hypot(positions[i],positions[i+2])
+    const clearance=.037+.19*Math.max(0,positions[i+1])
+    if(radius<clearance){
+      positions[i]*=clearance/radius
+      positions[i+2]*=clearance/radius
+    }
+  }
   const remap=MeshoptSimplifier.generatePositionRemap(positions,3)
   const [indices]=MeshoptSimplifier.simplify(remap,positions,3,360*3,.2,['Permissive'])
   hand.setIndex(new T.Uint32BufferAttribute(indices,1))
@@ -67,9 +76,9 @@ export function meal(make:()=>Kit){
       const out=1-T.MathUtils.smoothstep(lift,0,.25)
       mug.geometry.setDrawRange(0,out===1?end:liquid.count)
       const radius=.89+.11*m.glassLevel
-      for(let i=end-3*(64+112);i<end;i++)
+      for(let i=end-3*144;i<end;i++)
         liquid.setXYZ(i,full.getX(i)*radius,full.getY(i)-.04*(1-m.glassLevel),full.getZ(i)*radius)
-      if(out<1)for(let i=end;i<liquid.count;i++)liquid.setXYZ(i,full.getX(i)-.4*out,full.getY(i)+.08*out,full.getZ(i)+.41*out)
+      if(out<1)for(let i=end;i<liquid.count;i++)liquid.setXYZ(i,full.getX(i)-.4*out,full.getY(i)-.13*out,full.getZ(i)+.41*out)
       liquid.needsUpdate=true
     }
   }}

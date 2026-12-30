@@ -1,4 +1,4 @@
-import {CUT,design} from '../../core/design'
+import {design} from '../../core/design'
 import {subtitles} from '../../core/settings'
 import {AVATAR_BODIES} from '../../core/avatar'
 import {offer} from '../../core/use'
@@ -12,23 +12,22 @@ import {ALL_LINES,WAIT_LINE} from '../hotel/talk'
 
 const menu=[['Coffee',15],['Cutlet with beetroot sauce',40],['Masala dosa',60]] as const
 const style=`
-body:has(#coffee:not([hidden])) :is(#keys,#map-hud,#offers){display:none}
-#coffee{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));
-  color:var(--cream);font:600 16px/1.25 var(--face);z-index:18;width:min(334px,90vw);text-align:right}
+body:has(#coffee:not([hidden])) :is(#keys,#map-hud){display:none}
+#coffee{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(110px + max(34px,env(safe-area-inset-bottom)));
+  color:var(--cream);font:600 16px/1.25 var(--face);z-index:18;width:min(334px,calc(33.33vw - max(16px,env(safe-area-inset-right))));text-align:right}
 #coffee [hidden],#coffee[hidden],.finger #coffee kbd{display:none}
-#coffee section,#coffee aside,#coffee footer{background:rgba(11,15,13,.91);border-radius:var(--corner);padding:10px;margin-top:5px}
+#coffee section,#coffee aside{background:rgba(11,15,13,.91);border-radius:var(--corner);padding:10px;margin-top:5px}
 #coffee aside,#coffee section{text-align:left}
-#coffee header,#coffee button,#coffee footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#coffee header,#coffee button{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #coffee header{padding:7px 8px 12px}
 #coffee button{color:inherit;cursor:pointer;background:none;font:inherit;border:0;padding:5px 10px;min-height:44px;touch-action:manipulation}
 #coffee section button{width:100%;border-top:1px solid #ffecba30;text-align:left}
 #coffee button[aria-pressed=true],#coffee b,#coffee kbd{color:var(--mango)}
 #coffee kbd{font:inherit;opacity:.8}
-#coffee footer{width:fit-content;margin-left:auto;padding:5px 7px}
-#coffee footer button:last-child{background:var(--mango);color:var(--ink);clip-path:${CUT};padding:6px 18px}
-#coffee footer button:last-child kbd{color:inherit}
 #coffee small{display:block}
-@media(max-height:340px){#coffee{max-height:92dvh;overflow:auto}}
+#coffee{max-height:calc(100dvh - 156px);overflow:auto}
+@media(max-width:900px){#coffee{font-size:14px}#coffee button,#coffee header{padding:3px 0}}
+@media(max-width:520px){#coffee header,#coffee button{display:block;overflow-wrap:anywhere}#coffee b,#coffee span{display:block}}
 `
 
 export function service(game:Game,mouth:{x:number,y:number,z:number,height:number},sip:()=>void){
@@ -42,17 +41,17 @@ export function service(game:Game,mouth:{x:number,y:number,z:number,height:numbe
   panel.innerHTML=`<section><header>Indian Coffee House <b></b></header>
     ${menu.map(([name,price],i)=>`<button><span><kbd>${i+1}</kbd> ${name}</span>₹${price}</button>`).join('')}
     <small role="alert" hidden>Not enough in your purse</small></section>
-    <aside role="status" hidden></aside>
-    <footer><button><kbd>Esc</kbd> Leave</button><button><kbd>E</kbd><span></span></button></footer>`
+    <aside role="status" hidden></aside>`
   document.body.append(panel)
   const card=panel.querySelector('section')!,line=panel.querySelector('aside')!
   const short=card.querySelector('small')!,rows=card.querySelectorAll('button')
-  const [back,next]=panel.querySelectorAll<HTMLButtonElement>('footer button')
   const machine=createOrderMachine({biteCooldown:.71}),purse=playerPurse()
   const {holds,look}=game.input
-  let selected=0,heading=0,pitch=0,near=false,thumb=false
+  let selected=0,heading=0,pitch=0,near=false
   const allowed=()=>game.state.ready&&!game.params.cam&&game.ride.phase==='foot'&&game.player.body.isEnabled()
+  const exit=offer('coffee-leave',{key:'Esc',order:4,act:leave})
   const order=offer('coffee',{key:'E',order:3,act(){
+    if(machine.stage!=='idle')return advance()
     if(!near||!allowed()||holds.size||!machine.openMenu())return
     order.show(null)
     const {x,y,z}=game.player.p
@@ -69,9 +68,9 @@ export function service(game:Game,mouth:{x:number,y:number,z:number,height:numbe
     card.hidden=stage!=='menu'
     card.querySelector('b')!.textContent='₹'+purse.balance
     rows.forEach((row,i)=>row.setAttribute('aria-pressed',String(i===selected)))
-    next.disabled=stage==='waiting'
-    next.querySelector('span')!.textContent=stage==='menu'?'Pay ₹'+menu[selected][1]:stage==='waiting'?'Preparing…':
-      stage==='paying'?'Stand up':(selected?'Bite ':'Sip ')+machine.bitesTaken+'/'+machine.totalBites
+    exit.show(stage==='idle'?null:'Leave')
+    order.show(stage==='idle'||stage==='waiting'?null:stage==='menu'?'Pay ₹'+menu[selected][1]:
+      stage==='paying'?'Stand up':selected?'Bite':'Sip')
   }
   function choose(i:number){
     selected=i
@@ -116,8 +115,6 @@ export function service(game:Game,mouth:{x:number,y:number,z:number,height:numbe
     render()
   }
   rows.forEach((row,i)=>row.onclick=()=>choose(i))
-  back.onclick=leave
-  next.onclick=advance
   window.addEventListener('pagehide',leave)
   window.addEventListener('keydown',e=>{
     if(machine.stage==='idle'||e.altKey||e.ctrlKey||e.metaKey)return
@@ -144,12 +141,6 @@ export function service(game:Game,mouth:{x:number,y:number,z:number,height:numbe
           }
         }
       }
-      order.show(near&&allowed()&&!holds.size?'Order':null)
-      // Older touch controls read this label and send the same E to core/use.
-      if(thumb!==order.shown){
-        thumb=order.shown
-        if(thumb)document.body.dataset.hotelAction='order'
-        else delete document.body.dataset.hotelAction
-      }
+      if(machine.stage==='idle')order.show(near&&allowed()&&!holds.size?'Order':null)
     }}
 }

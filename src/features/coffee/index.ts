@@ -33,9 +33,10 @@ export default {
     await MeshoptSimplifier.ready
     dish=meal(room.make)
     hall.add(dish.group)
+    spot('across',[-1.55,2.25,19],[-1.55,5.1,0],38)
     spot('street',[1.3,1.74,8],[.6,1.8,0],42)
     spot('door',[.37,1.56,.46],[1.34,1.44,-4],56)
-    spot('table',[2.57,1.22,-4.92],[2.44,.94,-5.64],53)
+    spot('table',[2.57,1.22,-4.92],[2.37,1.075,-5.64],66)
     spot('counter',[1.16,1.56,-6.31],[.87,1.35,-8.78],47)
     parts.push({object:hall,colliders:room.colliders})
   },
@@ -47,7 +48,7 @@ export default {
     const visitor=new T.Vector3(),eye=new T.Vector3()
     const seat=new T.PerspectiveCamera()
     const calm=matchMedia('(prefers-reduced-motion:reduce)')
-    const opening=new T.Box3(new T.Vector3(-1.3,0,-.2),new T.Vector3(1.3,2.5,.1)).applyMatrix4(hall.matrixWorld)
+    const opening=new T.Box3(new T.Vector3(-1.3,0,-.2),new T.Vector3(4.35,2.5,.1)).applyMatrix4(hall.matrixWorld)
     const view=new T.Frustum(),projection=new T.Matrix4()
     let seatedX=2.57,blend=0,inside=false,counter=false,table=false
     hall.traverse(o=>{
@@ -69,11 +70,11 @@ export default {
         blend=game.params.cam||!inside?0:T.MathUtils.clamp(blend+(seated?1:-1)*dt*(calm.matches?30:2.8),0,1)
         if(blend){
           seat.position.copy(world([seatedX,1.22,-4.92]))
-          seat.lookAt(world([seatedX+(seatedX<0?.13:-.13),.94,-5.64]))
+          seat.lookAt(world([seatedX+(seatedX<0?.28:-.2),1.075,-5.64]))
           const k=T.MathUtils.smootherstep(blend,0,1)
           cam.position.lerp(seat.position,k)
           cam.quaternion.slerp(seat.quaternion,k)
-          cam.fov=T.MathUtils.lerp(cam.fov,53,k)
+          cam.fov=T.MathUtils.lerp(cam.fov,66,k)
           cam.updateProjectionMatrix()
           game.person.root.visible=false
         }

@@ -37,12 +37,12 @@ export function crown(rand: Rand, count: number, rx: number, ry: number, cy: num
   return g;
 }
 
-/** A coconut palm 10 m to the crown: a curved ringed trunk and twelve drooping fronds. Under 1,200 triangles. */
+/** A coconut palm 10 m to the crown: a curved ringed trunk and ten drooping fronds. */
 function palm(): { trunk: BufferGeometry; top: BufferGeometry } {
   const rand = random(127);
   const lean = 1.3;
   const stem: Point3[] = [[0, -0.05, 0], [lean * 0.12, 2.6, 0], [lean * 0.45, 6.2, 0], [lean, 10, 0]];
-  const trunk = prepare(tube(stem, 0.19, 10, 7, 0.65));
+  const trunk = prepare(tube(stem, 0.19, 8, 6, 0.65));
   const position: number[] = [], color: number[] = [];
   const triangle = (a: Point3, b: Point3, c: Point3, shade: number, tint: Point3 = [1, 1, 1]) => {
     // Both faces.
@@ -52,29 +52,29 @@ function palm(): { trunk: BufferGeometry; top: BufferGeometry } {
       color.push(tint[0] * k, tint[1] * k, tint[2] * k);
     }
   };
-  for (let f = 0; f < 12; f++) {
-    const turn = f * 2.39996, lift = 1.5 - (f / 12) * 1.9 + rand(-0.2, 0.2), reach = rand(3.1, 4);
+  for (let f = 0; f < 10; f++) {
+    const turn = f * 2.39996, lift = 1.5 - (f / 10) * 1.9 + rand(-0.2, 0.2), reach = rand(3.1, 4);
     const dx = Math.cos(turn), dz = Math.sin(turn);
     const at = (t: number): Point3 => [
       lean + dx * reach * t * (1 - 0.18 * t), 10.05 + lift * 2.4 * t - 2.7 * t * t, dz * reach * t * (1 - 0.18 * t),
     ];
     // The oldest, lowest fronds turn brown.
-    const tint: Point3 = f > 9 ? [1.9, 1.15, 0.6] : [1, 1, 1];
+    const tint: Point3 = f > 7 ? [1.9, 1.15, 0.6] : [1, 1, 1];
     const shade = rand(0.55, 0.95);
-    for (let i = 0; i < 4; i++) {
-      const a = at(i / 4), b = at((i + 1) / 4), w = 0.045 * (1 - i / 5);
+    for (let i = 0; i < 3; i++) {
+      const a = at(i / 3), b = at((i + 1) / 3), w = 0.045 * (1 - i / 4);
       triangle(a, [b[0], b[1] + w, b[2]], [a[0], a[1] - w, a[2]], 0.75, [1.5, 1.2, 0.6]);
     }
-    for (let i = 0; i < 11; i++) {
-      const t = 0.1 + i * 0.082, a = at(t), b = at(t + 0.065), long = 1.3 * Math.sin(Math.PI * (0.16 + t * 0.8));
+    for (let i = 0; i < 8; i++) {
+      const t = 0.1 + i * 0.112, a = at(t), b = at(t + 0.085), long = 1.45 * Math.sin(Math.PI * (0.16 + t * 0.8));
       for (const side of [-1, 1]) {
-        const tip = at(Math.min(1.08, t + 0.17));
+        const tip = at(Math.min(1.08, t + 0.19));
         triangle(a, b, [tip[0] - dz * side * long * 0.7, tip[1] - long * rand(0.6, 1), tip[2] + dx * side * long * 0.7], shade * rand(0.85, 1.15), tint);
       }
     }
   }
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26, c: Point3 = [lean + Math.cos(a) * 0.24, 9.72, Math.sin(a) * 0.24];
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.57, c: Point3 = [lean + Math.cos(a) * 0.24, 9.72, Math.sin(a) * 0.24];
     const k: Point3[] = [[0.16, 0, 0], [0, 0, 0.16], [-0.16, 0, 0], [0, 0, -0.16]].map(([x, , z]) => [c[0] + x, c[1], c[2] + z]);
     for (let j = 0; j < 4; j++) {
       triangle([c[0], c[1] + 0.2, c[2]], k[j], k[(j + 1) % 4], 0.7, [1.6, 1.1, 0.6]);
@@ -139,20 +139,20 @@ export function createGreenery(ctx: Context): Part {
   };
   for (const [ax, az, bx, bz] of bushRows) {
     const length = Math.hypot(bx - ax, bz - az);
-    for (let d = rand(0, 1.5); d < length; d += rand(1.1, 3.2)) {
+    for (let d = rand(0, 1.5); d < length; d += rand(1.4, 3.6)) {
       bush(ax + ((bx - ax) * d) / length + rand(-0.5, 0.5), az + ((bz - az) * d) / length + rand(-0.5, 0.5), rand(0.65, 1.35));
     }
   }
   for (const line of [...officeWalls, ...lateriteWalls]) {
     for (let i = 1; i < line.length; i++) {
       const [ax, az] = line[i - 1], [bx, bz] = line[i];
-      for (let k = 0; k < Math.hypot(bx - ax, bz - az) / 5; k++) {
+      for (let k = 0; k < Math.hypot(bx - ax, bz - az) / 7; k++) {
         const t = rand(), side = rand() < 0.5 ? -0.3 : 0.3, length = Math.hypot(bx - ax, bz - az);
         bush(ax + (bx - ax) * t - ((bz - az) / length) * side, az + (bz - az) * t + ((bx - ax) / length) * side, rand(0.22, 0.4));
       }
     }
   }
-  put("bushes", crown(random(5), 16, 0.85, 0.65, 0.6, 0.8), "leaves", bushes, shades);
+  put("bushes", crown(random(5), 11, 0.85, 0.65, 0.6, 0.92), "leaves", bushes, shades);
 
   shadows.build(ctx.look, object);
   return { object, colliders };

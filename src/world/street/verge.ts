@@ -24,7 +24,7 @@ const lumps = (x: number, z: number, size: number) =>
 
 function grass(rand: Rand, x: number, y: number, z: number, height: number, dry: number): Square["plants"][number] {
   const p: number[] = [], c: number[] = [], bend: number[] = [], i: number[] = [];
-  const count = Math.round(rand(5, 9)), spread = 0.05 + height * 0.35;
+  const count = Math.round(rand(4, 8)), spread = 0.05 + height * 0.35;
   for (let k = 0; k < count; k++) {
     const a = rand(0, Math.PI * 2), r = rand(0, spread), h = height * rand(0.45, 1), w = rand(0.0026, 0.005), lean = h * rand(0.15, 0.95);
     const bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r, dx = Math.cos(a), dz = Math.sin(a), n = p.length / 3;
@@ -44,10 +44,10 @@ function grass(rand: Rand, x: number, y: number, z: number, height: number, dry:
 /** A roadside weed: a few stems with pairs of broad leaves, folded along the middle. */
 function weed(rand: Rand, x: number, y: number, z: number, height: number): Square["plants"][number] {
   const p: number[] = [], c: number[] = [], bend: number[] = [], i: number[] = [];
-  for (let s = Math.round(rand(2, 5)); s > 0; s--) {
+  for (let s = Math.round(rand(2, 4)); s > 0; s--) {
     const a = rand(0, Math.PI * 2), h = height * rand(0.55, 1), lean = h * rand(0.1, 0.45), sx = x + Math.cos(a) * 0.03, sz = z + Math.sin(a) * 0.03;
     const at = (t: number) => [sx + Math.cos(a) * lean * t * t, y + h * t, sz + Math.sin(a) * lean * t * t] as const;
-    const pairs = Math.max(2, Math.round(h / 0.07));
+    const pairs = Math.max(2, Math.round(h / 0.08));
     for (let k = 0; k <= pairs; k++) {
       const t = 0.18 + 0.82 * (k / pairs), [cx, cy, cz] = at(t), size = rand(0.032, 0.055) * (1.25 - t * 0.55) * (0.7 + height);
       const shade = rand(0.65, 1.15) * (0.55 + t * 0.6), young = t > 0.85 ? 1.35 : 1;
@@ -73,7 +73,7 @@ function weed(rand: Rand, x: number, y: number, z: number, height: number): Squa
 /** A handful of small fallen leaflets, curled a little, none lying quite flat. */
 function fallen(rand: Rand, x: number, z: number, spread: number, allowed: (x: number, z: number) => boolean): Square["plants"][number] {
   const p: number[] = [], c: number[] = [], bend: number[] = [], i: number[] = [];
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 8; k++) {
     const px = x + rand(-spread, spread), pz = z + rand(-spread, spread);
     if (!allowed(px, pz)) continue;
     const y = groundAt(px, pz) + rand(0.006, 0.014), a = rand(0, Math.PI * 2);

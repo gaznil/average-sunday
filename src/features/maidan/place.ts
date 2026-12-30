@@ -5,7 +5,10 @@ import { EARTH, GATE, ROAD_END, TREE, type Spot } from "../../world/maidan/area.
 
 export interface Wall { points: Spot[]; height: number; kind: "wall" | "police" | "barrier" | "edge" }
 /** A house behind the walls: middle, width, depth, height, turn, colour. */
-export interface Shell { at: Spot; w: number; d: number; h: number; yaw: number; tint: [number, number, number]; solid?: boolean }
+export interface Shell {
+  at: Spot; w: number; d: number; h: number; yaw: number; tint: [number, number, number]; solid?: boolean;
+  kind?: "tower" | "shops" | "traffic" | "school" | "blue" | "medical" | "slate" | "lab";
+}
 
 const jamb = GATE.half + 0.4;
 /** A place beside the middle of the gate, along the edge of the ground (metres, + east). */
@@ -27,7 +30,8 @@ export const NORTH_SIDE: Wall[] = [
   { kind: "wall", height: 1.8, points: [[-112.1, -85.6], [-122.2, -94.2], [-133.3, -103], [-146.4, -114.2]] },
   { kind: "barrier", height: 1.1, points: [[-146.4, -114.2], [-146.4, -128.8]] },
   { kind: "wall", height: 1.8, points: [[-146.4, -128.8], [-161.4, -123.9], [-176.7, -128.8], [-192.5, -128.9]] },
-  { kind: "wall", height: 2.05, points: [[-192.5, -128.9], [-232, -128.7], [-272.3, -128.4], [-308, -126.9], [-343.6, -125.4], [-381, -123.4]] },
+  { kind: "wall", height: 2.05, points: [[-192.5, -128.9], [-232, -128.7], [-269, -128.4]] },
+  { kind: "wall", height: 2.05, points: [[-275, -128.4], [-308, -126.9], [-343.6, -125.4], [-381, -123.4]] },
   // The side road opposite the gate, closed for now.
   { kind: "barrier", height: 1.1, points: [[-381, -123.4], [-396.5, -120.2]] },
   { kind: "wall", height: 1.8, points: [[-396.5, -120.2], [-448, -108.2], across(-9.7)] },
@@ -52,11 +56,45 @@ export const STALLS: Stall[] = ([[15, -1, "tea"], [19, 1, "balloons"], [23, -1, 
 
 export const SHELLS: Shell[] = [
   { at: [-178.8, -99.6], w: 25.2, d: 7.4, h: 7.2, yaw: -0.36, tint: [0.98, 0.86, 0.66], solid: true },
-  { at: [-225, -99.5], w: 42, d: 9.5, h: 4.4, yaw: 0, tint: [0.92, 0.78, 0.58] },
-  { at: [-160, -154], w: 34, d: 13, h: 11, yaw: 0, tint: [0.9, 0.9, 0.86] },
-  { at: [-222, -148], w: 40, d: 12, h: 7.4, yaw: 0, tint: [0.96, 0.88, 0.72] },
-  { at: [-292, -146], w: 26, d: 11, h: 7.2, yaw: 0, tint: [0.76, 0.86, 0.84] },
-  { at: [-262, 12], w: 34, d: 12, h: 7, yaw: -1.57, tint: [0.86, 0.86, 0.82] },
+  // 7-floor cream bank & office tower (#DFD9CD)
+  { at: [-159, -156], w: 36, d: 34, h: 23, yaw: 0.07, tint: [0.74, 0.69, 0.61], kind: "tower" },
+  // Stained grey 2-storey & narrow 4-storey white shop blocks
+  { at: [-226, -136], w: 30, d: 10, h: 7.2, yaw: 0.052, tint: [0.29, 0.26, 0.22], kind: "shops" },
+  // Traffic Police 2-floor brick office (#914E35)
+  { at: [-280, -96], w: 13, d: 12, h: 7.4, yaw: 0, tint: [0.28, 0.08, 0.036], kind: "traffic" },
+  // School long charcoal hall & west hall (#55595A)
+  { at: [-273, -181], w: 22, d: 86, h: 8, yaw: 0, tint: [0.09, 0.1, 0.1], kind: "school" },
+  { at: [-322, -221], w: 24, d: 35, h: 7.5, yaw: -0.017, tint: [0.1, 0.11, 0.11], kind: "school" },
+  // Blue corner block (#7198AD upper over #813C32 base)
+  { at: [-371, -147], w: 14, d: 13, h: 7.2, yaw: -0.227, tint: [0.17, 0.31, 0.42], kind: "blue" },
+  // Medical shop row
+  { at: [-422, -115], w: 23, d: 7, h: 7.2, yaw: 0.227, tint: [0.13, 0.135, 0.135], kind: "medical" },
+  // East field building (slate #525B62)
+  { at: [-290, -10], w: 18, d: 36, h: 5.2, yaw: 0.052, tint: [0.085, 0.105, 0.12], kind: "slate" },
+  // Laboratory (red hip roof #A95C50)
+  { at: [-465, -64], w: 37, d: 28, h: 6.5, yaw: 0.192, tint: [0.68, 0.65, 0.58], kind: "lab" },
+];
+
+/** Two roadside bus shelters: centre, yaw facing road. */
+export const SHELTERS: { at: Spot; yaw: number }[] = [
+  { at: [-132.5, -80.2], yaw: -0.68 },
+  { at: [-122, -92], yaw: 2.47 },
+];
+
+/** Police Maidan perimeter floodlight poles: [x, z, height, yaw facing inward]. */
+export const FLOODLIGHTS: [x: number, z: number, h: number, yaw: number][] = [
+  // Shorter parking lights along the north lip east of the gate
+  [-392, -98, 6.5, 0.15],
+  [-372, -100, 6.5, 0.15],
+  // Tall ~14 m perimeter masts silhouetted against open sky
+  [-432, -88, 14, 0.6],
+  [-359, -30, 14, -1.2],
+  [-310, -28, 14.5, -1.4],
+  [-306, 26, 14.5, -1.55],
+  [-306, 82, 14, -2.3],
+  [-383, 82, 14, -3.1],
+  [-476, 62, 14, 2.2],
+  [-478, -24, 14, 1.3],
 ];
 
 /** Shade trees behind the walls: place and size. */
@@ -65,7 +103,7 @@ export const SHADE: [x: number, z: number, scale: number][] = [
   [-119, -100, 1.1], [-134, -110.5, 1.2], [-170, -133.5, 1.15], [-186, -135, 0.95], [-204, -134.5, 1.25], [-243, -134.5, 1.2],
   [-262, -134, 0.9], [-276, -134.6, 1.2], [-312, -133, 1.3], [-330, -132.5, 1], [-349, -131, 1.25], [-412, -124, 1.2], [-437, -119, 1],
   // Round the ground: thick to the west, single ones by the road, a loose row behind.
-  [-405, -99.3, 1.25], [-348, -84, 1.2], [-346, -52, 1.35], [-297, -10, 1.3], [-295, 38, 1.15], [-298, 78, 1.2], [-366, 87, 1.2], [-383, 84, 1.45], [-399, 84, 1.1],
+  [-405, -99.3, 1.25], [-364, -84, 1.15], [-363, -50, 1.2], [-297, -10, 1.3], [-295, 38, 1.15], [-298, 78, 1.2], [-366, 87, 1.2], [-383, 84, 1.45], [-399, 84, 1.1],
   [-488, 72, 1.3], [-488, 42, 1.7], [-489, 8, 1.4], [-487, -22, 1.3], [-448, -46, 1.4], [-441, -76, 1.2],
 ];
 
@@ -91,5 +129,10 @@ export function solids(): Collider[] {
     const a = (i / 12) * 2 * Math.PI, r = RING * Math.cos(Math.PI / 12);
     out.push({ center: [TREE.x + Math.sin(a) * r, 1, TREE.z + Math.cos(a) * r], half: [RING * Math.sin(Math.PI / 12) + 0.05, 0.9, 0.06], yaw: a });
   }
+  // School gateway closed barrier, bus shelters, floodlight poles, and turf cage perimeter.
+  out.push({ center: [-272, 1.5, -128.4], half: [3.1, 1.5, 0.25], yaw: 0.04 });
+  for (const { at: [x, z], yaw } of SHELTERS) out.push({ center: [x, 1.8, z], half: [2.5, 1.8, 0.9], yaw });
+  for (const [x, z] of FLOODLIGHTS) out.push({ center: [x, 2, z], half: [0.22, 2, 0.22], yaw: 0 });
+  out.push({ center: [-336, 1.5, -65], half: [22.2, 1.5, 30.2], yaw: 0.105 });
   return out;
 }

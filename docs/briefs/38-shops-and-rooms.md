@@ -250,3 +250,17 @@ Look only (D53): nothing saved or published. Source rule from the owner: photos 
 7. Within 25 m, up to 15k triangles and ten draws. One painted atlas, shared people and voices, no new asset files or messages.
 8. No health gate yet. Short funds block payment. Disconnecting or losing a companion has no effect on service.
 9. Friendly service for everyone. The wood hall follows the profile notes. Its floor and seating plan are estimates.
+
+## Built: Khadi
+
+1. Walk through the yellow arch to the long counter. On foot only, away from other panels and seats. The room is 8 by 12 m. The floor and relative positions of the counters are estimates.
+2. Solo and online, friends see you standing there. The seller, selection, parcel and money are local. Faking a balance affects only its owner.
+3. D9 gives E to See cloth (order 3). E or Space shows the next length, Enter buys and Esc leaves. Game prices are red ₹120, orange ₹160 and purple ₹200.
+4. Computer and both phone orientations use the right third. On touch, Cloth takes the main button. Next, Buy and Leave replace the walking controls.
+5. The existing shared purse keeps its format. The latest folded parcel stays on the counter for this session. No clothing change.
+6. Tube lights stay on all day and in rain. No opening hours enforced.
+7. Peak with two staff, a spread length and a parcel was 14,572 triangles in 9 draws, including the shell. One painted 1024² atlas (about 5.3 MiB with mipmaps, quarter that on light devices), existing people, no new assets or messages. The front replaces a bay of the Maidan placeholder outside the main map radius. The door is at (-181.6, -104.6). Room contents load within 25 m and are released beyond it.
+8. Low balance disables Buy. A disabled player or another panel ends the offer. Disconnects and a friend leaving do not affect the sale.
+9. Neutral service, invented staff, original lettering and painted figures. No jokes about people or faith.
+
+Check with `node tools/khadi-check.mjs` and inspect the pictures from `node tools/khadi-look.mjs`.

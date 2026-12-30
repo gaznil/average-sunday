@@ -496,3 +496,23 @@ dont start anything here if fine we can do remaining in new
 ```
 
 Pictures (not in git): `.worktrees/lanes/ref/30dec/1.png` (computer: "Esc Stop" and "E Ask for a song" over the man in the middle), `2.png` (his iPhone: "Talk" and "Push" in the middle although the same two are at the right). What follows from it: [brief 41](briefs/41-after-the-iphone.md).
+
+## Forty-third message, 30 December 2026: narrow-screen overlap, day/night clock, Kochi tree, Maidan stage & party, Say-No Court, Colab Blender, FastAnything
+
+```text
+yes to deply and after. in new chat i suggested you can say opinion.
+
+bugs : 
+some screens narrow eg: iphone show browser task bar on top then it shrinks the screne then the map and driving controls are on same or similar, and also if can get ull screen in iphone also ?
+and also night and day clock or time is not moving, its in queue i think and also when night th tree should be lit like real tree in kochi 
+and also i said nearby trees we should need a stage and ligting setup, its a party place fully crowded, peaple dancing, shooting videos, fully fedlight and dj big concert place, big means very big, its have lots of place in that maidan, its in queue i think, we need to do it too.
+and the shadow, audit using a seperate agent for realism comparing to images and real places in internet. and another seperate agent goal is to say no eerytime and he only approves if thats the maximum quality and get max realism like in real world. and you can also look maps or real data to add more realism. 
+
+all elements need max realism so we can render using blender in colab i need exact realism for each element in our app, vehicles, peaple, everytiny things no one notice too and buildings, stage, light, even things i didnt mention here, we can use colab and render one by one a seperate agent for saying no till a quality reached, make sure it say yes at some point dont do like it never end and also at last game should run in each or any device ultra smooth graphics auto use exactly according to thier phone but each device should run ultra smooth .
+do according to blueprint and owners nots or queue add this also in those for accurate clalculated workflow and every tiny bit of credits is my moey dont waste or burn and also , dont spend by guessing each move is clculated like you are solving a 1000 year old mathematics problem no one solved.
+
+dont rush anything read owners doc lines which mention how to work. or how i check everything and all.
+and use seperate agents and do and this chat is heavy tell me to swtch chats newer tasks can started in new.
+
+and also i heard about a repo Fast anything. which audit codes and find what makes apps and games slow, if that reduce quality or like that dont use it else use it if only its better
+```

@@ -1,6 +1,20 @@
 # Handoff: start here
 
-## LIVE NOW (30 December 2026, 12:31): `n-maidan` at `a3f1f4d`
+## LIVE NOW (30 December 2026, 12:50): `n-maidan` at `c4c8818`
+Published with the owner's yes ("yes to deply"), Cloudflare version `476702b4`, built and deployed from `.worktrees/street` (`n-maidan`, `c4c8818`). **That deploy yes is now used up; the next deploy needs a new one.**
+- **New in this release:** Shared `₹` purse HUD flashes across all shops (`hotel`, `milma`, `coffee`, `khadi`) with live `-₹N` delta + `Purse ₹...` in Khadi; open walkable entrances, enclosed compounds, and walkable interiors for the **School near Police Maidan** (verandah + classroom with blackboard & desks), **Traffic Police Station** (reception counter, duty desk, bench, notice board), and **Green Turf Pitch** (`0` wall leaks in `maidan-ride.mjs`).
+- **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in `19.4 s` and `32.2 s` after Play and saw each other).
+
+## Next chat — ordered queue (owner's 43rd message + Blueprint section 8)
+Start a fresh chat on `.worktrees/street` (`n-maidan`, `c4c8818`) and work strictly in order, one calculated batch at a time using parallel non-overlapping agents + critic verification:
+1. **Narrow-screen / iPhone Safari landscape HUD overlap:** When iPhone Safari shows its top bar in landscape, the minimap and driving controls overlap (`src/features/touch/`, `src/features/map/`). Fix layout for short `dvh` viewports. *(Note: iPhone Safari blocks `requestFullscreen` via WebKit bug 206854; Add to Home Screen / Hide Toolbar remain the only fullscreen paths on iOS.)*
+2. **24-hour day/night clock + Kochi-level night tree lighting:** Moving clock per Blueprint section 8 / Brief 27; full night glow on the Police Maidan tree.
+3. **Police Maidan huge Christmas party & DJ concert stage (`FESTIVALS.md`):** Very big stage, full floodlights + DJ concert lighting, dense dancing & video-shooting crowd across the huge Maidan.
+4. **Shadow & realism audit + The Court (Brief 25) + Colab Blender pipeline:** Separate realism/shadow critic comparing against real Kannur photos/maps + bounded Say-No gatekeeper (with explicit numeric pass criteria so it approves when met) + Colab Blender asset/lightmap baking one element at a time, paired with adaptive auto-quality so every device runs ultra-smooth.
+5. **Caltex from above (Brief 39)** & remaining Blueprint section 8 items (offers away from middle, Milma bus push, etc.).
+6. **Thursday 31 December morning:** Remaining @m4lkxx 20-repo check in `IDEAS.md`. *(`fast-anything` is already answered: `EL4CTEO/fast-anything` profiles Node/Python/CLI CPU functions to rewrite in Rust — skip for our live WebGPU browser game.)*
+
+## Previous live (30 December 2026, 12:31): `n-maidan` at `a3f1f4d`
 Published with the owner's yes ("yes deploy"), Cloudflare version `ac5da1ce`, built and deployed from `.worktrees/street` (`n-maidan`, `a3f1f4d`). **That deploy yes is now used up; the next deploy needs a new one.**
 - **New in this release:** Carol band synced across all players in the same server (position, requested song, dance, facing, Stop/Esc, plus late-join snapshot); Police Maidan tree light waves synced to server clock; Maidan crowd people stay planted on their feet instead of gliding away; GTA-style vehicle persistence (fixed stale online dismount hiding scooter + 2–3 min parked stay for scooters and borrowed vehicles).
 - **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in 24.5 s and 31.5 s after Play and saw each other).

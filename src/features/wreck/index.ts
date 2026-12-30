@@ -7,6 +7,7 @@ import {SCOOTER,type Scooter} from '../../core/ride'
 import {cue} from '../../audio'
 import {footprint,type Kind,type Vehicle} from '../../world/traffic/drive'
 import {at} from '../../world/traffic/routes'
+import {solidsOf} from '../../people/solid'
 
 const MASS:Record<Kind,number>={scooter:170,auto:450,car:1100,carrier:1300,bus:9000}
 /** A scooter rider comes off from this pace into something, m/s: 25 km/h. */
@@ -153,14 +154,34 @@ function start(game:Game){
     solid.center[0]=v.x;solid.center[1]=y;solid.center[2]=v.z;solid.yaw=v.yaw
     body.setTranslation({x:v.x,y,z:v.z});body.setRotation(turnOf(v.yaw))
   }
-  function clear(body:R.Collider,x:number,y:number,z:number,yaw:number){
+  // Social reuses spare drivers outside the crowd. standAside sets turn until moveDrivers retires them.
+  const makeDriver=game.people.makeDriver,drivers:ReturnType<typeof makeDriver>[]=[]
+  game.people.makeDriver=()=>{
+    const entry=makeDriver()
+    drivers.push(entry)
+    return entry
+  }
+  function clear(body:R.Collider,x:number,y:number,z:number,yaw:number,group?:Set<Struck>){
     const shape=body.shape as R.Cuboid,h=shape.halfExtents,sin=Math.sin(yaw),cos=Math.cos(yaw)
     const inside=(p:{x:number,z:number})=>{
       const dx=p.x-x,dz=p.z-z
       return Math.abs(dx*cos-dz*sin)<h.x+.42&&Math.abs(dx*sin+dz*cos)<h.z+.42
     }
     if(game.people.entries.some(e=>inside(e.person))||game.network?.obstacles().some(inside)) return false
-    return !world.intersectionWithShape({x,y,z},turnOf(yaw),shape,undefined,undefined,body)
+    for(const b of solidsOf(world)?.bodies()??[]) if(inside(b.point)) return false
+    if(drivers.some(({person:p})=>p.gesture.turn&&inside(p))) return false
+    const include=group?(c:R.Collider)=>{
+      for(const w of group) if(w.body===c) return false
+      return true
+    }:undefined
+    for(;;){
+      const hit=world.intersectionWithShape({x,y,z},turnOf(yaw),shape,undefined,undefined,body,undefined,include)
+      if(!hit) return true
+      if(!group) return false
+      const other=[...struck.values()].find(w=>w.body===hit)
+      if(!other||!ready(other)) return false
+      group.add(other)
+    }
   }
   ride.onPush((s,thing,dt)=>{
     const free=ride.scooters.find(o=>o.body===thing)
@@ -180,7 +201,7 @@ function start(game:Game){
       const shift=(forward?d:pace*dt)*side*across
       const x=other.x+d*fx*forward+fz*shift,z=other.z+d*fz*forward-fx*shift
       const floor=game.floor(x,(other.y??0)+.4,z)
-      if(!floor) continue
+      if(!floor||Math.abs(floor.y-(other.y??0))>.22) continue
       const y=floor.y+(free?.8:h.y+.21)
       let yaw=other.yaw+shift*.11
       if(!clear(thing,x,y,z,yaw)){
@@ -296,6 +317,21 @@ function start(game:Game){
     if(w.body) sync(w.v,w.body)
     delete w.v.struck;delete w.v.wheels;struck.delete(w.v)
   }
+  function ready({v,home,age}:Struck){
+    return v.parked&&!v.guest&&!v.borrowed&&age>(v.kind==='scooter'?LIE:30)&&
+      unseen(home.x,1,home.z)&&unseen(v.x,1,v.z)
+  }
+  function park(w:Struck){
+    if(!ready(w)) return
+    // Checking a bay can add its occupant. Validate the whole chain before moving any box.
+    const group=new Set([w])
+    for(const {body,home,v} of group){
+      if(body&&!clear(body,home.x,(home.y??0)+(v.model!.height+.21)/2,home.z,home.yaw,group)) return
+    }
+    for(const member of group){
+      Object.assign(member.v,member.home);footprint(member.v);done(member)
+    }
+  }
   function slide(w:Struck,dt:number){
     const v=w.v
     if(v.borrowed||v.guest){delete v.struck;struck.delete(v);return}
@@ -318,18 +354,7 @@ function start(game:Game){
       w.scolded=true
       if(v.occupied&&!v.parked) events.dispatchEvent(new CustomEvent('driver-scold',{detail:{x:v.x,y:v.y??0,z:v.z}}))
     }
-    if(w.body){
-      // A shove can leave a wall between here and the old spot. Return out of sight.
-      const home=w.home
-      if(w.age<(v.parked?(v.kind==='scooter'?LIE:30):7)||!unseen(home.x,1,home.z)||!unseen(v.x,1,v.z)) return
-      if(!clear(w.body,home.x,(home.y??0)+(v.model!.height+.21)/2,home.z,home.yaw)) return
-      Object.assign(v,home);footprint(v);done(w)
-      return
-    }
-    if(v.parked){
-      if(w.age>(v.kind==='scooter'?LIE:30)&&unseen(w.home.x,1,w.home.z)&&unseen(v.x,1,v.z)){Object.assign(v,w.home);footprint(v);done(w)}
-      return
-    }
+    if(v.parked) return park(w)
     if(w.age<7) return
     // Then he drives back into his lane and goes on. After 15 s he does not wait for anybody to move.
     const to=onRoute(v)
@@ -339,9 +364,24 @@ function start(game:Game){
     }
     const k=T.MathUtils.smootherstep((w.age-15)/1.6,0,1),turn=Math.atan2(Math.sin(to.yaw-w.from.yaw),Math.cos(to.yaw-w.from.yaw))
     delete v.wheels
-    v.x=w.from.x+(to.x-w.from.x)*k;v.z=w.from.z+(to.z-w.from.z)*k;v.yaw=w.from.yaw+turn*k
+    const x=w.from.x+(to.x-w.from.x)*k,z=w.from.z+(to.z-w.from.z)*k,yaw=w.from.yaw+turn*k
+    if(w.body){
+      const floor=game.floor(x,(v.y??0)+.4,z)
+      if(!floor||Math.abs(floor.y-(v.y??0))>.22||!clear(w.body,x,floor.y+(v.model!.height+.21)/2,z,yaw)){
+        // Wait at the obstruction. A wall may now separate us from the lane.
+        w.age-=dt
+        const home=w.home
+        if(unseen(home.x,1,home.z)&&unseen(v.x,1,v.z)&&clear(w.body,home.x,(home.y??0)+(v.model!.height+.21)/2,home.z,home.yaw)){
+          Object.assign(v,home);footprint(v);done(w)
+        }
+        return
+      }
+      v.y=floor.y
+    }
+    v.x=x;v.z=z;v.yaw=yaw
     footprint(v)
     if(k>=1) done(w)
+    else if(w.body) sync(v,w.body)
   }
 
   /** Cones are too light to stop anything: whatever drives over their place sends them off. */

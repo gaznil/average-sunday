@@ -238,3 +238,17 @@ Look only (D53): nothing saved or published. Source rule from the owner: photos 
 **Bharatham Heritages (Heritage Inn), B09.** (-203, -135). Lane gate with a green "BHARATHAM HERITAGE" board and a cream board; compound with a chequered tile yard under a sheet roof, two-storey cream house with a curved balcony. Hall: grey veined marble floor, white walls, dark wood glass-front cabinet, maroon patterned curtains, sofas at the far end, ceiling fan; about 5 x 14 m. Room: cane chair and round glass table, white bed, zebra-stripe or black fretwork headboard, maroon curtains, wooden wardrobe. Bathroom: pale tile with a patterned strip, brown chequer floor. No reception desk seen. Sure: high. [Profile](https://www.google.com/maps/search/Bharatham+Heritages+Kannur/@11.877318,75.371683,19z).
 
 **Cita Pani.** (124, 114), KSRTC Complex. Listed open until 2 AM. Black fascia with lit white "CITA PANI"; open front with a chicken rotisserie and steel counter. Inside about 4 x 7 m: wood-plank floor, turquoise wall with "Eat well. Eat right. Eat together.", red-brown brick-tone lower wall, barred window, white tables with steel-and-blue chairs, a globe pendant, water-bottle packs stacked in the corner. Another front in the profile reads "family restaurant", so there may be a second dining room, not pictured. Sure: medium-high. [Profile](https://www.google.com/maps/search/Cita+Pani+Caltex+Kannur/@11.875069,75.374686,19z).
+
+## Built: Khadi
+
+1. Walk through the yellow arch to the long counter. On foot only, away from other panels and seats. The room is 8 by 12 m. The floor and relative positions of the counters are estimates.
+2. Solo and online, friends see you standing there. The seller, selection, parcel and money are local. Faking a balance affects only its owner.
+3. D9 gives E to See cloth (order 3). E or Space shows the next length, Enter buys and Esc leaves. Game prices are red ₹120, orange ₹160 and purple ₹200.
+4. Computer and both phone orientations use the right third. On touch, Cloth takes the main button. Next, Buy and Leave replace the walking controls.
+5. The existing shared purse keeps its format. The latest folded parcel stays on the counter for this session. No clothing change.
+6. Tube lights stay on all day and in rain. No opening hours enforced.
+7. Peak with two staff, a spread length and a parcel was 14,572 triangles in 9 draws, including the shell. One painted 1024² atlas (about 5.3 MiB with mipmaps, quarter that on light devices), existing people, no new assets or messages. The front replaces a bay of the Maidan placeholder outside the main map radius. The door is at (-181.6, -104.6). Room contents load within 25 m and are released beyond it.
+8. Low balance disables Buy. A disabled player or another panel ends the offer. Disconnects and a friend leaving do not affect the sale.
+9. Neutral service, invented staff, original lettering and painted figures. No jokes about people or faith.
+
+Check with `node tools/khadi-check.mjs` and inspect the pictures from `node tools/khadi-look.mjs`.

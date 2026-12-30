@@ -93,7 +93,8 @@ function build(from: Approach, to: Approach): Route {
   const joins = p.findIndex((q) => Math.hypot(...q) < RING + 1.6);
   const x = Float32Array.from(p, (q) => q[0]), z = Float32Array.from(p, (q) => q[1]);
   const leaves = p.findLastIndex((q) => Math.hypot(...q) < RING + 1.6);
-  const giveWay = p.findIndex((q) => Math.hypot(...q) < RING + 8.5);
+  // Judge the gap close to the merge, while the nose still leaves room for a passing rider.
+  const giveWay = joins - 3;
   const entry = stripes(x.subarray(0, joins), z.subarray(0, joins), from);
   const exit = stripes(x.subarray(leaves), z.subarray(leaves), to);
   return {

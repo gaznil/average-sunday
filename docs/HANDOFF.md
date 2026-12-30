@@ -1,6 +1,11 @@
 # Handoff: start here
 
-## LIVE NOW (30 December 2026, 12:08): `n-maidan` at `d03d406`
+## LIVE NOW (30 December 2026, 12:31): `n-maidan` at `a3f1f4d`
+Published with the owner's yes ("yes deploy"), Cloudflare version `ac5da1ce`, built and deployed from `.worktrees/street` (`n-maidan`, `a3f1f4d`). **That deploy yes is now used up; the next deploy needs a new one.**
+- **New in this release:** Carol band synced across all players in the same server (position, requested song, dance, facing, Stop/Esc, plus late-join snapshot); Police Maidan tree light waves synced to server clock; Maidan crowd people stay planted on their feet instead of gliding away; GTA-style vehicle persistence (fixed stale online dismount hiding scooter + 2–3 min parked stay for scooters and borrowed vehicles).
+- **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in 24.5 s and 31.5 s after Play and saw each other).
+
+## Previous live (30 December 2026, 12:08): `n-maidan` at `d03d406`
 Published with the owner's yes ("yes for deploy"), Cloudflare version `a2c4a900`, built and deployed from `.worktrees/street` (`n-maidan`, `d03d406`). **That deploy yes is now used up; the next deploy needs a new one.**
 - **New in this release:** Indian Coffee House + Khadi (`n-shops-41` merged); Brief 37 Police Maidan & west road landmarks (open iron gate, green turf pitch + 9 m net cage, 10 floodlight poles, 7-floor tower, Traffic Police office, school tiered-tile gateway, bus shelters, laterite walls, medical row, lab, fuller rain trees); Android fullscreen + Settings toggle (`100dvh`); clear coastal Kannur air instead of thick 150 m fog; street edge-plant triangle budget back under 300k (`298,530`).
 - **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in 31.2 s and 32.9 s after Play and saw each other).

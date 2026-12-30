@@ -6,7 +6,7 @@ export async function relay(env:RelayEnv):Promise<RTCConfiguration|null>{
   if(!configured(env)) return null
   try{
     const res=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(env.TURN_KEY_ID!)+'/credentials/generate-ice-servers',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(5000),
       headers:{Authorization:'Bearer '+env.TURN_KEY_API_TOKEN,'Content-Type':'application/json'},
       body:JSON.stringify({ttl:900})
     })

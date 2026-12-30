@@ -338,12 +338,14 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     kcc.computeColliderMovement(s.body,want,undefined,undefined,c=>c!==me.body)
     // A bumper already in contact never gathers the speed of a crash.
     if(shove&&s.shape&&Math.abs(s.v)<=3&&input.forward*s.v>0){
+      let pinned=false
       for(let i=kcc.numComputedCollisions();i--;){
         const c=kcc.computedCollision(i)
         if(!c?.collider||!loose.has(c.collider.handle)||want.x*c.normal1.x+want.z*c.normal1.z>=0) continue
         const pace=shove(s,c.collider,dt)
         if(pace===undefined) continue
-        if(!pace){s.v=0;return}
+        if(!pace){pinned=true;continue}
+        pinned=false
         scrape=.1
         const scale=Math.min(1,pace/Math.abs(s.v))
         s.v*=scale;want.x*=scale;want.z*=scale
@@ -351,6 +353,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
         kcc.computeColliderMovement(s.body,want,undefined,undefined,c=>c!==me.body)
         break
       }
+      if(pinned){s.v=0;return}
     }
     const d=kcc.computedMovement()
     let x=s.x+d.x,z=s.z+d.z

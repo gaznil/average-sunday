@@ -5,6 +5,7 @@ await run(async page=>{
   const rows=await page.evaluate(async()=>{
     const {test}=await import('/src/features/wreck/index.ts')
     const {autoStand}=await import('/src/world/street/placements.ts')
+    const {solidsOf}=await import('/src/people/solid.ts')
     const R=test.R,g=test.game,{ride,world,traffic,input}=g,rows=[]
     const quat=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})
     const ground=(x,z)=>g.floor(x,1,z)?.y??0
@@ -112,6 +113,70 @@ await run(async page=>{
       }else r.ok&&=!r.crashes&&r.m<.1&&!r.aside&&v.x===x+ahead
       c.setEnabled(false)
     }
+    test.reset();wall.setEnabled(false)
+    const [a,b]=stand.map(([v])=>v),h=a.model.drive.half
+    const start=x+6,front=start+bus.half.z+.021,ax=front+h.x
+    function place(v,X,Z,yaw=0){
+      const c=boxes.get(v),y=ground(X,Z),center=y+c.halfExtents().y+.21
+      Object.assign(v,{x:X,y,z:Z,yaw,parked:true,guest:false,borrowed:false})
+      Object.assign(traffic.solids[v.id],{center:[X,center,Z],yaw})
+      c.setTranslation({x:X,y:center,z:Z});c.setRotation(quat(yaw));c.setEnabled(true)
+    }
+    function press(Z=z){
+      const s=driver(start,Z,Math.PI/2)
+      s.v=1.5
+      ride.drive(s,.016);world.step()
+      return s
+    }
+    const patron=[...solidsOf(world).bodies()].find(p=>p.id==='milma 0').point
+    const spare=g.people.makeDriver().person
+    for(const [name,p] of [['Milma',patron],['driver',spare]]){
+      place(a,ax,z)
+      const old={x:p.x,y:p.y,z:p.z}
+      if(p===spare) p.gesture.turn=1
+      Object.assign(p,{x:ax+h.x+.425,y:a.y,z})
+      press()
+      rows.push({name,advance:num(a.x-ax),ok:!!a.struck&&a.x===ax&&a.z!==z})
+      Object.assign(p,old);spare.gesture.turn=0;test.reset()
+    }
+    // The front overhang is already above the seat when the centre ray crosses its edge.
+    place(a,ax,z)
+    const base=a.y,bench=world.createCollider(R.ColliderDesc.cuboid(.25,.17,2).setTranslation(ax+.255,base+.17,z))
+    const stopped=press()
+    rows.push({name:'bench',rise:num(a.y-base),ok:stopped.v===0&&a.x===ax&&Math.abs(a.y-base)<.01})
+    bench.setEnabled(false);test.reset()
+    place(a,ax,z)
+    Object.assign(a,{parked:false,mood:0,s:3,route:{length:6,x:Array(7).fill(ax),z:Array.from({length:7},(_,i)=>z+i-3)}})
+    press()
+    const pushed=!!a.struck
+    driver(x-3,z,Math.PI/2);g.player.p.set(start,0,z)
+    for(let i=0;i<200;i++) test.step(.05,[])
+    rows.push({name:'watched',ok:pushed&&!a.struck&&Math.hypot(a.x-ax,a.z-z)<.001})
+    test.reset()
+    place(a,ax,z-2);press(z-2)
+    place(b,ax,z+2);press(z+2)
+    // Stage the end of the two shoves, with each box occupying the other's bay.
+    place(a,ax,z+2);place(b,ax,z-2);world.step()
+    test.step(31,[])
+    const waited=a.struck&&b.struck&&a.z===z+2&&b.z===z-2
+    g.player.p.set(x+60,0,z);driver(x-3,z,Math.PI/2)
+    test.step(.05,[])
+    rows.push({name:'swapped',ok:!!waited&&!a.struck&&!b.struck&&a.z===z-2&&b.z===z+2})
+    test.reset()
+    // Replay both contacts in a fixed order. Rapier may otherwise report only one parallel face.
+    const X=front+h.z,Z=z-h.x-.001
+    place(a,X,Z,Math.PI/2);place(b,X,z+h.x+.001,Math.PI/2)
+    wall.setTranslation({x:X+h.z+.151,y:2,z:Z})
+    wall.setShape(new R.Cuboid(.15,2,h.x));wall.setEnabled(true)
+    world.createCollider(R.ColliderDesc.cuboid(.5,2,.1).setTranslation(X,2,Z-h.x-.101))
+    const proto=R.KinematicCharacterController.prototype
+    const {numComputedCollisions,computedCollision}=proto
+    try{
+      proto.numComputedCollisions=()=>2
+      proto.computedCollision=i=>({collider:boxes.get(i?a:b),normal1:{x:-1,z:0}})
+      press()
+      rows.push({name:'two contacts',advance:num(b.x-X),ok:!a.struck&&b.x>X})
+    }finally{Object.assign(proto,{numComputedCollisions,computedCollision})}
     input.stick.forward=0
     return rows
   })

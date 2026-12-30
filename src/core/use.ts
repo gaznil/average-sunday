@@ -2,8 +2,8 @@
 // where it stands, which of two on the same key is shown, and that only the one shown acts.
 // Computer: a stack at the bottom right, words first and the key at the edge, as in big open-world games: never over the player.
 // Phone: what has a button under the right thumb is never drawn a second time (features/touch reads `top`); the rest stands right above those buttons.
-import {design} from './design'
-import {knows} from './settings'
+import {design} from './design.ts'
+import {knows} from './settings.ts'
 
 export interface Offer{
   /** What stands on the key: E, F, G, H, 1, 2, Esc. */

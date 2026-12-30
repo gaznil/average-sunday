@@ -496,3 +496,23 @@ dont start anything here if fine we can do remaining in new
 ```
 
 Pictures (not in git): `.worktrees/lanes/ref/30dec/1.png` (computer: "Esc Stop" and "E Ask for a song" over the man in the middle), `2.png` (his iPhone: "Talk" and "Push" in the middle although the same two are at the right). What follows from it: [brief 41](briefs/41-after-the-iphone.md).
+
+## Forty-third message, 30 December 2026, morning: do brief 41 and publish it
+
+This is the yes for one release, the one of brief 41. It does not cover the merge of pull request 2.
+
+```text
+average Sunday: read docs/OWNER-NOTES.md and docs/briefs/41-after-the-iphone.md, then do brief 41 and publish it.
+```
+
+While it was being built:
+
+```text
+bro why you didnt using agents available? codex and neon like that?
+```
+
+```text
+neon is antigravity agent
+```
+
+What follows: every batch starts with all three Codex accounts and Neon (Gemini, `agy`) at once.

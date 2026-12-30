@@ -67,7 +67,7 @@ Copy this list into its brief. "Not in this case" is an answer, an empty line is
 
 ### Screens and controls
 - **D8. One design for all screens** (`core/design.ts`): the shop-sign typeface everywhere, cream words, mango only for what is chosen, no boxes around words, one kind of panel, one movement, one click sound. A feature brings words, never its own style. Decided on the start menu ([brief 28](briefs/28-start-menu.md)), then every other screen follows. The owner's pictures and the places on the screen are in [brief 31](briefs/31-interface-and-what-every-game-has.md): that is the look.
-- **D9. One offer at a time.** Today seven parts listen for E (six in the street, one on the start screen) and the order of folder names decides who hears it. New: each part hands its offer (words, distance, urgency) to `core/use.ts`; that shows the best one and only that one acts.
+- **D9. One offer at a time, in one place (built 30 December 2026).** Every part hands its offer to `core/use.ts` (`offer(name, {key, order, act})`, then `show(words or null)`); of two on the same key only the more important one is shown, and only what is shown acts. **Where:** never over the player and never in the middle third. Computer: bottom right, one under the other, words first, key at the edge (as in big open-world games). Phone: what has a round button under the right thumb is that button, which changes its word and picture (Ride, Song, Order, Sit); only what has none (Stop, the answers in a talk) stands right above them. No feature draws an offer of its own. Check: `tools/offers-check.mjs`.
 - **D10. One table of keys and buttons per situation** (section 5). A key that is not in the table does not exist.
 - **D11. M opens the map, nothing else.** Today it also mutes the whole game while the carol band's or the Milma booth's panel is open, on the start screen, and when somebody types an M into the name or the code; and that is remembered for the next visit. Sound is switched only in Settings.
 
@@ -122,7 +122,7 @@ Details and his pictures: [brief 34](briefs/34-a-life-in-town.md).
 - **D53. Every building real, rooms after pictures** (owner, thirtieth message). Name, floors and front of every building along the recordings; where the shop itself shows its room in public pictures, the room is built after them: layout, shelves, counter, colours, things on sale. Pictures are looked at, never copied: no logo, photo or poster art of others, boards in our own lettering. A shop without pictures of its room gets a plain, fitting room and stands in the list as "not known". Nothing unkind happens in or is said about a shop with a real name. Rooms are drawn only when somebody is near; the limits of section 6 decide how many are open. List: [brief 38](briefs/38-shops-and-rooms.md).
 
 ### Sound and music
-- **D18. One output with one order of importance:** voices of players, voices of the street, horn, music, engine, street. Whoever is higher makes the lower ones step back. Today people's voices and the carol band have outputs of their own and know nothing of each other.
+- **D18. One output with one order of importance:** voices of players, voices of the street, horn, music, engine, street. Whoever is higher makes the lower ones step back. Today people's voices and the carol band have outputs of their own and know nothing of each other. **First half built 30 December 2026:** one sound output for the page (`audio/context.ts`), opened by the first touch, so an iPhone lets everything sound from Play on. No part makes an `AudioContext` of its own. Still open: who steps back for whom. Check: `tools/voice-check.mjs`.
 - **D23. Music while driving.** (Changed by the owner, 29 December 2026: not the carol songs, but film songs of its own, marked `drive` in the list. Until there are some, the car is silent and shows no button.) Starts by itself; one button switches it, and that is remembered. Key **N** on and off, **Shift+N** next song. On a phone a small note stands in the top row, only while driving, never among the driving buttons. Tap: on or off; beside it the name of the song, tap: next. Outside it is heard muffled from a car, clear from an auto, soft from a scooter, up to 12 m. Friends in the same vehicle hear the same song at the same moment (song and starting time are sent once). Getting out: it fades in half a second and goes on there next time. It steps back for voices and stops for a call. Own level in Settings.
 - **D24. The carol band** ([brief 30](briefs/30-carol-band.md)) plays the main lines of the owner's songs and dances. Its music wins over the car's music within 15 m. the tea shop's radio stays in the tea shop.
 - **D25. Rights.** (The owner confirmed permission for the first five songs on 29 December 2026.) A recording made by others goes on the public site only after the owner says once that he may use it. Until then it plays only on his computer: the files are not in this repo, and the public build leaves them out by itself unless the list says `"cleared": true`.
@@ -159,9 +159,9 @@ Changes to today: V (View) leaves the phone's driving buttons and goes to Settin
 | Clash | Mended in |
 | --- | --- |
 | M opens the map and can mute the game for good (D11) | menu batch |
-| Seven listeners for E (D9) | first step of the living town |
+| Seven listeners for E (D9) | done, 30 December 2026 |
 | Look sent in every snapshot (D2) | first step of the living town |
-| Three sound outputs (D18) | music batch: band and car; voices after |
+| Three sound outputs (D18) | one output since 30 December 2026; the order of importance is open |
 | Two friends in one street, one in sun and one in rain (D13) | clock |
 | Each player has his own carol band at another corner with another song | clock and timetable (D16) |
 | Purse inside the tea shop's folder (D5) | first step of the living town |

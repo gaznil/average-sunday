@@ -35,7 +35,7 @@ Astra and Claude are equal leads. Each decides in its own area. When they disagr
 | **GPT-6.2 Sol** (Codex) | Map data into geometry, procedural buildings, people and their animation |
 | **Claude Sonnet** | Main shop fronts, trees, street details, sound |
 | **GPT-6 Luna, Claude Haiku** | Photo search, credits table, asset processing, running checks |
-| **Gemini Neon** (`agy`) | Independent visual critic. Its limits are hard to predict, so nothing may wait for it |
+| **Gemini Neon** (`agy`) | Independent critic of pictures and of code. Works in every batch beside the three Codex accounts (owner, 30 December 2026). Its limits are hard to predict, so nothing may wait for it |
 
 Both leads spend their time on decisions, joining and hard failures. In published tests Astra was about three times faster and
 Opus won the 3D scene round (one attempt each, so a hint and not proof).

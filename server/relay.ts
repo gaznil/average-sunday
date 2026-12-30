@@ -11,9 +11,10 @@ export async function relay(env:RelayEnv):Promise<RTCConfiguration|null>{
       body:JSON.stringify({ttl:900})
     })
     if(!res.ok) return null
-    const data=await res.json() as {iceServers:RTCIceServer[]}
+    const data=await res.json() as {iceServers:RTCIceServer|RTCIceServer[]}
+    const list=Array.isArray(data.iceServers)?data.iceServers:data.iceServers?[data.iceServers]:[]
     const iceServers:RTCIceServer[]=[]
-    for(const {urls,username,credential} of data.iceServers){
+    for(const {urls,username,credential} of list){
       if(!username||!credential||typeof username!=='string'||typeof credential!=='string') continue
       const safe=[urls].flat().filter(url=>/^turns?:turn\.cloudflare\.com:(3478|5349|443)(\?transport=(tcp|udp))?$/.test(url))
       if(safe.length) iceServers.push({urls:safe,username,credential})

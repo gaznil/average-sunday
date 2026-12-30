@@ -1,18 +1,23 @@
-"""Generate Kannur Malayalam voice MP3s via Gemini 2.5 TTS and write public/assets/voice/gemini.json.
+"""Generate Kannur Malayalam voice MP3s via Gemini 2.5 Flash TTS and write gemini manifests.
 
 Usage:
-  python tools/voices/gemini_speak.py --dry-run tools/voices/kannur-v2.json
-  python tools/voices/gemini_speak.py tools/voices/kannur-v2.json --limit 20
+  python tools/voices/gemini_speak.py --dry-run <lines.json>
+  python tools/voices/gemini_speak.py <lines.json> --out ../../public/assets/voice --workers 4
 """
 from __future__ import annotations
 
 import argparse
+import base64
+import concurrent.futures
 import json
 import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 VALID_VOICES = {
@@ -30,7 +35,7 @@ VALID_VOICES = {
 
 DEFAULT_MODEL = "gemini-2.5-flash-preview-tts"
 SAMPLE_RATE = 24000
-ESTIMATED_BYTES_PER_LINE = 18000  # ~3s at 48 kbps
+ESTIMATED_BYTES_PER_LINE = 18000
 
 
 def heard(line: str) -> str:
@@ -88,7 +93,7 @@ def load_entries(json_path: Path) -> list[dict]:
         seen_hashes.add(rec_hash)
         entries.append(
             {
-                "slug": item.get("id", f"line_{idx}"),
+                "slug": item.get("id", rec_hash),
                 "hash": rec_hash,
                 "voice": voice,
                 "scene": item.get("scene", "general"),
@@ -99,18 +104,62 @@ def load_entries(json_path: Path) -> list[dict]:
     return entries
 
 
-def extract_pcm(response) -> bytes:
-    for cand in getattr(response, "candidates", []) or []:
-        content = getattr(cand, "content", None)
-        for part in getattr(content, "parts", []) or []:
-            inline = getattr(part, "inline_data", None)
-            if inline and getattr(inline, "data", None):
-                return bytes(inline.data)
-    raise RuntimeError("No audio inline_data returned by Gemini TTS")
+def synthesize_pcm(api_key: str, model: str, voice: str, text: str, style: str) -> bytes:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    prompt = (
+        f"Speak ONLY this exact Malayalam line naturally in authentic North Kerala Kannur slang. "
+        f"Delivery: {style}.\n\n{text}"
+    )
+    payload = json.dumps(
+        {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {
+                        "prebuiltVoiceConfig": {"voiceName": voice.capitalize()}
+                    }
+                },
+            },
+        }
+    ).encode("utf-8")
+
+    delay = 2.0
+    for attempt in range(7):
+        req = urllib.request.Request(
+            url,
+            method="POST",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=35) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for cand in data.get("candidates", []):
+                for part in cand.get("content", {}).get("parts", []):
+                    b64 = part.get("inlineData", {}).get("data")
+                    if b64:
+                        return base64.b64decode(b64)
+            raise RuntimeError("No audio inlineData returned")
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", "ignore")
+            if exc.code == 429 and ("RequestsPerDay" in err_body or "free_tier_requests" in err_body):
+                raise RuntimeError(f"Daily quota exhausted (HTTP 429): {err_body[:200]}") from exc
+            if exc.code in (429, 500, 503) and attempt < 6:
+                time.sleep(delay)
+                delay = min(delay * 2.0, 30.0)
+                continue
+            raise RuntimeError(f"HTTP {exc.code}: {err_body[:240]}") from exc
+        except Exception as exc:
+            if attempt < 6:
+                time.sleep(delay)
+                delay = min(delay * 1.8, 20.0)
+                continue
+            raise RuntimeError(str(exc)) from exc
+    raise RuntimeError("Exhausted retries")
 
 
 def pcm_to_mp3(pcm_bytes: bytes, out_file: Path, ffmpeg_bin: str) -> None:
-    """Normalize 24 kHz 16-bit mono PCM and encode to 48 kbps MP3 via ffmpeg."""
     af = (
         "highpass=f=85,"
         "loudnorm=I=-16:TP=-1.5:LRA=11,"
@@ -144,81 +193,42 @@ def pcm_to_mp3(pcm_bytes: bytes, out_file: Path, ffmpeg_bin: str) -> None:
     )
 
 
-def synthesize_with_backoff(client, model: str, voice: str, text: str, style: str) -> bytes:
-    from google.genai import types  # type: ignore
-
-    prompt = (
-        f"Speak ONLY the following line in authentic North Kerala Kannur Malayalam. "
-        f"Delivery direction: {style}.\n\n{text}"
-    )
-    config = types.GenerateContentConfig(
-        response_modalities=["AUDIO"],
-        speech_config=types.SpeechConfig(
-            voice_config=types.VoiceConfig(
-                prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                    voice_name=voice.capitalize()
-                )
-            )
-        ),
-    )
-    delay = 2.0
-    for attempt in range(6):
-        try:
-            resp = client.models.generate_content(model=model, contents=prompt, config=config)
-            return extract_pcm(resp)
-        except Exception as exc:
-            msg = str(exc)
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate" in msg.lower():
-                if attempt == 5:
-                    raise
-                print(f"  rate-limited (429), retrying in {delay:.1f}s...", file=sys.stderr, flush=True)
-                time.sleep(delay)
-                delay = min(delay * 2.0, 60.0)
-            else:
-                raise
-    raise RuntimeError("Exceeded retry attempts")
-
-
-def write_manifest(out_dir: Path, generated_hashes: list[str]) -> Path:
-    manifest_path = out_dir / "gemini.json"
-    existing: set[str] = set()
-    if manifest_path.exists():
-        try:
-            prev = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if isinstance(prev, list):
-                existing.update(x for x in prev if isinstance(x, str))
-        except Exception:
-            pass
-    merged = sorted(existing | set(generated_hashes))
-    manifest_path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
-    return manifest_path
+def write_manifests(out_dir: Path, hashes: list[str]) -> tuple[Path, Path]:
+    sorted_ids = sorted(set(hashes))
+    payload = json.dumps(sorted_ids, indent=2) + "\n"
+    out_manifest = out_dir / "gemini.json"
+    out_manifest.write_text(payload, encoding="utf-8")
+    src_manifest = Path(__file__).resolve().parents[2] / "src" / "audio" / "gemini-manifest.json"
+    src_manifest.write_text(payload, encoding="utf-8")
+    return out_manifest, src_manifest
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Kannur Malayalam TTS clips with Gemini.")
-    parser.add_argument("input_json", type=Path, help="Path to kannur-v2.json or list.mjs --v2 output")
-    parser.add_argument("--out", type=Path, default=Path("public/assets/voice"), help="Output directory")
+    parser = argparse.ArgumentParser(description="Synthesize Kannur Malayalam MP3s with Gemini TTS.")
+    parser.add_argument("input", type=Path, help="Input JSON array of lines")
+    parser.add_argument("--out", type=Path, default=Path("public/assets/voice"), help="Output voice directory")
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Gemini TTS model (default: {DEFAULT_MODEL})")
-    parser.add_argument("--limit", type=int, default=0, help="Max new lines to synthesize (0 = all)")
-    parser.add_argument("--dry-run", action="store_true", help="Validate JSON, voice mappings, and paths only")
+    parser.add_argument("--limit", type=int, default=0, help="Only process first N lines (0 = all)")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel TTS workers (default: 4)")
+    parser.add_argument("--dry-run", action="store_true", help="Validate and summarize without calling API")
     args = parser.parse_args()
 
-    entries = load_entries(args.input_json)
-    out_dir: Path = args.out
+    entries = load_entries(args.input)
     todo = entries[: args.limit] if args.limit > 0 else entries
-    existing_count = sum(1 for e in todo if (out_dir / f"{e['hash']}.mp3").exists())
-    to_generate = [e for e in todo if not (out_dir / f"{e['hash']}.mp3").exists()]
+    out_dir = args.out
+    if not out_dir.is_absolute():
+        out_dir = (Path.cwd() / out_dir).resolve()
+
+    existing = [e for e in todo if (out_dir / f"{e['hash']}.mp3").exists() and (out_dir / f"{e['hash']}.mp3").stat().st_size > 1000]
+    to_generate = [e for e in todo if not ((out_dir / f"{e['hash']}.mp3").exists() and (out_dir / f"{e['hash']}.mp3").stat().st_size > 1000)]
 
     if args.dry_run:
-        est_kb = round(len(todo) * ESTIMATED_BYTES_PER_LINE / 1024, 1)
         voices_used = sorted({e["voice"] for e in todo})
-        print(
-            f"[dry-run] Validated {len(entries)} unique lines "
-            f"(selected {len(todo)}, {existing_count} existing, {len(to_generate)} to generate)"
-        )
+        est_kb = round(len(to_generate) * ESTIMATED_BYTES_PER_LINE / 1024, 1)
+        print(f"[dry-run] Validated {len(entries)} unique lines (selected {len(todo)}, {len(existing)} existing, {len(to_generate)} to generate)")
         print(f"[dry-run] Model: {args.model} | Voices ({len(voices_used)}): {', '.join(voices_used)}")
-        print(f"[dry-run] Output dir: {out_dir} | Manifest: {out_dir / 'gemini.json'}")
-        print(f"[dry-run] Estimated total size: ~{est_kb} KB")
+        print(f"[dry-run] Output dir: {out_dir}")
+        print(f"[dry-run] Estimated new size: ~{est_kb} KB")
         return 0
 
     api_key = os.environ.get("GEMINI_API_KEY")
@@ -226,24 +236,42 @@ def main() -> int:
         print("Error: GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
         return 1
 
-    from google import genai  # type: ignore
-
-    client = genai.Client(api_key=api_key)
     ffmpeg_bin = find_ffmpeg()
     out_dir.mkdir(parents=True, exist_ok=True)
+    lock = threading.Lock()
+    done_hashes: list[str] = [e["hash"] for e in existing]
+    failed: list[str] = []
+    started = time.time()
+    completed = 0
 
-    done_hashes: list[str] = [e["hash"] for e in todo if (out_dir / f"{e['hash']}.mp3").exists()]
-    for idx, entry in enumerate(to_generate, 1):
+    def run_one(entry: dict) -> None:
+        nonlocal completed
         out_file = out_dir / f"{entry['hash']}.mp3"
-        print(f"[{idx}/{len(to_generate)}] {entry['slug']} ({entry['voice']}) -> {out_file.name}", flush=True)
-        pcm = synthesize_with_backoff(client, args.model, entry["voice"], entry["ml"], entry["style"])
+        pcm = synthesize_pcm(api_key, args.model, entry["voice"], entry["ml"], entry["style"])
         pcm_to_mp3(pcm, out_file, ffmpeg_bin)
-        done_hashes.append(entry["hash"])
+        with lock:
+            done_hashes.append(entry["hash"])
+            completed += 1
+            if completed % 25 == 0 or completed == len(to_generate):
+                elapsed = round(time.time() - started, 1)
+                print(f"[{completed}/{len(to_generate)}] {elapsed}s elapsed ({entry['voice']})", flush=True)
 
-    manifest_path = write_manifest(out_dir, done_hashes)
-    src_manifest = Path(__file__).resolve().parents[2] / "src" / "audio" / "gemini-manifest.json"
-    src_manifest.write_text(manifest_path.read_text(encoding="utf-8"), encoding="utf-8")
-    print(f"Done. Manifest written to {manifest_path} and {src_manifest} ({len(done_hashes)} active IDs).")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futures = {pool.submit(run_one, e): e for e in to_generate}
+        for fut in concurrent.futures.as_completed(futures):
+            e = futures[fut]
+            try:
+                fut.result()
+            except Exception as exc:
+                with lock:
+                    failed.append(f"{e['hash']} ({e['voice']}): {exc}")
+                print(f"FAILED {e['hash']}: {exc}", file=sys.stderr, flush=True)
+
+    out_manifest, src_manifest = write_manifests(out_dir, done_hashes)
+    print(f"Manifest written: {out_manifest} and {src_manifest} ({len(set(done_hashes))} active IDs)")
+    if failed:
+        print(f"{len(failed)} lines failed.", file=sys.stderr)
+        return 1
     return 0
 
 

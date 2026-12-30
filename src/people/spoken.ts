@@ -25,6 +25,9 @@ export const VOICE_PROFILES: readonly VoiceProfile[] = [
   'sulafat',
 ]
 
+export const MALE_PROFILES: readonly VoiceProfile[] = ['puck', 'charon', 'fenrir', 'orus', 'enceladus']
+export const FEMALE_PROFILES: readonly VoiceProfile[] = ['kore', 'aoede', 'leda', 'zephyr', 'sulafat']
+
 const GEMINI_VOICES: Readonly<Record<string, VoiceProfile>> = {
   'tea seller': 'orus',           // Raghavettan — warm middle-aged tea-shop owner
   'tea customer 1': 'charon',     // Pavithran — gruff older regular
@@ -75,7 +78,20 @@ export function recording(voice:'male'|'female',line:string){
 }
 
 const stranger:Character={name:'',voice:['male',1,1],own:{}}
-export const voiceOf=(id:string)=>(characters[id]??stranger).voice
+const maidanFemale:Character={name:'',voice:['female',1,1],own:{}}
+export const voiceOf=(id:string)=>{
+  const m=id.match(/^maidan-(\d+)$/)
+  if(m) return (Number(m[1])%2===0?stranger:maidanFemale).voice
+  return (characters[id]??stranger).voice
+}
+
+/** Deterministic 5-voice spread for shared street/Maidan lines by speaker gender. */
+export function sharedGeminiVoice(gender:'male'|'female',line:string):VoiceProfile{
+  let h=0x811c9dc5
+  for(const c of new TextEncoder().encode(heard(line))) h=Math.imul(h^c,0x01000193)>>>0
+  const pool=gender==='female'?FEMALE_PROFILES:MALE_PROFILES
+  return pool[h%pool.length]
+}
 
 /** Distinct Gemini TTS voice profile for a character or Maidan crowd NPC. */
 export function geminiVoiceOf(id:string):VoiceProfile{

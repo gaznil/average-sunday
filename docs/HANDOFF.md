@@ -1,5 +1,15 @@
 # Handoff: start here
 
+## READY TO DEPLOY (30 December 2026): `n-maidan` (saved locally, NOT deployed yet)
+- **Live Voice Chat (`server/relay.ts`):** Created Cloudflare Realtime TURN key (`average-sunday-voice`) and bound `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` Worker secrets. Fixed `server/relay.ts` to handle Cloudflare's object-shaped `iceServers` response (`Array.isArray(data.iceServers) ? ... : [data.iceServers]`). Needs one deploy yes to go live. *(26 m proximity spatial audio is already built in `src/online/voice.ts`.)*
+- **Gemini Kannur Malayalam Voices (`src/people/spoken.ts`, `src/audio/talk.ts`, `tools/voices/list.mjs`, `tools/voices/gemini_speak.py`):** 10-voice lookup + `list.mjs --gemini` + `gemini_speak.py` pipeline is wired and ready; hit Google AI Studio Free Tier daily limit (`10` requests/day on `gemini-2.5-flash-tts`), so unrecorded Maidan topics were held back in `kannur-v2.json` to keep all 752 existing MP3s 100% beep-free until billing/quota is available.
+- **Queued from Message 46 (added in order, no drift):**
+  - **Turf football:** walkable football + NPCs playing inside the Police Maidan turf pitch.
+  - **Joystick auto-run lock:** swipe-up lock on touch joystick (PUBG-style).
+  - **Voice chat mode option:** Settings choice (`Nearby` / `Friends` / `Off`) on top of existing 26 m proximity audio.
+  - **iPhone cold-load speed:** split/shrink heavy bundles (`field.js`) for fast mobile & PC load.
+  - **Night visuals & street/vehicle lights polish** (part of realism & smoothness pass).
+
 ## LIVE NOW (30 December 2026, 15:25): `n-maidan` at `9b30b33`
 Published with the owner's yes ("yes for deploy"), Cloudflare version `39bc4cf3` (`39bc4cf3-b3ba-4a13-a6e6-23e7938c9c9e`), built and deployed from `.worktrees/street` (`n-maidan`, `9b30b33`). **That deploy yes is now used up; the next deploy needs a new one.**
 - **Live check:** `tools/live-check.mjs https://averagesunday.gaznil.com` passed on first run (two visitors reached the street in `21.8 s` and `33.2 s` after Play and saw each other, `3.64 m` apart).

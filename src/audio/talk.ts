@@ -1,4 +1,4 @@
-import {geminiVoiceOf,recording,recordingFor,voiceOf} from '../people/spoken.ts'
+import {geminiVoiceOf,recording,recordingFor,sharedGeminiVoice,voiceOf} from '../people/spoken.ts'
 import type {Mood} from '../people/dialogue'
 import type {Point} from './engine'
 import {speech} from '../core/settings.ts'
@@ -73,9 +73,11 @@ export function createTalk(base='/assets/voice/'){
     const [voice,pitch]=voiceOf(id),[higher,louder]=tone[mood]
     const mine=++lines
     newest.set(id,mine)
-    const geminiId=recordingFor(geminiVoiceOf(id),text)
-    let useGemini=Boolean(geminiManifestIds?.has(geminiId))
-    let buffer=useGemini?await fetched(geminiId):null
+    const geminiCharId=recordingFor(geminiVoiceOf(id),text)
+    const geminiSharedId=recordingFor(sharedGeminiVoice(voice,text),text)
+    const pickedGemini=geminiManifestIds?.has(geminiCharId)?geminiCharId:(geminiManifestIds?.has(geminiSharedId)?geminiSharedId:null)
+    let useGemini=Boolean(pickedGemini)
+    let buffer=pickedGemini?await fetched(pickedGemini):null
     if(!buffer){
       useGemini=false
       buffer=await fetched(recording(voice,text))

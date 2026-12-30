@@ -24,6 +24,20 @@ const STYLE = `
   background:#ffffffd9;border:2px solid #14110e66;box-shadow:0 3px 10px #0007;box-sizing:border-box;transition:background .12s,border-color .12s}
 #touch-stick.active #touch-knob{background:#fff;border-color:#ffb02e}
 #touch-stick.run #touch-knob{background:#ffb02e;border-color:#14110e80}
+#touch-stick.locked{border-color:#ffb02e;box-shadow:0 0 0 3px #ffb02e55,0 4px 18px #0006}
+#touch-autorun{position:fixed;left:calc(max(18px,env(safe-area-inset-left)) + 60px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 132px);
+  width:42px;height:42px;margin-left:-21px;padding:0;border-radius:50%;border:2px solid #ffffff38;background:#14110ee0;color:#fff;
+  display:grid;place-items:center;box-sizing:border-box;box-shadow:0 4px 14px #0006;cursor:pointer;pointer-events:none;
+  opacity:0;transform:translate3d(0,8px,0) scale(.85);transition:opacity .15s,transform .15s,background .15s,border-color .15s,box-shadow .15s}
+#touch-autorun::before{content:'';position:absolute;left:50%;top:100%;width:16px;height:14px;margin-left:-8px;border-radius:0 0 8px 8px;
+  background:#14110e80;border:1.5px solid #ffffff24;border-top:0;pointer-events:none}
+#touch-autorun svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#touch-autorun.show{opacity:1;transform:translate3d(0,0,0) scale(1)}
+#touch-autorun.primed{opacity:1;background:#ffb02e;color:#1d1303;border-color:#ffd584;
+  box-shadow:0 0 0 4px #ffb02e44,0 4px 16px #ffb02e55;transform:translate3d(0,0,0) scale(1.08)}
+#touch-autorun.locked{opacity:1;pointer-events:auto;background:#ffb02e;color:#1d1303;border-color:#ffd584;
+  box-shadow:0 0 0 3px #ffb02e44,0 4px 14px #0006;transform:translate3d(0,0,0) scale(1)}
+#touch-autorun.primed::before,#touch-autorun.locked::before{border-color:#ffb02e88;background:#ffb02e33}
 
 #touch-actions{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:9;
   display:grid;grid-template-columns:48px 48px 58px;grid-template-rows:48px 58px;gap:10px;align-items:center;justify-items:center;pointer-events:none}
@@ -74,6 +88,10 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
   #touch-pad-left{width:min(36vw,230px);height:min(50dvh,calc(100dvh - 118px))}
   #touch-stick{left:max(18px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:clamp(84px,29dvh,112px);height:clamp(84px,29dvh,112px)}
   #touch-knob{width:42%;height:42%;margin:-21% 0 0 -21%}
+  #touch-autorun{left:calc(max(18px,env(safe-area-inset-left)) + clamp(84px,29dvh,112px) / 2);
+    bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(84px,29dvh,112px) + 8px);width:36px;height:36px;margin-left:-18px}
+  #touch-autorun::before{height:10px}
+  #touch-autorun svg{width:16px;height:16px}
   #touch-steer,#touch-pedals{bottom:max(12px,env(safe-area-inset-bottom))}
   #touch-steer{left:max(14px,env(safe-area-inset-left));gap:8px}
   #touch-pedals{right:max(14px,env(safe-area-inset-right));gap:8px}
@@ -91,6 +109,9 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
   body.sunday-touch #meter.off{transform:translateX(-50%) translateY(14px) scale(.94)}
 }
 @media (orientation:landscape) and (max-height:340px){
+  #touch-autorun{bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(84px,29dvh,112px) + 6px);width:32px;height:32px;margin-left:-16px}
+  #touch-autorun::before{height:8px}
+  #touch-autorun svg{width:14px;height:14px}
   #touch-actions{gap:6px;grid-template-columns:42px 42px 50px;grid-template-rows:42px 50px}
   #touch-actions button{width:42px;height:42px;font-size:9px}
   #touch-actions button.primary{width:50px;height:50px;font-size:10px}
@@ -116,7 +137,7 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
 
 @media (prefers-reduced-motion:reduce){
   #touch-steer i,#touch-pedals i{transition:none}
-  #touch-stick,#touch-knob,#touch-actions button{transition:none}
+  #touch-stick,#touch-knob,#touch-autorun,#touch-actions button{transition:none}
 }`
 
 interface ButtonSpec {
@@ -192,7 +213,12 @@ export function createTouchControls(game: Game) {
   const knobEl = document.createElement('div')
   knobEl.id = 'touch-knob'
   stickEl.append(knobEl)
-  leftPad.append(stickEl)
+  const autorunEl = document.createElement('button')
+  autorunEl.type = 'button'
+  autorunEl.id = 'touch-autorun'
+  autorunEl.setAttribute('aria-label', 'Auto-run lock')
+  autorunEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg>'
+  leftPad.append(stickEl, autorunEl)
 
   const actionsEl = document.createElement('div')
   actionsEl.id = 'touch-actions'
@@ -306,6 +332,48 @@ export function createTouchControls(game: Game) {
   let anchorX = 0
   let anchorY = 0
   let maxRadius = 42
+  let primed = false
+  let autoRun = false
+
+  function cancelAutoRun() {
+    if (!autoRun && !primed) return
+    autoRun = false
+    primed = false
+    delete root.dataset.autorun
+    autorunEl.classList.remove('show', 'primed', 'locked')
+    autorunEl.style.transform = ''
+    stickEl.classList.remove('locked', 'run')
+    knobEl.style.transform = ''
+    game.input.stick.right = 0
+    game.input.stick.forward = 0
+    game.input.stick.run = false
+  }
+
+  function engageAutoRun() {
+    autoRun = true
+    primed = false
+    stickId = null
+    root.dataset.autorun = '1'
+    stickEl.classList.remove('active')
+    stickEl.classList.add('locked', 'run')
+    stickEl.style.transform = ''
+    knobEl.style.transform = `translate3d(0px,${(-maxRadius).toFixed(1)}px,0)`
+    autorunEl.classList.remove('show', 'primed')
+    autorunEl.classList.add('locked')
+    autorunEl.style.transform = ''
+    game.input.stick.right = 0
+    game.input.stick.forward = 1
+    game.input.stick.run = true
+  }
+
+  autorunEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation()
+    if (autoRun) cancelAutoRun()
+  })
+  autorunEl.addEventListener('click', (e) => {
+    e.stopPropagation()
+    if (autoRun) cancelAutoRun()
+  })
 
   function setStick(clientX: number, clientY: number) {
     const dx = clientX - anchorX
@@ -323,18 +391,33 @@ export function createTouchControls(game: Game) {
       game.input.stick.forward = 0
       game.input.stick.run = false
       stickEl.classList.remove('run')
+      primed = false
+      autorunEl.classList.remove('show', 'primed')
       return
     }
     const scaled = (norm - DEADZONE) / (1 - DEADZONE)
     game.input.stick.right = Math.cos(angle) * scaled
-    game.input.stick.forward = -Math.sin(angle) * scaled
-    const running = game.ride.phase === 'foot' && norm >= RUN_AT
+    const forward = -Math.sin(angle) * scaled
+    game.input.stick.forward = forward
+    const onFoot = !driving && game.state.phase !== 'aboard' && game.ride.phase === 'foot'
+    const running = onFoot && norm >= RUN_AT
     game.input.stick.run = running
     stickEl.classList.toggle('run', running)
+
+    const showLock = onFoot && norm >= 0.65 && forward > 0.65
+    const inZone = showLock && anchorY - clientY >= maxRadius * 1.42 && Math.abs(clientX - anchorX) <= maxRadius * 0.95
+    if (inZone && !primed) navigator.vibrate?.(12)
+    primed = inZone
+    autorunEl.classList.toggle('show', showLock && !inZone)
+    autorunEl.classList.toggle('primed', inZone)
   }
 
   function resetStick() {
     stickId = null
+    primed = false
+    autorunEl.classList.remove('show', 'primed')
+    autorunEl.style.transform = ''
+    if (autoRun) return
     game.input.stick.right = 0
     game.input.stick.forward = 0
     game.input.stick.run = false
@@ -346,9 +429,11 @@ export function createTouchControls(game: Game) {
   leftPad.addEventListener('pointerdown', (e) => {
     e.stopPropagation()
     if (stickId !== null) return
+    if (autoRun) cancelAutoRun()
     stickId = e.pointerId
     capture(leftPad, e.pointerId)
     stickEl.style.transform = ''
+    autorunEl.style.transform = ''
     const rect = stickEl.getBoundingClientRect()
     const homeX = rect.left + rect.width / 2
     const homeY = rect.top + rect.height / 2
@@ -363,7 +448,10 @@ export function createTouchControls(game: Game) {
       const half = rect.width / 2
       anchorX = Math.max(pad.left + half, Math.min(pad.right - half, e.clientX))
       anchorY = Math.max(pad.top + half, Math.min(pad.bottom - half, e.clientY))
-      stickEl.style.transform = `translate3d(${(anchorX - homeX).toFixed(1)}px,${(anchorY - homeY).toFixed(1)}px,0)`
+      const tx = (anchorX - homeX).toFixed(1)
+      const ty = (anchorY - homeY).toFixed(1)
+      stickEl.style.transform = `translate3d(${tx}px,${ty}px,0)`
+      autorunEl.style.transform = `translate3d(${tx}px,${Math.max(-24, anchorY - homeY).toFixed(1)}px,0)`
     }
     stickEl.classList.add('active')
     setStick(e.clientX, e.clientY)
@@ -374,7 +462,9 @@ export function createTouchControls(game: Game) {
     setStick(e.clientX, e.clientY)
   })
   leftPad.addEventListener('pointerup', (e) => {
-    if (e.pointerId === stickId) resetStick()
+    if (e.pointerId !== stickId) return
+    if (primed && !driving && game.state.phase !== 'aboard' && game.ride.phase === 'foot') engageAutoRun()
+    else resetStick()
   })
   leftPad.addEventListener('pointercancel', (e) => {
     if (e.pointerId === stickId) resetStick()
@@ -421,6 +511,7 @@ export function createTouchControls(game: Game) {
   lookPad.addEventListener('lostpointercapture', resetLook)
 
   function releaseAll() {
+    cancelAutoRun()
     resetStick()
     resetLook()
     liftPedals()
@@ -435,6 +526,7 @@ export function createTouchControls(game: Game) {
     if (innerWidth !== lastW || innerHeight !== lastH) {
       lastW = innerWidth
       lastH = innerHeight
+      if (autoRun) cancelAutoRun()
       if (stickId !== null) resetStick()
     }
   })
@@ -490,6 +582,14 @@ export function createTouchControls(game: Game) {
     // On a scooter of his own, or in anything taken from the traffic. Riding along he steers nothing.
     const along = game.state.phase === 'aboard'
     driving = game.ride.phase === 'riding' || (game.ride.phase === 'foot' && game.state.phase !== 'foot' && !along)
+    if (autoRun) {
+      if (driving || along || game.ride.phase !== 'foot' || game.input.holds.size > 0) cancelAutoRun()
+      else {
+        game.input.stick.forward = 1
+        game.input.stick.right = 0
+        game.input.stick.run = true
+      }
+    }
     const mode = driving ? pedals ? 'pedals' : 'stick' : along ? 'aboard' : 'foot'
     if (mode !== lastDriving) {
       lastDriving = mode

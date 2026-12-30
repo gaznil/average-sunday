@@ -1,4 +1,5 @@
 import { assetVersion } from './tools/asset-version'
+import { rapierWasm } from './tools/rapier-wasm'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -80,6 +81,7 @@ function credits(): Plugin {
 export default defineConfig({
   publicDir,
   server: { fs: { allow: [".", "../.."] } },
+  optimizeDeps: { exclude: ["@dimforge/rapier3d-compat"] },
   build: { target: "esnext" },
-  plugins: [onlyClearedSongs(), assetVersion(publicDir), credits()],
+  plugins: [onlyClearedSongs(), rapierWasm(), assetVersion(publicDir), credits()],
 });

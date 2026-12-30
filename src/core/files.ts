@@ -1,4 +1,6 @@
 // Fetches the street's files before they are needed, a few at a time. Nothing is kept here: the browser's own store has them.
+// @ts-expect-error virtual module provided by tools/rapier-wasm.ts
+import rapierWasmUrl from 'virtual:rapier-wasm-url'
 import {light} from './device'
 import {MOODS} from '../look/light'
 import {fileNames} from '../people/models'
@@ -10,6 +12,7 @@ const people=light?'/assets/phone/people/':'/assets/people/'
 const textures=light?'/assets/phone/tex/':'/assets/tex/'
 const list=({time}:Params)=>[
   sky+MOODS[time].sky+'.hdr',
+  rapierWasmUrl,
   ...SURFACES.flatMap(t=>['col','nor','arm'].map(k=>textures+t+'_'+k+(light?'.webp':'.jpg'))),
   ...fileNames.filter(n=>!light||!n.endsWith('.mid')).flatMap(n=>(light&&n.includes('-anims-')?['solo-','crowd-']:['']).map(prefix=>people+prefix+n+'.glb')),
 ]
@@ -41,9 +44,9 @@ export function fetchQuietly(params:()=>Params){
         await got
       }
     }
-    const workers=Array.from({length:listen?6:3},one)
+    const workers=Array.from({length:listen?6:light?2:3},one)
     if(!listen){await Promise.all(workers);return}
-    await had.get(wanted[0])
+    await Promise.all([had.get(wanted[0]),had.get(wanted[1])])
     listen(1)
   }
 }

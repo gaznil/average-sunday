@@ -2,11 +2,22 @@ import type {Audio} from '../audio'
 import type {Voice} from '../audio/voice'
 import type {Command,Reply} from './protocol'
 
+export type VoiceMode='nearby'|'room'|'off'
+const VOICE_MODE_KEY='sunday-voice-mode'
+function readVoiceMode():VoiceMode{
+  try{
+    const saved=localStorage.getItem(VOICE_MODE_KEY)
+    if(saved==='nearby'||saved==='room'||saved==='off') return saved
+  }catch{/* private window */}
+  return 'nearby'
+}
+
 interface Link {pc:RTCPeerConnection;stream?:MediaStream;sound?:Voice|null}
 
 export function calls(audio:Audio,send:(c:Command)=>void,refresh:()=>void){
   const links=new Map<string,Link>(),muted=new Set<string>()
   let config:RTCConfiguration|null=null,stream:MediaStream|null=null,waiting=false,failed=false
+  let mode:VoiceMode=readVoiceMode()
   function drop(id:string){
     const link=links.get(id)
     links.delete(id)
@@ -56,6 +67,13 @@ export function calls(audio:Audio,send:(c:Command)=>void,refresh:()=>void){
       for(const {pc} of links.values()) pc.setConfiguration(rtc)
     },
     toggle,drop,muted,
+    get mode(){return mode},
+    setMode(m:VoiceMode){
+      if(mode===m) return
+      mode=m
+      try{localStorage.setItem(VOICE_MODE_KEY,m)}catch{/* private window */}
+      refresh()
+    },
     get state(){return !config?'unavailable':stream?'on':waiting?'waiting':failed?'denied':'off'},
     connect(ids:string[],me:string){
       for(const id of links.keys()) if(!ids.includes(id)) drop(id)
@@ -77,13 +95,19 @@ export function calls(audio:Audio,send:(c:Command)=>void,refresh:()=>void){
         if(kind==='offer') await describe(from,pc)
       }catch{drop(from)}
     },
-    listen(id:string,x:number,y:number,z:number,range:number){
+    listen(id:string,x:number,y:number,z:number,range:number,listenerPos?:{x:number;y:number;z:number}){
       const link=links.get(id)
       if(!link?.stream) return false
       const sound=link.sound??=audio.voice(link.stream)
       if(!sound) return false
-      sound.move(x,y+1.55,z)
-      const volume=muted.has(id)?0:Math.min(1,Math.max(0,(26-range)/6))
+      if(mode==='room'&&range>16&&listenerPos){
+        const dx=x-listenerPos.x,dz=z-listenerPos.z,dist=Math.hypot(dx,dz)
+        const scale=dist>0.001?12/dist:0
+        sound.move(listenerPos.x+dx*scale,y+1.55,listenerPos.z+dz*scale)
+      }else{
+        sound.move(x,y+1.55,z)
+      }
+      const volume=mode==='off'||muted.has(id)?0:mode==='room'?1:Math.min(1,Math.max(0,(26-range)/6))
       sound.volume(volume)
       return volume>0&&sound.level()>.015
     }

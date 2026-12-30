@@ -64,7 +64,7 @@ export default {
           }
         }
       },
-      read: () => ({ state, settled: state === "here" || state === "far" || state === "failed", took: Math.round(took), draws: made?.draws, triangles: made?.triangles, bulbs: made?.bulbs, lit: made?.lit, crowd: made?.crowdRead() }),
+      read: () => ({ state, settled: state === "here" || state === "far" || state === "failed", took: Math.round(took), draws: made?.draws, triangles: made?.triangles, bulbs: made?.bulbs, lit: made?.lit, crowd: made?.crowdRead(), stage: made?.stageRead() }),
     };
   },
 } satisfies Feature;

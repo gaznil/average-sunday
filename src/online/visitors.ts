@@ -126,7 +126,7 @@ export function visitors(game:Game,ctx:Context,people:People,ride:Ride,patch:T.M
       g.p=p
       g.range=Math.hypot(me.x-p.x,me.z-p.z)
       g.vx=(p.x-before.x)/(dt||1);g.vz=(p.z-before.z)/(dt||1)
-      g.speaking=voice.listen(p.id,p.x,p.y,p.z,g.range)
+      g.speaking=voice.listen(p.id,p.x,p.y,p.z,g.range,me)
       if(p.vehicle>=0) traffic.move(p,!!g.actor?.root.visible,dt)
       else if(p.aboard){/* Moves with his driver. */}
       else if(p.phase==='foot'){

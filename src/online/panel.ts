@@ -35,7 +35,7 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
     button.setAttribute('aria-label',title)
     button.setAttribute('aria-expanded',String(!box.hidden))
     button.classList.toggle('live',voice.state==='on')
-    const key=[title,people.map(p=>p.id+p.name),solo,voice.state,...voice.muted,reporting,pushing,room.code,typing,said,busy,note].join('/')
+    const key=[title,people.map(p=>p.id+p.name),solo,voice.state,voice.mode,...voice.muted,reporting,pushing,room.code,typing,said,busy,note].join('/')
     if(key===last) return
     last=key
     const focus=box.contains(document.activeElement)?document.activeElement?.getAttribute('aria-label'):null
@@ -55,6 +55,11 @@ export function panel(voice:ReturnType<typeof calls>,send:(c:Command)=>void,alon
       voice.toggle,'My microphone · '+voice.state)
     mic.disabled=voice.state==='unavailable'
     mic.setAttribute('aria-pressed',String(voice.state==='on'))
+    const hear=row('Voice hear')
+    for(const [mode,label] of [['nearby','Nearby'],['room','All in street'],['off','Off']] as const){
+      const b=hear(label,()=>voice.setMode(mode),'Voice hear · '+label)
+      b.setAttribute('aria-pressed',String(voice.mode===mode))
+    }
     if(forced) return
     place(()=>render(online,people,solo,note),note)
     const toggle=row('Pushing')(pushing?'On':'Off',()=>{pushing=!pushing;push(pushing)},'Allow pushing')

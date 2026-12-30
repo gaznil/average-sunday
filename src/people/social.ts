@@ -139,7 +139,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       if(p.routine.child||p.routine.crossing) continue
       const t=traits[p.index],dx=me.x-p.x,dz=me.z-p.z,d2=dx*dx+dz*dz
       if(d2>81){t.near=false;t.blocked=0;continue}
-      const contact=d2<(riding?1.6:.62)**2
+      const contact=d2<(riding?1.6:.62)**2&&(!riding||speed>=.15)
       const ahead=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw)
       const blocking=p.length>0&&speed<.25&&d2<2.1&&ahead>.15&&ahead*ahead>d2*.62
       t.blocked=blocking?t.blocked+dt:0
@@ -150,30 +150,50 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     return best&&start(best,why)?why:null
   }
   /** A vehicle comes at him, `ahead` is where it drives. He turns to it and lifts his hands; the quick ones jump aside. */
-  function brace(who:T,from:Point,ahead:number,jump=false){
+  function brace(who:T,from:Point,ahead:number,jump=false,jumpSpeed=2.9){
     if(who.routine.child||who.routine.crossing||!traits[who.index]) return
     let v=victims.find(v=>v.who===who)
     if(v&&v.stage!=='brace') return
     if(!v){
       v={who,home:who===target?home:{x:who.x,z:who.z},stage:'brace',age:0,yaw:0,fall:0,hold:0,vx:0,vz:0,room:1,blocked:0}
       victims.push(v)
-      // On the footpath nobody stands and waits: everybody jumps aside (D46).
-      if(jump||traits[who.index].temper==='runner'){
-        const side=Math.sign((who.x-from.x)*Math.cos(ahead)-(who.z-from.z)*Math.sin(ahead))||1
-        v.vx=side*Math.cos(ahead)*2.9;v.vz=-side*Math.sin(ahead)*2.9
-      }
+    }else v.age=Math.min(v.age,.5)
+    // Jump aside away from vehicle centerline (or for runners); smart lateral/diagonal fallback happens in knocks().
+    if((jump||traits[who.index].temper==='runner')&&Math.hypot(v.vx,v.vz)<jumpSpeed*.5){
+      const raw=(who.x-from.x)*Math.cos(ahead)-(who.z-from.z)*Math.sin(ahead)
+      const side=Math.sign(raw)||(who.index%2?1:-1)
+      v.vx=side*Math.cos(ahead)*jumpSpeed;v.vz=-side*Math.sin(ahead)*jumpSpeed
     }
     v.yaw=toward(who,from)
+  }
+  /** Horn scatter: all nearby adults ahead and behind jump clear of the vehicle centerline. */
+  function scatter(from:Point,ahead:number,half:{x:number;z:number}){
+    const sin=Math.sin(ahead),cos=Math.cos(ahead)
+    let closest:T|null=null,bestD=Infinity
+    for(const p of people){
+      if(p.routine.child||p.routine.crossing||!traits[p.index]) continue
+      const dx=p.x-from.x,dz=p.z-from.z
+      const along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
+      const inFront=along>=0&&along<=half.z+14&&aside<half.x+2.4
+      const behind=along<0&&along>=-half.z-6&&aside<half.x+1.8
+      if(!inFront&&!behind) continue
+      brace(p,from,ahead,true,3.2)
+      const d=Math.hypot(dx,dz)
+      if(d<bestD){bestD=d;closest=p}
+    }
+    if(closest&&(!speech||now-speech.start>1.1)) speak(closest,'horn',traits[closest.index].mood)
+    return !!closest
   }
   /** Knocked over by a vehicle that drives in the direction `ahead` with this speed. */
   function strike(who:T,from:Point,ahead:number,speed:number){
     brace(who,from,ahead)
     const v=victims.find(v=>v.who===who)
-    if(!v||v.stage!=='brace') return false
+    if(!v||v.stage==='down') return false
     if(who===target) end()
-    // Thrown in front of the vehicle, a little to the side he stood on.
-    const side=Math.max(-.6,Math.min(.6,(who.x-from.x)*Math.cos(ahead)-(who.z-from.z)*Math.sin(ahead)))
-    const way=ahead+side*.7,fast=Math.min(13,1.6+speed*1.2) // clear of the bumper
+    // Thrown forward & strongly aside so even a low-speed bus push clears the bumper and tyre path.
+    const rawSide=(who.x-from.x)*Math.cos(ahead)-(who.z-from.z)*Math.sin(ahead)
+    const side=(Math.sign(rawSide)||(who.index%2?1:-1))*Math.max(.48,Math.min(.75,Math.abs(rawSide)))
+    const way=ahead+side*.85,fast=Math.min(13,Math.max(3.6,1.8+speed*1.15)) // clear of the bumper
     Object.assign(v,{stage:'down',age:0,fall:.001,hold:Math.min(1.3,speed*.13),yaw:way+Math.PI,vx:Math.sin(way)*fast,vz:Math.cos(way)*fast,room:1})
     const t=traits[who.index]
     t.heat=1;t.until=now+12;next=now+3
@@ -209,7 +229,15 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
       if(v.stage!=='back') p.yaw+=turn(p.yaw,v.yaw)*(1-Math.exp(-(v.stage==='down'?26:13)*dt))
       if(v.vx||v.vz){
         const kept=Math.exp(-(v.stage==='down'?2.6:1.2)*dt)
-        if(!space.move(p,p.x+v.vx*dt,p.z+v.vz*dt,true)) v.vx=v.vz=0
+        let moved=space.move(p,p.x+v.vx*dt,p.z+v.vz*dt,true)
+        if(!moved&&v.stage==='brace'){
+          const spd=Math.hypot(v.vx,v.vz),ang=Math.atan2(v.vx,v.vz)
+          for(const off of [.55,-.55,1.1,-1.1,1.65,-1.65,Math.PI]){
+            const nx=Math.sin(ang+off)*spd,nz=Math.cos(ang+off)*spd
+            if(space.move(p,p.x+nx*dt,p.z+nz*dt,true)){v.vx=nx;v.vz=nz;moved=1;break}
+          }
+        }
+        if(!moved) v.vx=v.vz=0
         v.vx*=kept;v.vz*=kept
         if(v.stage==='down'&&v.fall>.75) v.vx=v.vz=0
       }
@@ -430,7 +458,7 @@ export function street<T extends Local>(people:T[],random=seededSpeech()){
     g.side=main?side:0
     g.room=main?room:1
   }
-  return {brace,strike,get victims(){return victims},start,answer,tick,nearby,pose,end,speak,react,traits,
+  return {brace,scatter,strike,get victims(){return victims},start,answer,tick,nearby,pose,end,speak,react,traits,
     get target(){return target},get phase(){return phase},get age(){return age},
     get speech(){return speech},get fight(){return fighting},
     get holding(){return phase==='ask'||phase==='answer'}}

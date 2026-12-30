@@ -2,6 +2,7 @@
 // Walls, ropes, barriers and shells on the way to the maidan and round it, as plain numbers. Drawn by scene.ts, solid from the start.
 import type { Collider } from "../../core/types.ts";
 import { EARTH, GATE, ROAD_END, TREE, type Spot } from "../../world/maidan/area.ts";
+import { stageSolids } from "./stage.ts";
 
 export interface Wall { points: Spot[]; height: number; kind: "wall" | "police" | "barrier" | "edge" }
 /** A house behind the walls: middle, width, depth, height, turn, colour. */
@@ -163,5 +164,6 @@ export function solids(): Collider[] {
   out.push({ center: turfAt(0, 30.5), half: [22.5, 1.5, 0.2], yaw: 0.105 });
   out.push({ center: turfAt(-20.25, -30.5), half: [2.25, 1.5, 0.2], yaw: 0.105 });
   out.push({ center: turfAt(3.75, -30.5), half: [18.75, 1.5, 0.2], yaw: 0.105 });
+  out.push(...stageSolids());
   return out;
 }

@@ -163,7 +163,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   const lamp=mesh(lights({front:[LAMPS.front],rear:[LAMPS.rear],reach:0},.3),traffic.shine,false)
   // The pool of light lies on the road, also when the scooter leans.
   const beam=(w:number,l:number,z:number,k:number)=>{const card=prepare(new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).translate(0,.05,z),[1.05*k,.82*k,.5*k]);card.deleteAttribute('normal');return card}
-  const pool=mesh(mergeGeometries([beam(4.2,13,7.2,.05),beam(2,6,4.4,.035)]),traffic.shine,false)
+  const pool=mesh(mergeGeometries([beam(5.6,16,8.8,.085),beam(2.6,9,5.2,.07)]),traffic.shine,false)
   // Brake light and indicators of the scooter somebody rides here.
   const signal=(at:[number,number,number][],r:number,g:number,b:number,size:number)=>{
     const one=(p:[number,number,number],back:boolean,w:number,k:number)=>{
@@ -247,7 +247,7 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
 
   // ---- State.
   let phase:Phase='foot',mine:Scooter|null=null,justLeft:{scooter:Scooter,until:number}|null=null,clock=0,leaving=false,note='',noteFor=0
-  let engine=0,push=0,down=1,moved=0,jolt=0,waiting=0,held:keyof typeof WHY|''=''
+  let engine=0,push=0,down=1,moved=0,jolt=0,waiting=0,held:keyof typeof WHY|''='',pushAdultTimer=0,adultBlocking=false
   let pitchV=0,leanV=0,bob=0,bobV=0,through=0,lastYaw=0,ahead=0,seconds=0
   /** Through the rider's eyes, or from behind. And no shaking for those who asked for calm. */
   let first=true,calm=false
@@ -297,21 +297,27 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
   function allowed(s:Scooter,way:number){
     const {half,top,reverse}=s.shape??SCOOTER
     const v=Math.abs(s.v),fx=Math.sin(course(s))*way,fz=Math.cos(course(s))*way,look=1.2+v*.25+v*v/18
-    let cap=way>0?top:reverse
+    const pushingGas=!leaving&&(way>0?input.forward>.15:input.forward<-.15)
+    let cap=way>0?top:reverse,adultBlockingNow=false
     held=''
     const hit=world.castShape({x:s.x,y:s.y+MIDDLE,z:s.z},quat(s.yaw),{x:fx,y:0,z:fz},slimOf(s),0,look,false,undefined,undefined,s.body,undefined,c=>c!==me.body)
     // Walls and vehicles do not brake for anybody: he hits them (D44). Only the reason for standing still is kept.
     if(hit&&hit.time_of_impact<.3) held=loose.has(hit.collider.handle)?'vehicle':'wall'
     for(const p of allPeople()){
       // Knocked down he flies ahead; once he lies there, nobody rolls over him.
-      if(hittable(p)&&(p.gesture!.fall?p.gesture!.fall<.7:v>KNOCK)) continue
+      if(hittable(p)&&(p.gesture!.fall>0||v>KNOCK)) continue
       const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,aside=Math.abs(dx*fz-dz*fx)
       if(ahead>0&&ahead<look+half.z+1.1&&aside<half.x+.43){
         const free=ahead-half.z-.75
+        if(hittable(p)){
+          if(free<.15) adultBlockingNow=true
+          if(pushingGas&&pushAdultTimer>(half.z>=1.2?.1:.45)) continue
+        }
         cap=Math.min(cap,Math.sqrt(15*Math.max(0,free)))
         if(free<.05) held='person'
       }
     }
+    adultBlocking=adultBlockingNow
     const out=Math.hypot(s.x,s.z)
     if(s.x*fx+s.z*fz>0&&!onWay(s.x,s.z)){
       // The end of the map slows a rider down, but always leaves enough to turn round. Nobody gets past the edge itself.
@@ -436,6 +442,9 @@ export function createRide(ctx:Context,world:R.World,floor:Floor,loose:Set<numbe
     else if(gas) s.v+=(s.v<0?BRAKE:GAS*(1-(s.v/TOP)**2)+.15)*dt
     else s.v-=Math.sign(s.v)*Math.min(Math.abs(s.v),(.7+Math.abs(s.v)*.12)*dt)
     const way=s.v<0?-1:1,cap=allowed(s,way)
+    const pushingGas=!leaving&&(way>0?input.forward>.15:input.forward<-.15)
+    if(pushingGas&&adultBlocking) pushAdultTimer+=dt
+    else pushAdultTimer=0
     if(Math.abs(s.v)>cap) s.v=way*Math.max(cap,Math.abs(s.v)-15*dt)
     const steps=Math.ceil(dt/.016)
     moved=0;scrape=Math.max(0,scrape-dt)

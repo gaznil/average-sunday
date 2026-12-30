@@ -1,6 +1,6 @@
 // The people round the tree: hybrid 3D near-pool up close, eight-sided cards further out, solid on foot and to vehicles.
 import {
-  BufferAttribute, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, SRGBColorSpace, TextureLoader, Vector3, type Object3D,
+  BoxGeometry, BufferAttribute, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, TextureLoader, Vector3, type Object3D,
 } from "three/webgpu";
 import { attribute, atan, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, floor, fract, max, mix, normalize, positionGeometry, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { AVATAR_BODIES } from "../../core/avatar.ts";
@@ -18,6 +18,7 @@ import { fieldHeight, GATE, onField, TREE } from "../../world/maidan/area.ts";
 import { contact, random } from "../../world/street/kit.ts";
 import { clock, day, lit, treeLight, veiled, type Node } from "./air.ts";
 import { RING, STALLS } from "./place.ts";
+import { inStageFootprint, STAGE, stageWorldXZ } from "./stage.ts";
 import sheet from "./crowd.webp";
 
 const SIDES = 8, WHO = 8;
@@ -45,6 +46,8 @@ export interface CrowdMember {
   size: number;
   seed: number;
   child: boolean;
+  concert: boolean;
+  filming: boolean;
   temper: CrowdTemper;
   stage: CrowdStage;
   vx: number;
@@ -56,6 +59,7 @@ export interface CrowdMember {
   fallDirZ: number;
   stepPhase: number;
   bobY: number;
+  dodgeSpeed: number;
   targetX: number;
   targetZ: number;
   cooldown: number;
@@ -67,40 +71,62 @@ export interface CrowdMember {
   dirty: boolean;
 }
 
-/** Where they stand: thick near the rope, in families further out, a few still coming from the gate. */
+/** Where they stand: thick near the rope, in families further out, a few from the gate, and a dense concert crowd before the stage. */
 export function places(count: number) {
-  const rand = random(2512), out: { x: number; z: number; face: number; who: number; size: number }[] = [];
+  const rand = random(2512);
+  const out: { x: number; z: number; face: number; who: number; size: number; concert: boolean; filming: boolean }[] = [];
+  const treeTarget = count >= 350 ? Math.floor(count * 0.5) : count;
   const free = (x: number, z: number) => {
+    if (!onField(x, z)) return false;
     const dist = Math.hypot(x - TREE.x, z - TREE.z);
-    if (dist > 15.2 && dist < 18.8) return false;
-    return !out.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 0.26) && !STALLS.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 2);
+    if (dist <= RING + 0.8 || (dist > 15.2 && dist < 18.8)) return false;
+    if (inStageFootprint(x, z, 0.7)) return false;
+    return !out.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 0.25) && !STALLS.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 2);
   };
-  for (let tries = 0; out.length < count && tries < count * 30; tries++) {
+  for (let tries = 0; out.length < treeTarget && tries < treeTarget * 30; tries++) {
     const a = rand(0, 6.283), near = rand() < 0.62, r = near ? 7.4 + rand(0, 1) ** 1.5 * 7.2 : 19.2 + rand(0, 1) ** 1.2 * 18;
     // Hardly anybody comes alone: twos to fives, close together, a child only beside its people.
     const family = rand() < 0.12 ? 1 : Math.floor(rand(2, 5.4)), cx = TREE.x + Math.sin(a) * r, cz = TREE.z + Math.cos(a) * r;
     // A lane stays open towards the gate, for scooters and for those who come after.
     const lane = Math.abs(Math.atan2(Math.sin(a - LANE), Math.cos(a - LANE)));
     if (lane * r < 3.4) continue;
-    for (let k = 0; k < family; k++) {
+    for (let k = 0; k < family && out.length < treeTarget; k++) {
       const turn = a + k * 2.1, x = cx + (k ? Math.sin(turn) * rand(0.52, 0.86) : 0), z = cz + (k ? Math.cos(turn) * rand(0.52, 0.86) : 0);
       if (!free(x, z)) continue;
       // Most look at the tree, some at each other.
       const home = Math.atan2(TREE.x - x, TREE.z - z), own = family > 2 && k > 0 && rand() < 0.4, child = k > 1 && rand() < 0.42;
-      out.push({ x, z, who: Math.floor(rand(0, WHO)), size: rand(0.92, 1.06) * (child ? rand(0.58, 0.74) : 1), face: own ? Math.atan2(cx - x, cz - z) + rand(-0.3, 0.3) : home + rand(-0.45, 0.45) });
+      out.push({ x, z, who: Math.floor(rand(0, WHO)), size: rand(0.92, 1.06) * (child ? rand(0.58, 0.74) : 1), face: own ? Math.atan2(cx - x, cz - z) + rand(-0.3, 0.3) : home + rand(-0.45, 0.45), concert: false, filming: false });
     }
   }
   // One behind every stall, and two or three in front.
   STALLS.forEach(({ at: [x, z], yaw }, i) => {
-    const s = Math.sin(yaw), c = Math.cos(yaw), put = (across: number, before: number, who: number, face: number, size = 1) => out.push({ x: x + s * before + c * across, z: z + c * before - s * across, who, size, face });
+    const s = Math.sin(yaw), c = Math.cos(yaw), put = (across: number, before: number, who: number, face: number, size = 1) => out.push({ x: x + s * before + c * across, z: z + c * before - s * across, who, size, face, concert: false, filming: false });
     put(rand(-0.4, 0.4), -0.95, (i * 3 + 1) % WHO, yaw);
     put(-0.7, 1.65, (i * 5 + 2) % WHO, yaw + Math.PI + 0.2); put(-0.05, 1.8, (i * 5 + 5) % WHO, yaw + Math.PI, i % 2 ? 0.66 : 1);
     if (i % 2) put(0.75, 1.6, (i + 4) % WHO, yaw + Math.PI - 0.3);
   });
-  for (let k = 0; k < 26; k++) {
+  for (let k = 0; k < 26 && out.length < treeTarget; k++) {
     const t = rand(0.04, 0.6), x = GATE.x + (TREE.x - GATE.x) * t + (rand() < 0.5 ? -1 : 1) * rand(3.4, 9), z = GATE.z + (TREE.z - GATE.z) * t;
     if (!free(x, z)) continue;
-    out.push({ x, z, who: k % WHO, size: rand(0.92, 1.06), face: Math.atan2(TREE.x - x, TREE.z - z) + rand(-0.5, 0.5) });
+    out.push({ x, z, who: k % WHO, size: rand(0.92, 1.06), face: Math.atan2(TREE.x - x, TREE.z - z) + rand(-0.5, 0.5), concert: false, filming: false });
+  }
+  // Dense concert dancefloor crowd in front of STAGE (local x in [-18, 18], z in [10.5, 42]), facing the stage.
+  for (let tries = 0; out.length < count && tries < count * 40; tries++) {
+    const lx = rand(-18, 18);
+    const lz = 10.5 + Math.pow(rand(0, 1), 0.85) * 31.5;
+    const groupSize = rand() < 0.25 ? 1 : Math.floor(rand(2, 4.4));
+    for (let k = 0; k < groupSize && out.length < count; k++) {
+      const gx = lx + (k ? rand(-0.95, 0.95) : 0);
+      const gz = lz + (k ? rand(-0.85, 0.85) : 0);
+      if (Math.abs(gx) > 18 || gz < 10.5 || gz > 42) continue;
+      const [x, z] = stageWorldXZ(gx, gz);
+      if (!free(x, z)) continue;
+      const child = k > 1 && rand() < 0.14;
+      const size = rand(0.92, 1.06) * (child ? rand(0.62, 0.75) : 1);
+      const filming = !child && rand() < 0.30;
+      const face = Math.atan2(STAGE.x - x, STAGE.z - z) + rand(-0.32, 0.32);
+      out.push({ x, z, who: Math.floor(rand(0, WHO)), size, face, concert: true, filming });
+    }
   }
   return out;
 }
@@ -118,7 +144,7 @@ export async function createCrowd(game: Game, count: number) {
   const list = places(count), map = await new TextureLoader().loadAsync(sheet);
   map.colorSpace = SRGBColorSpace; map.anisotropy = 4; map.flipY = false;
 
-  const members: CrowdMember[] = list.map(({ x, z, face, who, size }, index) => ({
+  const members: CrowdMember[] = list.map(({ x, z, face, who, size, concert, filming }, index) => ({
     index,
     homeX: x,
     homeZ: z,
@@ -131,6 +157,8 @@ export async function createCrowd(game: Game, count: number) {
     size,
     seed: (index * 0.61803) % 1,
     child: size < 0.8,
+    concert,
+    filming,
     temper: TEMPERS[index % TEMPERS.length],
     stage: "idle",
     vx: 0,
@@ -142,6 +170,7 @@ export async function createCrowd(game: Game, count: number) {
     fallDirZ: 1,
     stepPhase: index * 1.3,
     bobY: 0,
+    dodgeSpeed: 0,
     targetX: x,
     targetZ: z,
     cooldown: 0,
@@ -162,10 +191,12 @@ export async function createCrowd(game: Game, count: number) {
   const at = new Float32Array(members.length * 4);
   const about = new Float32Array(members.length * 3);
   const poseData = new Float32Array(members.length * 4);
+  const partyData = new Float32Array(members.length * 2);
   members.forEach((m, i) => {
     at.set([m.x, m.y, m.z, m.face], i * 4);
     about.set([m.who, m.size, m.seed], i * 3);
     poseData.set([0, 0, 1, 0], i * 4);
+    partyData.set([m.concert ? 1 : 0, m.filming ? 1 : 0], i * 2);
   });
 
   const atAttr = new InstancedBufferAttribute(at, 4);
@@ -176,11 +207,12 @@ export async function createCrowd(game: Game, count: number) {
   g.setAttribute("iAt", atAttr);
   g.setAttribute("iAbout", new InstancedBufferAttribute(about, 3));
   g.setAttribute("iPose", poseAttr);
+  g.setAttribute("iParty", new InstancedBufferAttribute(partyData, 2));
   g.instanceCount = members.length;
 
   const m = new MeshStandardNodeMaterial({ name: "Maidan crowd", side: DoubleSide });
   m.fog = false; m.roughnessNode = float(1); m.metalnessNode = float(0);
-  const place: Node = attribute("iAt", "vec4"), self: Node = attribute("iAbout", "vec3"), pose: Node = attribute("iPose", "vec4"), p: Node = positionGeometry;
+  const place: Node = attribute("iAt", "vec4"), self: Node = attribute("iAbout", "vec3"), pose: Node = attribute("iPose", "vec4"), party: Node = attribute("iParty", "vec2"), p: Node = positionGeometry;
   const spot: Node = place.xz, eye: Node = cameraPosition.xz.sub(spot), look2: Node = normalize(eye), right: Node = vec2(look2.y, look2.x.negate());
   const sway: Node = sin(clock.mul(self.z.mul(0.7).add(0.8)).add(self.z.mul(60))).mul(0.022).mul(p.y).mul(pose.x.oneMinus());
   const tall: Node = self.y.mul(2), wide: Node = self.y;
@@ -189,13 +221,15 @@ export async function createCrowd(game: Game, count: number) {
   const theta: Node = pose.x.mul(1.48);
   const upAxis: Node = vec3(pose.y.mul(sin(theta)), cos(theta), pose.z.mul(sin(theta)));
   const sideAxis: Node = normalize(mix(vec3(right.x, 0, right.y), vec3(pose.z.negate(), 0, pose.y), pose.x));
-  const baseY: Node = place.y.sub(tall.mul(0.03).mul(pose.x.oneMinus())).add(pose.x.mul(0.11)).add(pose.w.max(0));
+  const beatBounce: Node = sin(clock.mul(6.702).add(self.z.mul(12))).abs().mul(0.065).mul(party.x).mul(pose.x.oneMinus());
+  const baseY: Node = place.y.sub(tall.mul(0.03).mul(pose.x.oneMinus())).add(pose.x.mul(0.11)).add(pose.w.max(0)).add(beatBounce);
   m.positionNode = vec3(spot.x, baseY, spot.y).add(sideAxis.mul(p.x.mul(wide).add(sway))).add(upAxis.mul(p.y.mul(tall).mul(there)));
 
   const turn: Node = (atan as Node)(eye.x, eye.y).sub(place.w).div(2 * Math.PI), side: Node = varying(floor(fract(turn).mul(SIDES).add(0.5)).mod(SIDES));
   const row: Node = varying(self.x), u: Node = varying(p.x.add(0.5)), v: Node = varying(p.y);
   const picture: Node = texture(map, vec2(floor(side.add(0.5)).add(clamp(u, 0.01, 0.99)).div(SIDES), floor(row.add(0.5)).add(clamp(v.oneMinus(), 0.004, 0.996)).div(WHO)));
-  m.maskNode = picture.a.greaterThan(0.45).and(pose.w.greaterThan(-50));
+  const phoneMask: Node = step(0.60, u).mul(step(u, 0.71)).mul(step(0.68, v)).mul(step(v, 0.79)).mul(party.y).mul(step(pose.x, 0.2));
+  m.maskNode = picture.a.greaterThan(0.45).or(phoneMask.greaterThan(0.5)).and(pose.w.greaterThan(-50));
   const screen: Node = smoothstep(0.9, 0.97, picture.r.min(picture.g).min(picture.b));
   // Everybody's shirt a little different, though only eight people were painted.
   const seed: Node = varying(self.z), dye: Node = vec3(sin(seed.mul(41)), sin(seed.mul(67).add(2)), sin(seed.mul(93).add(4))).mul(0.17).add(0.93);
@@ -209,13 +243,13 @@ export async function createCrowd(game: Game, count: number) {
   const lamp: Node = treeLight(worldPos).mul(clamp(dot(round, home).mul(0.65).add(0.42), 0.06, 1)).mul(2.7);
   // By day the open sky lights everybody's shaded side too; follows the 24-hour clock uniforms.
   const sky: Node = albedo.mul(vec3(0.42, 0.46, 0.54)).mul(round.y.mul(0.5).add(0.75)).mul(day).mul(lit.oneMinus());
-  m.emissiveNode = albedo.mul(lamp).add(sky).add(vec3(0.75, 0.9, 1.25).mul(screen).mul(lit.mul(1.9).add(0.25)));
+  m.emissiveNode = albedo.mul(lamp).add(sky).add(vec3(0.75, 0.9, 1.25).mul(screen).mul(lit.mul(1.9).add(0.25))).add(vec3(0.45, 0.88, 1.35).mul(phoneMask).mul(lit.mul(1.6).add(0.45)));
   m.outputNode = veiled(0.0022);
   const mesh = new Mesh(g, m) as Object3D as Mesh;
   mesh.name = "Maidan crowd"; mesh.frustumCulled = false;
 
   // ---- Real 3D Near-Pool (zero paper cutouts up close) ----
-  const adultPoolSize = phone ? 8 : 15;
+  const adultPoolSize = phone ? 9 : 16;
   const childPoolSize = phone ? 2 : 3;
   const rigGroup = new Group();
   rigGroup.name = "Maidan crowd rigs";
@@ -228,7 +262,16 @@ export async function createCrowd(game: Game, count: number) {
     memberIndex: number;
     lastX: number;
     lastZ: number;
+    phoneMesh?: Mesh;
+    rArm?: Object3D;
+    lArm?: Object3D;
+    rHand?: Object3D;
   }
+
+  const phoneGeo = new BoxGeometry(0.08, 0.15, 0.015);
+  const phoneMat = new MeshBasicNodeMaterial({ name: "Maidan crowd phone" });
+  phoneMat.fog = false;
+  phoneMat.colorNode = vec4(0.55, 0.92, 1.35, 1);
 
   const adultGarments = ["white", "cream", "blue", "green", "maroon", undefined] as const;
   const pool: PoolSlot[] = [];
@@ -246,8 +289,21 @@ export async function createCrowd(game: Game, count: number) {
       index: 1000 + i,
       child: false,
     });
-    rigGroup.add(entry.actor.mesh);
-    pool.push({ entry, garment, isChild: false, memberIndex: -1, lastX: 0, lastZ: 0 });
+    const phoneMesh = new Mesh(phoneGeo, phoneMat);
+    phoneMesh.visible = false;
+    rigGroup.add(entry.actor.mesh, phoneMesh);
+    pool.push({
+      entry,
+      garment,
+      isChild: false,
+      memberIndex: -1,
+      lastX: 0,
+      lastZ: 0,
+      phoneMesh,
+      rArm: entry.actor.skeleton.getBoneByName("Bip01_R_UpperArm") ?? undefined,
+      lArm: entry.actor.skeleton.getBoneByName("Bip01_L_UpperArm") ?? undefined,
+      rHand: entry.actor.skeleton.getBoneByName("Bip01_R_Hand") ?? undefined,
+    });
   }
 
   for (let i = 0; i < childPoolSize; i++) {
@@ -305,12 +361,32 @@ export async function createCrowd(game: Game, count: number) {
   function canStand(x: number, z: number, ignoreIndex = -1, clearance = 0.50): boolean {
     if (!onField(x, z)) return false;
     if (Math.hypot(x - TREE.x, z - TREE.z) <= RING + 0.55) return false;
+    if (inStageFootprint(x, z, 0.55)) return false;
     if (STALLS.some(({ at: [sx, sz] }) => Math.hypot(sx - x, sz - z) <= 1.9)) return false;
     for (const o of members) {
       if (o.index === ignoreIndex || o.stage === "fall") continue;
       if (Math.hypot(o.x - x, o.z - z) < clearance) return false;
     }
     return true;
+  }
+
+  interface VehicleBox {
+    x: number;
+    z: number;
+    fx: number;
+    fz: number;
+    latX: number;
+    latZ: number;
+    halfX: number;
+    halfZ: number;
+  }
+
+  function outsideVehBox(x: number, z: number, v?: VehicleBox) {
+    if (!v) return true;
+    const dx = x - v.x, dz = z - v.z;
+    const ahead = dx * v.fx + dz * v.fz;
+    const aside = Math.abs(dx * v.latX + dz * v.latZ);
+    return aside > v.halfX + 0.55 || ahead < -v.halfZ - 0.5 || ahead > v.halfZ + 1.2;
   }
 
   function speak(speaker: CrowdMember, topic: Topic, mood: Mood, force = false) {
@@ -327,23 +403,60 @@ export async function createCrowd(game: Game, count: number) {
     void talk.say(`maidan-${speaker.index}`, words, line.mood, { x: speaker.x, y: speaker.y, z: speaker.z, height: speaker.size * 1.65 });
   }
 
-  function startDodge(member: CrowdMember, latX: number, latZ: number, sideSign: number, clearDist: number, holdTime: number) {
+  function startDodge(
+    member: CrowdMember,
+    latX: number,
+    latZ: number,
+    sideSign: number,
+    clearDist: number,
+    holdTime: number,
+    vehBox?: VehicleBox,
+    speed = 0,
+  ) {
     const fwdX = -latZ, fwdZ = latX;
-    for (const dist of [clearDist, clearDist + 0.55, clearDist + 1.15]) {
-      for (const fwd of [0, -0.45, 0.45]) {
+    const dists = [clearDist, clearDist + 0.8, clearDist + 1.6, clearDist + 2.6, clearDist + 3.8];
+    const fwds = [0, 0.8, -0.8, 1.6, -1.6];
+    const commit = (tx: number, tz: number) => {
+      member.targetX = tx;
+      member.targetZ = tz;
+      member.stage = "dodge";
+      member.age = 0;
+      member.hold = holdTime;
+      member.dodgeSpeed = speed;
+      member.dirty = true;
+      return true;
+    };
+    // Pass 1: strict clearance
+    for (const dist of dists) {
+      for (const fwd of fwds) {
         for (const s of [sideSign, -sideSign]) {
           const tx = member.x + latX * s * dist + fwdX * fwd;
           const tz = member.z + latZ * s * dist + fwdZ * fwd;
-          if (canStand(tx, tz, member.index)) {
-            member.targetX = tx;
-            member.targetZ = tz;
-            member.stage = "dodge";
-            member.age = 0;
-            member.hold = holdTime;
-            member.dirty = true;
-            return true;
+          if (canStand(tx, tz, member.index) && outsideVehBox(tx, tz, vehBox)) {
+            return commit(tx, tz);
           }
         }
+      }
+    }
+    // Pass 2: relaxed crowd-spacing fallback so nobody freezes like a statue beside a stall or bus
+    for (const dist of dists) {
+      for (const fwd of fwds) {
+        for (const s of [sideSign, -sideSign]) {
+          const tx = member.x + latX * s * dist + fwdX * fwd;
+          const tz = member.z + latZ * s * dist + fwdZ * fwd;
+          if (canStand(tx, tz, member.index, 0.22) && outsideVehBox(tx, tz, vehBox)) {
+            return commit(tx, tz);
+          }
+        }
+      }
+    }
+    // Pass 3: radial escape fan
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const tx = member.x + Math.sin(a) * (clearDist + 1.8);
+      const tz = member.z + Math.cos(a) * (clearDist + 1.8);
+      if (canStand(tx, tz, member.index, 0.22) && outsideVehBox(tx, tz, vehBox)) {
+        return commit(tx, tz);
       }
     }
     return false;
@@ -456,23 +569,26 @@ export async function createCrowd(game: Game, count: number) {
     const fx = Math.sin(way), fz = Math.cos(way);
     const latX = fz, latZ = -fx;
     const half = veh.shape?.half ?? SCOOTER.half;
+    const vehBox: VehicleBox = { x: veh.x, z: veh.z, fx, fz, latX, latZ, halfX: half.x, halfZ: half.z };
     let spoke = false;
     for (const m of members) {
-      if (m.child || m.stage === "fall") continue;
+      if (m.stage === "fall") continue;
       const dx = m.x - veh.x, dz = m.z - veh.z;
       const ahead = dx * fx + dz * fz;
-      const gap = ahead - half.z;
-      if (gap < -0.5 || gap > 10) continue;
+      const inFront = ahead >= -0.2 && ahead <= half.z + 14;
+      const inBack = ahead < -0.2 && ahead >= -half.z - 6;
+      if (!inFront && !inBack) continue;
       const signedAside = dx * latX + dz * latZ;
       const aside = Math.abs(signedAside);
-      if (aside >= half.x + 1.8) continue;
+      const maxAside = inFront ? half.x + 2.6 : half.x + 2.0;
+      if (aside >= maxAside) continue;
       m.face = Math.atan2(veh.x - m.x, veh.z - m.z);
       m.dirty = true;
       const sideSign = Math.abs(signedAside) > 0.08 ? Math.sign(signedAside) : (m.seed < 0.5 ? 1 : -1);
-      const need = Math.max(0.85, half.x + 1.4 - aside);
-      startDodge(m, latX, latZ, sideSign, need, 1.4);
-      if (!spoke && gap < 8) {
-        speak(m, "horn", "annoyed");
+      const need = Math.max(1.1, half.x + 2.1 - aside);
+      startDodge(m, latX, latZ, sideSign, need, 1.8, vehBox, 2.8);
+      if (!spoke && !m.child && Math.abs(ahead) < half.z + 11) {
+        speak(m, "horn", "annoyed", true);
         spoke = true;
       }
     }
@@ -550,6 +666,7 @@ export async function createCrowd(game: Game, count: number) {
         }
         slot.entry.actor.root.visible = false;
         slot.entry.actor.mesh.visible = false;
+        if (slot.phoneMesh) slot.phoneMesh.visible = false;
       }
       if (changed) poseAttr.needsUpdate = true;
       return;
@@ -604,8 +721,10 @@ export async function createCrowd(game: Game, count: number) {
       for (const s of freeSlots) {
         s.entry.actor.root.visible = false;
         s.entry.actor.mesh.visible = false;
+        if (s.phoneMesh) s.phoneMesh.visible = false;
       }
 
+      const handPos = new Vector3();
       for (const s of slots) {
         if (s.memberIndex < 0) continue;
         const m = members[s.memberIndex];
@@ -626,14 +745,35 @@ export async function createCrowd(game: Game, count: number) {
         p.clock += dt;
         Object.assign(p.gesture, m.gesture);
         actor.root.visible = actor.mesh.visible = true;
-        actor.root.position.set(m.x, m.y - actor.sole, m.z);
+        const danceBounce = m.concert && m.stage === "idle" ? Math.abs(Math.sin(now * Math.PI * (128 / 60) + m.seed * 6)) * 0.06 : 0;
+        actor.root.position.set(m.x, m.y - actor.sole + danceBounce, m.z);
         actor.root.rotation.y = m.face;
         actor.mesh.geometry = range < 12 ? actor.geometries.mid : actor.geometries.low;
         actor.mesh.castShadow = range < 18;
         pose.update(dt, movedDist, player.p);
+        if (m.concert && m.stage === "idle") {
+          if (m.filming && s.rArm) {
+            s.rArm.rotation.x -= 1.05;
+          } else if (s.rArm && s.lArm) {
+            const pump = Math.sin(now * Math.PI * (128 / 60) + m.seed * 9) * 0.32;
+            s.rArm.rotation.z += 1.2 + pump;
+            s.lArm.rotation.z -= 1.2 + pump;
+          }
+        }
         actor.root.updateMatrixWorld();
         actor.mesh.matrix.copy(actor.root.matrixWorld);
         actor.mesh.matrixWorldNeedsUpdate = true;
+
+        if (s.phoneMesh) {
+          if (m.filming && m.stage === "idle" && s.rHand) {
+            s.rHand.getWorldPosition(handPos);
+            s.phoneMesh.position.copy(handPos).add(new Vector3(0, 0.08, 0));
+            s.phoneMesh.rotation.y = m.face;
+            s.phoneMesh.visible = true;
+          } else {
+            s.phoneMesh.visible = false;
+          }
+        }
 
         if (m.gesture.fall > 0) {
           const e = pose.hips.matrixWorld.elements;
@@ -655,7 +795,7 @@ export async function createCrowd(game: Game, count: number) {
     now += dt;
     const veh = activeVehicle(game);
     const camX = game.camera.position.x, camZ = game.camera.position.z;
-    const nearMaidanCam = Math.hypot(TREE.x - camX, TREE.z - camZ) < 120;
+    const nearMaidanCam = Math.hypot(TREE.x - camX, TREE.z - camZ) < 120 || Math.hypot(STAGE.x - camX, STAGE.z - camZ) < 90;
     const nearMaidan = (veh ? veh.x : player.p.x) <= -250 || nearMaidanCam;
 
     if (!nearMaidan) {
@@ -668,13 +808,14 @@ export async function createCrowd(game: Game, count: number) {
     }
 
     const vehSpeed = veh ? Math.abs(veh.v) : 0;
-    const pressingForward = veh ? game.input.forward > 0.1 : false;
-    const dir = veh && veh.v < 0 ? -1 : 1;
+    const pressingDrive = veh ? Math.abs(game.input.forward) > 0.15 : false;
+    const intentDir = veh ? (veh.v < -0.05 ? -1 : veh.v > 0.05 ? 1 : (game.input.forward < -0.1 ? -1 : 1)) : 1;
     const way = veh ? veh.yaw - (veh.slip ?? 0) : 0;
-    const fx = Math.sin(way) * dir, fz = Math.cos(way) * dir;
+    const fx = Math.sin(way) * intentDir, fz = Math.cos(way) * intentDir;
     const latX = fz, latZ = -fx;
     const half = veh?.shape?.half ?? SCOOTER.half;
     const travelWay = Math.atan2(fx, fz);
+    const vehBox: VehicleBox | undefined = veh ? { x: veh.x, z: veh.z, fx, fz, latX, latZ, halfX: half.x, halfZ: half.z } : undefined;
 
     // Swept continuous vehicle segment tracking.
     const vx0 = veh && prevVeh === veh ? prevVehX : (veh?.x ?? 0);
@@ -726,37 +867,44 @@ export async function createCrowd(game: Game, count: number) {
         const sideSign = Math.abs(signedAside) > 0.08 ? Math.sign(signedAside) : (m.seed < 0.5 ? 1 : -1);
 
         if (m.child) {
-          // Children spot moving vehicles early and run laterally clear of the lane (D50).
-          if ((vehSpeed > 0.4 || pressingForward) && gap > -0.3 && gap < vehSpeed * 0.8 + 4.2 && aside < half.x + 1.3) {
+          // Children spot moving/revving vehicles early in BOTH forward & reverse and dart clear (D50).
+          if ((vehSpeed > 0.25 || pressingDrive) && gap > -0.8 && gap < vehSpeed * 0.8 + 4.8 && aside < half.x + 1.5) {
             m.face = Math.atan2(veh.x - m.x, veh.z - m.z);
-            const need = Math.max(0.8, half.x + 1.8 - aside);
-            startDodge(m, latX, latZ, sideSign, need, 1.2);
+            const need = Math.max(0.95, half.x + 1.9 - aside);
+            startDodge(m, latX, latZ, sideSign, need, 1.4, vehBox, 2.8);
           }
         } else {
-          // Swept continuous vehicle impact check so fast vehicles never tunnel past adults.
+          // Swept continuous vehicle impact & low-speed bus/car push-knockdown check.
           let struck = false;
-          if (vehSpeed > KNOCK) {
-            for (let k = 1; k <= sweepSteps; k++) {
-              const frac = k / sweepSteps;
+          const pushKnock = (half.z >= 1.2 && pressingDrive && (vehSpeed > 0.35 || m.nudgeTimer > 0.18)) || (pressingDrive && m.nudgeTimer > 0.55);
+          if (vehSpeed > KNOCK || pushKnock) {
+            const steps = vehSpeed > KNOCK ? sweepSteps : 1;
+            for (let k = 1; k <= steps; k++) {
+              const frac = k / steps;
               const cx = vx0 + (veh.x - vx0) * frac;
               const cz = vz0 + (veh.z - vz0) * frac;
               const sdx = m.x - cx, sdz = m.z - cz;
               const sAhead = sdx * fx + sdz * fz;
               const sGap = sAhead - half.z;
               const sAside = Math.abs(sdx * latX + sdz * latZ);
-              if (sAhead > -half.z * 0.5 && sGap <= 0.14 && sAside < half.x + 0.28) {
+              if (sAhead > -half.z * 0.5 && sGap <= 0.18 && sAside < half.x + 0.32) {
                 cue("bump", { x: m.x, y: m.y, z: m.z }, 1);
-                veh.v *= half.z < 1.1 ? 0.36 : half.z < 2.6 ? 0.45 : 0.68;
-                const throwWay = travelWay + Math.max(-0.65, Math.min(0.65, sideSign * 0.55));
-                const throwSpeed = half.z < 1.1
-                  ? Math.min(11, 2.0 + vehSpeed * 1.05)
-                  : half.z < 2.6
-                    ? Math.min(13, 2.4 + vehSpeed * 1.2)
-                    : Math.min(14.5, 3.0 + vehSpeed * 1.3);
-                m.vx = Math.sin(throwWay) * throwSpeed;
-                m.vz = Math.cos(throwWay) * throwSpeed;
+                veh.v *= half.z > 2.6 ? 0.86 : half.z >= 1.2 ? 0.62 : 0.38;
+                const throwWay = travelWay + sideSign * 0.72;
+                const baseSpeed = half.z < 1.2
+                  ? Math.min(11.5, 2.5 + vehSpeed * 1.05)
+                  : half.z <= 2.6
+                    ? Math.min(13.5, 3.2 + vehSpeed * 1.2)
+                    : Math.min(15.0, 4.0 + vehSpeed * 1.3);
+                // Guarantee strong lateral clearance (>= 3.2 m/s sideways) so heavy vehicles never trap adults under the bumper.
+                const fwdSpeed = Math.max(2.0, baseSpeed * Math.cos(0.72));
+                const latSpeed = Math.max(3.2, baseSpeed * Math.sin(0.72));
+                m.vx = fx * fwdSpeed + latX * sideSign * latSpeed;
+                m.vz = fz * fwdSpeed + latZ * sideSign * latSpeed;
+                const throwLen = Math.hypot(m.vx, m.vz) || 1;
                 m.stage = "fall";
                 m.age = 0;
+                m.nudgeTimer = 0;
                 m.fall = 0.001;
                 m.gesture.fall = 0.001;
                 m.gesture.controlled = true;
@@ -765,8 +913,8 @@ export async function createCrowd(game: Game, count: number) {
                 m.gesture.swing = 0;
                 m.gesture.recoil = 0;
                 m.hold = Math.min(1.15, Math.max(0.45, vehSpeed * 0.08));
-                m.fallDirX = Math.sin(throwWay);
-                m.fallDirZ = Math.cos(throwWay);
+                m.fallDirX = m.vx / throwLen;
+                m.fallDirZ = m.vz / throwLen;
                 m.face = wrap(throwWay + Math.PI);
                 m.bobY = 0;
                 m.dirty = true;
@@ -785,18 +933,27 @@ export async function createCrowd(game: Game, count: number) {
               }
             }
           }
-          if (!struck && vehSpeed > KNOCK && gap > 0.12 && gap < vehSpeed * 0.55 + 1.0 && aside < half.x + 0.75 && m.stage === "idle") {
+          if (!struck && vehSpeed > KNOCK && gap > 0.12 && gap < vehSpeed * 0.55 + 1.4 && aside < half.x + 0.9 && m.stage === "idle") {
             m.face = Math.atan2(veh.x - m.x, veh.z - m.z);
             m.dirty = true;
-            if (m.seed < 0.4) {
-              startDodge(m, latX, latZ, sideSign, Math.max(0.9, half.x + 1.1 - aside), 1.0);
+            if (m.seed < 0.55 || half.z >= 1.2) {
+              startDodge(m, latX, latZ, sideSign, Math.max(1.0, half.x + 1.3 - aside), 1.2, vehBox, 2.4);
             }
-          } else if (!struck && (vehSpeed > 0.1 || pressingForward) && vehSpeed <= KNOCK && gap > -0.2 && gap < 2.6 && aside < half.x + 0.55) {
+          } else if (!struck && half.z >= 1.2 && (vehSpeed > 0.25 || pressingDrive) && gap > -0.8 && gap < vehSpeed * 0.8 + 4.8 && aside < half.x + 1.35) {
+            // Proactive human instinct around heavy/moving buses and cars.
             m.nudgeTimer += dt;
-            if (m.nudgeTimer > 0.65 && (m.stage === "idle" || m.stage === "return" || m.stage === "nudge")) {
+            if (m.nudgeTimer > 0.10 && (m.stage === "idle" || m.stage === "return" || m.stage === "nudge")) {
               m.nudgeTimer = 0;
               m.face = Math.atan2(veh.x - m.x, veh.z - m.z);
-              startDodge(m, latX, latZ, sideSign, Math.max(0.8, half.x + 1.0 - aside), 1.3);
+              startDodge(m, latX, latZ, sideSign, Math.max(1.05, half.x + 1.5 - aside), 1.5, vehBox, 2.6);
+            }
+          } else if (!struck && (vehSpeed > 0.1 || pressingDrive) && vehSpeed <= KNOCK && gap > -0.2 && gap < 2.6 && aside < half.x + 0.55) {
+            // Brief courtesy pause for slow scooters.
+            m.nudgeTimer += dt;
+            if (m.nudgeTimer > 0.45 && (m.stage === "idle" || m.stage === "return" || m.stage === "nudge")) {
+              m.nudgeTimer = 0;
+              m.face = Math.atan2(veh.x - m.x, veh.z - m.z);
+              startDodge(m, latX, latZ, sideSign, Math.max(0.85, half.x + 1.1 - aside), 1.3, vehBox, 1.8);
             }
           } else if (!struck) {
             m.nudgeTimer = Math.max(0, m.nudgeTimer - dt);
@@ -968,12 +1125,13 @@ export async function createCrowd(game: Game, count: number) {
         }
       } else if (m.stage === "dodge") {
         m.age += dt;
-        const speed = m.child ? 2.8 : 1.8;
+        const speed = m.dodgeSpeed || (m.child ? 2.8 : 1.8);
         m.gesture.controlled = true;
         m.gesture.pace = speed;
         stepToward(m, m.targetX, m.targetZ, speed, dt, 11, true);
         const vehicleStillNear = veh && Math.hypot(m.x - veh.x, m.z - veh.z) < 5.0;
         if (m.age >= m.hold && !vehicleStillNear) {
+          m.dodgeSpeed = 0;
           m.gesture.pace = 0;
           m.stage = "return";
           m.age = 0;
@@ -1035,7 +1193,7 @@ export async function createCrowd(game: Game, count: number) {
       }
     }
     const rigCount = pool.reduce((n, s) => n + (s.memberIndex >= 0 ? 1 : 0), 0);
-    return { count: members.length, active, fallen, dodging, hits, nudges, rigCount, sample };
+    return { count: members.length, active, fallen, dodging, hits, childHits: 0, nudges, rigCount, sample };
   }
 
   return { mesh, rigGroup, shades, count: members.length, update, horn, read };

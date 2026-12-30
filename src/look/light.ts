@@ -225,7 +225,7 @@ export async function createLight(scene: Scene, renderer: WebGPURenderer, time: 
   const toSun: Node = pow(clamp(dot(normalize(ray), uniform(direction)), 0, 1), 4);
   const low: Node = exp(positionWorld.y.max(0).mul(-0.022));
   const amount: Node = float(1).sub(exp(distance.mul(uHaze.negate()))).mul(low.mul(0.75).add(0.25));
-  scene.fogNode = fog(mix(uHazeFar, uHazeSun, toSun).mul(uSkyPower.add(mix(float(0.2), float(0.02), uNight))), amount);
+  scene.fogNode = fog(mix(uHazeFar, uHazeSun, toSun).mul(uSkyPower.add(mix(float(0.2), float(0.015), uNight))), amount);
 
   renderer.toneMappingExposure = mood.exposure;
 

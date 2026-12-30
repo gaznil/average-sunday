@@ -1,6 +1,24 @@
 # Handoff: start here
 
-## LIVE NOW (30 December 2026, 16:12): `n-maidan` at `86351fa`
+## READY FOR DEPLOY (30 December 2026): `n-maidan` (Queue #3 + Message 46 + Message 47)
+Built and verified on `.worktrees/street` (`n-maidan`, Critic `PASS`).
+- **Queue #3 — Police Maidan Huge Christmas Party & DJ Concert Stage (`src/features/maidan/stage.ts`, `crowd.ts`, `place.ts`, `scene.ts`, `index.ts`):**
+  - 28 m × 12 m elevated stage, 14 m steel box-truss gantry, dual subwoofer + line-array PA towers, elevated DJ booth, 3 animated 3D performers (DJ + 2 wing dancers), 18 m × 7.5 m TSL animated LED concert backdrop, 12 sweeping volumetric light beams, floodlight wash pools, D18-compliant spatial procedural 128 BPM festival EDM audio, and a dense 480-person Maidan crowd with ~30% filming smartphones in the concert zone.
+- **Message 46 — Turf Football, Auto-Run Lock, Voice Mode, iPhone Rapier WASM Speed, Night Lights:**
+  - **Turf Football (`src/features/turf/{index,ball,players}.ts`):** Playable match football + 2 goals with diamond-mesh nets + 8 rigged 3D NPCs (4v4 with GKs) + `E` Kick offer via `core/use.ts` + damped net-cage rebounds.
+  - **PUBG Auto-Run Lock (`src/features/touch/controls.ts`):** Slide-up `#touch-autorun` lock above `#touch-stick`, steers with right-thumb look pad, cancels on tap/stick/vehicle/holds.
+  - **Voice Mode (`src/online/{voice,panel,visitors,index}.ts`):** `Nearby` (26 m) / `All in street` / `Off` selector persisted in `localStorage`.
+  - **iPhone Cold-Load Speed (`tools/rapier-wasm.ts`, `vite.config.ts`, `src/core/files.ts`):** Extracted 4.1 MB base64 Rapier WASM out of `field-*.js` (`4,322 KB` -> `325.6 KB` JS + `3,009.9 KB` stream-compiled `rapier-17cfa80e.wasm`, preloaded on lobby).
+  - **Night Visuals (`src/core/clock.ts`, `src/look/{light,index}.ts`, `src/world/street/furniture.ts`, `src/world/traffic/index.ts`, `src/core/ride.ts`):** Deep Kannur night sky/grade, batched street lamp halos & amber road pools (+1 draw, +66 tris), dual-layer vehicle & scooter headlight cones.
+- **Message 47 — World-Wide Anti-Statue Pedestrian & Heavy-Vehicle Physics (`src/core/ride.ts`, `src/features/social/index.ts`, `src/people/social.ts`, `src/features/maidan/crowd.ts`):**
+  - Reverse intent tracking (`S` from standstill), unblockable multi-angle dodge escape, wide `H` horn scatter for both scooters and borrowed buses/cars/autos, proactive dodging around moving/revving vehicles, and low-speed bus/car push-through momentum with strong lateral knockdowns (children remain 100% protected per D50).
+- **Queued next (no drift):**
+  - **Commuter motorcycle wheel/visual bug** (owner's 18:36 screenshot: front wheel floating/offset when moving/riding).
+  - **Visitor analytics** (Cloudflare Web Analytics / Worker Durable Object visit counter to track how many people enter).
+- **Checks passed:** `tsc --noEmit` (0 errors), `check-all.mjs offline` (6/6), `vite build`, `touch-check.mjs`, `maidan-crowd-physics-check.mjs` (4/4), `people/knock-check.mjs`, `people/solid-check.mjs`, `maidan-ride.mjs` (217/217, 0 leaks), `online/check.mjs`, and Playwright batch verification (DJ stage, bus forward/reverse/horn through crowd, turf 8 NPCs + ball, auto-run lock, night visuals, 0 console/page errors).
+- **Honest caveats:** Physical iPhone Safari hardware and 60 s Iris Xe FPS benchmark were not run in this batch.
+
+## Previous live (30 December 2026, 16:12): `n-maidan` at `86351fa`
 Published with the owner's yes ("yes for deploy"), Cloudflare version `09a616be` (`09a616be-aa1d-4021-a48d-78cc13e2f677`), built and deployed from `.worktrees/street` (`n-maidan`, `86351fa`). **That deploy yes is now used up; the next deploy needs a new one.**
 - **Live Voice Chat (Verified LIVE):** Cloudflare Realtime TURN key (`average-sunday-voice`, `TURN_KEY_ID` + `TURN_KEY_API_TOKEN`) bound + `server/relay.ts` fixed (`redirect: 'manual'` + object/array `iceServers` handling). Verified `online.voice === 'off'` (unlocked, `26 m` proximity spatial audio; `T` on PC / Voice button on phone).
 - **Gemini Kannur Malayalam Voices:** 10-voice pipeline (`src/people/spoken.ts`, `src/audio/talk.ts`, `tools/voices/list.mjs --gemini`, `tools/voices/gemini_speak.py`) is live-ready with 3 Gemini MP3s active and 752 legacy MP3s preserved beep-free; hit Google AI Studio Free Tier `10` req/day cap on `gemini-2.5-flash-tts` (needs billing enabled to synthesize remaining lines).

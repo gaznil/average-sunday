@@ -231,7 +231,7 @@ export function online(ctx:Context,people:Awaited<ReturnType<typeof createPeople
       quick.nearby(pushing&&free()&&!!guests.closest())
       if(motion&&(!free()||!animate(body,motion,performance.now()))) motion=null
     },obstacles:guests.obstacles,avoid:guests.avoid,
-    read:()=>({state:room?'online':'alone',id,room,pushing,vehicle,motion:motion?.kind,others:guests.read(),voice:voice.state}),
+    read:()=>({state:room?'online':'alone',id,room,pushing,vehicle,motion:motion?.kind,others:guests.read(),voice:voice.state,voiceMode:voice.mode}),
     update(dt:number){
       if(!room||game.input.holds.has('menu')) return
       try{

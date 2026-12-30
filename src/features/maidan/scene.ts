@@ -9,6 +9,7 @@ import { createCrowd } from "./crowd.ts";
 import { createEdge } from "./edge.ts";
 import { createGlows, type Glow } from "./glow.ts";
 import { createGround } from "./ground.ts";
+import { createStage } from "./stage.ts";
 import { createStars, paperOf } from "./stars.ts";
 import { createStrings } from "./strings.ts";
 import { growTree, type TreeShape } from "./tree.ts";
@@ -98,7 +99,9 @@ export async function createScene(game: Game) {
   await breath();
   const ground = createGround(game.look, !game.params.rain); root.add(ground.mesh, createEdge());
   await breath();
-  const crowd = await createCrowd(game, 260); root.add(crowd.mesh, crowd.rigGroup, crowd.shades);
+  const stage = createStage(game, glows); root.add(stage.root);
+  await breath();
+  const crowd = await createCrowd(game, 480); root.add(crowd.mesh, crowd.rigGroup, crowd.shades);
   // The air round the crown: a wide cool haze, a warm heart, and the trunk's own light.
   glows.push({ at: [TREE.x, 22, TREE.z], size: 95, colour: [0.05, 0.062, 0.09], near: 70 }, { at: [TREE.x, 14, TREE.z], size: 40, colour: [0.1, 0.066, 0.03], near: 50 }, { at: [TREE.x, 3.4, TREE.z], size: 8.5, colour: [0.2, 0.115, 0.04], near: 12 });
   glows.push({ at: [TREE.x, TREE.height + 1.6, TREE.z], size: 11, colour: [0.5, 0.36, 0.17], near: 24 }, { at: [TREE.x, TREE.height + 1.6, TREE.z], size: 30, colour: [0.42, 0.32, 0.17], near: 190 });
@@ -117,6 +120,7 @@ export async function createScene(game: Game) {
     far(hidden: boolean) {
       isFar = hidden;
       for (const o of [tree.group, strings.mesh, stars.mesh, crowd.mesh, crowd.rigGroup, crowd.shades]) o.visible = !hidden;
+      stage.far(hidden);
       glow.visible = !hidden && lit.value > 0.01;
     },
     update(dt: number, time: number, dusk: number, night: number) {
@@ -129,10 +133,12 @@ export async function createScene(game: Game) {
       const { camera, renderer, player } = game;
       pixel.value = 2 * Math.tan((camera.fov * Math.PI) / 360) / renderer.domElement.height;
       me.value.set(player.p.x, player.p.z);
+      stage.update(dt, time, night);
       crowd.update(dt);
     },
     horn: () => crowd.horn(),
     crowdRead: () => crowd.read(),
+    stageRead: () => stage.read(),
     /** Height of the ground for things that stand on it. */
     fieldHeight,
   };

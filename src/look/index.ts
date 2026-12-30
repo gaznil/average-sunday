@@ -16,10 +16,13 @@ type Node = any;
 
 /** One warm, humid grade for the whole game: cool soft shade, warm lights, gentle corners. */
 function grade(input: Node): Node {
+  const night: Node = clockNightUniform();
   const luma: Node = dot(input, vec3(0.2126, 0.7152, 0.0722));
-  const tinted: Node = input.mul(mix(vec3(0.98, 1.0, 1.02), vec3(1.04, 1.0, 0.95), smoothstep(0.08, 0.7, luma)));
+  const shadowTint: Node = mix(vec3(0.98, 1.0, 1.02), vec3(0.92, 0.96, 1.05), night);
+  const highlightTint: Node = mix(vec3(1.04, 1.0, 0.95), vec3(1.07, 1.01, 0.92), night);
+  const tinted: Node = input.mul(mix(shadowTint, highlightTint, smoothstep(0.08, 0.7, luma)));
   const contrast: Node = mix(tinted, smoothstep(0, 1, tinted), 1);
-  const saturated: Node = mix(vec3(dot(contrast, vec3(0.2126, 0.7152, 0.0722))), contrast, 1.28);
+  const saturated: Node = mix(vec3(dot(contrast, vec3(0.2126, 0.7152, 0.0722))), contrast, mix(float(1.28), float(1.34), night));
   const corner: Node = screenUV.sub(0.5).length();
   return saturated.mul(mix(float(1), float(0.82), smoothstep(0.35, 0.8, corner)));
 }

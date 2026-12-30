@@ -84,7 +84,7 @@ function key(
 }
 
 // 6-keyframe Kannur 24-hour curve: 06:00 dawn, 09:00 morning, 13:00 noon, 15:30 afternoon, 18:15 dusk, 19:15..05:15 night.
-const NIGHT_SPEC = ["#8aa8d8", 0.34, 0.085, 0.22, "#24385c", "#2a2018", 0.28, "#111827", "#1e293b", 0.0014, 1.28] as const;
+const NIGHT_SPEC = ["#9ab8ea", 0.42, 0.085, 0.22, "#1d3154", "#281e15", 0.28, "#0b1324", "#16243d", 0.0014, 1.24] as const;
 
 const KEYFRAMES: Keyframe[] = [
   key(5.25, ...NIGHT_SPEC),

@@ -56,7 +56,7 @@ export const LAMPS: Record<Kind, Lamps> = {
   carrier: { front: [[-0.512, 0.797, 1.915], [0.512, 0.797, 1.915]], rear: [[-0.567, 0.56, -1.915], [0.567, 0.56, -1.915]], reach: 8 },
 };
 
-/** Flat glowing cards: a halo at every lamp and a pool of light on the road. */
+/** Flat glowing cards: dual-layer headlight beams, halos, lens flares, and ruby-red taillights. */
 export function lights({ front, rear, reach }: Lamps, halo = 0.46): BufferGeometry {
   const parts: BufferGeometry[] = [];
   const card = (g: BufferGeometry, r: number, gr: number, b: number) => {
@@ -65,13 +65,17 @@ export function lights({ front, rear, reach }: Lamps, halo = 0.46): BufferGeomet
     parts.push(ready);
   };
   for (const [x, y, z] of front) {
-    card(new PlaneGeometry(halo, halo).translate(x, y, z), 1.1, 0.85, 0.52);
-    card(new PlaneGeometry(0.17, 0.17).translate(x, y, z + 0.01), 7, 5.8, 4);
-    if (reach) card(new PlaneGeometry(1.5 + reach * 0.16, reach).rotateX(-Math.PI / 2).translate(x * 1.3, 0.035, z + reach * 0.52), 0.17, 0.125, 0.07);
+    card(new PlaneGeometry(halo * 1.35, halo * 1.35).translate(x, y, z), 1.25, 0.96, 0.6);
+    card(new PlaneGeometry(0.19, 0.19).translate(x, y, z + 0.01), 8.0, 7.0, 5.2);
+    if (reach) {
+      card(new PlaneGeometry(2.4 + reach * 0.24, reach * 1.35).rotateX(-Math.PI / 2).translate(x * 1.25, 0.032, z + reach * 0.66), 0.15, 0.12, 0.075);
+      card(new PlaneGeometry(1.1 + reach * 0.1, reach * 0.92).rotateX(-Math.PI / 2).translate(x * 1.1, 0.038, z + reach * 0.46), 0.34, 0.28, 0.18);
+    }
   }
   for (const [x, y, z] of rear) {
-    card(new PlaneGeometry(0.36, 0.36).rotateY(Math.PI).translate(x, y, z), 0.5, 0.028, 0.016);
-    card(new PlaneGeometry(1, 1.6).rotateX(-Math.PI / 2).translate(x, 0.035, z - 0.7), 0.05, 0.004, 0.003);
+    card(new PlaneGeometry(0.42, 0.42).rotateY(Math.PI).translate(x, y, z), 0.75, 0.035, 0.022);
+    card(new PlaneGeometry(0.14, 0.14).rotateY(Math.PI).translate(x, y, z - 0.01), 2.6, 0.12, 0.06);
+    card(new PlaneGeometry(1.35, 2.1).rotateX(-Math.PI / 2).translate(x, 0.032, z - 0.95), 0.085, 0.006, 0.004);
   }
   return mergeGeometries(parts);
 }
@@ -104,7 +108,7 @@ export function paintwork(_evening = false): { coat: MeshStandardNodeMaterial; s
   shine.blending = AdditiveBlending;
   shine.fog = false;
   const centre: Node = uv().sub(0.5).mul(2);
-  shine.colorNode = vec4((vertexColor() as Node).rgb.mul(pow(centre.length().min(1).oneMinus(), 1.8)).mul(mix(float(0.28), float(1.4), clockNightUniform())), 1);
+  shine.colorNode = vec4((vertexColor() as Node).rgb.mul(pow(centre.length().min(1).oneMinus(), 1.85)).mul(mix(float(0.20), float(1.95), clockNightUniform())), 1);
   return { coat, shine };
 }
 

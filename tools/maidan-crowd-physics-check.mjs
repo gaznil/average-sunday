@@ -211,10 +211,11 @@ await run(async page=>{
     window.__CHILD_TEST__.active=false
     const crowd=window.__SUNDAY__.features.maidan.crowd
     const m=crowd.sample.find(c=>c.index===idx)
-    return {hits:crowd.hits,minDist:window.__CHILD_TEST__.minDist,stage:m?.stage,fall:m?.fall}
+    return {hits:crowd.hits,childHits:crowd.childHits??0,minDist:window.__CHILD_TEST__.minDist,stage:m?.stage,fall:m?.fall}
   },child.index)
   console.log('Test 4 (child safety):',childResult)
-  assert.equal(childResult.hits,preChildHits,'Child was hit (hits incremented)')
+  assert.equal(childResult.childHits,0,'Child was hit (childHits > 0)')
+  assert.equal(childResult.fall,0,'Child fell (should never be hit)')
   assert(childResult.minDist>0.75,`Child clearance too small: ${childResult.minDist.toFixed(2)} m`)
 
   // Save 3-frame strip captures/maidan-crowd-hit.jpg

@@ -1,7 +1,10 @@
-import { BufferGeometry, Group, PlaneGeometry, Vector3 } from "three/webgpu";
+import { AdditiveBlending, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from "three/webgpu";
+import { pow, uv, vec4, vertexColor } from "three/tsl";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { clockNightUniform } from "../../core/clock.ts";
 import type { Collider, Context, Part, SurfaceName } from "../../core/types.ts";
 import { groundAt } from "./geo.ts";
-import { Batch, bar, bevelBox, box, cable, contact, cylinder, matrix, random, tube } from "./kit.ts";
+import { Batch, bar, bevelBox, box, cable, contact, cylinder, matrix, prepare, random, tube } from "./kit.ts";
 import type { Point3, Tint } from "./kit.ts";
 import { adBoard, busStop, dividers, lamps, poleRuns, railings, roadBoard, roadPoles, stalls } from "./placements.ts";
 import type { Line, Placement } from "./placements.ts";
@@ -107,8 +110,16 @@ export function createFurniture(ctx: Context): Part {
   for (const [a, b] of [[0, 3], [6, 3], [0, 9], [6, 7]]) batch.add("wire", cable(tops[a][1], tops[b][2], rand(0.6, 1.8)));
 
 
+  const glowParts: BufferGeometry[] = [];
+  const addGlow = (g: BufferGeometry, tint: Tint, transform?: ReturnType<typeof matrix>) => {
+    const ready = prepare(g, tint);
+    if (transform) ready.applyMatrix4(transform);
+    glowParts.push(ready);
+  };
+
   for (const lamp of lamps) {
-    const add = into(place(lamp));
+    const at = place(lamp);
+    const add = into(at);
     add("concrete", cylinder(0.2, 0.18, 0.3, 8), 0.6);
     add("metalDark", cylinder(0.1, 0.06, 7.2, 8), 2.2);
     add("metalDark", tube([[0, 7.0, 0], [0, 7.7, 0.35], [0, 7.85, 1.5]], 0.04, 6, 5), 2.2);
@@ -116,11 +127,20 @@ export function createFurniture(ctx: Context): Part {
     add("lampWarm", box(0.16, 0.03, 0.36, [0, 7.74, 1.7]));
     add("contact", contact(0.7, 0.7));
     solid(lamp, [0.14, 3.6, 0.14]);
+
+    // Sodium-amber luminaire halo (1.6 m crossed quads), downward cone glow, and 11 m x 11 m road pool.
+    for (const turn of [0, Math.PI / 2]) {
+      addGlow(new PlaneGeometry(1.6, 1.6).rotateY(turn).translate(0, 7.65, 1.7), [1.35, 0.88, 0.42], at);
+      addGlow(new PlaneGeometry(3.4, 5.5).rotateY(turn).translate(0, 5.0, 1.7), [0.42, 0.27, 0.12], at);
+    }
+    const headWorld = new Vector3(0, 0, 1.7).applyMatrix4(at);
+    const poolY = groundAt(headWorld.x, headWorld.z) + 0.04;
+    addGlow(new PlaneGeometry(11, 11).rotateX(-Math.PI / 2).translate(headWorld.x, poolY, headWorld.z), [0.36, 0.22, 0.095]);
   }
 
   // Bus stop: four posts, a tin roof with a board above, a back rail and a steel bench.
   {
-    const add = into(place(busStop));
+    const at = place(busStop), add = into(at);
     add("concrete", box(5.6, 0.02, 1.9, [0, 0.01, 0]), 0.8);
     for (const x of [-2.6, -0.87, 0.87, 2.6]) add("metalBlue", box(0.09, 2.6, 0.09, [x, 1.3, -0.7]), 0.8);
     for (const x of [-2.6, 2.6]) add("metalBlue", bar([x, 2.0, -0.7], [x, 2.55, 0.75], 0.06), 0.8);
@@ -129,7 +149,8 @@ export function createFurniture(ctx: Context): Part {
     for (const x of [-1.8, 0, 1.8]) add("metalDark", box(0.07, 0.45, 0.35, [x, 0.3, -0.4]), 1.2);
     for (const z of [-0.54, -0.4, -0.26]) add("metalYellow", box(4.6, 0.04, 0.11, [0, 0.54, z]), 0.7);
     add("metalDark", box(5.3, 1.0, 0.08, [0, 3.25, 0.3]), 1.4);
-    batch.add(art, panel(1, 5.15, 0.9).translate(0, 3.25, 0.346), 1, place(busStop));
+    batch.add(art, panel(1, 5.15, 0.9).translate(0, 3.25, 0.346), 1, at);
+    addGlow(new PlaneGeometry(5.3, 1.05).translate(0, 3.25, 0.358), [0.22, 0.28, 0.32], at);
     add("contact", contact(6, 2.3, [0, 0.03, 0]));
     solid({ ...busStop, z: busStop.z - 0.45 }, [2.7, 0.3, 0.35]);
   }
@@ -139,7 +160,10 @@ export function createFurniture(ctx: Context): Part {
     const at = place(adBoard), add = into(at);
     add("metalDark", box(0.2, 0.75, 0.2, [0, 0.37, 0]), 0.8);
     add("metalDark", bevelBox(1.0, 1.9, 0.18, [0, 1.65, 0], 0.03), 0.6);
-    for (const turn of [0, Math.PI]) batch.add(art, panel(0, 0.86, 1.76).rotateY(turn).translate(0, 1.65, turn ? -0.095 : 0.095), 1.1, at);
+    for (const turn of [0, Math.PI]) {
+      batch.add(art, panel(0, 0.86, 1.76).rotateY(turn).translate(0, 1.65, turn ? -0.095 : 0.095), 1.1, at);
+      addGlow(new PlaneGeometry(1.0, 1.9).rotateY(turn).translate(0, 1.65, turn ? -0.106 : 0.106), [0.38, 0.34, 0.2], at);
+    }
     add("contact", contact(1.4, 0.8));
     solid(adBoard, [0.5, 1.3, 0.12]);
   }
@@ -207,5 +231,23 @@ export function createFurniture(ctx: Context): Part {
     solid(stall, [1.1, 1.15, 0.75]);
   }
 
-  return { object: batch.build(ctx.look, new Group()), colliders };
+  const group = batch.build(ctx.look, new Group());
+  if (glowParts.length) {
+    const glowMat = new MeshBasicNodeMaterial();
+    glowMat.name = "street-lamp-glow";
+    glowMat.transparent = true;
+    glowMat.depthWrite = false;
+    glowMat.blending = AdditiveBlending;
+    glowMat.fog = false;
+    glowMat.side = DoubleSide;
+    const centre = uv().sub(0.5).mul(2);
+    const radial = pow(centre.length().min(1).oneMinus(), 2.0);
+    // deno-lint-ignore no-explicit-any
+    glowMat.colorNode = vec4((vertexColor() as any).rgb.mul(radial).mul(clockNightUniform()), 1);
+    const glowMesh = new Mesh(mergeGeometries(glowParts), glowMat);
+    glowMesh.name = "street-lamp-glow";
+    glowMesh.castShadow = glowMesh.receiveShadow = false;
+    group.add(glowMesh);
+  }
+  return { object: group, colliders };
 }

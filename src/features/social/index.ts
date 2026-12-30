@@ -26,7 +26,7 @@ function start(game:Game){
   let near:Walker|null=null,range=Infinity,honk=false,zoom=0
   let last:typeof scene.speech=null,voiced=false
   let announced:Vehicle|null=null
-  let prevVeh:Vehicle|Scooter|null=null,prevX=0,prevZ=0
+  let prevVeh:Vehicle|Scooter|null=null,prevX=0,prevZ=0,pushAdultTime=0
   function emit(name:string,who:Walker,action:string,vehicleId?:number){
     events.dispatchEvent(new CustomEvent(name,{detail:{
       id:who.routine.id,playerId:game.network?.read().id||'local',vehicleId,action,
@@ -135,20 +135,26 @@ function start(game:Game){
     scene.speak({index:0,x,y,z,yaw:0,length:0,routine:{id:'driver',height:1.5}} as unknown as Walker,'struck','annoyed')
   })
   /** The player's scooter or vehicle among the people: who sees it coming, and who is knocked over. */
-  function collide(){
+  function collide(dt:number){
     const s=cars.car??(ride.phase==='riding'?ride.mine:null)
-    if(!s){prevVeh=null;return}
+    if(!s){prevVeh=null;pushAdultTime=0;return}
     const sx0=prevVeh===s?prevX:s.x,sz0=prevVeh===s?prevZ:s.z
     prevVeh=s;prevX=s.x;prevZ=s.z
-    if(Math.abs(s.v)<=KNOCK) return
-    const {half}=s.shape??SCOOTER,way=Math.sign(s.v),ahead=s.yaw+(way<0?Math.PI:0),speed=Math.abs(s.v)
+    const {half}=s.shape??SCOOTER,speed=Math.abs(s.v)
+    const intentDir=s.v<-.05?-1:s.v>.05?1:(input.forward<-.1?-1:1)
+    const ahead=s.yaw+(intentDir<0?Math.PI:0)
     const sin=Math.sin(ahead),cos=Math.cos(ahead)
     const moveDist=Math.hypot(s.x-sx0,s.z-sz0)
     const steps=Math.max(1,Math.min(8,Math.ceil(moveDist/.35)))
+    const revving=Math.abs(input.forward)>.15
+    const canStrike=speed>KNOCK||(half.z>=1.2&&revving&&(speed>.35||pushAdultTime>.12))||(revving&&pushAdultTime>.50)
+    let nearBumper=false
     for(const p of locals){
       if(p.routine.child||p.routine.crossing||Math.abs(p.y-s.y)>.6) continue
+      const dx0=p.x-s.x,dz0=p.z-s.z,along0=dx0*sin+dz0*cos,aside0=Math.abs(dx0*cos-dz0*sin)
+      if(along0>=-half.z&&along0<=half.z+1.2&&aside0<half.x+.55) nearBumper=true
       let hit=false
-      for(let k=1;k<=steps;k++){
+      if(canStrike) for(let k=1;k<=steps;k++){
         const t=k/steps,cx=sx0+(s.x-sx0)*t,cz=sz0+(s.z-sz0)*t
         const dx=p.x-cx,dz=p.z-cz,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
         if(along<-half.z||along>half.z+8||aside>half.x+1.1) continue
@@ -156,20 +162,21 @@ function start(game:Game){
         if(gap<=0&&aside<half.x+.24){
           if(!scene.strike(p,{x:cx,z:cz},ahead,speed)) continue
           cue('bump',p,1)
-          // Whoever drives gets a fright and brakes: nobody is rolled over.
-          s.v*=half.z<1.1?.35:half.z<2.6?.44:.68
+          // Realistic mass-weighted slowdown: bus > car/carrier > scooter/auto.
+          s.v*=half.z>2.6?.86:half.z>=1.2?.62:.38
           emit('bump',p,'bump')
           hit=true
           break
         }
       }
-      if(!hit){
-        const dx=p.x-s.x,dz=p.z-s.z,along=dx*sin+dz*cos,aside=Math.abs(dx*cos-dz*sin)
-        const gap=along-half.z-.22
-        if(along>=-half.z&&along<=half.z+8&&gap>0&&gap<speed*.55&&aside<half.x+.55)
-          scene.brace(p,s,ahead,game.floor(p.x,p.y+.4,p.z)?.name==='footpath')
+      if(!hit&&(speed>.25||revving)){
+        const gap=along0-half.z-.22
+        if(along0>=-half.z&&gap>0&&gap<speed*.65+4.2&&aside0<half.x+1.1)
+          scene.brace(p,s,ahead,speed<4.5||game.floor(p.x,p.y+.4,p.z)?.name==='footpath')
       }
     }
+    if(revving&&nearBumper) pushAdultTime+=dt
+    else pushAdultTime=0
   }
   function framePerson(p:Walker,dt:number){
     const a=Math.atan2(p.x-me.x,p.z-me.z)
@@ -188,7 +195,7 @@ function start(game:Game){
     update(dt:number){
       const active=allowed()
       space.foot=ride.phase==='foot'&&!trip.vehicle&&player.body.isEnabled()
-      if(active) collide()
+      if(active) collide(dt)
       scene.tick(dt,space)
       const given=cars.update(dt,active)
       if(given){
@@ -198,6 +205,10 @@ function start(game:Game){
       announce()
       if(!active&&scene.target) scene.end()
       const foot=ride.phase==='foot'&&!trip.vehicle&&player.body.isEnabled()
+      if(active&&honk){
+        const activeVeh=cars.car??(ride.phase==='riding'?ride.mine:null)
+        if(activeVeh) scene.scatter(activeVeh,activeVeh.yaw,activeVeh.shape?.half??SCOOTER.half)
+      }
       if(active&&!trip.vehicle&&!given&&(!scene.speech||scene.target)){
         const trigger=scene.nearby(me,Math.abs(ride.mine?.v??player.speed),!foot,honk,dt)
         if(trigger) emit('bump',scene.target!,trigger)

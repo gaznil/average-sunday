@@ -43,7 +43,8 @@ body.sunday-touch #offers :is([data-key=E],[data-key=F],[data-key=G],[data-key=H
 body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 176px)}
 @media (orientation:portrait) and (max-width:520px){
   .finger #offers{max-width:24vw}
-  .finger #offers button{padding:0 13px}
+  .finger #offers button{padding:0 11px}
+  .finger #offers p{max-width:22vw}
   body.sunday-touch #offers{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 184px)}
   body.touch-pedals #offers{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 234px)}
 }`

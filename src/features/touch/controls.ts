@@ -84,7 +84,7 @@ body.sunday-touch>a{left:50%;right:auto;transform:translateX(-50%);font-size:9px
 
 /* Held upright the player fills the middle down to the feet: two columns at the edge. */
 @media (orientation:portrait) and (max-width:520px){
-  #touch-actions{grid-template-columns:48px 58px;grid-template-rows:48px 48px 58px}
+  #touch-actions{gap:10px 6px;grid-template-columns:48px 58px;grid-template-rows:48px 48px 58px}
   #touch-actions button[data-action="talk"]{grid-area:1/1}
   #touch-actions button[data-action="view"]{grid-area:1/2}
   #touch-actions button[data-action="push"]{grid-area:2/1}

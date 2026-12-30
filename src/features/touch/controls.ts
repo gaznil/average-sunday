@@ -193,7 +193,8 @@ export function createTouchControls(game: Game) {
     const labelEl = el.querySelector('span')!
 
     let activePointer: number | null = null
-    let lastPointerTime = -1000
+    /** The finger on it has done its work already: the click that follows, however late on a slow phone, does nothing. */
+    let done = false
 
     const release = () => {
       if (activePointer === null) return
@@ -208,11 +209,11 @@ export function createTouchControls(game: Game) {
       // Opening a modal on contact lets the later synthetic click land inside it.
       // Offers on foot are single taps. Dispatch once from the click listener below.
       if (spec.action === 'ride' && top('E') && !driving) {
-        lastPointerTime = -1000
+        done = false
         return
       }
       activePointer = e.pointerId
-      lastPointerTime = performance.now()
+      done = true
       capture(el, e.pointerId)
       el.classList.add('pressed')
       dispatchKey('keydown', spec.code, spec.key)
@@ -227,8 +228,8 @@ export function createTouchControls(game: Game) {
     el.addEventListener('lostpointercapture', release)
     el.addEventListener('click', (e) => {
       e.stopPropagation()
-      // Keyboard activation or click without pointerdown still works cleanly without double-firing.
-      if (performance.now() - lastPointerTime < 500) return
+      // A press from the keyboard has no count of clicks.
+      if (done && e.detail > 0) { done = false; return }
       dispatchKey('keydown', spec.code, spec.key)
       dispatchKey('keyup', spec.code, spec.key)
       el.blur()

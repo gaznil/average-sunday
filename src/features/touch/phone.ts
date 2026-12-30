@@ -1,4 +1,4 @@
-﻿/** Offers also appear while a shop owns input and hides the thumb controls. */
+/** Offers also appear while a shop owns input and hides the thumb controls. */
 export function phoneUI(){
   const pointer=matchMedia('(pointer:coarse)')
   const sync=()=>document.documentElement.classList.toggle('finger',pointer.matches||navigator.maxTouchPoints>0||new URLSearchParams(location.search).get('touch')==='1')
